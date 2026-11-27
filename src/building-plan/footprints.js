@@ -137,7 +137,11 @@ function addWallCorner(walls, incoming, outgoing, point, a, b, side, register = 
 }
 
 /** Derived metric wall material and canonical openings; never writes to the semantic model. */
-export function buildingPlanFootprints(floor, gridSize, { boundaryOnly = false } = {}) {
+export function buildingPlanFootprints(
+  floor,
+  gridSize,
+  { boundaryOnly = false, cutOpenings = true } = {}
+) {
   const pixels = (p) => ({ x: p.x * gridSize, y: p.y * gridSize });
   const walls = new Map();
   const network = createBuildingPlanAxisNetwork(floor);
@@ -337,6 +341,7 @@ export function buildingPlanFootprints(floor, gridSize, { boundaryOnly = false }
         ...openings
           .filter(
             (o) =>
+              cutOpenings &&
               o.polygon.length &&
               (axes.length
                 ? axes.some((axis) => network.collinear(axis, segmentFrame(...o.points)))

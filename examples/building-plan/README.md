@@ -62,8 +62,32 @@ node examples/building-plan/generate.mjs
 node examples/building-plan/verify.mjs
 ```
 
-Generation changes only this example's three JSON files. Verify them together with the matching implementation. Existing version-1 development schemas and records are rejected clearly; this example supplies no migration, export adapter, reform integration, costing logic or quantity builtin.
+Generation changes only this example's three JSON files. Verify them together with the matching implementation. Existing version-1 development schemas and records are rejected clearly. The example covers the submitted record and the semantic snapshot.
 
 A thickness-only shoulder is derived material geometry, not another physical wall. Obsolete automatic adjacency stations coalesce only when answers and coverage agree. Deliberate cuts survive; retained straight answer boundaries are available to Rejoin.
 
 CLI Settings → Building Plan Editing → **Copy custom answers automatically** controls `editingPolicy.copyCustomAnswersAutomatically` (off initially in CLI/core, on in React/Native). It authorizes future copies of explicit custom answers and nested rows. Inherited-default reviews retain their separate ask/apply setting. Changing a preference does not change the record or history.
+
+## Export a saved plan
+
+Use the matching form schema and canonical saved record. The two functions return JSON-ready objects that a host can save or download.
+
+```js
+import { exportBuildingPlan, exportBuildingPlanGeometry } from 'form0-core';
+
+const full = exportBuildingPlan({ schema, record });
+const compact = exportBuildingPlanGeometry({ schema, record });
+
+const fullJson = JSON.stringify(full, null, 2);
+const compactJson = JSON.stringify(compact, null, 2);
+```
+
+Pass `sectionKey` when the schema has multiple BuildingPlanSections. Use the section's `key` or `data_name`. For a section inside a repeatable, pass the owning row's `id` as `ownerId` when the record holds several populated instances.
+
+- **Full** includes the decoded v2 plan with custom rows, defaults, overrides, provenance, and stable element IDs.
+- **Compact** uses `format: 'building-plan-geometry'` and its own version number. Room outlines, wall axes and dimensions, sides, openings, and room and wall beams use named geometry fields. Other available answers appear once under `attributes`. Unanswered dimensions remain `null`. A wall-beam `kind` of `null` can mean an ordinary beam or a saved record without the typed band value.
+- **Both** include uncut wall `footprints` and `wallJunctions` derived per floor. Footprints are metric polygon pieces. Union a wall's pieces before building its solid and subtract hosted openings from the solid using their vertical dimensions. An empty footprint indicates that no body was established from the saved dimensions.
+
+A compact room face span's `edgeIndex` refers to the start of an edge in the room's `outline`, or in the face's `path` for a free wall. The outline closes from its last point to its first. `wallInterval` is measured along the physical axis and `edgeInterval` along the room edge. Opening and wall-beam offsets start at the corresponding `axis.start`. All lengths and positions use metres, and column rotations use degrees.
+
+A junction connects two walls whose known plan-view bodies touch or overlap. Its `contact` is a representative point and each `station` is the projection of that point along a saved wall axis. The `axisIntersection` records where the supporting lines cross and can fall outside a saved span. Parallel axes have a `null` intersection. Junction IDs identify pairs within an export. These contacts describe the plan view, and receivers still determine vertical connections from elevations and heights.

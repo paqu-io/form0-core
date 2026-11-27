@@ -90,6 +90,7 @@ export {
   refreshBuildingPlanProjections,
   getBuildingPlanRecordMetadata,
 } from './building-plan/records.js';
+export { exportBuildingPlan, exportBuildingPlanGeometry } from './building-plan/export.js';
 export {
   getBuildingPlanMetadata,
   getBuildingPlanFieldBinding,

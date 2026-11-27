@@ -37,10 +37,11 @@ const write = (meta, node, row, name, value) => {
 };
 const rows = (meta, node, parent) => parent.repeatable?.[keyFor(meta, node)] || [];
 
-function ownerRecords(meta, record, result = []) {
+export function buildingPlanRecordOwners(meta, record, result = []) {
   if (own(record?.repeatable, keyFor(meta, 'floors'))) result.push(record);
   for (const list of Object.values(record?.repeatable || {}))
-    for (const child of Array.isArray(list) ? list : []) ownerRecords(meta, child, result);
+    for (const child of Array.isArray(list) ? list : [])
+      buildingPlanRecordOwners(meta, child, result);
   return result;
 }
 
@@ -690,7 +691,9 @@ function projectRow(entries, source, previous = source, links = null) {
 export function refreshBuildingPlanProjections(options) {
   const meta = metadataFor(options),
     record = options.record;
-  for (const floor of ownerRecords(meta, record).flatMap((owner) => rows(meta, 'floors', owner))) {
+  for (const floor of buildingPlanRecordOwners(meta, record).flatMap((owner) =>
+    rows(meta, 'floors', owner)
+  )) {
     const walls = previousBySubject(meta, 'physical_walls', floor);
     const roomsById = previousBySubject(meta, 'rooms', floor);
     const conditionFields = Object.fromEntries(
@@ -830,7 +833,9 @@ export function getBuildingPlanProjectionLinks({ meta, record }) {
     }
     links.set(target, fields);
   };
-  for (const floor of ownerRecords(meta, record).flatMap((owner) => rows(meta, 'floors', owner))) {
+  for (const floor of buildingPlanRecordOwners(meta, record).flatMap((owner) =>
+    rows(meta, 'floors', owner)
+  )) {
     const walls = previousBySubject(meta, 'physical_walls', floor);
     for (const room of rows(meta, 'rooms', floor))
       for (const face of rows(meta, 'walls', room)) {
