@@ -8,6 +8,7 @@ import { snapFreeWallBend as snapBend } from './free-wall-bend.js';
 import { columnTargets } from './column-targets.js';
 import { snapColumn as snapColumnCentre } from './column-snapping.js';
 import { withFloorBelow } from './floor-below-pulls.js';
+import { dragStep, stepCorner, stepTranslation } from './drag-step.js';
 import {
   snapFreeWallEnd as snapEnd,
   snapFreeWallTranslation as snapMove,
@@ -97,10 +98,13 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
       translationAxis = null,
     } = {}
   ) {
+    // Nothing pulls: the distance moved on the step (4c-2, `drag-step.js`).
+    const stepped = (moved, axes) =>
+      stepTranslation(moved, originalPoints, dragStep(currentScene()), axes);
     if (!settings().snapping || bypass || points.length < 2) {
       latch.clear();
       guides = [];
-      return points;
+      return stepped(points);
     }
     const view = currentScene();
     const movingRoom = view.rooms?.find((room) => room.id === roomId);
@@ -263,9 +267,13 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
     ) {
       const snapped = snapPoint(points[0], { roomId, zoom, bypass });
       const delta = { x: snapped.x - points[0].x, y: snapped.y - points[0].y };
-      return points.map((point) => ({ ...point, x: point.x + delta.x, y: point.y + delta.y }));
+      const free = ['x', 'y'].filter((axis) => snapped[axis] === points[0][axis]);
+      return stepped(
+        points.map((point) => ({ ...point, x: point.x + delta.x, y: point.y + delta.y })),
+        free
+      );
     }
-    return points;
+    return stepped(points);
   }
   function snapWallTranslation(points, options = {}) {
     const { originalPoints = [], zoom = 1, bypass = false, perpendicular = false } = options;
@@ -340,7 +348,10 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
       return held;
     }
     guides = [];
-    if (bypass || !settings().snapping || !originalPoint) return { ...point };
+    if (!originalPoint) return { ...point };
+    // Nothing pulls on an axis: the distance moved on the step there (4c-2); Alt keeps it.
+    const step = dragStep(view);
+    if (bypass || !settings().snapping) return stepCorner(point, originalPoint, step);
     const dx = point.x - originalPoint.x,
       dy = point.y - originalPoint.y;
     if (!cornerAxis && Math.hypot(dx, dy) * zoom >= 3)
@@ -364,7 +375,7 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
     if (nearest) {
       result[axis] = nearest.point[axis];
       guides.push(marked({ from: guideFrom(nearest.point), to: { ...result } }, nearest));
-    }
+    } else Object.assign(result, stepCorner(result, originalPoint, step, [axis]));
     guides.push({ from: { ...originalPoint }, to: { ...result } });
     return result;
   }
