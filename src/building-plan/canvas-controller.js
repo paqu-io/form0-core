@@ -959,6 +959,16 @@ export class BuildingPlanCanvasController {
   getJoinPlacement(point, options = {}) {
     return buildingPlanJoinPlacement(this.snapshot, point, options);
   }
+  /**
+   * A typed length (step 4, `length-commands.js`): { roomId, from, to, keep, length }, its ends
+   * from a side's stations; previewed as a drag is, applied as one edit.
+   */
+  previewLength(command) {
+    return this.previewOperation({ ...command, type: 'set_length', floorId: this.floorId });
+  }
+  applyLength(command) {
+    return this.apply({ ...command, type: 'set_length', floorId: this.floorId });
+  }
   splitWall(id, { offset } = {}) {
     return this.apply({ type: 'split_face', floorId: this.floorId, faceId: id, offset });
   }

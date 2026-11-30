@@ -11,6 +11,9 @@ export {
 } from './model.js';
 export { buildingPlanPointFromViewport } from './geometry.js';
 export { buildingPlanLabelPlacement } from './label-placement.js';
+// Typed lengths (step 4): a length's ends and its text.
+export { buildingPlanLengthEnds } from './length-commands.js';
+export { parseBuildingPlanLength, roundBuildingPlanLength } from './length-text.js';
 export { isBuildingPlanInternalCollection } from './metadata.js';
 export {
   normalizeBuildingPlanEditingPolicy,

@@ -28,6 +28,7 @@ import {
   buildingPlanEditContext,
   reconcileBuildingPlanCandidate,
 } from './candidate-reconciliation.js';
+import { resolveBuildingPlanLength } from './length-commands.js';
 import {
   keepingContactThickness,
   keepsContactThickness,
@@ -286,6 +287,9 @@ export function createBuildingPlanSession({
     try {
       pendingGeneration++;
       questions.cancelAll();
+      // A typed length (step 4) runs as the operation it stands for.
+      if (operation?.type === 'set_length')
+        operation = resolveBuildingPlanLength(current, operation);
       operation = buildingPlanEditContext(current, copy(operation), editingPolicy);
       let divisions = [],
         defaultConflicts = [],

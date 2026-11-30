@@ -156,3 +156,5 @@ export {
   createBuildingPlanPresentation,
   normalizeBuildingPlanLocale,
 } from './building-plan/presentation.js';
+export { buildingPlanLengthEnds } from './building-plan/length-commands.js';
+export { parseBuildingPlanLength, roundBuildingPlanLength } from './building-plan/length-text.js';

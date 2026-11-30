@@ -1,5 +1,6 @@
 import { BUILDING_PLAN_MEASURES } from '../schema/building-plan-measures.js';
 import { BAND_TEXTS } from './presentation-band-texts.js';
+import { parseBuildingPlanLength } from './length-text.js';
 
 /** Presentation only: canonical schemas, answer labels and metre values are never mutated. */
 const TRANSLATIONS = {
@@ -339,6 +340,8 @@ export function createBuildingPlanPresentation({
     unitFor,
     toDisplayLength: (value) => convert(value, factorFor('length')),
     fromDisplayLength: (value) => convert(value, 1 / factorFor('length')),
+    // A length typed on the canvas, to metres (step 4, T11).
+    parseLength: (text) => parseBuildingPlanLength(text, { measurementSystem, locale }),
     t,
   };
 }

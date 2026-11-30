@@ -10,6 +10,7 @@ import {
   segmentFrame,
   subtract,
 } from './geometry.js';
+import { buildingPlanSideStations } from './side-stations.js';
 
 /**
  * A room's sides for its lengths (step 2, 2c; decision A, 2026-11-23): display only, nothing is
@@ -34,8 +35,10 @@ import {
  *   pieces: Array<{ from: Point, to: Point, faceId: string | null, cap: boolean }>,
  *   openings: Array<{ subjectId: string, kind: 'door' | 'window', from: Point, to: Point }>,
  *   beams: Array<{ subjectId: string, from: Point, to: Point }>,
+ *   stations: Array<{ at: Point, refs: import('./side-stations.js').LengthRef[] }>,
  * }} RoomSide `normal`: into the room; `edgeIds`: the room's edges along it (a row's bindings
- *   name theirs), for the front view (A1)
+ *   name theirs), for the front view (A1); `stations`: where its lengths break, with what is
+ *   there (step 4, `side-stations.js`)
  */
 
 // Edges whose directions differ by less than this are in line (as the snapshot's corners).
@@ -86,13 +89,25 @@ export function buildingPlanRoomSides(floor, room, gridSize) {
     });
     capOwners(owners, wallOf, room);
     const pieces = [];
+    // Where one row's stretch meets the next (step 4): a room vertex.
+    const splits = [];
     run.forEach((edge, index) => {
       const owner = owners[index];
       const last = pieces.at(-1);
       if (last && last.faceId === owner.faceId && owner.faceId !== null) {
         last.to = edge.end;
         last.cap = last.cap && owner.cap;
-      } else pieces.push({ from: edge.start, to: edge.end, faceId: owner.faceId, cap: owner.cap });
+      } else {
+        if (last) splits.push({ point: edge.start, vertexId: edge.start.id });
+        pieces.push({ from: edge.start, to: edge.end, faceId: owner.faceId, cap: owner.cap });
+      }
+    });
+    const openings = sideOpenings(floor, run, rows, frame);
+    const stations = buildingPlanSideStations(frame, {
+      startId: run[0].start.id,
+      endId: run.at(-1).end.id,
+      splits,
+      openings,
     });
     return {
       start: pixels(start),
@@ -100,7 +115,7 @@ export function buildingPlanRoomSides(floor, room, gridSize) {
       normal: { x: frame.normal.x * sign + 0, y: frame.normal.y * sign + 0 },
       edgeIds: run.map((edge) => edge.id),
       pieces: pieces.map((piece) => ({ ...piece, from: pixels(piece.from), to: pixels(piece.to) })),
-      openings: sideOpenings(floor, run, rows, frame).map((opening) => ({
+      openings: openings.map((opening) => ({
         ...opening,
         from: pixels(opening.from),
         to: pixels(opening.to),
@@ -110,6 +125,7 @@ export function buildingPlanRoomSides(floor, room, gridSize) {
         from: pixels(beam.from),
         to: pixels(beam.to),
       })),
+      stations: stations.map((station) => ({ ...station, at: pixels(station.at) })),
     };
   });
 }
