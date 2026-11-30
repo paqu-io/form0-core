@@ -46,7 +46,9 @@ function plan(steps = () => {}) {
     floor()
       .rooms.find((entry) => entry.id === room.id)
       .vertices.find((v) => Math.abs(v.x - x) < 1e-9 && Math.abs(v.y - y) < 1e-9).id;
-  return { snapshot, door: wallOf('W3').doors[0], vertexAt };
+  const faceOf = (label, roomIndex = 0) =>
+    floor().rooms[roomIndex].faces.find((face) => face.wallId === wallOf(label).id).id;
+  return { snapshot, door: wallOf('W3').doors[0], vertexAt, faceOf };
 }
 
 const close = (p, x, y) => Math.hypot(p.x - x * G, p.y - y * G) < 0.5;
@@ -111,19 +113,39 @@ test('a door flush with the split point shares its station', () => {
   ]);
 });
 
+test("a corner's station names the rows that move with it: the side beyond it (4b)", () => {
+  const { snapshot, faceOf } = plan();
+  const [bedroom] = snapshot.rooms;
+  const bottom = sideAt(bedroom, 5, 3, 0, 3);
+  // Its start, (5, 3): the right side, W2; its end, (0, 3): the left side, W4.
+  assert.deepEqual(bottom.stations[0].moves, [faceOf('W2')]);
+  assert.deepEqual(bottom.stations.at(-1).moves, [faceOf('W4')]);
+  // The right side's end is the same corner: there it moves the bottom side, both its rows.
+  const right = sideAt(bedroom, 5, 0, 5, 3);
+  assert.deepEqual(right.stations.at(-1).moves, [faceOf('W3'), faceOf('W3.2')]);
+  // Other stations move nothing with them.
+  assert.equal(bottom.stations[1].moves, undefined);
+});
+
 test('which end stays: the start, unless the far end cannot move; a width is its edges', () => {
-  const { snapshot, door, vertexAt } = plan();
+  const { snapshot, door, vertexAt, faceOf } = plan();
   const [bedroom] = snapshot.rooms;
   const [corner, start, end, split, far] = sideAt(bedroom, 5, 3, 0, 3).stations;
   const doorEdge = (edge) => ({ kind: 'opening', openingId: door.id, edge });
   const cornerRef = { kind: 'corner', vertexId: vertexAt(bedroom, 5, 3) };
   const splitRef = { kind: 'split', vertexId: vertexAt(bedroom, 3, 3) };
-  // Corner to the door: the corner stays, the door slides.
+  // Corner to the door: the corner stays, the door slides; the corner could move instead (4b).
   assert.deepEqual(buildingPlanLengthEnds(corner, start), {
     from: cornerRef,
     to: doorEdge('start'),
     keep: 'from',
-    movable: { from: false, to: true },
+    movable: { from: true, to: true },
+  });
+  // Its wall pinned, the corner can't move.
+  const pinned = { pinnedFaceIds: [faceOf('W2')] };
+  assert.deepEqual(buildingPlanLengthEnds(corner, start, pinned).movable, {
+    from: false,
+    to: true,
   });
   // The door's width: its start stays, either end may.
   assert.deepEqual(buildingPlanLengthEnds(start, end), {
@@ -139,9 +161,20 @@ test('which end stays: the start, unless the far end cannot move; a width is its
     keep: 'to',
     movable: { from: true, to: false },
   });
-  // A row's own stretch and a whole side: nothing moves yet (T4; corners in 4b).
+  // A row's own stretch: read-only, though its corner could move (T4).
   assert.equal(buildingPlanLengthEnds(split, far), null);
-  assert.equal(buildingPlanLengthEnds(corner, far), null);
+  // The whole side: its start stays, its end moves the left side (4b); pinned, the start moves.
+  assert.deepEqual(buildingPlanLengthEnds(corner, far), {
+    from: cornerRef,
+    to: { kind: 'corner', vertexId: vertexAt(bedroom, 0, 3) },
+    keep: 'from',
+    movable: { from: true, to: true },
+  });
+  assert.equal(buildingPlanLengthEnds(corner, far, { pinnedFaceIds: [faceOf('W4')] }).keep, 'to');
+  assert.equal(
+    buildingPlanLengthEnds(corner, far, { pinnedFaceIds: [faceOf('W2'), faceOf('W4')] }),
+    null
+  );
 });
 
 test("a shared station gives the length the end that bounds it: the door's, not the split's", () => {

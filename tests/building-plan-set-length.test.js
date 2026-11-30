@@ -85,7 +85,8 @@ test('an opening named without its edge measures from its nearer edge', () => {
 test('ends that cannot move, lengths that are no lengths, ends apart: refused by core', () => {
   const t = plan();
   t.refused(t.setLength(t.refs.end, t.refs.split, 0.3), 'length_end_fixed');
-  t.refused(t.setLength(t.refs.corner, t.refs.start, 0.3, 'to'), 'length_end_fixed');
+  // A row's own length, split point to corner (T4); corners move from 4b.
+  t.refused(t.setLength(t.refs.split, t.refs.farCorner, 2), 'length_end_fixed');
   t.refused(t.setLength(t.refs.start, t.refs.end, 0), 'invalid_length');
   t.refused(t.setLength(t.refs.corner, t.refs.start, -1), 'invalid_length');
   t.refused(t.setLength(t.refs.corner, t.refs.start, Number.NaN), 'invalid_length');
@@ -153,7 +154,7 @@ test('the canvas controller previews and applies a typed length', async () => {
   controller.setGridSize(100);
   const room = controller.getSnapshot().rooms[0];
   const bottom = room.sides.find((side) => side.stations.length === 5);
-  const [corner, start] = bottom.stations;
+  const [corner, start, , split, far] = bottom.stations;
   const command = {
     roomId: room.id,
     from: corner.refs[0],
@@ -172,7 +173,7 @@ test('the canvas controller previews and applies a typed length', async () => {
   await controller.applyLength(command);
   assert.notEqual(record, before);
   assert.equal(startRatio(), 0.4);
-  const refusal = controller.previewLength({ ...command, keep: 'to' });
+  const refusal = controller.previewLength({ ...command, from: split.refs[0], to: far.refs[0] });
   assert.equal(refusal.issues[0].code, 'length_end_fixed');
   controller.dispose();
 });

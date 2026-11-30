@@ -35,10 +35,12 @@ import { buildingPlanSideStations } from './side-stations.js';
  *   pieces: Array<{ from: Point, to: Point, faceId: string | null, cap: boolean }>,
  *   openings: Array<{ subjectId: string, kind: 'door' | 'window', from: Point, to: Point }>,
  *   beams: Array<{ subjectId: string, from: Point, to: Point }>,
- *   stations: Array<{ at: Point, refs: import('./side-stations.js').LengthRef[] }>,
+ *   stations: Array<{ at: Point, refs: import('./side-stations.js').LengthRef[],
+ *     moves?: string[] }>,
  * }} RoomSide `normal`: into the room; `edgeIds`: the room's edges along it (a row's bindings
  *   name theirs), for the front view (A1); `stations`: where its lengths break, with what is
- *   there (step 4, `side-stations.js`)
+ *   there (step 4, `side-stations.js`); a corner's `moves`: the rows of the side beyond it, which
+ *   move when that corner does (4b)
  */
 
 // Edges whose directions differ by less than this are in line (as the snapshot's corners).
@@ -75,7 +77,7 @@ export function buildingPlanRoomSides(floor, room, gridSize) {
   const sign = polygonArea(room.vertices) >= 0 ? 1 : -1;
   const pixels = (point) => ({ x: point.x * gridSize, y: point.y * gridSize });
 
-  return runs.map((run) => {
+  const sides = runs.map((run) => {
     const start = run[0].start;
     const end = run.at(-1).end;
     const frame = segmentFrame(start, end);
@@ -128,6 +130,13 @@ export function buildingPlanRoomSides(floor, room, gridSize) {
       stations: stations.map((station) => ({ ...station, at: pixels(station.at) })),
     };
   });
+  // A corner moves the side beyond it (step 4, 4b): the rows that move with it, on each side.
+  const rowsOf = (side) => [...new Set(side.pieces.map((piece) => piece.faceId).filter(Boolean))];
+  sides.forEach((side, index) => {
+    side.stations[0].moves = rowsOf(sides.at(index - 1));
+    side.stations.at(-1).moves = rowsOf(sides[(index + 1) % sides.length]);
+  });
+  return sides;
 }
 
 // A cap takes the owner of the stretch it continues in line (the side's next edges): one of its

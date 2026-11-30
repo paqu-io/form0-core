@@ -24,7 +24,8 @@ function prepareFace(primary, operation, specifications) {
 
 /**
  * `resize_face` on the derived core: the row's edge (or `interval`) moves `distance` outward from
- * its room; rooms sharing it follow; each end slides at a corner or makes a jog.
+ * its room; rooms sharing it follow; each end slides at a corner or makes a jog. With `wholeLine`,
+ * the whole room line moves, every row in line with the one named (step 4, T5).
  *
  * In an editor (`entryFloors`), a drag away from the neighbour first moves the whole wall back as
  * far as earlier pushes in that editor moved the neighbour's face, then widens (the kept notch,
@@ -65,7 +66,7 @@ function resizeOnce(
   if (Math.abs(operation.distance) <= SAME) return { result: {}, preferredRoomIds: all };
 
   const floor = resolutionFloor(primary);
-  const runs = [{ ...stretch, preferMoved: [stretch.edgeId] }];
+  const runs = [{ ...stretch, preferMoved: stretch.edgeIds || [stretch.edgeId] }];
   // sharedWallDrag: towards the neighbour (or `move_wall`) the whole wall moves; away from it
   // `widen` keeps the neighbour, widens the wall, holds at the limit, then detaches.
   const plan =

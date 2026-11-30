@@ -108,6 +108,16 @@ export function locateFace(primary, operation, lines) {
     (entry) => entry.roomId === roomId && entry.edges.some((edge) => edge.id === edgeIds[0])
   );
   const edge = line.edges.find((entry) => entry.id === edgeIds[0]);
+  // The whole room line, every row in line with the row named (step 4, T5: a typed side length).
+  if (operation.wholeLine === true)
+    return {
+      roomId,
+      line,
+      edgeId: edge.id,
+      edgeIds: line.edges.map((entry) => entry.id),
+      from: 0,
+      to: line.frame.length,
+    };
   const length = edge.to - edge.from;
   const interval = operation.interval || [
     Math.min(...anchors.map((anchor) => anchor.from)),

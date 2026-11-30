@@ -10,11 +10,13 @@ import { buildingPlanRoomSides } from './room-sides.js';
  *
  *   { type: 'set_length', floorId, roomId, from, to, keep: 'from' | 'to', length }
  *
- * One end stays and the other moves what is there (T3). In 4a only an opening's edge moves: the
- * opening slides, or its width changes when both ends are its own. Corners (4b) and split points
- * (T4) stay. A moved edge within half a millimetre of what it meets lands on it (T10). The session
- * translates the command to the operations core already has, so it previews, applies and undoes
- * as one edit, and its refusals are core's.
+ * One end stays and the other moves what is there (T3): an opening's edge slides the opening, or
+ * changes its width when both ends are its own (4a); a corner moves the side beyond it, parallel,
+ * the whole side with every row in line (4b, T5: `resize_face` with `wholeLine`). Split points
+ * stay, and a row's own length (from a split point to a corner) can't be typed (T4). A moved edge
+ * within half a millimetre of what it meets lands on it (T10). The session translates the command
+ * to the operations core already has, so it previews, applies and undoes as one edit, and its
+ * refusals are core's (a pinned wall's among them).
  */
 
 /** @typedef {import('./side-stations.js').LengthRef} LengthRef */
@@ -27,18 +29,33 @@ const refuse = (code, message) => {
   throw Object.assign(new Error(message), { issues: [planIssue(code, message)] });
 };
 const micron = (value) => Math.round(value * 1e6) / 1e6;
-// What can move when its length is typed: an opening's edge (corners from 4b; split points, T4).
-const movable = (ref) => ref?.kind === 'opening';
+// A corner turning less than this from the side beyond it can't be moved along its side.
+const SQUARE_ENOUGH = 0.05;
+
+/**
+ * Whether a length's end can move when the length is typed: an opening's edge; a corner whose
+ * side beyond has rows, none pinned, unless the length's other end is a split point (a row's own
+ * length, T4); never a split point.
+ */
+function movable(ref, station, other, pinned) {
+  if (ref?.kind === 'opening') return true;
+  if (ref?.kind !== 'corner' || other?.kind === 'split') return false;
+  const rows = station.moves || [];
+  return rows.length > 0 && !rows.some((id) => pinned.has(id));
+}
 
 /**
  * The ends of the length between two stations of a side, `a` before `b`, and the one that stays
  * by default (the start, unless the far end can't move); null when neither end can move.
- * @param {{ refs: LengthRef[] }} a
- * @param {{ refs: LengthRef[] }} b
+ * @param {{ refs: LengthRef[], moves?: string[] }} a
+ * @param {{ refs: LengthRef[], moves?: string[] }} b
+ * @param {{ pinnedFaceIds?: Iterable<string> }} [options] pinned rows: a corner whose side beyond
+ *   has one stays
  * @returns {{ from: LengthRef, to: LengthRef, keep: 'from' | 'to',
  *   movable: { from: boolean, to: boolean } } | null}
  */
-export function buildingPlanLengthEnds(a, b) {
+export function buildingPlanLengthEnds(a, b, { pinnedFaceIds = [] } = {}) {
+  const pinned = new Set(pinnedFaceIds);
   const openingIn = (station, edge) =>
     station.refs.find((ref) => ref.kind === 'opening' && ref.edge === edge);
   // An opening from one station to the other: the length is its width.
@@ -63,7 +80,7 @@ export function buildingPlanLengthEnds(a, b) {
     from = pick(a, 'end');
     to = pick(b, 'start');
   }
-  const ends = { from: movable(from), to: movable(to) };
+  const ends = { from: movable(from, a, to, pinned), to: movable(to, b, from, pinned) };
   if (!ends.from && !ends.to) return null;
   return { from, to, keep: ends.to ? 'from' : 'to', movable: ends };
 }
@@ -72,7 +89,8 @@ export function buildingPlanLengthEnds(a, b) {
  * The operation a `set_length` command stands for, on the plan as it is.
  * @param {object} plan the session's snapshot
  * @param {object} command
- * @returns {object} an `update_opening`, with the command's other keys (pins, removals)
+ * @returns {object} an `update_opening`, or a `resize_face` of the whole side beyond a corner,
+ *   with the command's other keys (pins, removals)
  * @throws {Error} with `issues`: `invalid_length`, `length_ends_apart`, `length_end_fixed`
  */
 export function resolveBuildingPlanLength(plan, command) {
@@ -81,27 +99,53 @@ export function resolveBuildingPlanLength(plan, command) {
     refuse('invalid_length', 'Type a length of zero or more, and say which end stays.');
   const floor = plan.floors?.find((entry) => entry.id === floorId);
   const room = floor?.rooms.find((entry) => entry.id === roomId);
-  const found =
-    room &&
-    buildingPlanRoomSides(floor, room, 1)
-      .map((side) => locateEnds(side, from, to))
-      .find(Boolean);
+  const sides = room ? buildingPlanRoomSides(floor, room, 1) : [];
+  const found = sides.map((side) => locateEnds(side, from, to)).find(Boolean);
   if (!found) refuse('length_ends_apart', 'These two ends are not on one side of the room.');
   const [kept, moving] = keep === 'from' ? [found.from, found.to] : [found.to, found.from];
-  if (!movable(moving.ref))
-    refuse(
-      'length_end_fixed',
-      moving.ref.kind === 'split'
-        ? "A split point doesn't move: keep it and type the other end."
-        : "A corner doesn't move by a typed length yet: keep it and type the other end."
-    );
+  if (moving.ref.kind === 'split')
+    refuse('length_end_fixed', "A split point doesn't move: keep it and type the other end.");
+  if (moving.ref.kind === 'corner' && kept.ref.kind === 'split')
+    refuse('length_end_fixed', "A row's own length can't be typed: its split point doesn't move.");
   const width = kept.ref.kind === 'opening' && kept.ref.openingId === moving.ref.openingId;
   if (width && !(length > 0)) refuse('invalid_length', 'An opening needs a width.');
   // Which way from the kept end: as the ends lie, or as the command names them.
   const way = Math.sign(moving.along - kept.along) || (keep === 'from' ? 1 : -1);
   const delta = kept.along + way * length - moving.along;
   const rest = Object.fromEntries(Object.entries(command).filter(([key]) => !KEYS.includes(key)));
-  return { ...rest, ...openingEdit(floor, found.tangent, moving.ref, delta, width) };
+  const edit =
+    moving.ref.kind === 'corner'
+      ? cornerEdit(floor, room, sides, found, moving.ref, delta)
+      : openingEdit(floor, found.tangent, moving.ref, delta, width);
+  return { ...rest, ...edit };
+}
+
+// A corner moved `delta` along its side: the side beyond it moves parallel, whole (T5), by what
+// brings the corner there (more than `delta` where the corner isn't square).
+function cornerEdit(floor, room, sides, found, ref, delta) {
+  const index = sides.indexOf(found.side);
+  const atStart = found.side.stations[0].refs.some(
+    (entry) => entry.kind === 'corner' && entry.vertexId === ref.vertexId
+  );
+  const beyond = atStart ? sides.at(index - 1) : sides[(index + 1) % sides.length];
+  // Its normal points into the room: outward is the other way.
+  const outward = { x: -beyond.normal.x, y: -beyond.normal.y };
+  const slant = dot(outward, found.tangent);
+  if (Math.abs(slant) < SQUARE_ENOUGH)
+    refuse('length_end_fixed', "This corner can't move along its side: keep it instead.");
+  const row = (room.faces || [])
+    .filter((face) => !face.freePath)
+    .flatMap((face) => (face.bindings || []).map((binding) => ({ face, binding })))
+    .find(({ binding }) => beyond.edgeIds.includes(binding.edgeId));
+  if (!row) refuse('length_end_fixed', "This corner's wall has no row to move: keep it instead.");
+  return {
+    type: 'resize_face',
+    floorId: floor.id,
+    faceId: row.face.id,
+    edgeId: row.binding.edgeId,
+    distance: micron(delta * slant),
+    wholeLine: true,
+  };
 }
 
 // The two ends on one side, with where they lie along it; null when either isn't on it. An
@@ -129,13 +173,19 @@ function locateEnds(side, from, to) {
       from: a.find((entry) => entry.ref.edge === 'start'),
       to: b.find((entry) => entry.ref.edge === 'end'),
       tangent: frame.tangent,
+      side,
     };
   const centre = (list) => list.reduce((sum, entry) => sum + entry.along, 0) / list.length;
   const nearest = (list, value) =>
     list.reduce((best, entry) =>
       Math.abs(entry.along - value) < Math.abs(best.along - value) ? entry : best
     );
-  return { from: nearest(a, centre(b)), to: nearest(b, centre(a)), tangent: frame.tangent };
+  return {
+    from: nearest(a, centre(b)),
+    to: nearest(b, centre(a)),
+    tangent: frame.tangent,
+    side,
+  };
 }
 
 // An opening's edge moved `delta` along the side: the opening slides, or its width changes.
