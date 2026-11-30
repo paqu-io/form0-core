@@ -163,3 +163,4 @@ export {
   parseBuildingPlanLength,
   roundBuildingPlanLength,
 } from './building-plan/length-text.js';
+export { buildingPlanColumnLengths } from './building-plan/column-lengths.js';

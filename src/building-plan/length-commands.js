@@ -1,6 +1,7 @@
 import { distance, dot, segmentFrame, subtract } from './geometry.js';
 import { planIssue } from './model.js';
 import { buildingPlanRoomSides } from './room-sides.js';
+import { resolveColumnLength } from './column-lengths.js';
 
 /**
  * A typed length as a command (step 4, 4a, 2026-11-30): `set_length`, by ids, so a host, a laser
@@ -13,7 +14,8 @@ import { buildingPlanRoomSides } from './room-sides.js';
  * One end stays and the other moves what is there (T3): an opening's edge slides the opening, or
  * changes its width when both ends are its own (4a); a corner moves the side beyond it, parallel,
  * the whole side with every row in line (4b, T5: `resize_face` with `wholeLine`). Split points
- * stay, and a row's own length (from a split point to a corner) can't be typed (T4). A moved edge
+ * stay, and a row's own length (from a split point to a corner) can't be typed (T4). A column's
+ * side moves the column or resizes it (4d-1, `column-lengths.js`). A moved edge
  * within half a millimetre of what it meets lands on it (T10). The session translates the command
  * to the operations core already has, so it previews, applies and undoes as one edit, and its
  * refusals are core's (a pinned wall's among them).
@@ -99,6 +101,10 @@ export function resolveBuildingPlanLength(plan, command) {
     refuse('invalid_length', 'Type a length of zero or more, and say which end stays.');
   const floor = plan.floors?.find((entry) => entry.id === floorId);
   const room = floor?.rooms.find((entry) => entry.id === roomId);
+  const rest = Object.fromEntries(Object.entries(command).filter(([key]) => !KEYS.includes(key)));
+  // A column's clearance or size (4d-1, `column-lengths.js`).
+  if ([from?.kind, to?.kind].includes('column'))
+    return { ...rest, ...resolveColumnLength(floor, room, command) };
   const sides = room ? buildingPlanRoomSides(floor, room, 1) : [];
   const found = sides.map((side) => locateEnds(side, from, to)).find(Boolean);
   if (!found) refuse('length_ends_apart', 'These two ends are not on one side of the room.');
@@ -112,7 +118,6 @@ export function resolveBuildingPlanLength(plan, command) {
   // Which way from the kept end: as the ends lie, or as the command names them.
   const way = Math.sign(moving.along - kept.along) || (keep === 'from' ? 1 : -1);
   const delta = kept.along + way * length - moving.along;
-  const rest = Object.fromEntries(Object.entries(command).filter(([key]) => !KEYS.includes(key)));
   const edit =
     moving.ref.kind === 'corner'
       ? cornerEdit(floor, room, sides, found, moving.ref, delta)

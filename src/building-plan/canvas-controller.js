@@ -25,6 +25,7 @@ import { buildingPlanLengthStep } from './length-text.js';
 import { buildingPlanFootprints, buildingPlanFaceAxes } from './footprints.js';
 import { buildingPlanPlasterSurfaces, buildingPlanSidePlaster } from './plaster-surfaces.js';
 import { buildingPlanRoomSides } from './room-sides.js';
+import { buildingPlanColumnLengths } from './column-lengths.js';
 import {
   freeWallBendCorners,
   freeWallCutPoints,
@@ -189,6 +190,7 @@ export function buildingPlanCanvasSnapshot({
           }))
         );
       const bounds = roomBounds(room);
+      const sides = buildingPlanRoomSides(floor, room, gridSize);
       output.rooms.push({
         id: room.id,
         rowId: roomRow.id,
@@ -207,7 +209,7 @@ export function buildingPlanCanvasSnapshot({
         // A new free wall's thickness here (metres), for snapping it while it is drawn (4a-3b).
         freeWallWidth: newFreeWallWidth(floor, room.id, meta.properties),
         // Its sides corner to corner, with their rows and openings, for its lengths (step 2, 2c).
-        sides: buildingPlanRoomSides(floor, room, gridSize),
+        sides,
       });
       const faceRows = roomRow.repeatable[key(meta, 'walls')] || [];
       for (const face of room.faces) {
@@ -364,6 +366,24 @@ export function buildingPlanCanvasSnapshot({
               ? {
                   outline: beamOutline(item.start, item.end, item.width / 2, room.vertices).map(
                     pixels
+                  ),
+                }
+              : {}),
+            // A column's clearances and sizes, with their ends, for typing (step 4, 4d-1).
+            ...(collection === 'columns' && !item.rotation
+              ? {
+                  lengths: buildingPlanColumnLengths(
+                    sides,
+                    {
+                      id: item.id,
+                      rect: {
+                        x: (item.position.x - item.width / 2) * gridSize,
+                        y: (item.position.y - item.height / 2) * gridSize,
+                        width: item.width * gridSize,
+                        height: item.height * gridSize,
+                      },
+                    },
+                    { minLength: 0.005 * gridSize }
                   ),
                 }
               : {}),

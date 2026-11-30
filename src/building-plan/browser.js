@@ -19,6 +19,7 @@ export {
   parseBuildingPlanLength,
   roundBuildingPlanLength,
 } from './length-text.js';
+export { buildingPlanColumnLengths } from './column-lengths.js';
 export { isBuildingPlanInternalCollection } from './metadata.js';
 export {
   normalizeBuildingPlanEditingPolicy,
