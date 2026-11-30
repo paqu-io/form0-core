@@ -9,7 +9,8 @@ import { buildingPlanRoomSides } from './room-sides.js';
  *   (the row there, by id), none when that side stands on a face (under `minLength`) or no face
  *   lies that way; the face stays, the column moves;
  * - its sizes: the width along the side away from the up-and-down clearance (the top without
- *   one), the depth along the side away from the left-and-right one (the left without one). The
+ *   one), the depth along the side away from the left-and-right one (the left without one), never
+ *   off a side standing on a face when the other side is free (4d-1b). The
  *   side towards the shown clearance stays (T7), or the side standing on a face, which never
  *   moves; neither when both do.
  *
@@ -127,35 +128,38 @@ export function buildingPlanColumnLengths(sides, column, { minLength }) {
   }
   const right = rect.x + rect.width;
   const bottom = rect.y + rect.height;
+  // The line a size stands off, by the side it stands off.
+  const lines = {
+    top: [
+      { x: rect.x, y: rect.y },
+      { x: right, y: rect.y },
+      { x: 0, y: -1 },
+    ],
+    bottom: [
+      { x: rect.x, y: bottom },
+      { x: right, y: bottom },
+      { x: 0, y: 1 },
+    ],
+    left: [
+      { x: rect.x, y: rect.y },
+      { x: rect.x, y: bottom },
+      { x: -1, y: 0 },
+    ],
+    right: [
+      { x: right, y: rect.y },
+      { x: right, y: bottom },
+      { x: 1, y: 0 },
+    ],
+  };
   for (const axis of ['x', 'y']) {
     const [first, second] = AXES[axis];
-    // Along the side away from the other axis' clearance.
-    const other = shown[axis === 'x' ? 'y' : 'x'];
-    const far = other === (axis === 'x' ? 'top' : 'left');
-    const [from, to, normal] =
-      axis === 'x'
-        ? far
-          ? [
-              { x: rect.x, y: bottom },
-              { x: right, y: bottom },
-              { x: 0, y: 1 },
-            ]
-          : [
-              { x: rect.x, y: rect.y },
-              { x: right, y: rect.y },
-              { x: 0, y: -1 },
-            ]
-        : far
-          ? [
-              { x: right, y: rect.y },
-              { x: right, y: bottom },
-              { x: 1, y: 0 },
-            ]
-          : [
-              { x: rect.x, y: rect.y },
-              { x: rect.x, y: bottom },
-              { x: -1, y: 0 },
-            ];
+    // Along the side away from the other axis' clearance, unless that side stands on a face and
+    // the other doesn't (4d-1b: not over the wall).
+    const across = AXES[axis === 'x' ? 'y' : 'x'];
+    let off = shown[axis === 'x' ? 'y' : 'x'] === across[0] ? across[1] : across[0];
+    const facing = off === across[0] ? across[1] : across[0];
+    if (hits[off]?.onFace && !hits[facing]?.onFace) off = facing;
+    const [from, to, normal] = lines[off];
     const fixed = { from: Boolean(hits[first]?.onFace), to: Boolean(hits[second]?.onFace) };
     const keep = fixed.from ? 'from' : fixed.to ? 'to' : shown[axis] === second ? 'to' : 'from';
     lengths.push({

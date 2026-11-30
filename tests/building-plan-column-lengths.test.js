@@ -126,6 +126,17 @@ test('a column against a wall: no clearance across it; its side on the wall stay
   const width = lengths.find((entry) => entry.kind === 'size' && entry.ends.from.side === 'left');
   assert.deepEqual(width.ends.movable, { from: false, to: true });
   assert.equal(width.ends.keep, 'from');
+  // 4d-1b (hand test, 2026-11-30): its depth stands off its free side, not over the wall.
+  const depth = lengths.find((entry) => entry.kind === 'size' && entry.axis === 'y');
+  assert.deepEqual(depth.normal, { x: 1, y: 0 });
+  nearPoint(depth.from, { x: 0.3, y: 1.6 }, 'depth from');
+  nearPoint(depth.to, { x: 0.3, y: 2 }, 'depth to');
+  // Against the top wall instead: its width stands off its bottom.
+  const top = plan({ position: { x: 2.5, y: 0.2 } }).lengths();
+  assert.deepEqual(top.find((entry) => entry.kind === 'size' && entry.axis === 'x').normal, {
+    x: 0,
+    y: 1,
+  });
 });
 
 test('typing a clearance moves the column; typing a size keeps one side', () => {
