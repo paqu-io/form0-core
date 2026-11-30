@@ -93,13 +93,15 @@ test("a wall face's copy of an opening presents as the opening", () => {
   assert.equal(si.toDisplay(width, 0.9000000000000001), 0.9);
 });
 
-test('plan lengths show to the centimetre, sizes to the millimetre; typed values keep theirs', () => {
-  // Wall beams hand test (2026-11-24): a beam following a dragged wall read 5.71405.
+test('plan lengths show to the millimetre, sizes to the millimetre; typed values keep theirs', () => {
+  // Wall beams hand test (2026-11-24): a beam following a dragged wall read 5.71405; to the
+  // centimetre then, to the millimetre since 4c-3 (2026-11-30), as the canvas shows it.
   const field = (node, name) =>
     meta.repeatablesByNodeKey[node].fieldsByOriginalDataName[name].field;
   const si = createBuildingPlanPresentation({ metadata: [meta] });
-  assert.equal(si.toDisplay(field('wall_beams', 'wall_beam_length'), 5.71405), 5.71);
+  assert.equal(si.toDisplay(field('wall_beams', 'wall_beam_length'), 5.71405), 5.714);
   assert.equal(si.toDisplay(field('face_doors', 'door_offset'), 1.19014), 1.19);
+  assert.equal(si.toDisplay(field('face_doors', 'door_width'), 0.905), 0.905);
   assert.equal(si.toDisplay(field('wall_beams', 'wall_beam_width'), 0.2034), 203);
   assert.equal(si.fromDisplay(field('wall_beams', 'wall_beam_length'), 5.714), 5.714);
   const imperial = createBuildingPlanPresentation({

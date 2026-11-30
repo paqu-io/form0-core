@@ -293,9 +293,10 @@ export function createBuildingPlanPresentation({
       ? Number((value * factor).toPrecision(14))
       : value;
   // Shown as the canvas shows lengths (2026-11-24: a beam following a wall read 5.71405): metres
-  // to the centimetre, millimetres whole, feet to the hundredth, inches to the tenth. Stored values
-  // keep their precision; a field only writes what is typed (`fromDisplay`).
-  const DECIMALS = { m: 2, mm: 0, ft: 2, in: 1 };
+  // to the millimetre (4c-3; it was the centimetre, which hid a typed 0.905), millimetres whole,
+  // feet to the hundredth, inches to the tenth. Stored values keep their precision; a field only
+  // writes what is typed (`fromDisplay`).
+  const DECIMALS = { m: 3, mm: 0, ft: 2, in: 1 };
   const toDisplay = (field, value) => {
     const kind = kindFor(field);
     if (!kind) return value;

@@ -1,15 +1,19 @@
 /**
  * A length typed on the plan canvas (step 4: T10, T11, 2026-11-30), from text in the plan's units
- * to metres, rounded to what the canvas's lengths show: the centimetre, or the eighth of an inch
- * in imperial. Metres take a point or a comma and an optional m, cm or mm; imperial takes feet and
- * inches as people write them (12' 6", 12'-6", 12 6, 12' 6 1/2", 12' 6½", 150", 12.5 as feet)
- * and metres with a unit. Shared by web and mobile, and by what a laser meter types in keyboard
- * mode. The canvas's lengths are written here too (4c), so a pill's text parses as it reads.
+ * to metres, rounded to what the canvas's lengths can show: the millimetre, or the sixteenth of an
+ * inch in imperial (4c-3; it was the centimetre and the eighth). Metres take a point or a comma
+ * and an optional m, cm or mm; imperial takes feet and inches as people write them (12' 6",
+ * 12'-6", 12 6, 12' 6 1/2", 12' 6½", 150", 12.5 as feet) and metres with a unit. Shared by web and
+ * mobile, and by what a laser meter types in keyboard mode. The canvas's lengths are written here
+ * too (4c), so a pill's text parses as it reads.
  */
 
 const INCH = 0.0254;
-// The eighths of an inch as one glyph each (4c, C1): 12' 6½".
-const EIGHTHS = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'];
+// What a typed length rounds to and a pill can show (4c-3): the millimetre; the sixteenth of an
+// inch, the finest mark on a tape.
+const MM = 0.001;
+const SIXTEENTHS = 16;
+// Fraction glyphs, typed or pasted (the pills write fractions as plain text since 4c-3).
 const GLYPHS = {
   '⅛': '1/8',
   '¼': '1/4',
@@ -41,15 +45,16 @@ const formats = new Map();
 const roundTo = (value, step) => Math.round(Number((value / step).toFixed(9))) * step;
 
 /**
- * Rounds a length in metres to what the canvas shows: the centimetre, or the eighth of an inch.
+ * Rounds a length in metres to what the canvas can show: the millimetre, or the sixteenth of an
+ * inch.
  * @param {number} metres
  * @param {'si' | 'imperial'} [measurementSystem]
- * @returns {number} metres, without float noise
+ * @returns {number} metres, without float noise (to the micron)
  */
 export function roundBuildingPlanLength(metres, measurementSystem = 'si') {
   return measurementSystem === 'imperial'
-    ? Number((roundTo(metres / INCH, 1 / 8) * INCH).toFixed(6))
-    : Number(roundTo(metres, 0.01).toFixed(2));
+    ? Number((roundTo(metres / INCH, 1 / SIXTEENTHS) * INCH).toFixed(6))
+    : Number(roundTo(metres, MM).toFixed(3));
 }
 
 /**
@@ -86,9 +91,10 @@ export function buildingPlanLengthStep(measurementSystem = 'si') {
 }
 
 /**
- * A length as the canvas shows it (4c, C1, C2): metres with two decimals in the locale's decimal
- * sign; feet and inches to the eighth of an inch (12' 6½", 12' 0", 12' 0½", 6½" under a foot,
- * 0").
+ * A length as the canvas shows it (4c, C1, C2; 4c-3): metres with two decimals in the locale's
+ * decimal sign, three when there is a millimetre (4.20, 4.205); feet and inches to the sixteenth
+ * of an inch, the fraction in plain text as it is typed (12' 6 1/2", 12' 0", 12' 0 5/16", 6 1/2"
+ * under a foot, 1/2", 0").
  * @param {number} metres
  * @param {{ measurementSystem?: 'si' | 'imperial', locale?: string, unit?: boolean }} [options]
  *   `unit`: metres followed by " m" (feet and inches carry their marks)
@@ -99,33 +105,46 @@ export function formatBuildingPlanLength(
   { measurementSystem = 'si', locale = 'en', unit = false } = {}
 ) {
   if (measurementSystem === 'imperial') return feetAndInches(metres);
-  // Rounded as a typed value is first, so float noise reads the same both ways (1.855 is 1.86).
+  // Rounded as a typed value is first, so float noise reads the same both ways.
   const text = metricFormat(locale).format(roundBuildingPlanLength(metres));
   return unit ? `${text} m` : text;
 }
 
 function feetAndInches(metres) {
-  const eighths = Math.round(Number(((Math.abs(metres) / INCH) * 8).toFixed(9)));
-  const feet = Math.floor(eighths / 96);
-  const whole = Math.floor((eighths % 96) / 8);
-  const fraction = EIGHTHS[eighths % 8];
-  // Under a foot a fraction stands alone (½"); with feet the inches are always written (12' 0½").
-  const inches = `${whole || !fraction || feet ? whole : ''}${fraction}"`;
-  const sign = metres < 0 && eighths > 0 ? '-' : '';
-  return feet ? `${sign}${feet}' ${inches}` : `${sign}${inches}`;
+  const parts = Math.round(Number(((Math.abs(metres) / INCH) * SIXTEENTHS).toFixed(9)));
+  const feet = Math.floor(parts / (12 * SIXTEENTHS));
+  const whole = Math.floor((parts % (12 * SIXTEENTHS)) / SIXTEENTHS);
+  const fraction = reduced(parts % SIXTEENTHS, SIXTEENTHS);
+  // Under a foot a fraction stands alone (1/2"); with feet the inches are always written
+  // (12' 0 1/2").
+  const inches = [whole || !fraction || feet ? whole : '', fraction].filter((p) => p !== '');
+  const sign = metres < 0 && parts > 0 ? '-' : '';
+  const text = `${inches.join(' ')}"`;
+  return feet ? `${sign}${feet}' ${text}` : `${sign}${text}`;
+}
+
+/** `numerator/denominator` in lowest terms, or '' for none. */
+function reduced(numerator, denominator) {
+  if (!numerator) return '';
+  let [a, b] = [numerator, denominator];
+  while (b) [a, b] = [b, a % b];
+  return `${numerator / a}/${denominator / a}`;
 }
 
 function metricFormat(locale) {
   if (!formats.has(locale)) {
     let format;
     try {
+      // Two decimals, a third for the millimetre when there is one (4c-3).
       format = new Intl.NumberFormat(locale, {
         minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        maximumFractionDigits: 3,
         useGrouping: false,
       });
     } catch {
-      format = { format: (value) => Number(value).toFixed(2) };
+      format = {
+        format: (value) => (value.toFixed(3).endsWith('0') ? value.toFixed(2) : value.toFixed(3)),
+      };
     }
     formats.set(locale, format);
   }
