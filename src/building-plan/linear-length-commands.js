@@ -1,6 +1,7 @@
 import { planIssue } from './model.js';
 import { buildingPlanRoomSides } from './room-sides.js';
 import { freeWallSideDistance, offsetLine } from './free-wall-lines.js';
+import { openingEdgeEdit } from './opening-edge-edit.js';
 import {
   ON_FACE_M,
   buildingPlanLinearLengths,
@@ -10,7 +11,9 @@ import {
 
 /**
  * `set_length` with a free wall's or a room beam's ends (step 4, 4d-2): the length or clearance
- * `linear-lengths.js` gives, matched either way round, as the edit core already has.
+ * `linear-lengths.js` gives, matched either way round, as the edit core already has. A free wall's
+ * chain (4d-3, `free-wall-chain.js`): an opening's edge slides it or changes its width, as on a
+ * room side (`update_opening`); a free end moves along the wall, its openings keeping their place.
  */
 
 const PARALLEL = 1e-9;
@@ -26,11 +29,17 @@ const refuse = (code, message) => {
   throw Object.assign(new Error(message), { issues: [planIssue(code, message)] });
 };
 
+const dot = (a, b) => a.x * b.x + a.y * b.y;
+
+// An opening named without its edge matches either (the one nearer the other end, by the chain).
 const same = (a, b) =>
   a?.kind === b?.kind &&
   (a.kind === 'face'
     ? a.faceId === b.faceId
-    : (a.faceId ?? a.beamId) === (b.faceId ?? b.beamId) && (a.end ?? a.side) === (b.end ?? b.side));
+    : a.kind === 'opening'
+      ? a.openingId === b.openingId && (!a.edge || !b.edge || a.edge === b.edge)
+      : (a.faceId ?? a.beamId) === (b.faceId ?? b.beamId) &&
+        (a.end ?? a.side) === (b.end ?? b.side));
 
 // Where the line through `p` along `dir` crosses the line through `a`–`b` (null: parallel).
 function crossing(p, dir, [a, b]) {
@@ -49,9 +58,12 @@ function crossing(p, dir, [a, b]) {
  */
 export function resolveLinearLength(floor, room, { from, to, keep, length }) {
   const own = [from, to].find((ref) => ['free_wall', 'beam'].includes(ref?.kind));
+  const opening = [from, to].find((ref) => ref?.kind === 'opening');
   const element = room
-    ? roomLinearElements(floor, room).find(
-        (entry) => entry.kind === own.kind && entry.id === (own.faceId ?? own.beamId)
+    ? roomLinearElements(floor, room).find((entry) =>
+        own
+          ? entry.kind === own.kind && entry.id === (own.faceId ?? own.beamId)
+          : (entry.openings || []).some((item) => item.id === opening?.openingId)
       )
     : null;
   if (!element) refuse('length_ends_apart', 'That free wall or beam is not in this room.');
@@ -66,8 +78,11 @@ export function resolveLinearLength(floor, room, { from, to, keep, length }) {
         (same(entry.ends.from, to) && same(entry.ends.to, from)))
   );
   if (!found) refuse('length_ends_apart', 'These two ends have no length between them.');
-  const moving = keep === 'from' ? to : from;
-  if (!found.ends.movable[same(found.ends.from, moving) ? 'from' : 'to'])
+  const direct = same(found.ends.from, from) && same(found.ends.to, to);
+  const movingSide = (keep === 'from') === direct ? 'to' : 'from';
+  const keptSide = movingSide === 'from' ? 'to' : 'from';
+  const moving = found.ends[movingSide];
+  if (!found.ends.movable[movingSide])
     refuse(
       'length_end_fixed',
       found.kind === 'clearance'
@@ -81,7 +96,19 @@ export function resolveLinearLength(floor, room, { from, to, keep, length }) {
     ...element.lines,
   ];
   const restsOn = (point) => segments.find((segment) => gapTo(point, segment) < ON_FACE_M);
-  if (found.kind === 'length') {
+  if ([found.ends.from, found.ends.to].some((ref) => ref.kind === 'opening')) {
+    // A free wall's chain (4d-3): the moving end goes to the length from the kept one.
+    const along = (point) => dot(sub(point, start), dir);
+    const [kept, moved] = [along(found[keptSide]), along(found[movingSide])];
+    const target = kept + (Math.sign(moved - kept) || (movingSide === 'to' ? 1 : -1)) * length;
+    if (moving.kind === 'opening') {
+      const width = found.ends[keptSide].openingId === moving.openingId;
+      if (width && !(length > 0)) refuse('invalid_length', 'An opening needs a width.');
+      return openingEdgeEdit(floor, dir, moving, target - moved, width);
+    }
+    if (moving.end === 'end') end = add(start, dir, target);
+    else start = add(start, dir, target);
+  } else if (found.kind === 'length') {
     if (!(length > 0)) refuse('invalid_length', 'Type a length above zero.');
     if (moving.end === 'end') end = add(start, dir, length);
     else start = add(end, dir, -length);

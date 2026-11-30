@@ -1,8 +1,10 @@
-import { distance, dot, segmentFrame, subtract } from './geometry.js';
+import { dot, segmentFrame, subtract } from './geometry.js';
 import { planIssue } from './model.js';
 import { buildingPlanRoomSides } from './room-sides.js';
 import { resolveColumnLength } from './column-lengths.js';
 import { resolveLinearLength } from './linear-length-commands.js';
+import { openingEdgeEdit } from './opening-edge-edit.js';
+import { onFreeWall } from './free-wall-chain.js';
 
 /**
  * A typed length as a command (step 4, 4a, 2026-11-30): `set_length`, by ids, so a host, a laser
@@ -25,8 +27,6 @@ import { resolveLinearLength } from './linear-length-commands.js';
 
 /** @typedef {import('./side-stations.js').LengthRef} LengthRef */
 
-// Half a millimetre: a typed edge this close to a row's end or another opening's lands on it.
-const LANDING = 0.0005 + 1e-9;
 const KEYS = ['type', 'floorId', 'roomId', 'from', 'to', 'keep', 'length'];
 
 const refuse = (code, message) => {
@@ -107,9 +107,10 @@ export function resolveBuildingPlanLength(plan, command) {
   // A column's clearance or size (4d-1, `column-lengths.js`).
   if ([from?.kind, to?.kind].includes('column'))
     return { ...rest, ...resolveColumnLength(floor, room, command) };
-  // A free wall's or a room beam's length or clearance (4d-2, `linear-lengths.js`).
-  if ([from?.kind, to?.kind].some((kind) => kind === 'free_wall' || kind === 'beam'))
-    return { ...rest, ...resolveLinearLength(floor, room, command) };
+  // A free wall's or a room beam's length or clearance (4d-2, `linear-lengths.js`), or a free
+  // wall's chain (4d-3, `free-wall-chain.js`).
+  const linear = (ref) => ['free_wall', 'beam'].includes(ref?.kind) || onFreeWall(floor, room, ref);
+  if (linear(from) || linear(to)) return { ...rest, ...resolveLinearLength(floor, room, command) };
   const sides = room ? buildingPlanRoomSides(floor, room, 1) : [];
   const found = sides.map((side) => locateEnds(side, from, to)).find(Boolean);
   if (!found) refuse('length_ends_apart', 'These two ends are not on one side of the room.');
@@ -126,7 +127,7 @@ export function resolveBuildingPlanLength(plan, command) {
   const edit =
     moving.ref.kind === 'corner'
       ? cornerEdit(floor, room, sides, found, moving.ref, delta)
-      : openingEdit(floor, found.tangent, moving.ref, delta, width);
+      : openingEdgeEdit(floor, found.tangent, moving.ref, delta, width);
   return { ...rest, ...edit };
 }
 
@@ -196,58 +197,4 @@ function locateEnds(side, from, to) {
     tangent: frame.tangent,
     side,
   };
-}
-
-// An opening's edge moved `delta` along the side: the opening slides, or its width changes.
-function openingEdit(floor, tangent, ref, delta, width) {
-  const wall = floor.walls.find((entry) =>
-    [...(entry.doors || []), ...(entry.windows || [])].some((item) => item.id === ref.openingId)
-  );
-  const opening = [...wall.doors, ...wall.windows].find((item) => item.id === ref.openingId);
-  const segment = wall.segments.find((entry) => entry.id === opening.segmentId);
-  const along = segmentFrame(segment.start, segment.end);
-  const way = Math.sign(dot(along.tangent, tangent)) || 1;
-  // The side's start edge is the segment's low end when they run the same way.
-  const low = (ref.edge === 'start') === way > 0;
-  const shift = delta * way;
-  let lo = opening.offset;
-  let hi = opening.offset + opening.width;
-  if (!width || low) lo += shift;
-  if (!width || !low) hi += shift;
-  const marks = landingMarks(floor, wall, segment, opening.id);
-  const landing = (value) => {
-    const near = marks.find((mark) => Math.abs(mark - value) <= LANDING);
-    return near === undefined ? 0 : near - value;
-  };
-  if (width) {
-    if (low) lo += landing(lo);
-    else hi += landing(hi);
-  } else {
-    const moves = [landing(lo), landing(hi)].filter((value) => value !== 0);
-    const nudge = moves.sort((p, q) => Math.abs(p) - Math.abs(q))[0] || 0;
-    lo += nudge;
-    hi += nudge;
-  }
-  return {
-    type: 'update_opening',
-    floorId: floor.id,
-    wallId: wall.id,
-    openingId: opening.id,
-    segmentId: segment.id,
-    offset: micron(lo),
-    width: micron(hi - lo),
-  };
-}
-
-// What a typed edge lands on: the segment's ends, its rows' ends, the other openings' edges.
-function landingMarks(floor, wall, segment, openingId) {
-  const marks = [0, distance(segment.start, segment.end)];
-  for (const room of floor.rooms)
-    for (const face of room.faces || [])
-      for (const binding of face.bindings || [])
-        if (binding.segmentId === segment.id) marks.push(...binding.interval);
-  for (const other of [...(wall.doors || []), ...(wall.windows || [])])
-    if (other.id !== openingId && other.segmentId === segment.id)
-      marks.push(other.offset, other.offset + other.width);
-  return marks;
 }

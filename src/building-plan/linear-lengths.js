@@ -1,4 +1,5 @@
 import { faceCentreline } from './free-wall-lines.js';
+import { buildingPlanFreeWallChain, freeWallOpenings } from './free-wall-chain.js';
 
 /**
  * A free wall's and a room beam's lengths (step 4, 4d-2, E4, E5, E6; 2026-11-30): a straight
@@ -65,10 +66,12 @@ function reach(sides, origin, direction, tolerance) {
  * @param {Array<{ pieces?: Array<{ from: Point, to: Point, faceId: string | null }> }>} sides
  *   the room's sides (`room-sides.js`)
  * @param {{ kind: 'free_wall' | 'beam', id: string | null, start: Point, end: Point,
- *   half: number }} element its centreline and half its width
+ *   half: number, openings?: Array<{ id: string, from: Point, to: Point }> }} element its
+ *   centreline, half its width and a free wall's openings (their ends on it, 4d-3)
  * @param {{ minLength: number, lines?: Array<[Point, Point]>, fixed?: boolean }} options `lines`:
- *   other free walls' and beams' sides, an end on one stays; `fixed`: its length only, read-only
- * @returns {Array<object>} its length, then its clearances (across, along), as column lengths
+ *   other free walls' and beams' sides, an end on one stays; `fixed`: its lengths only, read-only
+ * @returns {Array<object>} a free wall's chain (tier 0) when it has openings, its length (tier 1
+ *   then), then its clearances (across, along), as column lengths
  */
 export function buildingPlanLinearLengths(
   sides,
@@ -88,27 +91,6 @@ export function buildingPlanLinearLengths(
   ];
   const on = (point) => segments.some((segment) => gapTo(point, segment) < minLength);
   const attached = { from: on(start), to: on(end) };
-  // Beside it, above it (left of it when it runs up and down), as a drag shows it.
-  let normal = { x: -dir.y, y: dir.x };
-  if (normal.y > PARALLEL || (Math.abs(normal.y) <= PARALLEL && normal.x > 0))
-    normal = { x: -normal.x, y: -normal.y };
-  const length = {
-    kind: 'length',
-    from: start,
-    to: end,
-    normal: { x: normal.x + 0, y: normal.y + 0 },
-    half,
-    ends:
-      fixed || (attached.from && attached.to)
-        ? null
-        : {
-            from: ref({ end: 'start' }),
-            to: ref({ end: 'end' }),
-            keep: attached.to && !attached.from ? 'to' : 'from',
-            movable: { from: !attached.from, to: !attached.to },
-          },
-  };
-  if (fixed) return [length];
   const left = { x: dir.y, y: -dir.x };
   const right = { x: -dir.y, y: dir.x };
   const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
@@ -121,14 +103,44 @@ export function buildingPlanLinearLengths(
       { name: { end: 'end' }, origin: end, direction: dir },
       { name: { end: 'start' }, origin: start, direction: { x: -dir.x, y: -dir.y } },
     ],
-  ];
-  const result = [length];
-  for (const rays of axes) {
-    const hits = rays
+  ].map((rays) =>
+    rays
       .map((ray) => ({ ray, hit: reach(sides || [], ray.origin, ray.direction, minLength) }))
       .filter(({ hit }) => hit)
-      .sort((a, b) => a.hit.distance - b.hit.distance);
-    const nearest = hits[0];
+      .sort((a, b) => a.hit.distance - b.hit.distance)
+  );
+  // Beside it, away from the nearer face across (4d-3, F4: clear of the clearance shown there);
+  // with none, above it (left of it when it runs up and down), as a drag shows it.
+  let normal = { x: -dir.y, y: dir.x };
+  const nearer = axes[0][0]?.ray.direction;
+  if (nearer) normal = { x: -nearer.x, y: -nearer.y };
+  else if (normal.y > PARALLEL || (Math.abs(normal.y) <= PARALLEL && normal.x > 0))
+    normal = { x: -normal.x, y: -normal.y };
+  normal = { x: normal.x + 0, y: normal.y + 0 };
+  const chain =
+    element.kind === 'free_wall'
+      ? buildingPlanFreeWallChain(element, { attached, fixed, normal, half })
+      : [];
+  const length = {
+    kind: 'length',
+    tier: chain.length ? 1 : 0,
+    from: start,
+    to: end,
+    normal,
+    half,
+    ends:
+      fixed || (attached.from && attached.to)
+        ? null
+        : {
+            from: ref({ end: 'start' }),
+            to: ref({ end: 'end' }),
+            keep: attached.to && !attached.from ? 'to' : 'from',
+            movable: { from: !attached.from, to: !attached.to },
+          },
+  };
+  const result = [...chain, length];
+  if (fixed) return result;
+  for (const [nearest] of axes) {
     if (!nearest || nearest.hit.distance < minLength) continue;
     const { ray, hit } = nearest;
     result.push({
@@ -152,7 +164,8 @@ export function buildingPlanLinearLengths(
 
 /**
  * The room's free walls and beams as straight elements, in metres, each with the other ones'
- * sides (where its ends may rest) and whether it is read-only (a bent or split free wall).
+ * sides (where its ends may rest), whether it is read-only (a bent or split free wall) and a free
+ * wall's openings.
  * @param {object} floor
  * @param {object} room
  */
@@ -174,6 +187,8 @@ export function roomLinearElements(floor, room) {
         face.freePath.length !== 2 ||
         face.freePath.some((point) => point.editingCutId) ||
         Boolean(face.lineage?.editingReturn),
+      // Its doors and windows break its chain (4d-3).
+      openings: freeWallOpenings(floor, face),
       face,
       centre,
     });
@@ -224,6 +239,11 @@ export function buildingPlanRoomLinearLengths(floor, room, sides, gridSize) {
           start: scale(element.start),
           end: scale(element.end),
           half: element.half * gridSize,
+          openings: (element.openings || []).map((opening) => ({
+            id: opening.id,
+            from: scale(opening.from),
+            to: scale(opening.to),
+          })),
         },
         {
           minLength: ON_FACE_M * gridSize,
