@@ -196,7 +196,8 @@ function offers(centre, half, settings) {
  *   gridSize: number,
  *   tolerance: (key: string) => number,
  *   free?: boolean,
- * }} options `size` in canvas units (width along x, depth along y); `from`: where the dragged
+ *   stepM?: number,
+ * }} options `stepM`: the step in metres (an inch in imperial, 4c); `size` in canvas units (width along x, depth along y); `from`: where the dragged
  *   column last was (none when placing); `free`: no pulls (Alt, or snapping off), only the step,
  *   the region and the overlaps
  * @returns {{ centre: { x: number, y: number }, fits: boolean, guides: object[], keys: string[] }}
@@ -204,10 +205,10 @@ function offers(centre, half, settings) {
  */
 export function snapColumn(
   centre,
-  { size, from = null, targets, gridSize, tolerance, free = false }
+  { size, from = null, targets, gridSize, tolerance, free = false, stepM = STEP_M }
 ) {
   const half = { x: size.width / 2, y: size.height / 2 };
-  const settings = { targets, tolerance, step: STEP_M * gridSize, free };
+  const settings = { targets, tolerance, step: stepM * gridSize, free };
   const fits = (point) => columnFits(point, half, targets, gridSize);
   const pick = (point) => offers(point, half, settings).find((offer) => fits(offer.centre));
   const found = pick(centre);

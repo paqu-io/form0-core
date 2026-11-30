@@ -22,7 +22,10 @@ import { belowMove, belowRing, isBelow, pullGuide } from './floor-below-pulls.js
  * (`tolerance(key)` is larger for a key it holds) and shows the guides.
  */
 
-/** One centimetre in metres: the step a position takes when nothing pulls it. */
+/**
+ * One centimetre in metres: the step a position takes when nothing pulls it, unless the caller
+ * gives another (`stepM`: an inch in imperial, 4c; from the canvas snapshot's `lengthStep`).
+ */
 export const STEP_M = 0.01;
 
 /** Where a locked line (`fixed` held at `value`) crosses segment `a`–`b`, as the free coordinate. */
@@ -56,15 +59,16 @@ function lineUp(point, axis, align, tolerance) {
  *   gridSize: number,
  *   tolerance: (key: string) => number,
  *   free?: boolean,
+ *   stepM?: number,
  * }} options `from`: the other end (none for the first point of a drawing); `free`: no pulls
- *   (Alt, or snapping off): only the 1 cm step and the room
+ *   (Alt, or snapping off): only the step and the room; `stepM`: the step in metres
  * @returns {{ point: { x: number, y: number }, guides: object[], keys: string[] }}
  */
 export function snapFreeWallEnd(
   point,
-  { from = null, targets, gridSize, tolerance, free = false, half = 0, last = null }
+  { from = null, targets, gridSize, tolerance, free = false, half = 0, last = null, stepM = STEP_M }
 ) {
-  const step = STEP_M * gridSize;
+  const step = stepM * gridSize;
   const round = (value) => Math.round(value / step) * step;
   const guides = [];
   const keys = [];
@@ -169,14 +173,25 @@ const samples = (path) =>
  *   free?: boolean,
  *   half?: number,
  *   flush?: boolean,
- * }} options `flush`: stopped against a face, it stays flush there (a beam, 3a)
+ *   stepM?: number,
+ * }} options `flush`: stopped against a face, it stays flush there (a beam, 3a); `stepM`: the
+ *   step in metres
  * @returns {{ points: Array<{ x: number, y: number }>, guides: object[], keys: string[] }}
  */
 export function snapFreeWallTranslation(
   points,
-  { originalPoints, targets, gridSize, tolerance, free = false, half = 0, flush = false }
+  {
+    originalPoints,
+    targets,
+    gridSize,
+    tolerance,
+    free = false,
+    half = 0,
+    flush = false,
+    stepM = STEP_M,
+  }
 ) {
-  const step = STEP_M * gridSize;
+  const step = stepM * gridSize;
   const ends = [points[0], points.at(-1)];
   const guides = [];
   const keys = [];

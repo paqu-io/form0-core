@@ -21,6 +21,7 @@ import {
 import { normalizeBuildingPlanEditingPolicy } from './editing-policy.js';
 import { faceExtent } from './face-extent.js';
 import { createBuildingPlanInteraction } from './interaction.js';
+import { buildingPlanLengthStep } from './length-text.js';
 import { buildingPlanFootprints, buildingPlanFaceAxes } from './footprints.js';
 import { buildingPlanPlasterSurfaces, buildingPlanSidePlaster } from './plaster-surfaces.js';
 import { buildingPlanRoomSides } from './room-sides.js';
@@ -395,7 +396,8 @@ export function buildingPlanCanvasSnapshot({
  * No DOM, framework, lifecycle event, or record persistence belongs in this controller.
  * `derivedCommands` runs the geometry commands on the derived core (see the record session); a
  * host passes the same value to every session of one plan. `floorId`: the floor to show (an
- * entry's own floor; `showFloor` changes it), else the first.
+ * entry's own floor; `showFloor` changes it), else the first. `measurementSystem`: the step drags
+ * land on (`setMeasurementSystem` changes it).
  */
 export class BuildingPlanCanvasController {
   constructor({
@@ -413,6 +415,7 @@ export class BuildingPlanCanvasController {
     presentQuestion,
     derivedCommands = false,
     floorId = null,
+    measurementSystem = 'si',
   }) {
     Object.assign(this, {
       meta,
@@ -441,6 +444,7 @@ export class BuildingPlanCanvasController {
       policy: () => this.editingPolicy,
     });
     this.gridSize = 20;
+    this.setMeasurementSystem(measurementSystem);
     this.activeFloorIndex = 0;
     // The floor shown, by id, so it stays shown when floors are added or reordered: an entry's own
     // floor (`floorId`, a host's scope), else the one its tabs chose; none, the first.
@@ -541,6 +545,8 @@ export class BuildingPlanCanvasController {
         }),
       history: this.session?.getState(),
       guides: this.interaction?.getGuides() || [],
+      // What a drag lands on when nothing pulls it, in metres (4c).
+      lengthStep: this.lengthStep,
     });
     for (const wall of view.walls) wall.pinned = this.pinnedFaceIds.has(wall.id);
     return view;
@@ -552,6 +558,10 @@ export class BuildingPlanCanvasController {
   }
   emitUpdate() {
     for (const listener of this.listeners) listener(this.getSnapshot());
+  }
+  /** The plan's units (`si` or `imperial`): the step drags land on (4c). */
+  setMeasurementSystem(measurementSystem) {
+    this.lengthStep = buildingPlanLengthStep(measurementSystem);
   }
   setGridSize(size) {
     if (Number.isFinite(size) && size > 0) {

@@ -10,7 +10,10 @@ import { freeWallSideDistance } from './free-wall-lines.js';
  * element from the result.
  */
 
-/** One centimetre in metres: an opening's start and width are whole centimetres. */
+/**
+ * One centimetre in metres: an opening's start is on whole centimetres, unless the snapshot has
+ * another step (`lengthStep`: an inch in imperial, 4c).
+ */
 const STEP_M = 0.01;
 
 /** The segment of a face nearest to `point` (the first without one). */
@@ -87,8 +90,9 @@ export function placeBuildingPlanOpening(view, { wallId, width, mark = null }) {
     const low = Math.min(...ends);
     const limits = [scale.toMetres(stretch[0]), scale.toMetres(stretch[1])];
     const [min, max] = [Math.min(...limits), Math.max(...limits)];
+    const step = view.lengthStep || STEP_M;
     const steps = [Math.round, Math.ceil, Math.floor].map(
-      (round) => round(low / STEP_M - 1e-9) * STEP_M
+      (round) => round(low / step - 1e-9) * step
     );
     const start = steps.find((value) => value >= min - 1e-9 && value + width <= max + 1e-9);
     if (start != null) {
@@ -175,6 +179,7 @@ export function placeBuildingPlanColumn(
     size: { width: half.x * 2, height: half.y * 2 },
     targets: columnTargets(view, { roomId }),
     gridSize,
+    stepM: view.lengthStep || undefined,
     tolerance: () => 8 / zoom,
   });
   return result.fits ? result.centre : null;

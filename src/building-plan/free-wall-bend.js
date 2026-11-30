@@ -51,13 +51,14 @@ function onRun(snapped, end, start, step) {
  * slides along it, on the 1 cm step from the run's far end. A guide runs from that end.
  * @param {{ x: number, y: number }} point
  * @param {{ ends: [object, object], start?: object | null, last?: object | null, half: number,
- *   targets: object, gridSize: number, tolerance: (key: string) => number, free?: boolean }}
+ *   targets: object, gridSize: number, tolerance: (key: string) => number, free?: boolean,
+ *   stepM?: number }}
  *   options `ends`: the runs' far ends (the earlier portion's start, the later portion's end);
  *   `start`: the split point when the drag began
  */
 export function snapFreeWallBend(
   point,
-  { ends, start = null, last = null, half, targets, gridSize, tolerance, free }
+  { ends, start = null, last = null, half, targets, gridSize, tolerance, free, stepM = STEP_M }
 ) {
   const runs = start
     ? ends
@@ -70,11 +71,12 @@ export function snapFreeWallBend(
     gridSize,
     tolerance,
     free,
+    stepM,
   });
   const run = snapped.keys
     .map((key) => runs[Number(/^line:(\d+)$/.exec(key)?.[1]) - base])
     .find(Boolean);
-  const guided = run ? onRun(snapped, run.end, start, STEP_M * gridSize) : snapped;
+  const guided = run ? onRun(snapped, run.end, start, stepM * gridSize) : snapped;
   const held = holdFreeWallBend(
     ends,
     guided.point,

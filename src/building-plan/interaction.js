@@ -376,6 +376,8 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
       ...extra,
       targets,
       gridSize,
+      // The step when nothing pulls: the centimetre, or the inch in imperial (4c).
+      stepM: currentScene().lengthStep || undefined,
       free: bypass || !settings().snapping,
       tolerance: (key) => (latch.has(key) ? 13 : 8) / zoom,
       half: width > 0 ? (width * gridSize) / 2 : 0,
@@ -435,6 +437,7 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
       // The floor below's corners and faces, and the columns below (U6).
       targets: withFloorBelow(targets, view, targets.region, { columns: true }),
       gridSize,
+      stepM: view.lengthStep || undefined,
       free: bypass || !settings().snapping,
       tolerance: (key) => (latch.has(key) ? 13 : 8) / zoom,
     });
