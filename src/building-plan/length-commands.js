@@ -2,6 +2,7 @@ import { distance, dot, segmentFrame, subtract } from './geometry.js';
 import { planIssue } from './model.js';
 import { buildingPlanRoomSides } from './room-sides.js';
 import { resolveColumnLength } from './column-lengths.js';
+import { resolveLinearLength } from './linear-length-commands.js';
 
 /**
  * A typed length as a command (step 4, 4a, 2026-11-30): `set_length`, by ids, so a host, a laser
@@ -15,7 +16,8 @@ import { resolveColumnLength } from './column-lengths.js';
  * changes its width when both ends are its own (4a); a corner moves the side beyond it, parallel,
  * the whole side with every row in line (4b, T5: `resize_face` with `wholeLine`). Split points
  * stay, and a row's own length (from a split point to a corner) can't be typed (T4). A column's
- * side moves the column or resizes it (4d-1, `column-lengths.js`). A moved edge
+ * side moves the column or resizes it (4d-1, `column-lengths.js`); a free wall's or a room beam's
+ * end or side moves it or changes its length (4d-2, `linear-lengths.js`). A moved edge
  * within half a millimetre of what it meets lands on it (T10). The session translates the command
  * to the operations core already has, so it previews, applies and undoes as one edit, and its
  * refusals are core's (a pinned wall's among them).
@@ -105,6 +107,9 @@ export function resolveBuildingPlanLength(plan, command) {
   // A column's clearance or size (4d-1, `column-lengths.js`).
   if ([from?.kind, to?.kind].includes('column'))
     return { ...rest, ...resolveColumnLength(floor, room, command) };
+  // A free wall's or a room beam's length or clearance (4d-2, `linear-lengths.js`).
+  if ([from?.kind, to?.kind].some((kind) => kind === 'free_wall' || kind === 'beam'))
+    return { ...rest, ...resolveLinearLength(floor, room, command) };
   const sides = room ? buildingPlanRoomSides(floor, room, 1) : [];
   const found = sides.map((side) => locateEnds(side, from, to)).find(Boolean);
   if (!found) refuse('length_ends_apart', 'These two ends are not on one side of the room.');

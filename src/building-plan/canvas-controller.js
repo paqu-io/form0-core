@@ -26,6 +26,7 @@ import { buildingPlanFootprints, buildingPlanFaceAxes } from './footprints.js';
 import { buildingPlanPlasterSurfaces, buildingPlanSidePlaster } from './plaster-surfaces.js';
 import { buildingPlanRoomSides } from './room-sides.js';
 import { buildingPlanColumnLengths } from './column-lengths.js';
+import { buildingPlanRoomLinearLengths } from './linear-lengths.js';
 import {
   freeWallBendCorners,
   freeWallCutPoints,
@@ -212,6 +213,8 @@ export function buildingPlanCanvasSnapshot({
         sides,
       });
       const faceRows = roomRow.repeatable[key(meta, 'walls')] || [];
+      // Its free walls' and beams' lengths, with their ends, for typing (step 4, 4d-2).
+      const linear = buildingPlanRoomLinearLengths(floor, room, sides, gridSize);
       for (const face of room.faces) {
         const faceIndex = faceRows.findIndex((row) => subjectId(meta, 'walls', row) === face.id);
         const faceRow = faceRows[faceIndex];
@@ -245,7 +248,9 @@ export function buildingPlanCanvasSnapshot({
           index: faceIndex,
           path: wallPath,
           // A free wall is given by its centreline (4a-3); `sidePoints` is its row's face.
-          ...(face.freePath ? { points: axisPoints, sidePoints: points } : { points }),
+          ...(face.freePath
+            ? { points: axisPoints, sidePoints: points, lengths: linear.get(face.id) || [] }
+            : { points }),
           ...(extent ? { extentPoints: extent.map(pixels) } : {}),
           axisPoints,
           bindings: copy(face.bindings),
@@ -369,6 +374,7 @@ export function buildingPlanCanvasSnapshot({
                   ),
                 }
               : {}),
+            ...(collection === 'beams' ? { lengths: linear.get(item.id) || [] } : {}),
             // A column's clearances and sizes, with their ends, for typing (step 4, 4d-1).
             ...(collection === 'columns' && !item.rotation
               ? {

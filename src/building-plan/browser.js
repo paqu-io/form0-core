@@ -20,6 +20,7 @@ export {
   roundBuildingPlanLength,
 } from './length-text.js';
 export { buildingPlanColumnLengths } from './column-lengths.js';
+export { buildingPlanLinearLengths } from './linear-lengths.js';
 export { isBuildingPlanInternalCollection } from './metadata.js';
 export {
   normalizeBuildingPlanEditingPolicy,
