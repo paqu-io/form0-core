@@ -29,6 +29,7 @@ import {
   reconcileBuildingPlanCandidate,
 } from './candidate-reconciliation.js';
 import { resolveBuildingPlanLength } from './length-commands.js';
+import { resolveBuildingPlanColumnResize } from './column-resize.js';
 import {
   keepingContactThickness,
   keepsContactThickness,
@@ -290,6 +291,9 @@ export function createBuildingPlanSession({
       // A typed length (step 4) runs as the operation it stands for.
       if (operation?.type === 'set_length')
         operation = resolveBuildingPlanLength(current, operation);
+      // A column resized by a corner (4f) too.
+      if (operation?.type === 'resize_column')
+        operation = resolveBuildingPlanColumnResize(current, operation);
       operation = buildingPlanEditContext(current, copy(operation), editingPolicy);
       let divisions = [],
         defaultConflicts = [],

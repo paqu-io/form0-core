@@ -44,6 +44,7 @@ import { newOpeningHeights } from './opening-heights.js';
 import { canvasWallBeams } from './canvas-wall-beams.js';
 import { buildingPlanFrontView } from './front-view.js';
 import { frontViewWithRefs } from './front-view-refs.js';
+import { buildingPlanColumnCornerPlacement } from './column-resize.js';
 
 const COLORS = ['#dbeafe', '#dcfce7', '#fef3c7', '#fce7f3', '#ede9fe', '#cffafe'];
 const label = (value, fallback) =>
@@ -1004,6 +1005,23 @@ export class BuildingPlanCanvasController {
   }
   applyLength(command) {
     return this.apply({ ...command, type: 'set_length', floorId: this.floorId });
+  }
+  /**
+   * A column's dragged corner (step 4, 4f, `column-resize.js`): { keep, point, from, zoom,
+   * bypass }; where it lands, the column's new rect (canvas units) and size (metres), or null.
+   */
+  getColumnCornerPlacement(id, options = {}) {
+    return buildingPlanColumnCornerPlacement(
+      { ...this.snapshot, gridSize: this.gridSize },
+      { ...options, columnId: id, snapping: this.editingPolicy.snapping }
+    );
+  }
+  /** `resize_column` (4f): { roomId, columnId, keep, width, height }, as one edit. */
+  previewColumnResize(command) {
+    return this.previewOperation({ ...command, type: 'resize_column', floorId: this.floorId });
+  }
+  resizeColumn(command) {
+    return this.apply({ ...command, type: 'resize_column', floorId: this.floorId });
   }
   /** A split at a typed distance (step 4, 4e): previewed as a typed length is, before Enter. */
   previewSplit(id, { offset } = {}) {
