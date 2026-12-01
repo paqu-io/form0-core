@@ -1005,6 +1005,10 @@ export class BuildingPlanCanvasController {
   applyLength(command) {
     return this.apply({ ...command, type: 'set_length', floorId: this.floorId });
   }
+  /** A split at a typed distance (step 4, 4e): previewed as a typed length is, before Enter. */
+  previewSplit(id, { offset } = {}) {
+    return this.previewOperation({ type: 'split_face', floorId: this.floorId, faceId: id, offset });
+  }
   splitWall(id, { offset } = {}) {
     return this.apply({ type: 'split_face', floorId: this.floorId, faceId: id, offset });
   }
