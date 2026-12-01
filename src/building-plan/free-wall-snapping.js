@@ -174,12 +174,13 @@ const samples = (path) =>
  *   half?: number,
  *   flush?: boolean,
  *   stepM?: number,
+ *   only?: 'x' | 'y' | null,
  * }} options `flush`: stopped against a face, it stays flush there (a beam, 3a); `stepM`: the
- *   step in metres
+ *   step in metres; `only` (Shift, SM2): the axis it moves on, the other where it was
  * @returns {{ points: Array<{ x: number, y: number }>, guides: object[], keys: string[] }}
  */
 export function snapFreeWallTranslation(
-  points,
+  movedPoints,
   {
     originalPoints,
     targets,
@@ -189,8 +190,15 @@ export function snapFreeWallTranslation(
     half = 0,
     flush = false,
     stepM = STEP_M,
+    only = null,
   }
 ) {
+  const held = { x: 'y', y: 'x' }[only];
+  const points = held
+    ? movedPoints.map((point, index) => ({ ...point, [held]: originalPoints[index][held] }))
+    : movedPoints;
+  // A pull that would move the held axis doesn't apply (SM3).
+  const keeps = (entry) => !held || Math.abs(entry.delta[held]) < 1e-9;
   const step = stepM * gridSize;
   const ends = [points[0], points.at(-1)];
   const guides = [];
@@ -210,10 +218,11 @@ export function snapFreeWallTranslation(
             return [{ keys: [`${kind}:${index}`], error, delta: subtract(point, end), guides: [] }];
           })
         )
-        .filter((entry) => entry.error <= tolerance(entry.keys[0]));
+        .filter((entry) => entry.error <= tolerance(entry.keys[0]) && keeps(entry));
     const own =
       nearest(contacts('point', targets.points)) || nearest(contacts('line', targets.lines));
-    const below = belowMove(points, half, targets.lines, tolerance);
+    const pulled = belowMove(points, half, targets.lines, tolerance);
+    const below = pulled && keeps(pulled) ? pulled : null;
     const hit = below && (!own || below.error < own.error) ? below : own;
     if (hit) {
       delta = { x: hit.delta.x, y: hit.delta.y };
@@ -223,7 +232,7 @@ export function snapFreeWallTranslation(
   }
   if (!delta) {
     delta = { x: null, y: null };
-    for (const coordinate of free ? [] : ['x', 'y']) {
+    for (const coordinate of free ? [] : ['x', 'y'].filter((axis) => axis !== held)) {
       const lined = nearest(
         ends
           .map((end) => ({ end, entry: lineUp(end, coordinate, targets.align, tolerance) }))
@@ -238,7 +247,10 @@ export function snapFreeWallTranslation(
       );
     }
     for (const coordinate of ['x', 'y'])
-      delta[coordinate] ??= Math.round(ends[0][coordinate] / step) * step - ends[0][coordinate];
+      delta[coordinate] ??=
+        coordinate === held
+          ? 0
+          : Math.round(ends[0][coordinate] / step) * step - ends[0][coordinate];
   }
   let moved = points.map((point) => ({ ...point, x: point.x + delta.x, y: point.y + delta.y }));
   // Its body too (4a-3b): a move stops flush against a face it would run into.
@@ -253,6 +265,7 @@ export function snapFreeWallTranslation(
       half,
       touch: TOUCH_M * gridSize,
       flush,
+      only,
     });
     guides.length = 0;
   }

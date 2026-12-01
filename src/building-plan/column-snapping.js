@@ -48,8 +48,13 @@ function closestOnSegment(point, a, b) {
   return { x: a.x + span.x * t, y: a.y + span.y * t };
 }
 
-/** What moves a column along `axis`, best first: contacts, lining up, then the step. */
-function axisOptions(axis, centre, rect, { targets, tolerance, step, free }) {
+/**
+ * What moves a column along `axis`, best first: contacts, lining up, then the step; an axis
+ * `held` (Shift, SM2) only where it is held.
+ */
+function axisOptions(axis, centre, rect, { targets, tolerance, step, free, held = {} }) {
+  if (held[axis] != null)
+    return [{ rank: 0, delta: held[axis] - centre[axis], error: 0, keys: [], guides: [] }];
   const other = axis === 'x' ? 'y' : 'x';
   const [min, max] = axis === 'x' ? [rect.minX, rect.maxX] : [rect.minY, rect.maxY];
   const [from, to] = other === 'x' ? [rect.minX, rect.maxX] : [rect.minY, rect.maxY];
@@ -158,6 +163,13 @@ function offers(centre, half, settings) {
       }
     });
   }
+  // A corner or centre pull that would move a held axis doesn't apply (SM3).
+  const { held = {} } = settings;
+  const keeps = (entry) =>
+    ['x', 'y'].every(
+      (axis) => held[axis] == null || Math.abs(centre[axis] + entry.delta[axis] - held[axis]) < 1e-9
+    );
+  whole.splice(0, whole.length, ...whole.filter(keeps));
   for (const entry of whole) entry.error = Math.hypot(entry.delta.x, entry.delta.y);
   const xs = axisOptions('x', centre, rect, settings);
   const ys = axisOptions('y', centre, rect, settings);
@@ -197,29 +209,31 @@ function offers(centre, half, settings) {
  *   tolerance: (key: string) => number,
  *   free?: boolean,
  *   stepM?: number,
+ *   held?: { x?: number, y?: number },
  * }} options `stepM`: the step in metres (an inch in imperial, 4c); `size` in canvas units (width along x, depth along y); `from`: where the dragged
  *   column last was (none when placing); `free`: no pulls (Alt, or snapping off), only the step,
- *   the region and the overlaps
+ *   the region and the overlaps; `held` (Shift, SM2): the centre's coordinate an axis keeps
  * @returns {{ centre: { x: number, y: number }, fits: boolean, guides: object[], keys: string[] }}
  *   `fits` false when the column fits nowhere near (`centre` is then the one given)
  */
 export function snapColumn(
   centre,
-  { size, from = null, targets, gridSize, tolerance, free = false, stepM = STEP_M }
+  { size, from = null, targets, gridSize, tolerance, free = false, stepM = STEP_M, held = {} }
 ) {
   const half = { x: size.width / 2, y: size.height / 2 };
-  const settings = { targets, tolerance, step: stepM * gridSize, free };
+  const settings = { targets, tolerance, step: stepM * gridSize, free, held };
   const fits = (point) => columnFits(point, half, targets, gridSize);
   const pick = (point) => offers(point, half, settings).find((offer) => fits(offer.centre));
   const found = pick(centre);
   if (found) return { ...found, fits: true };
-  const start =
-    from && fits(from)
-      ? slideColumn(from, centre, fits)
-      : nearestColumnFit(centre, half, targets, fits, {
-          step: settings.step,
-          radius: PLACE_RADIUS_M * gridSize,
-        });
+  // A drag held to one axis slides from where it last was, on that axis (SM2) where it fits.
+  const last = [from && { ...from, ...held }, from].find((point) => point && fits(point));
+  const start = last
+    ? slideColumn(last, centre, fits)
+    : nearestColumnFit(centre, half, targets, fits, {
+        step: settings.step,
+        radius: PLACE_RADIUS_M * gridSize,
+      });
   if (!start) return { centre, fits: false, guides: [], keys: [] };
   return { ...(pick(start) || { centre: start, guides: [], keys: [] }), fits: true };
 }

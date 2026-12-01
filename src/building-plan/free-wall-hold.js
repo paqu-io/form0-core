@@ -96,7 +96,16 @@ function sideOntoFace(points, outline, half, reach, inside) {
  *   be both on the step and flush)
  */
 export function holdFreeWallMove(originalPoints, moved, inside, step, room = {}) {
-  const { outline = [], half = 0, touch = 0, flush = false } = room;
+  const { outline = [], half = 0, touch = 0, flush = false, only = null } = room;
+  // Kept to one axis (Shift, SM2): it slides along that axis only, and goes onto a face only
+  // where that keeps the other axis where it was.
+  const heldAxis = { x: 'y', y: 'x' }[only];
+  const keeps = (points) =>
+    !heldAxis ||
+    points.every(
+      (point, index) => Math.abs(point[heldAxis] - originalPoints[index][heldAxis]) < EPS
+    );
+  const along = only ? [{ x: only === 'x' ? 1 : 0, y: only === 'y' ? 1 : 0 }] : null;
   const by = (base, v, t) =>
     base.map((point) => ({ ...point, x: point.x + v.x * t, y: point.y + v.y * t }));
   const furthest = (base, v) => {
@@ -113,7 +122,7 @@ export function holdFreeWallMove(originalPoints, moved, inside, step, room = {})
   let held = by(originalPoints, shift, low);
   const rest = { x: shift.x * (1 - low), y: shift.y * (1 - low) };
   let best = null;
-  for (const dir of [
+  for (const dir of along || [
     { x: 1, y: 0 },
     { x: 0, y: 1 },
     ...faceDirections(held, outline, half + touch),
@@ -126,8 +135,10 @@ export function holdFreeWallMove(originalPoints, moved, inside, step, room = {})
       best = { points: by(held, v, t), gained: Math.abs(amount) * t };
   }
   if (best) held = best.points;
-  held = ontoFace(held, outline, touch * CUT_REACH, inside);
-  if (flush) held = sideOntoFace(held, outline, half, touch * CUT_REACH, inside);
+  const onto = ontoFace(held, outline, touch * CUT_REACH, inside);
+  if (keeps(onto)) held = onto;
+  const side = flush ? sideOntoFace(held, outline, half, touch * CUT_REACH, inside) : held;
+  if (keeps(side)) held = side;
   // Whether going on along `c`, the way it moved, would leave the room: it is against a face.
   const stopped = (c) =>
     Math.sign(shift[c]) !== 0 &&

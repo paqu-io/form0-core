@@ -9,6 +9,8 @@ import { columnTargets } from './column-targets.js';
 import { snapColumn as snapColumnCentre } from './column-snapping.js';
 import { withFloorBelow } from './floor-below-pulls.js';
 import { dragStep, stepCorner, stepTranslation } from './drag-step.js';
+import { createEdgePan } from './edge-pan.js';
+import { heldColumnCentre, holdPoints } from './one-way-move.js';
 import {
   snapFreeWallEnd as snapEnd,
   snapFreeWallTranslation as snapMove,
@@ -32,14 +34,13 @@ export const BUILDING_PLAN_ZOOM_LIMITS = Object.freeze({ min: 0.25, max: 20 });
 export function createBuildingPlanInteraction({ scene = () => ({}), policy = () => ({}) } = {}) {
   let latch = new Set();
   let guides = [];
-  let edgeSince = null;
-  let lastFrame = null;
   let referenceScene = null;
   let cornerAxis = null;
   let wallAxis = null;
   let lastEnd = null;
   const currentScene = () => referenceScene || scene();
   const settings = () => normalizeBuildingPlanEditingPolicy(policy());
+  const edge = createEdgePan(settings);
   const captureError = (entry) => entry.captureError ?? entry.error;
   function choose(candidates, zoom) {
     const ranked = candidates
@@ -96,8 +97,13 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
       originalPoints = [],
       bypass = false,
       translationAxis = null,
+      only = null,
     } = {}
   ) {
+    if (only) {
+      points = holdPoints(points, originalPoints, only);
+      translationAxis = only;
+    }
     // Nothing pulls: the distance moved on the step (4c-2, `drag-step.js`).
     const stepped = (moved, axes) =>
       stepTranslation(moved, originalPoints, dragStep(currentScene()), axes);
@@ -265,7 +271,12 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
       movingRoom &&
       !candidates.some((candidate) => captureError(candidate) * zoom <= 20)
     ) {
-      const snapped = snapPoint(points[0], { roomId, zoom, bypass });
+      const snapped = snapPoint(points[0], {
+        roomId,
+        zoom,
+        bypass,
+        axes: only ? [only] : undefined,
+      });
       const delta = { x: snapped.x - points[0].x, y: snapped.y - points[0].y };
       const free = ['x', 'y'].filter((axis) => snapped[axis] === points[0][axis]);
       return stepped(
@@ -306,7 +317,7 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
     }));
     return snapTranslation(constrained, { ...options, translationAxis: axis });
   }
-  function snapPoint(point, { roomId, zoom = 1, bypass = false } = {}) {
+  function snapPoint(point, { roomId, zoom = 1, bypass = false, axes = ['x', 'y'] } = {}) {
     guides = [];
     if (!settings().snapping || bypass) return { ...point };
     const view = currentScene();
@@ -315,7 +326,7 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
       ...belowCorners(view),
     ];
     const result = { ...point };
-    for (const axis of ['x', 'y']) {
+    for (const axis of axes) {
       const target = targets
         .filter((entry) => Math.abs(entry[axis] - point[axis]) * zoom <= 8)
         .sort(
@@ -423,7 +434,12 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
   }
   const moveWith = (via, points, options) =>
     via(
-      (shared) => snapMove(points, { ...shared, originalPoints: options.originalPoints || points }),
+      (shared) =>
+        snapMove(points, {
+          ...shared,
+          originalPoints: options.originalPoints || points,
+          only: options.only || null,
+        }),
       options
     ).points;
   const snapFreeWallEnd = (point, options = {}) => snapEndWith(freeWall, point, options);
@@ -432,53 +448,43 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
   const snapBeamTranslation = (points, options = {}) => moveWith(beam, points, options);
   /**
    * A column's centre (`column-snapping.js`): the same reach and hold. `width` and `height` in
-   * metres (the column's width and depth); `from`: where a dragged column last was. Null when the
-   * column fits nowhere near.
+   * metres (the column's width and depth); `from`: where a dragged column last was; `only` (Shift):
+   * the axis it moves on. Null when the column fits nowhere near.
    */
   function snapColumn(
     centre,
-    { roomId, columnId = null, width, height, from = null, zoom = 1, bypass = false } = {}
+    {
+      roomId,
+      columnId = null,
+      width,
+      height,
+      from = null,
+      zoom = 1,
+      bypass = false,
+      only = null,
+    } = {}
   ) {
     const view = currentScene();
     const gridSize = view.gridSize || 20;
     const targets = columnTargets(view, { roomId, columnId });
-    const result = snapColumnCentre(centre, {
-      size: { width: width * gridSize, height: height * gridSize },
-      from,
-      // The floor below's corners and faces, and the columns below (U6).
-      targets: withFloorBelow(targets, view, targets.region, { columns: true }),
-      gridSize,
-      stepM: view.lengthStep || undefined,
-      free: bypass || !settings().snapping,
-      tolerance: (key) => (latch.has(key) ? 13 : 8) / zoom,
-    });
+    const held = heldColumnCentre(view, columnId, only);
+    const result = snapColumnCentre(
+      { ...centre, ...held },
+      {
+        held,
+        size: { width: width * gridSize, height: height * gridSize },
+        from,
+        // The floor below's corners and faces, and the columns below (U6).
+        targets: withFloorBelow(targets, view, targets.region, { columns: true }),
+        gridSize,
+        stepM: view.lengthStep || undefined,
+        free: bypass || !settings().snapping,
+        tolerance: (key) => (latch.has(key) ? 13 : 8) / zoom,
+      }
+    );
     latch = new Set(result.keys);
     guides = result.guides;
     return result.fits ? result.centre : null;
-  }
-  function edgePan(point, bounds, now) {
-    if (!settings().edgeAutoPan || !bounds?.width || !bounds?.height) {
-      edgeSince = null;
-      lastFrame = null;
-      return { x: 0, y: 0 };
-    }
-    const speed = (coordinate, extent) =>
-      coordinate < 24
-        ? clamp((24 - coordinate) / 24, 0, 1) * 180
-        : coordinate > extent - 24
-          ? -clamp((coordinate - extent + 24) / 24, 0, 1) * 180
-          : 0;
-    const velocity = { x: speed(point.x, bounds.width), y: speed(point.y, bounds.height) };
-    if (!velocity.x && !velocity.y) {
-      edgeSince = null;
-      lastFrame = null;
-      return { x: 0, y: 0 };
-    }
-    edgeSince ??= now;
-    const elapsed = lastFrame == null ? 0 : clamp(now - lastFrame, 0, 32);
-    lastFrame = now;
-    if (now - edgeSince < 140) return { x: 0, y: 0 };
-    return { x: (velocity.x * elapsed) / 1000, y: (velocity.y * elapsed) / 1000 };
   }
   return {
     begin() {
@@ -496,7 +502,7 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
     snapBeamEnd,
     snapBeamTranslation,
     snapColumn,
-    edgePan,
+    edgePan: edge.pan,
     getGuides: () =>
       guides.map((guide) => ({
         from: { ...guide.from },
@@ -512,8 +518,7 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
       lastEnd = null;
       latch.clear();
       guides = [];
-      edgeSince = null;
-      lastFrame = null;
+      edge.reset();
     },
   };
 }
