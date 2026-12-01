@@ -866,7 +866,18 @@ export class BuildingPlanCanvasController {
     return this.apply({ type: 'create_floor', values });
   }
   createRoom(rect) {
-    return this.apply({
+    return this.apply(this.roomCreation(rect));
+  }
+  /**
+   * A room drawn by typing (step 4, 4g-1, TD6): core's verdict on the `create_room` that
+   * `createRoom(rect)` would send; a refusal is reported, the plan isn't previewed (the host
+   * keeps drawing its draft).
+   */
+  checkCreateRoom(rect) {
+    return this.checkOperation(this.roomCreation(rect));
+  }
+  roomCreation(rect) {
+    return {
       type: 'create_room',
       attach: true,
       attachmentTolerance: 0.25,
@@ -876,7 +887,21 @@ export class BuildingPlanCanvasController {
         width: rect.width / this.gridSize,
         height: rect.height / this.gridSize,
       },
-    });
+    };
+  }
+  /** Core's verdict on an operation, reported; nothing previewed on the plan, nothing written. */
+  checkOperation(operation) {
+    if (!this.canEdit() || !this.session) return { status: 'blocked', issues: [] };
+    const proposal = this.session.preview(
+      {
+        ...operation,
+        pinnedFaceIds: [...this.pinnedFaceIds],
+        thicknessAnchor: operation.thicknessAnchor ?? this.editingPolicy.thicknessAnchor,
+      },
+      { scopeId: this.previewScopeId() }
+    );
+    this.reportIssues(proposal.status === 'ready' ? [] : proposal.issues);
+    return proposal;
   }
   updateRoom(id, rect) {
     const operation = this.roomOperation(id, rect);
