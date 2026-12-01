@@ -45,6 +45,7 @@ import { canvasWallBeams } from './canvas-wall-beams.js';
 import { buildingPlanFrontView } from './front-view.js';
 import { frontViewWithRefs } from './front-view-refs.js';
 import { buildingPlanColumnCornerPlacement } from './column-resize.js';
+import { buildingPlanDrawnEnd } from './draw-commands.js';
 
 const COLORS = ['#dbeafe', '#dcfce7', '#fef3c7', '#fce7f3', '#ede9fe', '#cffafe'];
 const label = (value, fallback) =>
@@ -939,8 +940,12 @@ export class BuildingPlanCanvasController {
           },
         };
   }
-  /** A free wall drawn by its centreline (4a-3): the row keeps the face it lies along. */
+  /**
+   * A free wall drawn by its centreline (4a-3): the row keeps the face it lies along. Its two ends
+   * (canvas units) are a `create_free_wall` (4g-2, TD7), the command an AI runs too.
+   */
   createWall(roomId, points) {
+    if (points.length === 2) return this.apply(this.freeWallCreation(roomId, points));
     const floor = this.session?.getSnapshot().floors.find((entry) => entry.id === this.floorId);
     const width = newFreeWallWidth(floor, roomId, this.meta.properties);
     return this.apply({
@@ -952,6 +957,35 @@ export class BuildingPlanCanvasController {
         width
       ),
     });
+  }
+  /**
+   * A free wall drawn by typing (4g-2, TD6, TD7): core's verdict on its `create_free_wall`, the
+   * typed `length` (metres) from its first end towards the second (canvas units), and the `end`
+   * core works out (canvas units; null when it has none). Nothing previewed, nothing written.
+   */
+  checkFreeWall(roomId, points, { length = null } = {}) {
+    return this.checkLine(this.freeWallCreation(roomId, points, length));
+  }
+  freeWallCreation(roomId, [start, end], length = null) {
+    return {
+      type: 'create_free_wall',
+      floorId: this.floorId,
+      roomId,
+      start: this.metric(start),
+      end: this.metric(end),
+      ...(length == null ? {} : { length }),
+    };
+  }
+  /** Core's verdict on a free wall or beam drawn, with where its end goes (canvas units). */
+  checkLine(command) {
+    let end = null;
+    try {
+      const at = buildingPlanDrawnEnd(command);
+      end = { x: at.x * this.gridSize, y: at.y * this.gridSize };
+    } catch {
+      end = null;
+    }
+    return { ...this.checkOperation(command), end };
   }
   getCornerPlacement(point, { roomId, preferredRoomId, zoom = 1 } = {}) {
     const corner = (this.snapshot.corners || [])
@@ -1114,7 +1148,22 @@ export class BuildingPlanCanvasController {
   previewElement(collection, id, updates) {
     return this.element(collection, this[collection]?.get(id)?.roomId, id, updates, true);
   }
+  /**
+   * A room beam drawn by typing (4g-2, TD6, TD7): `values` as `createBeam` takes them, the typed
+   * `length` (metres) from its start towards its end; core's verdict and the `end` it works out
+   * (canvas units; null when it has none). Nothing previewed, nothing written.
+   */
+  checkBeam(roomId, values = {}, { length = null } = {}) {
+    const command = this.elementOperation('beams', roomId, null, values);
+    if (!command) return { status: 'blocked', issues: [], end: null };
+    return this.checkLine(length == null ? command : { ...command, length });
+  }
   element(collection, roomId, id, updates, preview = false) {
+    const operation = this.elementOperation(collection, roomId, id, updates);
+    return operation && this[preview ? 'previewOperation' : 'apply'](operation);
+  }
+  /** A column's or beam's edit; a new beam is a `create_beam` (4g-2, TD7). */
+  elementOperation(collection, roomId, id, updates) {
     const room = this.rooms.get(roomId);
     if (!room) return null;
     const old = id ? this[collection].get(id) : {};
@@ -1163,8 +1212,19 @@ export class BuildingPlanCanvasController {
         height: values.beam_depth,
       };
       values.beam_length = distance(shape.start, shape.end);
+      if (!id)
+        return {
+          type: 'create_beam',
+          floorId: this.floorId,
+          roomId,
+          start: shape.start,
+          end: shape.end,
+          width: shape.width,
+          depth: shape.height,
+          values,
+        };
     }
-    return this[preview ? 'previewOperation' : 'apply']({
+    return {
       type: id ? 'update_element' : 'create_element',
       floorId: this.floorId,
       roomId,
@@ -1172,7 +1232,7 @@ export class BuildingPlanCanvasController {
       ...(id ? { elementId: id } : {}),
       element: { ...shape, values },
       values,
-    });
+    };
   }
   createDoor(faceId, options) {
     return this.opening('door', faceId, null, options);

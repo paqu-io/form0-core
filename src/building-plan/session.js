@@ -31,6 +31,10 @@ import {
 import { resolveBuildingPlanLength } from './length-commands.js';
 import { resolveBuildingPlanColumnResize } from './column-resize.js';
 import {
+  resolveBuildingPlanBeamCreation,
+  resolveBuildingPlanFreeWallCreation,
+} from './draw-commands.js';
+import {
   keepingContactThickness,
   keepsContactThickness,
   seatsAttachedRoom,
@@ -294,6 +298,11 @@ export function createBuildingPlanSession({
       // A column resized by a corner (4f) too.
       if (operation?.type === 'resize_column')
         operation = resolveBuildingPlanColumnResize(current, operation);
+      // A free wall or a room beam drawn (4g-2), by its centreline in metres.
+      if (operation?.type === 'create_free_wall')
+        operation = resolveBuildingPlanFreeWallCreation(current, operation, specifications);
+      if (operation?.type === 'create_beam')
+        operation = resolveBuildingPlanBeamCreation(current, operation);
       operation = buildingPlanEditContext(current, copy(operation), editingPolicy);
       let divisions = [],
         defaultConflicts = [],
