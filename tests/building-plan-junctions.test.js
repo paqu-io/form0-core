@@ -156,8 +156,8 @@ for (const orientation of orientations)
           `a shared diagonal can move after corner ${corner}, distance=${distance}, angle=${orientation.angle}, grouped=${grouped}`,
           {
             todo:
-              !(corner === 1 && distance < 0) &&
-              'G4 (switch triage): the jog where the moved shared stretch ends runs along the drag, not on the neighbour wall line',
+              distance > 0 &&
+              "G4b (switch triage): the growing room's jog where the shared stretch ends is square to the slanted line, not on the neighbour's wall line",
           },
           () => {
             // Today's shared-wall drag (F5).
@@ -193,9 +193,39 @@ for (const orientation of orientations)
               return;
             }
             f.apply(move);
-            const next = f.session.getSnapshot().floors[0].rooms[1];
-            assert.ok(Math.abs(f.inverse(originalVertices(next)[0]).x - 3) < EPS);
-            assert.ok(Math.abs(f.inverse(originalVertices(next)[1]).x - 8) < EPS);
+            // Room 2's corners slide along x = 3 and hold at x = 8 (found by id: a jog's corners
+            // are not stations).
+            const after = f.session.getSnapshot().floors[0];
+            const at = (id) => f.inverse(after.rooms[1].vertices.find((v) => v.id === id));
+            const [west, east] = originalVertices(room).map((v) => v.id);
+            assert.ok(Math.abs(at(west).x - 3) < EPS);
+            assert.ok(Math.abs(at(east).x - 8) < EPS);
+            if (distance > 0) {
+              // Room 2's jog where the shared stretch ends continues the Bedroom's east wall (x = 5).
+              const onFive = after.rooms[1].vertices
+                .map(f.inverse)
+                .filter((p) => Math.abs(p.x - 5) < EPS);
+              assert.equal(onFive.length, 2, "The jog lies on the Bedroom's east wall line.");
+            } else if (corner === 0) {
+              // The Bedroom follows; its end beside Room 2's corner slides along Room 2's west
+              // wall (x = 2.8) to that wall's outer corner (G4a: caps at a slanted corner).
+              const mm = (value) => (Math.round(value * 1000) / 1000 || 0).toFixed(3);
+              const points = (list) => list.map(([x, y]) => `${mm(x)},${mm(y)}`).sort();
+              assert.deepEqual(
+                points(after.rooms[0].vertices.map(f.inverse).map((p) => [p.x, p.y])),
+                points([
+                  [0, 0],
+                  [5, 0],
+                  [5, 2.864],
+                  [5, 2.940717],
+                  [3.023829, 2.703577],
+                  [2.8, 2.676717],
+                  [2.8, 2.902152],
+                  [2.8, 3],
+                  [0, 3],
+                ])
+              );
+            }
             f.coherent();
           }
         );

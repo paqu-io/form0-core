@@ -175,12 +175,13 @@ test('the portable canvas exposes real corners and owners after normalization', 
     plan,
     record: writeBuildingPlanRecord({ meta, plan }),
   });
-  // F4: every whole room line is a wall, the jog sides between the rooms' teeth too.
-  assert.equal(plan.floors[0].walls.length, 21, 'Fourteen shared runs and seven exterior runs.');
+  // F4: every whole room line is a wall, the jog sides between the rooms' teeth too. W3.2, a
+  // remainder inside Room 2's corner block split from its cap by an old station, is a cap (G4a).
+  assert.equal(plan.floors[0].walls.length, 20, 'Fourteen shared runs and six exterior runs.');
   // Each room's 12 corners, and the 5 stations where its walls change (handles too).
   for (const room of plan.floors[0].rooms)
     assert.equal(view.corners.filter((corner) => corner.roomId === room.id).length, 17);
-  assert.equal(view.walls.length, 35, 'Each room sees the 14 shared runs; 7 exterior.');
+  assert.equal(view.walls.length, 34, 'Each room sees the 14 shared runs; 6 exterior.');
   const before = session.getSnapshot().floors[0];
   assert.equal(
     session.apply({
@@ -262,6 +263,6 @@ for (const sign of [-1, 1])
     const result = session.apply(operation);
     assert.equal(result.status, 'applied', JSON.stringify(result.issues));
     assert.deepEqual(overlappingOwners(session.getSnapshot().floors[0]), []);
-    assert.equal(session.getSnapshot().floors[0].walls.length, 21);
+    assert.equal(session.getSnapshot().floors[0].walls.length, 20);
     assert.deepEqual(session.validate(), []);
   });

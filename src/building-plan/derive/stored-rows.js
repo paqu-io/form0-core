@@ -1,16 +1,28 @@
 import { copyBuildingPlanData as copy } from '../model.js';
 import { SAME } from './grid.js';
 
-/** The cap covering an output edge without a piece (see `assembleRows`). */
+/**
+ * The cap covering an output edge without a piece (see `assembleRows`): one cap, or a run of caps
+ * of one source covering it together (the vertex between them removed, `room-stations.js`).
+ */
 export function capOf(context, roomId, output) {
-  return context.caps.find(
-    (cap) =>
-      cap.roomId === roomId &&
-      output.line &&
-      cap.index === output.line.index &&
-      cap.from - SAME <= output.from &&
-      output.to <= cap.to + SAME
-  );
+  if (!output.line) return undefined;
+  const covering = context.caps
+    .filter(
+      (cap) =>
+        cap.roomId === roomId &&
+        cap.index === output.line.index &&
+        cap.to > output.from + SAME &&
+        cap.from < output.to - SAME
+    )
+    .sort((a, b) => a.from - b.from);
+  if (!covering.length || covering.some((cap) => cap.piece !== covering[0].piece)) return undefined;
+  let reach = output.from;
+  for (const cap of covering) {
+    if (cap.from > reach + SAME) return undefined;
+    reach = Math.max(reach, cap.to);
+  }
+  return reach >= output.to - SAME ? covering[0] : undefined;
 }
 
 /**

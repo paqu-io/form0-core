@@ -1,5 +1,5 @@
 import { equalValue } from '../model.js';
-import { buildingPlanMaterialCovered } from '../footprints.js';
+import { buildingPlanMaterialCovered, triangles } from '../footprints.js';
 import { SAME, pointAt } from './grid.js';
 import { pieceMaterial } from './material.js';
 import { convexPolygonOps as ops } from './polygon-ops.js';
@@ -68,7 +68,12 @@ function hostsOpening(primary, piece, line) {
  * explicit cut inside its line, or carries answers that differ from its source's. A whole room line,
  * such as a jog, is always a wall.
  *
- * The source is the piece next to the cap on the same line whose material covers more of it.
+ * A band's part inside its own room's clear space is no wall's material: at an oblique concave
+ * corner the band's square end crosses into the room (on a square plan it never does).
+ *
+ * The source is the piece next to the cap on the same line whose material covers more of it; a
+ * covered stretch whose only neighbours on its line are caps takes the source of the cap next to
+ * it (a run of caps in line has one source).
  *
  * @returns {{pieces: Array<Object>, caps: Array<Object>}} Pieces without the caps; caps as
  *   `{roomId, index, from, to, source, sourceId, subjectId}` (`subjectId`: the stretch's former
@@ -99,11 +104,19 @@ export function separateCaps(primary, pieces, lines) {
     { rooms: primary.rooms, partitions: primary.partitions },
     { pieces, caps: [] }
   );
+  const spaces = new Map();
+  const ownSpace = (roomId) => {
+    if (!spaces.has(roomId))
+      spaces.set(roomId, triangles(primary.rooms.find((room) => room.id === roomId).vertices));
+    return spaces.get(roomId);
+  };
   const covered = (candidate, excluded) =>
-    buildingPlanMaterialCovered(
-      candidate.band,
-      pieces.filter((piece) => !excluded.has(piece)).flatMap((piece) => byPiece.get(piece) || [])
-    );
+    buildingPlanMaterialCovered(candidate.band, [
+      ...ownSpace(candidate.line.roomId),
+      ...pieces
+        .filter((piece) => !excluded.has(piece))
+        .flatMap((piece) => byPiece.get(piece) || []),
+    ]);
   // First against the walls that are not candidates; a candidate left a wall may then cover
   // another one.
   const all = new Set(candidates.map((candidate) => candidate.piece));
@@ -115,7 +128,7 @@ export function separateCaps(primary, pieces, lines) {
         candidate.covered = covered(candidate, new Set([...first, candidate.piece]));
 
   const caps = [];
-  const capped = new Set();
+  const capped = new Map();
   const overlap = (piece, band) =>
     ops.area([band]) -
     ops.area(
@@ -124,40 +137,52 @@ export function separateCaps(primary, pieces, lines) {
         [band]
       )
     );
-  for (const candidate of candidates) {
-    if (!candidate.covered) continue;
-    const { piece, line, band } = candidate;
-    const neighbours = pieces.filter(
-      (other) =>
-        other !== piece &&
-        !candidates.some((entry) => entry.piece === other && entry.covered) &&
-        other.lines.some(
-          (entry) =>
-            onLine(entry, line) &&
-            (Math.abs(entry.to - piece.line.from) <= SAME ||
-              Math.abs(entry.from - piece.line.to) <= SAME)
+  const isCovered = (other) => candidates.some((entry) => entry.piece === other && entry.covered);
+  // The first pass takes the walls next to it on its line (each stretch on its own); later passes
+  // the source of a cap next to it, as the caps stood when the pass began, until none changes.
+  const open = new Set(candidates.filter((candidate) => candidate.covered));
+  for (let pass = 0, changed = true; changed; pass++) {
+    changed = false;
+    const known = new Map(pass ? capped : []);
+    for (const candidate of [...open]) {
+      const { piece, line, band } = candidate;
+      const options = pieces
+        .filter(
+          (other) =>
+            other !== piece &&
+            other.lines.some(
+              (entry) =>
+                onLine(entry, line) &&
+                (Math.abs(entry.to - piece.line.from) <= SAME ||
+                  Math.abs(entry.from - piece.line.to) <= SAME)
+            )
         )
-    );
-    const source = neighbours
-      .map((other) => ({ other, area: overlap(other, band) }))
-      .sort(
-        (a, b) =>
-          b.area - a.area ||
-          b.other.line.to - b.other.line.from - (a.other.line.to - a.other.line.from)
-      )[0]?.other;
-    if (!source) continue;
-    const own = primary.subjects.get(piece.subjectId);
-    if (own && !sameCapAnswers(own, primary.subjects.get(source.subjectId))) continue;
-    capped.add(piece);
-    caps.push({
-      roomId: line.roomId,
-      index: line.index,
-      from: piece.line.from,
-      to: piece.line.to,
-      source,
-      sourceId: source.subjectId,
-      subjectId: piece.subjectId,
-    });
+        .flatMap((other) =>
+          known.has(other) ? [known.get(other)] : isCovered(other) ? [] : [other]
+        );
+      const source = options
+        .map((other) => ({ other, area: overlap(other, band) }))
+        .sort(
+          (a, b) =>
+            b.area - a.area ||
+            b.other.line.to - b.other.line.from - (a.other.line.to - a.other.line.from)
+        )[0]?.other;
+      if (!source) continue;
+      open.delete(candidate);
+      const own = primary.subjects.get(piece.subjectId);
+      if (own && !sameCapAnswers(own, primary.subjects.get(source.subjectId))) continue;
+      capped.set(piece, source);
+      changed = true;
+      caps.push({
+        roomId: line.roomId,
+        index: line.index,
+        from: piece.line.from,
+        to: piece.line.to,
+        source,
+        sourceId: source.subjectId,
+        subjectId: piece.subjectId,
+      });
+    }
   }
   return { pieces: pieces.filter((piece) => !capped.has(piece)), caps };
 }

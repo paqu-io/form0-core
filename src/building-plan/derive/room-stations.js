@@ -30,7 +30,8 @@ function pieceEnds(context, roomId, index) {
 /**
  * Every piece end on a room line must be a vertex. A missing one is inserted with a new
  * `physicalBoundaryId` (shared by both rooms at that boundary); a collinear vertex that is not an
- * explicit cut and lies inside one piece is removed, joining its edges. Corners and cuts stay.
+ * explicit cut and lies inside one piece, or between two caps of one source, is removed, joining
+ * its edges. Corners and cuts stay.
  *
  * Edge identity: an output edge keeps the ID of a source edge whose row is its subject's
  * reference row, else whose row has its subject, else the first; other edges get new IDs.
@@ -60,7 +61,15 @@ export function placeRoomStations(context, room, markers) {
           entry.to > station + SAME
       )
     );
-    if (inside) removed.add(vertex.id);
+    // Between two caps of one source the vertex bounds nothing either (a moved line's old station).
+    const capAt = (atEnd) =>
+      (context.caps || []).find(
+        (cap) =>
+          onLine(cap, room.id, after.line.index) &&
+          Math.abs((atEnd ? cap.to : cap.from) - station) <= SAME
+      );
+    const [ending, starting] = [capAt(true), capAt(false)];
+    if (inside || (ending && starting && ending.piece === starting.piece)) removed.add(vertex.id);
   }
   const start = room.vertices.findIndex((vertex) => !removed.has(vertex.id));
   if (start < 0) return { room, outputs: [] };
