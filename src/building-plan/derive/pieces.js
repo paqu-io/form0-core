@@ -135,7 +135,25 @@ export function deriveBuildingPlanPieces(primary, specifications) {
   return { pieces: separated.pieces, caps: separated.caps, lines, issues };
 }
 
-/** Join contiguous parts of one line with the same subject, rooms and thickness, unless cut. */
+/**
+ * G21 (2026-12-02): a cut on the other room's line where two parts of a shared piece meet. That
+ * line runs the other way, so the parts meet at one's `to` and the other's `from`, either way
+ * round. A Split on either face divides the shared wall; the other face gets a station facing it.
+ */
+function cutBetween(earlier, later) {
+  if (!earlier || !later || earlier.line !== later.line) return false;
+  const meets = [earlier.from, earlier.to].filter((station) =>
+    [later.from, later.to].some((other) => Math.abs(other - station) <= SAME)
+  );
+  return earlier.line.cuts.some((cut) =>
+    meets.some((station) => Math.abs(cut.station - station) <= SAME)
+  );
+}
+
+/**
+ * Join contiguous parts of one line with the same subject, rooms and thickness, unless cut on
+ * either room's line.
+ */
 function mergeParts(parts) {
   const sorted = [...parts].sort(
     (x, y) =>
@@ -154,7 +172,8 @@ function mergeParts(parts) {
       last.thickness === part.thickness &&
       last.width === part.width &&
       Math.abs(last.to - part.from) <= SAME &&
-      !part.line.cuts.some((cut) => Math.abs(cut.station - part.from) <= SAME)
+      !part.line.cuts.some((cut) => Math.abs(cut.station - part.from) <= SAME) &&
+      !cutBetween(last.other, part.other)
     ) {
       last.to = part.to;
       if (last.other && part.other) {
