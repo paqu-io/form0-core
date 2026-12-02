@@ -1,0 +1,177 @@
+import { cleanPoint } from '../geometry.js';
+import { SAME, along, lineFrame, offset, pointAt } from './grid.js';
+
+/**
+ * How a moved stretch of a room line reconnects at each end (`moveRoomStretch`): a slid corner, a
+ * bend, a jog at a station, or a step's jog placed again or removed (`shift`). Each works on the
+ * stretch's working state `s` (the boundary list, the line's entries, the vertices removed, the
+ * jogs created, the old edges and the stretch's maps), as `moveRoomStretch` builds it.
+ */
+
+const refuse = (code, message) => {
+  throw Object.assign(new Error(message), { issues: [{ code, message }] });
+};
+const minus = (p, d) => ({ x: p.x - d.x, y: p.y - d.y });
+
+/** Intersection of the lines through p (direction u) and q (direction v), or null if parallel. */
+export function intersect(p, u, q, v) {
+  const det = u.x * v.y - u.y * v.x;
+  if (Math.abs(det) <= 1e-12 * Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y)) return null;
+  const t = ((q.x - p.x) * v.y - (q.y - p.y) * v.x) / det;
+  return { x: p.x + u.x * t, y: p.y + u.y * t };
+}
+
+// Decision E: vertices of the moved line that an end placed on it (a slid corner, a bend) has
+// reached or passed leave the outline; a cut passed retires in this room (decision I3), and the
+// row of the collapsed stretch follows the write-back's lifecycle.
+function leavePassed(s, placed, atEnd) {
+  const { lineEntries, removed, movedFrameAt } = s;
+  const movedFrame = movedFrameAt(atEnd);
+  if (!movedFrame) return;
+  const inner = lineEntries.slice(1, -1);
+  const order = atEnd ? inner.reverse() : inner;
+  const outward = (entry) => (atEnd ? 1 : -1) * along(movedFrame, entry.vertex);
+  // Inner vertices from the placed end inwards (after it when it is itself an inner vertex).
+  for (const entry of order.slice(order.indexOf(placed) + 1)) {
+    if (!entry.run || outward(entry) < outward(placed) - SAME) break;
+    removed.add(entry.vertex.id);
+  }
+}
+
+/**
+ * Reconnect one end of the moved stretch (`end` as planned; `atEnd`: its end, else its start).
+ */
+export function reconnectEnd(s, end, atEnd) {
+  const { room, plan, createId, frame, list, lineEntries, removed, jogs, oldEdges } = s;
+  const { mapAt, unmapAt, onMovedLine, station, indexOf, atStation } = s;
+  const corner = atEnd ? lineEntries.at(-1) : lineEntries[0];
+  const position = indexOf(corner.vertex.id);
+  const step = atEnd ? 1 : -1;
+  const neighbour = list[(position + step + list.length) % list.length];
+  if (end.type === 'slide') {
+    // The corner slides along the outline beyond it until the moved line meets it: the
+    // adjoining line (lengthened or shortened), or, when the moved line passes that line's far
+    // end, a later edge; the vertices it passes leave the outline (their edges collapse).
+    const movedDirection = minus(mapAt(atEnd)(frame.end), mapAt(atEnd)(frame.start));
+    const at = (k) => list[(position + k * step + 2 * list.length) % list.length];
+    // A wrapped corner's second stretch already knows where the corner goes (`end.point`).
+    let point = end.point || null;
+    let reversed = null;
+    for (let k = 1; k < Math.min(list.length - 1, 8) && !point; k++) {
+      const [from, to] = [k === 1 ? corner.back : at(k - 1).back, at(k).back];
+      const edge = lineFrame(from, to);
+      if (!edge) continue;
+      const hit = intersect(corner.vertex, movedDirection, from, minus(to, from));
+      const reach = hit && along(edge, hit);
+      // The first edge may lengthen (the corner moves away from it); later ones must contain it.
+      if (hit && reach <= edge.length + SAME && (k === 1 || reach >= -SAME)) {
+        point = hit;
+        for (let passed = 1; passed < k; passed++) removed.add(at(passed).vertex.id);
+      } else if (
+        plan.reverse &&
+        hit &&
+        reach > edge.length + SAME &&
+        Math.abs(offset(edge, at(k + 1).back)) > SAME
+      ) {
+        // Decision F: a corner drag carries the corner on along this line past its far end,
+        // where the outline turns away; the edge to that vertex reverses (a return flips).
+        point = hit;
+        for (let passed = 1; passed < k; passed++) removed.add(at(passed).vertex.id);
+        const [p, q] = atEnd ? [at(k - 1), at(k)] : [at(k), at(k - 1)];
+        const old = room.edges.find(
+          (entry) => entry.startId === p.vertex.id && entry.endId === q.vertex.id
+        );
+        const ids = [corner.vertex.id, at(k).vertex.id];
+        reversed = { ids: atEnd ? ids : ids.reverse(), end: atEnd ? 1 : 0, reversed: old?.id };
+      }
+    }
+    if (!point) refuse('invalid_room_geometry', 'This edit would collapse a wall.');
+    if (reversed) jogs.push(reversed);
+    corner.vertex = { ...corner.vertex, ...cleanPoint(point) };
+    corner.back = unmapAt(atEnd)(point);
+    corner.out = end.out || point;
+    leavePassed(s, corner, atEnd);
+    return;
+  }
+  if (end.type === 'bend') {
+    // The vertex at the station (or the line's end) is where the moved line meets the line
+    // beyond: read back on the old line for the moved edge, where it is for the other.
+    const entry = atStation(end)
+      ? lineEntries.find((item) => Math.abs(station(item) - end.station) <= SAME)
+      : corner;
+    if (end.point) {
+      entry.vertex = { ...entry.vertex, ...cleanPoint(end.point) };
+      entry.back = unmapAt(atEnd)(end.point);
+    }
+    entry.out = { x: entry.vertex.x, y: entry.vertex.y };
+    entry.run = true;
+    leavePassed(s, entry, atEnd);
+    return;
+  }
+  if (end.type === 'jog') {
+    // The stationary vertex at the station stays; a moved copy starts the jog.
+    const stay = lineEntries.find((entry) => Math.abs(station(entry) - end.station) <= SAME);
+    const point = cleanPoint(onMovedLine(stay.back, end.direction || frame.normal, atEnd));
+    // A jog formed at a cut carries the cut at both ends, as today (the Split spans the jog).
+    const cut = stay.vertex.editingCutId ? { editingCutId: stay.vertex.editingCutId } : {};
+    const moved = { vertex: { id: createId(), ...point, ...cut }, back: stay.back, run: true };
+    const at = indexOf(stay.vertex.id);
+    list.splice(atEnd ? at : at + 1, 0, moved);
+    jogs.push({
+      ids: atEnd ? [moved.vertex.id, stay.vertex.id] : [stay.vertex.id, moved.vertex.id],
+      end: atEnd ? 1 : 0,
+    });
+    return;
+  }
+  // shift: the line's end vertex is the top of a jog (one or more collinear edges) leading to
+  // the continuation; the jog's inner stations go, the derivation places them again.
+  const at = (k) => list[(position + k * step + 2 * list.length) % list.length];
+  const jogFrame = lineFrame(corner.back, neighbour.back);
+  let reach = 1;
+  while (
+    jogFrame &&
+    reach < list.length - 2 &&
+    Math.abs(offset(jogFrame, at(reach + 1).back)) <= SAME
+  )
+    reach++;
+  const foot = at(reach);
+  const far = at(reach + 1);
+  const jogEdges = [];
+  for (let k = 0; k < reach; k++) {
+    const [p, q] = atEnd ? [at(k), at(k + 1)] : [at(k + 1), at(k)];
+    const edge = room.edges.find(
+      (entry) => entry.startId === p.vertex.id && entry.endId === q.vertex.id
+    );
+    if (edge) jogEdges.push(oldEdges.get(edge.id));
+    if (k > 0) removed.add(at(k).vertex.id);
+  }
+  const jogDirection = minus(foot.back, corner.back);
+  const continuation = minus(far.back, foot.back);
+  if (end.station == null) {
+    // The moved line now runs on the continuation: its last edge reaches the continuation's
+    // first vertex, which is read back on the old line like a slid corner.
+    removed.add(corner.vertex.id);
+    foot.out = foot.back;
+    foot.back = unmapAt(atEnd)(foot.back);
+    foot.run = true;
+    return;
+  }
+  const top = onMovedLine(pointAt(frame, end.station), jogDirection, atEnd);
+  const point = intersect(top, jogDirection, foot.back, continuation);
+  if (!point) refuse('invalid_room_geometry', 'This edit would collapse a wall.');
+  corner.vertex = { ...corner.vertex, ...cleanPoint(top) };
+  corner.back = pointAt(frame, end.station);
+  corner.run = true;
+  foot.vertex = { ...foot.vertex, ...cleanPoint(point) };
+  foot.back = point;
+  foot.out = point;
+  // The relocated jog keeps the identity of its longest old edge among those it owned (the
+  // planner's `keep`; a stretch that was another wall's contact is not the jog's own).
+  const own = end.keep ? jogEdges.filter((edge) => end.keep.includes(edge.id)) : jogEdges;
+  const old = [...own].sort((x, y) => (y.frame?.length ?? 0) - (x.frame?.length ?? 0))[0];
+  jogs.push({
+    ids: atEnd ? [corner.vertex.id, foot.vertex.id] : [foot.vertex.id, corner.vertex.id],
+    replaces: old?.id ?? null,
+    end: atEnd ? 1 : 0,
+  });
+}
