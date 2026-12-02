@@ -6,15 +6,14 @@ import { usesDerivedPath } from '../src/building-plan/derive/derived-edit.js';
 
 const round = (value) => Math.round(value * 1000) / 1000 + 0;
 
-/** The example on today's engine or the derived core. */
-function example(derived) {
+/** The example on the derived core. */
+function example() {
   const f = createBuildingPlanExample();
   let serial = 0;
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `o-${++serial}`,
-    derivedCommands: derived,
   });
   const floor = () => session.getSnapshot().floors[0];
   const apply = (operation) => session.apply({ floorId: f.floorId, ...operation });
@@ -22,44 +21,19 @@ function example(derived) {
   return { f, session, floor, apply, wall };
 }
 
-/** Every opening: its ends on the plan (rounded to 1 mm), size and answers. */
-function openings(floor) {
-  return floor.walls
-    .flatMap((wall) =>
-      [...wall.doors, ...wall.windows].map((opening) => {
-        const { start, end } = wall.segments.find((s) => s.id === opening.segmentId);
-        const length = Math.hypot(end.x - start.x, end.y - start.y);
-        const at = (d) =>
-          `${round(start.x + ((end.x - start.x) * d) / length)},${round(start.y + ((end.y - start.y) * d) / length)}`;
-        const ends = [at(opening.offset), at(opening.offset + opening.width)].sort();
-        const values = { ...opening.values };
-        delete values[`${opening.type}_offset`];
-        return JSON.stringify([
-          opening.id,
-          opening.type,
-          ends,
-          opening.width,
-          opening.height,
-          opening.sillHeight,
-          values,
-        ]);
-      })
-    )
-    .sort();
-}
-
-/** The same steps on both engines: statuses, refusal codes and openings must match each time. */
-function bothEngines(steps) {
-  const [now, derived] = [example(false), example(true)];
-  for (const step of steps) {
-    const [a, b] = [now, derived].map((t) => step(t));
-    assert.equal(b.status, a.status, JSON.stringify(b.issues));
-    assert.equal(b.issues?.[0]?.code, a.issues?.[0]?.code);
-    assert.deepEqual(openings(derived.floor()), openings(now.floor()));
-  }
+/** The steps on the derived core: each applies, unless marked with the refusal it gets. */
+function onDerived(steps) {
+  const derived = example();
+  const results = steps.map((step) => {
+    const result = (step.run || step)(derived);
+    assert.equal(result.status, step.status || 'applied', JSON.stringify(result.issues));
+    if (step.code) assert.equal(result.issues?.[0]?.code, step.code);
+    return result;
+  });
   assert.deepEqual(derived.session.validate(), []);
-  return { now, derived };
+  return { derived, results };
 }
+const refused = (code, run) => ({ status: 'conflict', code, run });
 
 const window = (t, extra = {}) => ({
   type: 'create_opening',
@@ -86,8 +60,8 @@ test('opening operations, and batches of data operations, run on the derived cor
   assert.ok(!usesDerivedPath({ type: 'batch', operations: [opening, { type: 'create_floor' }] }));
 });
 
-test('a window is created, moved, resized, answered and removed as today', () => {
-  const { derived } = bothEngines([
+test('a window is created, moved, resized, answered and removed', () => {
+  const { derived } = onDerived([
     (t) => t.apply(window(t)),
     (t) => update(t, { offset: 2.5 }),
     (t) => update(t, { width: 0.8, height: 1.4 }),
@@ -97,18 +71,20 @@ test('a window is created, moved, resized, answered and removed as today', () =>
   assert.equal(derived.wall('W1').windows.length, 0);
 });
 
-test('an opening that does not fit its wall, or its height, refuses as today', () => {
-  bothEngines([
+test('an opening that does not fit its wall, or its height, refuses', () => {
+  onDerived([
     (t) => t.apply(window(t)),
-    (t) => update(t, { offset: 4.5 }),
-    (t) => update(t, { offset: -0.1 }),
-    (t) => update(t, { height: 2.5 }),
-    (t) => t.apply(window(t, { id: 'window-2', offset: 4.6, width: 1 })),
+    refused('opening_outside_wall', (t) => update(t, { offset: 4.5 })),
+    refused('opening_outside_wall', (t) => update(t, { offset: -0.1 })),
+    refused('opening_height_conflict', (t) => update(t, { height: 2.5 })),
+    refused('opening_outside_wall', (t) =>
+      t.apply(window(t, { id: 'window-2', offset: 4.6, width: 1 }))
+    ),
   ]);
 });
 
 test('the shared door keeps its place along the wall when the wall thickens', () => {
-  bothEngines([
+  onDerived([
     (t) =>
       t.apply({
         type: 'set_property',
@@ -129,10 +105,10 @@ test('the shared door keeps its place along the wall when the wall thickens', ()
   ]);
 });
 
-test('a door moved across a Split cut refuses as today', () => {
-  const { derived } = bothEngines([
+test('a door moved across a Split cut refuses', () => {
+  const { derived } = onDerived([
     (t) => t.apply({ type: 'split_face', faceId: t.f.faceA, offset: 0.5 }),
-    (t) => {
+    refused('opening_outside_wall', (t) => {
       // The cut (x = 4.5) ends the door's wall: push the door 0.3 m over it.
       const wall = t.floor().walls.find((entry) => entry.doors.length);
       const [door] = wall.doors;
@@ -140,7 +116,7 @@ test('a door moved across a Split cut refuses as today', () => {
       const length = Math.hypot(end.x - start.x, end.y - start.y);
       const offset = round(start.x) === 4.5 ? -0.3 : length - door.width + 0.3;
       return t.apply({ type: 'update_opening', wallId: wall.id, openingId: door.id, offset });
-    },
+    }),
   ]);
   assert.equal(
     derived.session.getSnapshot().floors[0].walls.some((w) => w.doors.length),
@@ -148,8 +124,8 @@ test('a door moved across a Split cut refuses as today', () => {
   );
 });
 
-test('a record-sync batch edits answers and an opening in one command, as today', () => {
-  bothEngines([
+test('a record-sync batch edits answers and an opening in one command', () => {
+  onDerived([
     (t) => t.apply(window(t)),
     (t) =>
       t.apply({
@@ -175,15 +151,15 @@ test('a record-sync batch edits answers and an opening in one command, as today'
   ]);
 });
 
-test('an edit that cuts through a door asks first; confirmed, the door goes, as today', () => {
+test('an edit that cuts through a door asks first; confirmed, the door goes', () => {
   let doorId = null;
   const move = (t, extra = {}) =>
     t.apply({ type: 'move_room', roomId: t.floor().rooms[1].id, delta: { x: 1, y: 0 }, ...extra });
-  const { derived } = bothEngines([
-    (t) => {
+  const { derived } = onDerived([
+    refused('opening_cut_requires_confirmation', (t) => {
       doorId = t.floor().walls.flatMap((wall) => wall.doors)[0].id;
       return move(t);
-    },
+    }),
     (t) => move(t, { removeOpeningIds: [doorId] }),
   ]);
   assert.equal(derived.floor().walls.flatMap((wall) => wall.doors).length, 0);

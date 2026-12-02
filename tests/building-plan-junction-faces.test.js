@@ -27,7 +27,6 @@ function junction() {
     snapshot: createBuildingPlanSnapshot(),
     properties: meta.properties,
     createId: () => `junction-${++serial}`,
-    derivedCommands: true,
     editingPolicy: { inheritedChangePolicy: 'apply', copyCustomAnswersAutomatically: true },
   });
   const floorId = session.apply({

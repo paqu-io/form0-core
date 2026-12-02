@@ -17,7 +17,6 @@ function lintelRow() {
   const meta = t.f.meta;
   const editor = createBuildingPlanEditor({
     meta,
-    derivedCommands: true,
     record: writeBuildingPlanRecord({ meta, plan: t.session.getSnapshot() }),
   });
   const node = meta.repeatablesByNodeKey.face_beams;

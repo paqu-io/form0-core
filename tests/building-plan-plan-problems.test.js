@@ -10,7 +10,7 @@ import { applied, example } from './helpers/building-plan-bands.js';
 // Bands unit 4a (decided 2026-11-25): problems to fix before saving. An opening and a band
 // overlapping in height (touching allowed; doors pass through sill bands), two bands overlapping,
 // a band beyond its wall: listed for the floor, never refused, except a band row's own value typed
-// beyond its wall. The example's walls are 3 m high; the Shared door (2 m) is on W3; W1 (5 m)
+// beyond its wall. The example's walls are 3 m high; the Shared door (2 m) is on W3.1; W1 (5 m)
 // runs above the Bedroom. Band rows by default: the lintel band's underside 2.1, 30 cm deep.
 
 const refusal = (result) => (assert.equal(result.status, 'conflict'), result.issues[0].message);
@@ -28,7 +28,7 @@ test('an opening reaching into a band is a problem; touching or clear of it is n
       t.floorValues({ floor_lintel_band_distance_from_floor: 1.9, floor_lintel_band_depth: 0.25 })
     )
   );
-  assert.deepEqual(t.listed(), ['W3 opening_into_band Shared door + Lintel band']);
+  assert.deepEqual(t.listed(), ['W3.1 opening_into_band Shared door + Lintel band']);
   assert.equal(t.problems()[0].message, 'Shared door runs into Lintel band.');
   // Touching the door's head (2 m): fine.
   applied(t.floorValues({ floor_lintel_band_distance_from_floor: 2 }));
@@ -118,7 +118,6 @@ function canvas(t) {
   let record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });
   return new BuildingPlanCanvasController({
     meta: t.f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   }).getSnapshot();
@@ -131,7 +130,7 @@ test("the canvas snapshot lists the floor's problems with the rows that show the
   const snapshot = canvas(t);
   assert.equal(snapshot.problems.length, 1);
   const [door] = snapshot.problems;
-  // Selected: the lintel band, in both rooms' W3 rows (D1c); marked at the Shared door.
+  // Selected: the lintel band, in both rooms' W3.1 rows (D1c); marked at the Shared door.
   const copies = snapshot.doors.filter((entry) => entry.subjectId === door.elements[0].id);
   const bands = snapshot.wallBeams.filter((entry) => entry.subjectId === door.elements[1].id);
   assert.deepEqual([copies.length, bands.length], [2, 2]);

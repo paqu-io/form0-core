@@ -24,7 +24,6 @@ function example() {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `c-${++serial}`,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const apply = (operation) => session.apply({ floorId: f.floorId, ...operation });
@@ -139,7 +138,6 @@ test('the form shows where a band value comes from, and Reset returns it', async
   const meta = t.f.meta;
   const editor = createBuildingPlanEditor({
     meta,
-    derivedCommands: true,
     record: writeBuildingPlanRecord({ meta, plan: t.session.getSnapshot() }),
   });
   const node = meta.repeatablesByNodeKey.face_beams;
@@ -198,7 +196,7 @@ test("a band row's read-only values say why, in the editor's language", () => {
   const node = meta.repeatablesByNodeKey.face_beams;
   const name = (field) => node.fieldsByOriginalDataName[field].dataName;
   const beams = (locale) => {
-    const editor = createBuildingPlanEditor({ meta, derivedCommands: true, record, locale });
+    const editor = createBuildingPlanEditor({ meta, record, locale });
     const path = firstPath(editor.getRecord(), meta.repeatablesByNodeKey.walls.preferredKey);
     const face = rowAt(editor.getRecord(), path);
     return face.repeatable[node.preferredKey].map((row) => {

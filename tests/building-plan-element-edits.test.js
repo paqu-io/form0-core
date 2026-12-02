@@ -40,7 +40,7 @@ const name = (label) => ({ choice: [{ value: label.toLowerCase(), label }], othe
 
 /** An editor on a floor with a 5 × 4 m room holding a column at (2, 1.5) and a beam. */
 function plan() {
-  const seed = createBuildingPlanSession({ properties: meta.properties, derivedCommands: true });
+  const seed = createBuildingPlanSession({ properties: meta.properties });
   const floorId = seed.apply({
     type: 'create_floor',
     values: {
@@ -74,7 +74,6 @@ function plan() {
   });
   return createBuildingPlanEditor({
     meta,
-    derivedCommands: true,
     editingPolicy: { copyCustomAnswersAutomatically: true },
     record: writeBuildingPlanRecord({ meta, plan: seed.getSnapshot() }),
   });

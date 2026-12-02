@@ -17,7 +17,6 @@ const controllerFor = () => {
   const state = { writes: 0, updates: 0 };
   const controller = new BuildingPlanCanvasController({
     meta: f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => {
       record = next;

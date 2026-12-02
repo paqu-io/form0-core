@@ -24,7 +24,6 @@ function canvas(t) {
   let record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });
   const controller = new BuildingPlanCanvasController({
     meta: t.f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => {
       record = next;
@@ -177,7 +176,6 @@ test("the Add in a wall's Doors and Windows lists takes the same heights", () =>
   const meta = t.f.meta;
   const editor = createBuildingPlanEditor({
     meta,
-    derivedCommands: true,
     record: writeBuildingPlanRecord({ meta, plan: t.session.getSnapshot() }),
   });
   const nodes = meta.repeatablesByNodeKey;

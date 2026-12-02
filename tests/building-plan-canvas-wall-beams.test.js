@@ -10,7 +10,7 @@ import { applied, example } from './helpers/building-plan-bands.js';
 // D1a (decided 2026-11-25): the canvas snapshot carries each wall's beams and bands per room face,
 // as doors and windows: where they lie along the face, their outline at their width centred on
 // the wall's axis (the same from both faces), their heights, band kind and name, and the row an
-// entry opens. The example's walls are 20 cm thick; W3 is shared by the Bedroom and Room 2.
+// entry opens. The example's walls are 20 cm thick; W3.1 is shared by the Bedroom and Room 2.
 
 const no = { choice: [{ value: 'no', label: 'No' }], other: [] };
 const round = (value) => Math.round(value * 1000) / 1000;
@@ -20,7 +20,6 @@ function canvas(t) {
   let record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });
   const controller = new BuildingPlanCanvasController({
     meta: t.f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => {
       record = next;
@@ -38,12 +37,12 @@ function canvas(t) {
   return { view, record: () => record, faceOf, beamsOf, gridSize: controller.gridSize };
 }
 
-/** A local beam over the Shared door on W3, as a wall's Beams list adds it. */
+/** A local beam over the Shared door on W3.1, as a wall's Beams list adds it. */
 const beamOverDoor = (t) =>
   t.apply({
     type: 'create_opening',
     kind: 'beam',
-    wallId: t.wall('W3').id,
+    wallId: t.wall('W3.1').id,
     offset: 0.35,
     length: 1.2,
     depth: 0.25,
@@ -87,8 +86,8 @@ test('a beam on a shared wall: both rooms list it, counted from their own ends, 
   const t = example();
   applied(beamOverDoor(t));
   const c = canvas(t);
-  const [bedroom] = c.beamsOf(c.faceOf('W3', 0));
-  const [room2] = c.beamsOf(c.faceOf('W3', 1));
+  const [bedroom] = c.beamsOf(c.faceOf('W3.1', 0));
+  const [room2] = c.beamsOf(c.faceOf('W3.1', 1));
   assert.equal(bedroom.band, null);
   assert.equal(bedroom.displayLabel, room2.displayLabel);
   assert.match(bedroom.displayLabel, /^B#\d+$/);

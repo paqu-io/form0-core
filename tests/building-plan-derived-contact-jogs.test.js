@@ -13,7 +13,6 @@ function example(editingPolicy = {}) {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `jog-${++serial}`,
-    derivedCommands: true,
     editingPolicy: { sharedWallDrag: 'widen', thicknessAnchor: 'midline', ...editingPolicy },
   });
   const floor = () => session.getSnapshot().floors[0];

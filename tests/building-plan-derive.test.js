@@ -114,12 +114,20 @@ test('rooms exactly a thickness apart are one shared wall, even before they are 
     type: 'create_floor',
     values: { floor_interior_wall_thickness: 0.2, floor_exterior_wall_thickness: 0.2 },
   }).created.id;
+  // Commands join rooms one wall apart (D2): the second is created away and moved into place as
+  // data, a stored floor the derivation has not seen.
   for (const rectangle of [
     { x: 0, y: 0, width: 4, height: 3 },
-    { x: 0, y: 3.2, width: 4, height: 3 },
+    { x: 100, y: 3.2, width: 4, height: 3 },
   ])
     f.domain.apply({ type: 'create_room', floorId, rectangle });
   const floor = f.domain.getSnapshot().floors[0];
+  const moved = floor.rooms[1];
+  const wallIds = new Set(moved.faces.map((face) => face.wallId));
+  const back = (point) => (point.x -= 100);
+  moved.vertices.forEach(back);
+  for (const wall of floor.walls.filter((entry) => wallIds.has(entry.id)))
+    for (const segment of wall.segments) [segment.start, segment.end].forEach(back);
   assert.ok(
     floor.walls.every((wall) => wall.exposure === 'exterior'),
     'Stored walls stay apart.'

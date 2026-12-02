@@ -5,15 +5,14 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 
 const round = (value) => Math.round(value * 1000) / 1000 + 0;
 
-/** The example on today's engine or the derived core. */
-function example(derived = true) {
+/** The example. */
+function example() {
   const f = createBuildingPlanExample();
   let serial = 0;
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `k-${++serial}`,
-    derivedCommands: derived,
   });
   const floor = () => session.getSnapshot().floors[0];
   const moveCorner = (roomIndex, [x, y], point) => {
@@ -32,41 +31,73 @@ function example(derived = true) {
 const outline = (room) => room.vertices.map((v) => [round(v.x), round(v.y)]);
 
 test('a corner moved along its wall gives the same plan as today', () => {
-  const [now, derived] = [example(false), example()];
-  for (const t of [now, derived]) {
-    const result = t.moveCorner(0, [5, 3], { x: 5.3, y: 3 });
-    assert.equal(result.status, 'applied', JSON.stringify(result.issues));
-    assert.deepEqual(t.session.validate(), []);
-  }
-  assert.deepEqual(derived.floor().rooms.map(outline), now.floor().rooms.map(outline));
+  // Today's engine gave these outlines (item 3 comparison); no wall is added or renamed.
+  const t = example();
+  const result = t.moveCorner(0, [5, 3], { x: 5.3, y: 3 });
+  assert.equal(result.status, 'applied', JSON.stringify(result.issues));
+  assert.deepEqual(t.session.validate(), []);
+  assert.deepEqual(t.floor().rooms.map(outline), [
+    [
+      [0, 0],
+      [5, 0],
+      [5.3, 3],
+      [3, 3],
+      [0, 3],
+    ],
+    [
+      [3, 3.2],
+      [5.3, 3.2],
+      [8, 3.2],
+      [8, 6.2],
+      [3, 6.2],
+    ],
+  ]);
   assert.deepEqual(
-    derived.floor().walls.map((wall) => wall.autoLabel),
-    now.floor().walls.map((wall) => wall.autoLabel)
+    t.floor().walls.map((wall) => wall.autoLabel),
+    ['W1', 'W2', 'W3', 'W3.1', 'W4', 'W5', 'W6', 'W7', 'W8']
   );
 });
 
 test('a shared corner turns the wall: the neighbour follows on the parallel line (F8)', () => {
-  const [now, derived] = [example(false), example()];
-  for (const t of [now, derived]) {
-    const result = t.moveCorner(0, [5, 3], { x: 5, y: 3.5 });
-    assert.equal(result.status, 'applied', JSON.stringify(result.issues));
-    assert.deepEqual(t.session.validate(), []);
-  }
-  // Same outlines as today: A's run turns about (0,3); B's facing stretch moves to the parallel
-  // line, its corner where its own lines meet, with a square return at A's east wall.
-  assert.deepEqual(derived.floor().rooms.map(outline), now.floor().rooms.map(outline));
+  const derived = example();
+  const id = derived.floor().rooms[0].id;
+  const result = derived.moveCorner(0, [5, 3], { x: 5, y: 3.5 });
+  assert.equal(result.status, 'applied', JSON.stringify(result.issues));
+  assert.deepEqual(derived.session.validate(), []);
+  // Today's outlines: A's run turns about (0,3); B's facing stretch moves to the parallel line,
+  // its corner where its own lines meet, with a square return at A's east wall.
+  assert.deepEqual(derived.floor().rooms.map(outline), [
+    [
+      [0, 0],
+      [5, 0],
+      [5, 3.2],
+      [5, 3.5],
+      [3.02, 3.302],
+      [0, 3],
+    ],
+    [
+      [3, 3.501],
+      [4.98, 3.699],
+      [5.2, 3.721],
+      [5.2, 3.5],
+      [5.2, 3.2],
+      [8, 3.2],
+      [8, 6.2],
+      [3, 6.2],
+    ],
+  ]);
   const floor = derived.floor();
   const [a, b] = floor.rooms;
   const shared = floor.walls.filter((wall) => wall.sides.filter((s) => s.roomId).length === 2);
   assert.ok(
-    shared.some((wall) => wall.autoLabel === 'W3'),
-    'W3 stays the shared wall'
+    shared.some((wall) => wall.autoLabel === 'W3.1'),
+    'W3.1 stays the shared wall'
   );
   assert.ok(
     shared.some((wall) => wall.autoLabel.startsWith('W2')),
     "B's return meets A's east wall: that wall continues over the contact (F2)"
   );
-  assert.equal(a.id, now.floor().rooms[0].id);
+  assert.equal(a.id, id);
   assert.ok(b.vertices.some((v) => round(v.x) === 5.2));
 });
 

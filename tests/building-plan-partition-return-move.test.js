@@ -20,7 +20,6 @@ function controllerFor() {
       return true;
     },
     reportIssues: (issues) => reported.splice(0, reported.length, ...issues),
-    derivedCommands: true,
   });
   const g = controller.gridSize;
   const px = ([x, y]) => ({ x: x * g, y: y * g });

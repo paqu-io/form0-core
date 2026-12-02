@@ -16,7 +16,6 @@ function fixture() {
     snapshot: createBuildingPlanSnapshot(),
     properties: meta.properties,
     createId: () => `rr-${++serial}`,
-    derivedCommands: true,
   });
   const floorId = session.apply({ type: 'create_floor', values: {} }).created.id;
   const apply = (operation) => {

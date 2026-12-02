@@ -23,7 +23,6 @@ function example(locale = 'en') {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `c-${++serial}`,
-    derivedCommands: true,
     locale,
   });
   const floor = () => session.getSnapshot().floors[0];

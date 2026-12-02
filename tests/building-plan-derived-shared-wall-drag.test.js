@@ -9,7 +9,7 @@ import { derivedSpecifications } from './helpers/building-plan-derive.js';
 
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 
-/** The example (A and B share W3, with a door) on the derived core, exterior walls as given. */
+/** The example (A and B share W3.1, with a door) on the derived core, exterior walls as given. */
 function example(exterior = 0.2, editingPolicy = {}) {
   const f = createBuildingPlanExample();
   let serial = 0;
@@ -27,7 +27,6 @@ function example(exterior = 0.2, editingPolicy = {}) {
   const session = createBuildingPlanSession({
     snapshot: old.getSnapshot(),
     ...options,
-    derivedCommands: true,
     editingPolicy,
   });
   const floor = () => session.getSnapshot().floors[0];
@@ -137,8 +136,8 @@ test('sharedWallDrag accepts widen and move_wall; ask comes with questions (item
 
 test('a neighbour wrapping round the dragged corner stays put when the wall widens or detaches', () => {
   // Room 1's north-west wall goes up 2 m: its step faces Room 2's west wall (W8.1) and its north
-  // face continues under Room 2 (W3). Dragging Room 2's side of W8.1 away from Room 1 slides
-  // Room 2's corner along W3; Room 1 is the partner across W8.1, not a junction to carry along.
+  // face continues under Room 2 (W3.1). Dragging Room 2's side of W8.1 away from Room 1 slides
+  // Room 2's corner along W3.1; Room 1 is the partner across W8.1, not a junction to carry along.
   for (const distance of [-0.2, -0.3, -0.6]) {
     const f = createBuildingPlanExample();
     let serial = 0;
@@ -146,14 +145,13 @@ test('a neighbour wrapping round the dragged corner stays put when the wall wide
       snapshot: f.snapshot,
       properties: f.meta.properties,
       createId: () => `wrap-${++serial}`,
-      derivedCommands: true,
       editingPolicy: { sharedWallDrag: 'widen' },
     });
     const floor = () => session.getSnapshot().floors[0];
     const apply = (operation) => session.apply({ floorId: f.floorId, ...operation });
     const door = floor().walls.find((wall) => wall.doors.length);
     apply({ type: 'remove_opening', wallId: door.id, openingId: door.doors[0].id });
-    const northWest = floor().walls.find((wall) => wall.autoLabel === 'W3.2');
+    const northWest = floor().walls.find((wall) => wall.autoLabel === 'W3');
     const row = (room, wall) => room.faces.find((face) => face.wallId === wall.id).id;
     apply({ type: 'resize_face', faceId: row(floor().rooms[0], northWest), distance: 2 });
     // Corners only: a new automatic boundary on a straight line is no change of shape.
@@ -174,7 +172,7 @@ test('a neighbour wrapping round the dragged corner stays put when the wall wide
 });
 
 test("a detached room's step returns against the neighbour's wall, as while widening", () => {
-  // Room 2's side of W3 dragged away from Room 1: within the limit the wall widens, past it Room 2
+  // Room 2's side of W3.1 dragged away from Room 1: within the limit the wall widens, past it Room 2
   // detaches. Either way the step left at Room 1's corner stands outside Room 1's east wall
   // (x = 5.2), not level with its corner (manual round, session 4007c4b7).
   for (const distance of [-0.2, -1]) {

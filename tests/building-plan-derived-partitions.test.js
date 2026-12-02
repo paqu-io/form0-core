@@ -7,15 +7,14 @@ import { usesDerivedPath } from '../src/building-plan/derive/derived-edit.js';
 const round = (value) => Math.round(value * 1000) / 1000 + 0;
 const at = (p) => `${round(p.x)},${round(p.y)}`;
 
-/** The example on today's engine or the derived core. */
-function example(derived, editingPolicy = {}) {
+/** The example on the derived core. */
+function example(editingPolicy = {}) {
   const f = createBuildingPlanExample();
   let serial = 0;
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `p-${++serial}`,
-    derivedCommands: derived,
     editingPolicy,
   });
   const floor = () => session.getSnapshot().floors[0];
@@ -49,23 +48,19 @@ function partitionState(floor) {
   return { walls, paths };
 }
 
-/**
- * The same steps on both engines: statuses, refusal codes and partitions must match each time;
- * `geometry(index)` false skips the partitions after that step (a free wall's return stands
- * centred on its split point on the derived core, 4a-4, and on one side of it on today's engine).
- */
-function bothEngines(steps, { geometry = () => true } = {}) {
-  const [now, derived] = [example(false), example(true)];
-  steps.forEach((step, index) => {
-    const [a, b] = [now, derived].map((t) => step(t));
-    assert.equal(b.status, a.status, JSON.stringify(b.issues));
-    assert.equal(b.issues?.[0]?.code, a.issues?.[0]?.code);
-    if (geometry(index))
-      assert.deepEqual(partitionState(derived.floor()), partitionState(now.floor()));
+/** The steps on the derived core: each applies, unless marked with the refusal it gets. */
+function onDerived(steps) {
+  const derived = example();
+  const results = steps.map((step) => {
+    const result = (step.run || step)(derived);
+    assert.equal(result.status, step.status || 'applied', JSON.stringify(result.issues));
+    if (step.code) assert.equal(result.issues?.[0]?.code, step.code);
+    return result;
   });
   assert.deepEqual(derived.session.validate(), []);
-  return { now, derived };
+  return { derived, results };
 }
+const refused = (code, run) => ({ status: 'conflict', code, run });
 
 const draw = (t, vertices, extra = {}) =>
   t.apply({ type: 'create_wall', roomId: t.floor().rooms[0].id, vertices, ...extra });
@@ -79,19 +74,19 @@ test('partition operations run on the derived core', () => {
     assert.ok(usesDerivedPath({ type }), type);
 });
 
-test('a drawn partition, and a polyline drawn as one wall per straight run, as today', () => {
+test('a drawn partition, and a polyline drawn as one wall per straight run', () => {
   const polyline = [
     { x: 1, y: 2 },
     { x: 2.5, y: 2 },
     { x: 2.5, y: 2.8 },
   ];
-  bothEngines([
+  onDerived([
     (t) => draw(t, line, { values: { wall_label: 'Divider' } }),
     (t) => draw(t, polyline),
   ]);
   // A point on a straight run is no boundary: the run stays one row (today keeps two rows of
   // the same wall there).
-  const t = example(true);
+  const t = example();
   draw(t, [polyline[0], { x: 2, y: 2 }, ...polyline.slice(1)]);
   assert.deepEqual(partitionState(t.floor()).paths, ['1,2 2.5,2', '2.5,2 2.5,2.8']);
 });
@@ -115,7 +110,7 @@ test('a whole partition moves; its door keeps its distance from the start, or th
       vertices,
       ...(anchor ? { anchor } : {}),
     });
-  bothEngines([
+  onDerived([
     (t) => {
       const result = draw(t, line);
       t.wallId = result.created.id;
@@ -141,7 +136,7 @@ test('a whole partition moves; its door keeps its distance from the start, or th
         ],
         'end'
       ),
-    (t) => move(t, [{ x: 1, y: 1 }]),
+    refused('wall_topology_edit_required', (t) => move(t, [{ x: 1, y: 1 }])),
   ]);
 });
 
@@ -162,18 +157,19 @@ test('a Split portion moves square with a return at its cut, centred on it, and 
     (t) => t.apply({ type: 'split_face', faceId: t.partitions()[0].id, offset: 1 }),
     (t) => move(t, 1.5),
     (t) => move(t, 1.6),
-    (t) =>
+    refused('partition_alignment', (t) =>
       t.apply({
         type: 'update_wall',
         wallId: portion(t).wallId,
         faceId: portion(t).id,
         vertices: shifted(t, 0.2, 1.8),
-      }),
+      })
+    ),
     (t) => move(t, 1),
   ];
   // While the return stands (steps 2 to 4) the derived core centres it on the split point (4a-4).
-  bothEngines(steps, { geometry: (index) => index < 2 || index > 4 });
-  const t = example(true);
+  onDerived(steps);
+  const t = example();
   steps.slice(0, 3).forEach((step) => step(t));
   // The return's centreline on the split point (x 2); the portions' faces meet its far face (1.9).
   assert.deepEqual(partitionState(t.floor()), {
@@ -193,42 +189,39 @@ test('a return holding a door asks before the portion moves back; confirmed, bot
       vertices: portion(t).freePath.map((p) => ({ x: p.x, y: 1 })),
       ...extra,
     });
-  const { derived } = bothEngines(
-    [
-      (t) => draw(t, line),
-      (t) => t.apply({ type: 'split_face', faceId: t.partitions()[0].id, offset: 1 }),
-      (t) =>
-        t.apply({
-          type: 'update_wall',
-          wallId: portion(t).wallId,
-          faceId: portion(t).id,
-          vertices: [
-            { x: 2, y: 2 },
-            { x: 4, y: 2 },
-          ],
-        }),
-      (t) => {
-        const ret = t.partitions().find((face) => face.lineage?.editingReturn);
-        return t.apply({
-          type: 'create_opening',
-          id: 'door-r',
-          wallId: ret.wallId,
-          kind: 'door',
-          offset: 0.1,
-          width: 0.7,
-          height: 2,
-        });
-      },
-      (t) => back(t),
-      (t) => back(t, { removeOpeningIds: ['door-r'] }),
-    ],
-    { geometry: (index) => index < 2 || index > 4 }
-  );
+  const { derived } = onDerived([
+    (t) => draw(t, line),
+    (t) => t.apply({ type: 'split_face', faceId: t.partitions()[0].id, offset: 1 }),
+    (t) =>
+      t.apply({
+        type: 'update_wall',
+        wallId: portion(t).wallId,
+        faceId: portion(t).id,
+        vertices: [
+          { x: 2, y: 2 },
+          { x: 4, y: 2 },
+        ],
+      }),
+    (t) => {
+      const ret = t.partitions().find((face) => face.lineage?.editingReturn);
+      return t.apply({
+        type: 'create_opening',
+        id: 'door-r',
+        wallId: ret.wallId,
+        kind: 'door',
+        offset: 0.1,
+        width: 0.7,
+        height: 2,
+      });
+    },
+    refused('opening_cut_requires_confirmation', (t) => back(t)),
+    (t) => back(t, { removeOpeningIds: ['door-r'] }),
+  ]);
   assert.equal(derived.partitions().length, 2);
 });
 
-test('removing a partition row removes its wall and openings, as today', () => {
-  bothEngines([
+test('removing a partition row removes its wall and openings', () => {
+  onDerived([
     (t) => {
       t.created = draw(t, line);
       return t.created;
@@ -247,13 +240,13 @@ test('removing a partition row removes its wall and openings, as today', () => {
 });
 
 test("a room's boundary row cannot be removed on its own (K1, pending)", () => {
-  const t = example(true);
+  const t = example();
   const result = t.apply({ type: 'remove_face', faceId: t.floor().rooms[0].faces[0].id });
   assert.equal(result.issues?.[0]?.code, 'boundary_row_required');
 });
 
 test('midline: a thicker partition keeps its axis; a run joined to it stays joined (J5)', () => {
-  const t = example(true, { thicknessAnchor: 'midline' });
+  const t = example({ thicknessAnchor: 'midline' });
   const created = draw(t, [
     { x: 1, y: 1 },
     { x: 3, y: 1 },

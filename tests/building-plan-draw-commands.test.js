@@ -18,7 +18,6 @@ const controllerFor = () => {
   let record = f.record;
   const controller = new BuildingPlanCanvasController({
     meta: f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });

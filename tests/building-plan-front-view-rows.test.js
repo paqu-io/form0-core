@@ -52,7 +52,6 @@ test("the controller lists the room's rows around it, free walls last", () => {
   let record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });
   const controller = new BuildingPlanCanvasController({
     meta: t.f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
@@ -63,7 +62,7 @@ test("the controller lists the room's rows around it, free walls last", () => {
   const v = controller.frontView(bedroom.faces[0].id);
   assert.deepEqual(
     v.rows.map((row) => row.label),
-    ['W1', 'W2', 'W3', 'W3.2', 'W4', freeLabel]
+    ['W1', 'W2', 'W3.1', 'W3', 'W4', freeLabel]
   );
   const snapshot = controller.getSnapshot();
   for (const row of v.rows) {
@@ -71,15 +70,17 @@ test("the controller lists the room's rows around it, free walls last", () => {
     assert.equal(entry.roomId, bedroom.id);
     assert.deepEqual(row.ref, { collection: 'walls', id: entry.id, path: entry.path });
   }
+  // Around the room, not in list order: the shared wall W3.1's row comes after the Bedroom's
+  // own W3 in its Walls (the derived example, W7).
   assert.deepEqual(
     v.rows.map((row) => row.ref.path.at(-1).index),
-    [0, 1, 2, 3, 4, 5]
+    [0, 1, 3, 2, 4, 5]
   );
   // The same list from any of its rows; Room 2's its own.
   assert.deepEqual(controller.frontView(free.id).rows, v.rows);
   assert.deepEqual(
     controller.frontView(other.faces[0].id).rows.map((row) => row.label),
-    ['W3', 'W3.1', 'W6', 'W7', 'W8']
+    ['W3.1', 'W5', 'W6', 'W7', 'W8']
   );
   controller.dispose();
 });
@@ -93,7 +94,6 @@ function controllerOf(t) {
   let record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });
   return new BuildingPlanCanvasController({
     meta: t.f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
@@ -101,19 +101,19 @@ function controllerOf(t) {
 
 test("a jog's new row is stepped where it stands, not where the list put it", () => {
   const t = example(POLICY);
-  const face = t.floor().rooms[0].faces.find((entry) => entry.wallId === t.wall('W3.2').id);
+  const face = t.floor().rooms[0].faces.find((entry) => entry.wallId === t.wall('W3').id);
   applied(t.apply({ type: 'resize_face', faceId: face.id, distance: 0.752 }));
   const controller = controllerOf(t);
   const room = controller.session.getSnapshot().floors[0].rooms[0];
   const rows = controller.frontView(room.faces[0].id).rows;
-  // The list: W1 W2 W3 W3.2 W4 W8.1 (the drag's leftover made last); around: W8.1 after W3.
+  // The list: W1 W2 W3.1 W3 W4 W8.1 (the drag's leftover made last); around: W8.1 after W3.1.
   assert.deepEqual(
     rows.map((row) => row.label),
-    ['W1', 'W2', 'W3', 'W8.1', 'W3.2', 'W4']
+    ['W1', 'W2', 'W3.1', 'W8.1', 'W3', 'W4']
   );
   assert.deepEqual(
     rows.map((row) => row.ref.path.at(-1).index),
-    [0, 1, 2, 5, 3, 4]
+    [0, 1, 3, 5, 2, 4]
   );
   controller.dispose();
 });

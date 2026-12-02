@@ -12,8 +12,8 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 // breaks (its corners, its rows' split points, its openings' edges), each with what is there, so
 // a host can build a typed length's `set_length` by ids without working out geometry; and which of
 // a length's ends stays when it is typed (T3: the start, unless the far end can't move). The
-// example's Bedroom is 0..5 × 0..3 m; its bottom side runs from (5, 3) to (0, 3): W3 (x 5..3, its
-// door at x 4.5..3.6) and W3.2 (x 3..0), two walls in line. Room 2's top side runs from (3, 3.2)
+// example's Bedroom is 0..5 × 0..3 m; its bottom side runs from (5, 3) to (0, 3): W3.1 (x 5..3, its
+// door at x 4.5..3.6) and W3 (x 3..0), two walls in line. Room 2's top side runs from (3, 3.2)
 // to (8, 3.2) and sees the same door the other way round.
 
 const G = 100;
@@ -23,7 +23,6 @@ function plan(steps = () => {}) {
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const wallOf = (label) => floor().walls.find((wall) => wall.autoLabel === label);
@@ -35,7 +34,6 @@ function plan(steps = () => {}) {
   let record = writeBuildingPlanRecord({ meta: f.meta, plan: session.getSnapshot() });
   const controller = new BuildingPlanCanvasController({
     meta: f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
@@ -48,7 +46,7 @@ function plan(steps = () => {}) {
       .vertices.find((v) => Math.abs(v.x - x) < 1e-9 && Math.abs(v.y - y) < 1e-9).id;
   const faceOf = (label, roomIndex = 0) =>
     floor().rooms[roomIndex].faces.find((face) => face.wallId === wallOf(label).id).id;
-  return { snapshot, door: wallOf('W3').doors[0], vertexAt, faceOf };
+  return { snapshot, door: wallOf('W3.1').doors[0], vertexAt, faceOf };
 }
 
 const close = (p, x, y) => Math.hypot(p.x - x * G, p.y - y * G) < 0.5;
@@ -95,8 +93,8 @@ test('a door flush with the split point shares its station', () => {
   const { snapshot, door, vertexAt } = plan(({ apply, wallOf }) =>
     apply({
       type: 'update_opening',
-      wallId: wallOf('W3').id,
-      openingId: wallOf('W3').doors[0].id,
+      wallId: wallOf('W3.1').id,
+      openingId: wallOf('W3.1').doors[0].id,
       offset: 1.1,
     })
   );
@@ -122,7 +120,7 @@ test("a corner's station names the rows that move with it: the side beyond it (4
   assert.deepEqual(bottom.stations.at(-1).moves, [faceOf('W4')]);
   // The right side's end is the same corner: there it moves the bottom side, both its rows.
   const right = sideAt(bedroom, 5, 0, 5, 3);
-  assert.deepEqual(right.stations.at(-1).moves, [faceOf('W3'), faceOf('W3.2')]);
+  assert.deepEqual(right.stations.at(-1).moves, [faceOf('W3.1'), faceOf('W3')]);
   // Other stations move nothing with them.
   assert.equal(bottom.stations[1].moves, undefined);
 });
@@ -181,8 +179,8 @@ test("a shared station gives the length the end that bounds it: the door's, not 
   const { snapshot, door } = plan(({ apply, wallOf }) =>
     apply({
       type: 'update_opening',
-      wallId: wallOf('W3').id,
-      openingId: wallOf('W3').doors[0].id,
+      wallId: wallOf('W3.1').id,
+      openingId: wallOf('W3.1').doors[0].id,
       offset: 1.1,
     })
   );
@@ -194,6 +192,6 @@ test("a shared station gives the length the end that bounds it: the door's, not 
     edge: 'end',
   });
   assert.equal(buildingPlanLengthEnds(corner, start).keep, 'from');
-  // W3.2's stretch starts at the door's end, but the door doesn't bound it: read-only.
+  // W3's stretch starts at the door's end, but the door doesn't bound it: read-only.
   assert.equal(buildingPlanLengthEnds(shared, far), null);
 });

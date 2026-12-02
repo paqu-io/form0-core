@@ -16,7 +16,6 @@ function example() {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `c-${++serial}`,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const apply = (operation) => session.apply({ floorId: f.floorId, ...operation });

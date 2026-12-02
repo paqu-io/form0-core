@@ -5,7 +5,7 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 
 // A refusal names the door, window or beam in the way (2026-11-24): a Split across a wall beam
 // read "This cut crosses a door or window", and the beam wasn't drawn. Since 2c a beam across a
-// cut divides; a door or window still refuses it. The example's W3 (shared,
+// cut divides; a door or window still refuses it. The example's W3.1 (shared,
 // 2 m, its axis from x = 5 to x = 3) holds the Shared door at 3.6..4.5.
 
 function example() {
@@ -15,7 +15,6 @@ function example() {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `c-${++serial}`,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const apply = (operation) => session.apply({ floorId: f.floorId, ...operation });
@@ -37,7 +36,7 @@ test('a Split across a door names it (a beam across it divides, 2c)', () => {
 
 test("a beam typed past its wall's end is named", () => {
   const t = example();
-  const w3 = t.wall('W3');
+  const w3 = t.wall('W3.1');
   const created = t.apply({
     type: 'create_opening',
     kind: 'beam',
@@ -50,7 +49,7 @@ test("a beam typed past its wall's end is named", () => {
     values: {},
   });
   assert.equal(created.status, 'applied', JSON.stringify(created.issues));
-  const id = t.wall('W3').beams[0].id;
+  const id = t.wall('W3.1').beams[0].id;
   // The hand test's first step: a distance typed while the beam still spans the whole wall.
   assert.equal(
     message(t.apply({ type: 'update_opening', wallId: w3.id, openingId: id, offset: 0.2 })),

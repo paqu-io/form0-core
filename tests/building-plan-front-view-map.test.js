@@ -12,7 +12,7 @@ import { applied, example } from './helpers/building-plan-bands.js';
 // half its length in but at most 80% of the way to the first wall ahead (free walls count),
 // to the row's ends, clipped to the room's floor; from the same eye, a side cone to the ends of
 // what Front shows when the side has other rows (asked in the hand test, 2026-11-26). The example's Bedroom is 0..5 × 0..3 m, walls
-// 0.2 m outside it; Room 2 is 3..8 × 3.2..6.2, the Shared door on W3 at x 3.6..4.5.
+// 0.2 m outside it; Room 2 is 3..8 × 3.2..6.2, the Shared door on W3.1 at x 3.6..4.5.
 
 const faceOf = (t, label, roomIndex = 0) =>
   t.floor().rooms[roomIndex].faces.find((face) => face.wallId === t.wall(label).id).id;
@@ -24,20 +24,20 @@ const material = (map, point) => map.walls.some((piece) => pointInPolygon(point,
 const inside = (map, point) => pointInPolygon(point, map.outline, true);
 const area = (points) => Math.abs(polygonArea(points));
 
-test("W1 from the Bedroom: the room's walls, W1 shown, seen from 80% of the way to W3", () => {
+test("W1 from the Bedroom: the room's walls, W1 shown, seen from 80% of the way to W3.1", () => {
   const t = example();
   const map = mapOf(t, 'W1');
   assert.deepEqual(map.outline, [p(0, 0), p(5, 0), p(5, 3), p(3, 3), p(0, 3)]);
   assert.deepEqual(map.shown, [[p(0, 0), p(5, 0)]]);
   assert.deepEqual(map.others, []);
   assert.deepEqual(map.zero, p(0, 0), "W1's left end seen from inside");
-  // Half W1's length would be 2.5 m in; W3 and W3.2 are 3 m ahead, so 2.4.
+  // Half W1's length would be 2.5 m in; W3.1 and W3 are 3 m ahead, so 2.4.
   assert.deepEqual(map.eye, p(2.5, 2.4));
   assert.ok(Math.abs(area(map.cone) - 6) < 1e-9, 'the whole triangle, inside the floor');
   assert.deepEqual(map.sideCone, [], 'W1 is its whole side');
   assert.ok(map.cone.every((point) => inside(map, point)));
   // The Bedroom's walls with their corners, the Shared door a gap; Room 2's walls left out, the
-  // corner its W3.1 shares with W2 drawn as the Bedroom's.
+  // corner its W5 shares with W2 drawn as the Bedroom's.
   for (const point of [p(2.5, -0.1), p(5.1, -0.1), p(5.1, 1.5), p(5.1, 3.1), p(1, 3.1), p(-0.1, 1)])
     assert.ok(material(map, point), `wall at ${point.x}, ${point.y}`);
   for (const point of [p(4.05, 3.1), p(6, 3.1), p(8.1, 4), p(5, 6.3), p(2.5, 1.5)])
@@ -46,22 +46,22 @@ test("W1 from the Bedroom: the room's walls, W1 shown, seen from 80% of the way 
   assert.deepEqual(map.bounds, { x: -0.2, y: -0.2, width: 5.4, height: 3.4 });
 });
 
-test('W3 shares its side with W3.2: W3 shown, W3.2 the other row, half W3 in; from Room 2', () => {
+test('W3.1 shares its side with W3: W3.1 shown, W3 the other row, half W3.1 in; from Room 2', () => {
   const t = example();
-  const map = mapOf(t, 'W3');
-  // Seen from inside the Bedroom, facing down the plan: W3 runs from x 5 to 3.
+  const map = mapOf(t, 'W3.1');
+  // Seen from inside the Bedroom, facing down the plan: W3.1 runs from x 5 to 3.
   assert.deepEqual(map.shown, [[p(5, 3), p(3, 3)]]);
   assert.deepEqual(map.others, [[p(3, 3), p(0, 3)]]);
   assert.deepEqual(map.zero, p(5, 3));
   assert.deepEqual(map.eye, p(4, 2), 'half its 2 m in: less than 80% of the 3 m to W1');
   assert.ok(Math.abs(area(map.cone) - 1) < 1e-9);
-  // Front shows W3.2 beside it: the side cone from the same eye to the side's ends, x 5 and 0.
+  // Front shows W3 beside it: the side cone from the same eye to the side's ends, x 5 and 0.
   assert.ok(Math.abs(area(map.sideCone) - 2.5) < 1e-9, `side cone ${area(map.sideCone)}`);
   for (const end of [p(5, 3), p(0, 3)])
     assert.ok(map.sideCone.some((point) => point.x === end.x && point.y === end.y));
   assert.ok(map.sideCone.every((point) => inside(map, point)));
-  // Room 2 sees W3 from its own side, from x 3; its map has its own walls, not the Bedroom's.
-  const other = mapOf(t, 'W3', 1);
+  // Room 2 sees W3.1 from its own side, from x 3; its map has its own walls, not the Bedroom's.
+  const other = mapOf(t, 'W3.1', 1);
   assert.deepEqual(other.shown, [[p(3, 3.2), p(5, 3.2)]]);
   assert.deepEqual(other.others, [[p(5, 3.2), p(8, 3.2)]]);
   assert.deepEqual(other.zero, p(3, 3.2));
@@ -84,7 +84,7 @@ test("a free wall: seen from its row's side; it counts as the first wall ahead o
       values: {},
     })
   );
-  // Its body is 1..3 × 1.4..1.6; its row faces down the plan (y 1.6), toward W3 and W3.2.
+  // Its body is 1..3 × 1.4..1.6; its row faces down the plan (y 1.6), toward W3.1 and W3.
   const free = t.floor().rooms[0].faces.find((face) => face.freePath);
   const map = buildingPlanFrontView(t.floor(), free.id).map;
   assert.deepEqual(map.shown, [[p(1, 1.6), p(3, 1.6)]]);
@@ -119,7 +119,7 @@ test("a bump in the floor clips the cone; walls of unknown thickness are the pla
   assert.ok(map.cone.every((point) => inside(map, point)));
   assert.ok(!map.cone.some((point) => pointInPolygon(point, bump.slice(1), false)));
 
-  // The floor's walls of unknown thickness: lines, as the plan draws them; W3 keeps its own.
+  // The floor's walls of unknown thickness: lines, as the plan draws them; W3.1 keeps its own.
   const unknown = example();
   applied(
     unknown.apply({
@@ -131,6 +131,6 @@ test("a bump in the floor clips the cone; walls of unknown thickness are the pla
     })
   );
   const w1 = mapOf(unknown, 'W1');
-  assert.equal(w1.lines.length, 4, "W1, W2, W3.2 and W4: the Bedroom's, not Room 2's");
-  assert.ok(material(w1, p(3.3, 3.1)) && !material(w1, p(2.5, -0.1)), "W3's material, W1 a line");
+  assert.equal(w1.lines.length, 4, "W1, W2, W3 and W4: the Bedroom's, not Room 2's");
+  assert.ok(material(w1, p(3.3, 3.1)) && !material(w1, p(2.5, -0.1)), "W3.1's material, W1 a line");
 });

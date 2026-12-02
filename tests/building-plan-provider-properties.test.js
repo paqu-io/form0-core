@@ -57,7 +57,7 @@ const doubleRole = Object.values(nodes).flatMap((node) =>
 
 /** An editor on a floor (3.2 m) with Room A, a column in it, and Room B beside it. */
 function plan() {
-  const seed = createBuildingPlanSession({ properties: meta.properties, derivedCommands: true });
+  const seed = createBuildingPlanSession({ properties: meta.properties });
   const floorId = seed.apply({
     type: 'create_floor',
     values: {
@@ -88,7 +88,6 @@ function plan() {
   });
   return createBuildingPlanEditor({
     meta,
-    derivedCommands: true,
     editingPolicy: { copyCustomAnswersAutomatically: true },
     record: writeBuildingPlanRecord({ meta, plan: seed.getSnapshot() }),
   });
@@ -149,7 +148,6 @@ const reloaded = (editor) =>
   createBuildingPlanSession({
     snapshot: readBuildingPlanRecord({ meta, record: editor.getRecord() }),
     properties: meta.properties,
-    derivedCommands: true,
   }).getSnapshot();
 
 test('the room structural clear height is the field with both roles today', () => {

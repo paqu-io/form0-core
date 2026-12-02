@@ -65,7 +65,6 @@ function plan(floorName = 'ground_floor', floorHeight = 3) {
 function editorFor(session) {
   const editor = createBuildingPlanEditor({
     meta,
-    derivedCommands: true,
     editingPolicy: { copyCustomAnswersAutomatically: true },
     record: writeBuildingPlanRecord({ meta, plan: session.getSnapshot() }),
   });

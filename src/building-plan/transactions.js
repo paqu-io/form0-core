@@ -312,11 +312,7 @@ export function buildingPlanOperationsForRow({
   };
 }
 
-/**
- * One adapter for canonical record ownership, editor scopes, and semantic operations.
- * `derivedCommands` runs the geometry commands on the derived core (redesign step 3; until the
- * switch, hosts turn it on for testing).
- */
+/** One adapter for canonical record ownership, editor scopes, and semantic operations. */
 export function createBuildingPlanRecordSession({
   record,
   meta: suppliedMeta,
@@ -326,7 +322,6 @@ export function createBuildingPlanRecordSession({
   createRowId = generateUuidV7,
   readOnly = false,
   editingPolicy = {},
-  derivedCommands = false,
   locale = 'en',
 }) {
   const meta = getBuildingPlanRecordMetadata({ meta: suppliedMeta, schema, sectionKey });
@@ -338,7 +333,6 @@ export function createBuildingPlanRecordSession({
     createId,
     readOnly,
     editingPolicy,
-    derivedCommands,
     locale,
   });
   source = writeBuildingPlanRecord({

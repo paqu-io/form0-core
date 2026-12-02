@@ -28,7 +28,6 @@ function plan({ position = { x: 1.2, y: 0.8 }, width = 0.3, height = 0.4 } = {})
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const bedroom = () => floor().rooms[0];
@@ -166,7 +165,6 @@ test('the snapshot carries each column’s lengths in canvas units', () => {
   let record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });
   const controller = new BuildingPlanCanvasController({
     meta: t.f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });

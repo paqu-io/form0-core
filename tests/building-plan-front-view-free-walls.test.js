@@ -33,7 +33,7 @@ const faceOf = (t, label) =>
 const view = (t, label) => buildingPlanFrontView(t.floor(), faceOf(t, label));
 const walls = (v) => v.freeWalls.map((w) => [w.name, w.from, w.to, w.bottom, w.top, w.endOn]);
 
-test('a free wall meeting W1 is drawn in W1’s Front, end on; not in W3’s', () => {
+test('a free wall meeting W1 is drawn in W1’s Front, end on; not in W3.1’s', () => {
   const t = example();
   const free = withFreeWall(t, p(1, 0), p(1, 1.5));
   const label = t.floor().walls.find((wall) => wall.id === free.wallId).autoLabel;
@@ -43,11 +43,11 @@ test('a free wall meeting W1 is drawn in W1’s Front, end on; not in W3’s', (
   assert.equal(w1.freeWalls[0].rowId, free.id);
   assert.equal(w1.freeWalls[0].faceId, faceOf(t, 'W1'));
   assert.equal(w1.freeWalls[0].height, 3);
-  assert.deepEqual(view(t, 'W3').freeWalls, []);
+  assert.deepEqual(view(t, 'W3.1').freeWalls, []);
   // A free wall standing free in the room: in no wall's Front.
   withFreeWall(t, p(2.5, 1), p(4, 1));
   assert.deepEqual(walls(view(t, 'W1')), [[label, 0.9, 1.1, 0, 3, true]]);
-  for (const other of ['W2', 'W3', 'W3.2', 'W4']) assert.deepEqual(view(t, other).freeWalls, []);
+  for (const other of ['W2', 'W3.1', 'W3', 'W4']) assert.deepEqual(view(t, other).freeWalls, []);
 });
 
 test('a free wall of unknown height is drawn to its wall’s drawn height; its canvas element', () => {
@@ -60,7 +60,6 @@ test('a free wall of unknown height is drawn to its wall’s drawn height; its c
   let record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });
   const controller = new BuildingPlanCanvasController({
     meta: t.f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });

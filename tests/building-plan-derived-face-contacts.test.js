@@ -6,7 +6,7 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 
 /**
- * The example (A and B sharing W3) with exterior walls `exterior` thick, prepared on today's
+ * The example (A and B sharing W3.1) with exterior walls `exterior` thick, prepared on today's
  * engine, then opened in a session on the derived core.
  */
 function prepared(exterior = 0.5, setup = () => {}, editingPolicy = {}) {
@@ -31,7 +31,6 @@ function prepared(exterior = 0.5, setup = () => {}, editingPolicy = {}) {
   const session = createBuildingPlanSession({
     snapshot: old.getSnapshot(),
     ...options,
-    derivedCommands: true,
     editingPolicy,
   });
   const floor = () => session.getSnapshot().floors[0];
@@ -52,7 +51,7 @@ test('R1: a dragged face lands at a new contact width; the neighbour keeps its f
       .created.id,
   }));
   const before = roomBy(t.floor(), t.ids.neighbour).vertices;
-  t.apply({ type: 'resize_face', faceId: 'acceptance-subject-50', distance: 0.5 });
+  t.apply({ type: 'resize_face', faceId: 'acceptance-subject-76', distance: 0.5 });
   const floor = t.floor();
   assert.deepEqual(roomBy(floor, t.ids.neighbour).vertices, before);
   assert.ok(near(Math.max(...floor.rooms[1].vertices.map((v) => v.x)), 8.8));
@@ -69,7 +68,7 @@ test('Keep previous values: the face lands at the wall current width, stored on 
   }));
   t.apply({
     type: 'resize_face',
-    faceId: 'acceptance-subject-50',
+    faceId: 'acceptance-subject-76',
     distance: 0.5,
     keepContactThickness: true,
   });
@@ -135,7 +134,7 @@ test('the "Keep previous values" answer prepares the face drag again at the curr
   const pending = t.session.apply({
     floorId: t.f.floorId,
     type: 'resize_face',
-    faceId: 'acceptance-subject-50',
+    faceId: 'acceptance-subject-76',
     distance: 0.5,
   });
   assert.equal(pending.status, 'pending');
@@ -150,7 +149,7 @@ test('the "Keep previous values" answer prepares the face drag again at the curr
 
 for (const distance of [2.9, 3, 3.1, 3.2])
   test(`R1: an exterior portion returns across an interior-500 junction (${distance})`, () => {
-    // Interior 0.5, exterior 0.2: B's W3.1 face goes down beside A's east wall. A holds; B's jog
+    // Interior 0.5, exterior 0.2: B's W5 face goes down beside A's east wall. A holds; B's jog
     // lands 0.5 m from it (the shared width), and the face returns to its line.
     const t = prepared(0.2, (apply) => {
       apply({
@@ -164,7 +163,7 @@ for (const distance of [2.9, 3, 3.1, 3.2])
     const start = t.floor();
     const [a, b] = start.rooms;
     const face = b.faces.find(
-      (entry) => start.walls.find((wall) => wall.id === entry.wallId).autoLabel === 'W3.1'
+      (entry) => start.walls.find((wall) => wall.id === entry.wallId).autoLabel === 'W5'
     );
     const corner = a.vertices.find((v) => near(v.x, 5) && near(v.y, 3)).id;
     t.apply({ type: 'resize_face', faceId: face.id, distance });

@@ -16,7 +16,6 @@ test("a cap's band stands on its face's outer side only", () => {
     snapshot: createBuildingPlanSnapshot(),
     properties: meta.properties,
     createId: () => `cap-band-${++serial}`,
-    derivedCommands: true,
     editingPolicy: { inheritedChangePolicy: 'apply' },
   });
   const floorId = session.apply({

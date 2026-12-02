@@ -120,7 +120,6 @@ test("the canvas snapshot carries the step of the plan's measurement system", ()
   const f = createBuildingPlanExample();
   const options = {
     meta: f.meta,
-    derivedCommands: true,
     readRecord: () => f.record,
     writeRecord: () => true,
   };

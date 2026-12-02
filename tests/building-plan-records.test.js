@@ -1,4 +1,4 @@
-import { originalFaces } from './helpers/building-plan-v2.js';
+import { originalFaces, sharedFacePair } from './helpers/building-plan-v2.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -88,9 +88,7 @@ function fixture(custom = {}) {
     rectangle: { x: 3, y: 3.2, width: 5, height: 3 },
   }).created.id;
   const floor = session.getSnapshot().floors[0];
-  const faceA = floor.rooms.find((room) => room.id === a).faces[2].id;
-  const faceB = floor.rooms.find((room) => room.id === b).faces[0].id;
-  apply({ type: 'bind_faces', floorId, referenceFaceId: faceA, faceId: faceB });
+  const [faceA, faceB] = sharedFacePair(floor, a, b);
   return { schema, expanded: expanded.schema, meta, session, apply, floorId, a, b, faceA, faceB };
 }
 
@@ -132,7 +130,9 @@ test('canonical wall and side collections remain internal and privileged observa
 test('canonical records own physical walls once and omit projected field/child copies', () => {
   const f = fixture();
   const plan = f.session.getSnapshot();
-  const sharedWall = originalFaces(plan.floors[0].rooms[0])[2].wallId;
+  const sharedWall = plan.floors[0].walls.find(
+    (wall) => wall.sides.filter((side) => side.roomId).length === 2
+  ).id;
   f.apply({
     type: 'create_opening',
     floorId: f.floorId,
@@ -497,7 +497,12 @@ test('normal row edits write one canonical shared property and cancel sibling ge
   const nodes = f.meta.repeatablesByNodeKey;
   const floor = session.getRecord().repeatable[nodes.floors.preferredKey][0];
   const room = floor.repeatable[nodes.rooms.preferredKey][0];
-  const face = room.repeatable[nodes.walls.preferredKey][2];
+  // The shared wall's row in the Bedroom's Walls (its face, by the row's model).
+  const model = nodes.walls.fields.find((field) => field.binding?.role === 'storage').dataName;
+  const [sharedFaceId] = sharedFacePair(session.getSnapshot().floors[0]);
+  const face = room.repeatable[nodes.walls.preferredKey].find(
+    (row) => JSON.parse(row.values[model]).id === sharedFaceId
+  );
   const path = [
     { key: nodes.floors.preferredKey, id: floor.id },
     { key: nodes.rooms.preferredKey, id: room.id },
@@ -514,7 +519,8 @@ test('normal row edits write one canonical shared property and cancel sibling ge
   const result = session.applyRow({ path, editedRow: edited, initialRow: face, scopeId: child });
   assert.equal(result.status, 'applied', JSON.stringify(result.issues));
   const after = session.getSnapshot().floors[0];
-  const shared = after.walls.find((wall) => wall.id === originalFaces(after.rooms[0])[2].wallId);
+  const sharedFace = after.rooms[0].faces.find((entry) => entry.id === sharedFaceId);
+  const shared = after.walls.find((wall) => wall.id === sharedFace.wallId);
   assert.equal(shared.properties.wall_thickness, 0.4);
   assert.equal(shared.provenance.wall_thickness.scope, 'physical_wall');
   assert.equal(session.cancelScope(child).status, 'cancelled');

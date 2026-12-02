@@ -9,7 +9,7 @@ import { buildingPlanFootprints } from '../src/building-plan/footprints.js';
 // portion's return stands centred on the split point whichever way it moves. The example's
 // Bedroom is 0..5 × 0..3 m, its interior walls 20 cm thick.
 
-function controllerFor(derivedCommands = true) {
+function controllerFor() {
   const f = createBuildingPlanExample();
   let record = f.record;
   const reported = [];
@@ -21,7 +21,6 @@ function controllerFor(derivedCommands = true) {
       return true;
     },
     reportIssues: (issues) => reported.splice(0, reported.length, ...issues),
-    derivedCommands,
   });
   const g = controller.gridSize;
   const px = ([x, y]) => ({ x: x * g, y: y * g });
@@ -157,13 +156,6 @@ test('on a bent wall, each run’s line keeps that run’s direction', async () 
     const metres = Math.hypot(point.x - end.x, point.y - end.y) / t.g;
     assert.ok(Math.abs(metres * 100 - Math.round(metres * 100)) < 1e-6, 'a whole centimetre long');
   }
-  t.controller.dispose();
-});
-
-test('no bend corners on today’s engine', async () => {
-  const t = controllerFor(false);
-  await splitWall(t, [1, 1.5], [4, 1.5], 1.5);
-  assert.equal(t.bends().length, 0);
   t.controller.dispose();
 });
 

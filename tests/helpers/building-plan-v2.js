@@ -4,16 +4,54 @@ import { at, segmentFrame } from '../../src/building-plan/geometry.js';
 export const originalVertices = (room) =>
   room.vertices.filter((point) => !point.physicalBoundaryId);
 
-/** Preserve selection intent when v2 inserts extra ordinary facing rows along an original side. */
+/**
+ * One face per side the fixture drew, in outline order: the first face of each run of collinear
+ * neighbouring faces (a shared stretch and its remainder, the pieces of a Split). Faces of one
+ * Split or jog origin count once. Free walls are left out of the runs.
+ */
 export const originalFaces = (room) => {
+  const vertex = (id) => room.vertices.find((point) => point.id === id);
+  const edgeIndex = (face) =>
+    Math.min(
+      ...face.edgeIds
+        .map((id) => room.edges.findIndex((edge) => edge.id === id))
+        .filter((index) => index >= 0)
+    );
+  const line = (face) => {
+    const edge = room.edges[edgeIndex(face)];
+    if (!edge) return null;
+    const [a, b] = [vertex(edge.startId), vertex(edge.endId)];
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    return { x: (b.x - a.x) / length, y: (b.y - a.y) / length, a };
+  };
+  const collinear = (p, q) =>
+    Math.abs(p.x * q.y - p.y * q.x) < 1e-9 &&
+    p.x * q.x + p.y * q.y > 0 &&
+    Math.abs((q.a.x - p.a.x) * p.y - (q.a.y - p.a.y) * p.x) < 1e-9;
   const seen = new Set();
-  return room.faces.filter((face) => {
-    const origin = face.lineage?.jogOriginFaceId || face.lineage?.editingOriginFaceId || face.id;
-    if (seen.has(origin)) return false;
-    seen.add(origin);
-    return true;
-  });
+  let previous = null;
+  return [...room.faces]
+    .sort((a, b) => edgeIndex(a) - edgeIndex(b))
+    .filter((face) => {
+      const origin = face.lineage?.jogOriginFaceId || face.lineage?.editingOriginFaceId || face.id;
+      if (seen.has(origin)) return false;
+      seen.add(origin);
+      if (face.freePath) return true;
+      const current = line(face);
+      const continues = previous && current && collinear(previous, current);
+      if (current) previous = current;
+      return !continues;
+    });
 };
+
+/** The two faces of the wall rooms `a` and `b` share (rooms one wall apart join, D2). */
+export function sharedFacePair(floor, a = floor.rooms[0].id, b = floor.rooms[1].id) {
+  const [roomA, roomB] = [a, b].map((id) => floor.rooms.find((room) => room.id === id));
+  const faceA = roomA.faces.find((face) =>
+    roomB.faces.some((other) => other.wallId === face.wallId)
+  );
+  return [faceA.id, roomB.faces.find((face) => face.wallId === faceA.wallId).id];
+}
 
 /** Select the continuing shared piece after an automatic adjacency division. */
 export function sharedFaceId(snapshot, originalId) {

@@ -12,7 +12,6 @@ async function plan(upperValues) {
   let record = f.record;
   const options = (extra = {}) => ({
     meta: f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => {
       record = next;

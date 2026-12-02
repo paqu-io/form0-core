@@ -13,7 +13,7 @@ import { newFreeWallFace, newFreeWallWidth } from '../src/building-plan/free-wal
 // invariants (every surface has an owner; each room's outline, doors and windows left out, is
 // covered exactly once) and on the hand test's cases: a cap continues the row in line with it, a
 // wall's exposed end the outside face round its corner. The example's Bedroom is 0..5 × 0..3 m;
-// the room below shares W3 (y 3..3.2, x 3..5); walls are 20 cm.
+// the room below shares W3.1 (y 3..3.2, x 3..5); walls are 20 cm.
 
 const plastered = { choice: [{ value: 'plastered', label: 'Plastered' }], other: [] };
 const G = 100;
@@ -25,7 +25,6 @@ function plan(steps = () => {}) {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `s-${++serial}`,
-    derivedCommands: true,
     editingPolicy: {
       inheritedChangePolicy: 'apply',
       thicknessAnchor: 'room_face',
@@ -45,7 +44,6 @@ function plan(steps = () => {}) {
   let record = writeBuildingPlanRecord({ meta: f.meta, plan: session.getSnapshot() });
   const controller = new BuildingPlanCanvasController({
     meta: f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
@@ -125,16 +123,16 @@ const within = (snapshot, x0, y0, x1, y1) =>
         p.x >= x0 * G - 0.5 && p.x <= x1 * G + 0.5 && p.y >= y0 * G - 0.5 && p.y <= y1 * G + 0.5
     )
   );
-// The hand test (captures state-2026-11-23T09-20-15-314Z, 09-57-13-507Z): W3.2 (35 mm inside, 30
-// outside) dragged 0.752 down, then up to y 2.05; W3 15 mm.
+// The hand test (captures state-2026-11-23T09-20-15-314Z, 09-57-13-507Z): W3 (35 mm inside, 30
+// outside) dragged 0.752 down, then up to y 2.05; W3.1 15 mm.
 const handTest =
   (up) =>
   ({ apply, faceOf }) => {
-    setPlaster(apply, faceOf('W3'), false, 0.015);
-    setPlaster(apply, faceOf('W3.2'), false, 0.035);
-    setPlaster(apply, faceOf('W3.2'), true, 0.03);
-    apply({ type: 'resize_face', faceId: faceOf('W3.2'), distance: 0.752 });
-    if (up) apply({ type: 'resize_face', faceId: faceOf('W3.2'), distance: -1.702 });
+    setPlaster(apply, faceOf('W3.1'), false, 0.015);
+    setPlaster(apply, faceOf('W3'), false, 0.035);
+    setPlaster(apply, faceOf('W3'), true, 0.03);
+    apply({ type: 'resize_face', faceId: faceOf('W3'), distance: 0.752 });
+    if (up) apply({ type: 'resize_face', faceId: faceOf('W3'), distance: -1.702 });
   };
 
 test('a cap continues the row in line with it; a leftover row keeps its own plaster', () => {
@@ -147,7 +145,7 @@ test('a cap continues the row in line with it; a leftover row keeps its own plas
   assert.equal(cap.length, 1);
   assert.equal(cap[0].own, false);
   assert.equal(cap[0].sideId, ret[0].sideId);
-  // The 20 cm left at y 3 is a row of its own today, with W3.2's copied plaster (true to the
+  // The 20 cm left at y 3 is a row of its own today, with W3's copied plaster (true to the
   // record; leftovers are a later core unit).
   const leftover = within(t.snapshot, 2.8, 3, 3, 3).filter((s) => s.roomId === bedroom);
   assert.equal(leftover.length, 1);
@@ -205,7 +203,7 @@ test("a free wall's two faces and its ends are surfaces of its room", () => {
 test('a preview snapshot has its own surfaces, covered as the plan', () => {
   const t = plan();
   const faceId = t.floor.rooms[0].faces.find(
-    (face) => t.floor.walls.find((wall) => wall.id === face.wallId).autoLabel === 'W3.2'
+    (face) => t.floor.walls.find((wall) => wall.id === face.wallId).autoLabel === 'W3'
   ).id;
   const proposal = t.controller.previewOperation({
     type: 'resize_face',

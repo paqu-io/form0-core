@@ -8,14 +8,13 @@ import { newFreeWallFace, newFreeWallWidth } from '../src/building-plan/free-wal
 // derived engine, as free walls and columns do (4b): an end on a room face, on a free wall's side
 // or centreline, or on another beam's side or centreline; a beam lying along a face moves with it
 // and keeps that side when it is made wider. The example's Bedroom is 0..5 × 0..3 m (W1 above,
-// W2 right, W4 left, 20 cm walls outside it; W3.2 below, x 0..3). Beams are 15 cm wide.
+// W2 right, W4 left, 20 cm walls outside it; W3 below, x 0..3). Beams are 15 cm wide.
 
-function example(derived = true) {
+function example() {
   const f = createBuildingPlanExample();
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
-    derivedCommands: derived,
   });
   const floor = () => session.getSnapshot().floors[0];
   const room = () => floor().rooms[0];
@@ -179,9 +178,4 @@ test('touching nothing it keeps its place; resting on a column it does not follo
   applied(moveFace(c, 'W2', 0.3));
   assert.deepEqual([round(c.room().columns[0].position.x)], [5.15]);
   assert.deepEqual(beams(c)[0][1], [4.85, 1.5]);
-  // Today's engine: nothing follows.
-  const today = example(false);
-  applied(beam(today, [0, 1.5], [5, 1.5]));
-  applied(moveFace(today, 'W2', 0.5));
-  assert.deepEqual(beams(today)[0][1], [5, 1.5]);
 });

@@ -12,13 +12,12 @@ test('a typed distance is stored as typed, for doors and wall beams, through lat
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
-    derivedCommands: true,
   });
   const apply = (operation) => {
     const result = session.apply({ floorId: f.floorId, ...operation });
     assert.equal(result.status, 'applied', JSON.stringify(result.issues));
   };
-  const w3 = () => session.getSnapshot().floors[0].walls.find((wall) => wall.autoLabel === 'W3');
+  const w3 = () => session.getSnapshot().floors[0].walls.find((wall) => wall.autoLabel === 'W3.1');
   const door = () => w3().doors[0];
   for (const offset of [0.3, 0.2, 0.7]) {
     apply({ type: 'update_opening', wallId: w3().id, openingId: door().id, offset });

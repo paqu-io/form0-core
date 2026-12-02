@@ -10,7 +10,7 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 
 // Wall beams, unit 1 (2026-11-24): each room's copy of a wall beam counts from that room's own
 // left end (WB3); a distance or length typed there converts back; the exported record keeps the
-// stored row only. Moved out of building-plan-wall-beams.test.js (file size). The example's W3
+// stored row only. Moved out of building-plan-wall-beams.test.js (file size). The example's W3.1
 // is shared: 2 m, its axis from x = 5 (the Bedroom's left end) to x = 3 (Room 2's).
 
 const round = (value) => Math.round(value * 1000) / 1000 + 0;
@@ -22,7 +22,6 @@ function example() {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `c-${++serial}`,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const apply = (operation) => session.apply({ floorId: f.floorId, ...operation });
@@ -45,7 +44,7 @@ const addBeam = (t, label, offset, length, extra = {}) =>
   });
 test("each room's copy counts from its own left end; typed there, converted back", () => {
   const t = example();
-  applied(addBeam(t, 'W3', 0.2, 1.5));
+  applied(addBeam(t, 'W3.1', 0.2, 1.5));
   const nodes = t.f.meta.repeatablesByNodeKey;
   const name = (field) => nodes.face_beams.fieldsByOriginalDataName[field].dataName;
   const record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });

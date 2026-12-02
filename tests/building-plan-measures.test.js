@@ -120,7 +120,17 @@ test('an opening placed or moved on the canvas is stored to the millimetre', asy
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
-  // A room side running against its wall, with no opening yet.
+  // A room side running against its wall: walls run with their reference row (W3), so only the
+  // shared wall's other row does; its Shared door goes first.
+  const door = f.snapshot.floors[0].walls.find((wall) => wall.id === f.wallId).doors[0];
+  assert.ok(
+    await controller.apply({
+      type: 'remove_opening',
+      floorId: f.floorId,
+      wallId: f.wallId,
+      openingId: door.id,
+    })
+  );
   const face = controller
     .getSnapshot()
     .walls.find(
@@ -128,7 +138,7 @@ test('an opening placed or moved on the canvas is stored to the millimetre', asy
         wall.bindings[0].direction < 0 &&
         !wall.doors.length &&
         !wall.windows.length &&
-        wall.bindings[0].interval[1] - wall.bindings[0].interval[0] > 2
+        wall.bindings[0].interval[1] - wall.bindings[0].interval[0] >= 1.7
     );
   const span = face.bindings[0].interval[1] - face.bindings[0].interval[0];
   const created = await controller.createDoor(face.id, {

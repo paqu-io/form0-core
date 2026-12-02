@@ -41,7 +41,6 @@ function example() {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `w-${++serial}`,
-    derivedCommands: true,
   });
   const rooms = () => session.getSnapshot().floors[0].rooms;
   const move = (faceId, distance, scopeId = null) => {
@@ -168,7 +167,6 @@ function managedCanvas() {
   const meta = f.meta;
   const editor = createBuildingPlanEditor({
     meta,
-    derivedCommands: true,
     record: writeBuildingPlanRecord({ meta, plan: f.snapshot }),
   });
   const floors = meta.repeatablesByNodeKey.floors.preferredKey;
@@ -195,7 +193,6 @@ function managedCanvas() {
     new BuildingPlanCanvasController({
       meta,
       managedTransactions: true,
-      derivedCommands: true,
       readRecord: () => ({ values: {}, repeatable: editor.getRecord().repeatable }),
       writeRecord: (_record, { operation: edit }) => editor.apply(edit, { scopeId }),
     });

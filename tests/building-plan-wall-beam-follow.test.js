@@ -7,7 +7,7 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 // is pushed by what runs into it (2e: an opening's head under it, the wall's top, a room's clear
 // height), never pulled; a beam typed into an opening, or above its wall, refuses the edit. The
 // example's Bedroom is 0..5 × 0..3, its walls 3 m high: W1 above (5 m, from x = 0, its left end
-// seen from the room), W2 right, W4 left; W3 shared, its Shared door 2 m high.
+// seen from the room), W2 right, W4 left; W3.1 shared, its Shared door 2 m high.
 
 function example(snapshot = null) {
   const f = createBuildingPlanExample();
@@ -16,7 +16,6 @@ function example(snapshot = null) {
     snapshot: snapshot || f.snapshot,
     properties: f.meta.properties,
     createId: () => `c-${++serial}`,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const apply = (operation) => session.apply({ floorId: f.floorId, ...operation });
@@ -101,13 +100,13 @@ test("heights pushed: a lintel by the door's head, a top beam by the wall's top,
       property: 'room_structural_clear_height',
       value,
     });
-  applied(t.beam('W3', 0.35, 1.2, { underside: 2, depth: 0.25 }));
+  applied(t.beam('W3.1', 0.35, 1.2, { underside: 2, depth: 0.25 }));
   applied(t.beam('W1', 0, 5));
-  const door = t.wall('W3').doors[0];
+  const door = t.wall('W3.1').doors[0];
   applied(
-    t.apply({ type: 'update_opening', wallId: t.wall('W3').id, openingId: door.id, height: 2.1 })
+    t.apply({ type: 'update_opening', wallId: t.wall('W3.1').id, openingId: door.id, height: 2.1 })
   );
-  assert.equal(t.wall('W3').beams[0].underside, 2.1);
+  assert.equal(t.wall('W3.1').beams[0].underside, 2.1);
   // Deeper, the top beam grows downwards; the wall higher, it stays; lower, it's pushed down.
   const top = t.wall('W1').beams[0];
   applied(

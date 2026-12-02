@@ -19,7 +19,11 @@ const refusal = (run) => {
   return null;
 };
 
-/** Two rooms exactly one interior thickness apart, created without binding their faces. */
+/**
+ * Two rooms exactly one interior thickness apart whose walls are not joined yet: a stored floor
+ * the derived write-back has not seen. Commands would join them (D2), so the second room is
+ * created away and moved into place as data.
+ */
 function unboundFloor(second = { x: 3, y: 3.2, width: 5, height: 3 }) {
   let serial = 0;
   const session = createBuildingPlanSession({
@@ -31,9 +35,20 @@ function unboundFloor(second = { x: 3, y: 3.2, width: 5, height: 3 }) {
     type: 'create_floor',
     values: { floor_interior_wall_thickness: 0.2, floor_exterior_wall_thickness: 0.2 },
   }).created.id;
-  for (const rectangle of [{ x: 0, y: 0, width: 5, height: 3 }, second])
+  const away = 100;
+  for (const rectangle of [
+    { x: 0, y: 0, width: 5, height: 3 },
+    { ...second, x: second.x + away },
+  ])
     session.apply({ type: 'create_room', floorId, rectangle });
-  return session.getSnapshot().floors[0];
+  const plan = session.getSnapshot().floors[0];
+  const moved = plan.rooms[1];
+  const wallIds = new Set(moved.faces.map((face) => face.wallId));
+  const back = (point) => (point.x -= away);
+  moved.vertices.forEach(back);
+  for (const wall of plan.walls.filter((entry) => wallIds.has(entry.id)))
+    for (const segment of wall.segments) [segment.start, segment.end].forEach(back);
+  return plan;
 }
 
 const interior = (plan) => plan.walls.filter((wall) => wall.exposure === 'interior');
@@ -133,7 +148,7 @@ test('moving a room away and back keeps every wall identity', () => {
 });
 
 test('a copy whose row is in the other room keeps each surface on its room', () => {
-  const shared = byLabel(floor, 'W3');
+  const shared = byLabel(floor, 'W3.1');
   const finish = { [roomA.id]: 'A plaster', [roomB.id]: 'B paint' };
   const result = writeBack(floor, specifications, {
     edit(primary) {
@@ -156,7 +171,7 @@ test('a copy whose row is in the other room keeps each surface on its room', () 
 });
 
 test('a wall divides when its rooms change: copies keep answers and custom rows', () => {
-  const shared = byLabel(floor, 'W3');
+  const shared = byLabel(floor, 'W3.1');
   const result = writeBack(floor, specifications, {
     edit(primary) {
       const subject = primary.subjects.get(shared.id);
@@ -185,7 +200,7 @@ test('a wall divides when its rooms change: copies keep answers and custom rows'
 });
 
 test('an opening keeps its place when its wall divides, and may not cross a boundary', () => {
-  const shared = byLabel(floor, 'W3');
+  const shared = byLabel(floor, 'W3.1');
   const position = (wall) => {
     const [segment] = wall.segments;
     const [door] = wall.doors;
@@ -196,14 +211,14 @@ test('an opening keeps its place when its wall divides, and may not cross a boun
   const moved = writeBack(floor, specifications, {
     edit: (primary) => translateRoom(primary, roomB.id, 0.4),
   });
-  assert.ok(Math.abs(position(byLabel(moved.floor, 'W3')) - position(shared)) < 1e-9);
+  assert.ok(Math.abs(position(byLabel(moved.floor, 'W3.1')) - position(shared)) < 1e-9);
   const crossing = () =>
     writeBack(floor, specifications, { edit: (primary) => translateRoom(primary, roomB.id, 1) });
   assert.equal(refusal(crossing), 'opening_crosses_split');
 });
 
 test('automatic divisions join their neighbours again and stations follow the pieces', () => {
-  const remainders = ['W3.1', 'W3.2'].map((label) => byLabel(floor, label).id);
+  const remainders = ['W3', 'W5'].map((label) => byLabel(floor, label).id);
   const moved = writeBack(floor, specifications, {
     edit: (primary) => translateRoom(primary, roomB.id, 0.4),
   });
@@ -211,7 +226,7 @@ test('automatic divisions join their neighbours again and stations follow the pi
   // The copies of the shared wall on each side join the remainders, which keep their IDs.
   assert.deepEqual(moved.joins.map((join) => join.survivorId).sort(), [...remainders].sort());
   assert.deepEqual(
-    ['W3.1', 'W3.2'].map((label) => byLabel(moved.floor, label).id),
+    ['W3', 'W5'].map((label) => byLabel(moved.floor, label).id),
     remainders
   );
   const stations = (room) => room.vertices.filter((vertex) => vertex.physicalBoundaryId);

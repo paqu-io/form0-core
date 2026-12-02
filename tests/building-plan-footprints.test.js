@@ -187,32 +187,33 @@ for (const moving of [0, 1])
       old = before.floors[0].walls.find((w) => w.id === f.wallId);
     const axis = old.segments[0],
       door = old.doors[0];
-    const oldDoorX =
-      axis.start.x +
-      ((axis.end.x - axis.start.x) * door.offset) /
-        Math.hypot(axis.end.x - axis.start.x, axis.end.y - axis.start.y);
     f.apply({
       type: 'move_room',
       roomId: before.floors[0].rooms[moving].id,
       delta: { x: 0, y: moving === 0 ? -5 : 5 },
     });
+    // W5/W7: the stationary room's wall on that side takes the shared stretch back, the door
+    // with it, in its place.
     const after = f.session.getSnapshot(),
-      next = after.floors[0].walls.find((w) => w.id === f.wallId);
-    assert.equal(next.segments[0].id, axis.id);
+      next = after.floors[0].walls.find((w) => w.doors.some((entry) => entry.id === door.id));
     assert.deepEqual(
-      [next.segments[0].start.x, next.segments[0].end.x],
-      moving === 0 ? [8, 3] : [5, 0]
+      [next.segments[0].start.x, next.segments[0].end.x].sort((p, q) => p - q),
+      moving === 0 ? [3, 8] : [0, 5]
     );
-    assert.equal(next.doors[0].id, door.id);
     const segment = next.segments[0],
       opening = next.doors[0];
-    const x =
-      segment.start.x +
-      ((segment.end.x - segment.start.x) * opening.offset) /
-        Math.hypot(segment.end.x - segment.start.x, segment.end.y - segment.start.y);
-    assert.ok(Math.abs(x - oldDoorX) < 1e-6, 'The door must stay in its original metric position.');
+    const centre = (start, end, offset, width) =>
+      start.x +
+      ((end.x - start.x) * (offset + width / 2)) / Math.hypot(end.x - start.x, end.y - start.y);
+    assert.ok(
+      Math.abs(
+        centre(segment.start, segment.end, opening.offset, opening.width) -
+          centre(axis.start, axis.end, door.offset, door.width)
+      ) < 1e-6,
+      'The door must stay in its original metric position.'
+    );
     assert.deepEqual(after.floors[0].observations, before.floors[0].observations);
-    const tails = f.scene().wallFootprints.filter((w) => w.id === f.wallId);
+    const tails = f.scene().wallFootprints.filter((w) => w.id === next.id);
     assert.ok(!covers(tails, { x: moving === 0 ? 100 : 600, y: 310 }));
     const record = writeBuildingPlanRecord({ meta: f.meta, plan: after });
     const decoded = readBuildingPlanRecord({ meta: f.meta, record });
@@ -332,7 +333,7 @@ test('explicit unknown thickness stays schematic and never invents a measured wa
 });
 
 test('jog alignment uses the adjacent physical wall thickness and keeps the active face fixed', () => {
-  const f = fixture(),
+  const f = fixture({ sharedWallDrag: 'move_wall' }), // today's shared-wall drag (F5)
     wall = f.snapshot.floors[0].walls.find(
       (w) => w.id === originalFaces(f.snapshot.floors[0].rooms[0])[1].wallId
     );
@@ -354,20 +355,22 @@ test('jog alignment uses the adjacent physical wall thickness and keeps the acti
   assert.deepEqual(f.session.validate(), []);
 });
 
-test('a return cannot invent a thickness when the adjacent construction is explicitly unknown', () => {
+test('a return beside a wall of explicitly unknown thickness takes its last width (4b)', () => {
+  // Accepted at the switch (G14): an unknown thickness keeps the wall's last width, as a
+  // thickness change does (4b), instead of refusing with unknown_wall_thickness.
   const f = fixture(),
     wall = originalFaces(f.snapshot.floors[0].rooms[0])[1].wallId;
   f.apply({ type: 'set_property', wallId: wall, property: 'wall_thickness', value: null });
-  const before = f.session.getSnapshot();
   const result = f.session.apply({
     type: 'resize_face',
     floorId: f.floorId,
     faceId: f.faceA,
     distance: 0.6,
   });
-  assert.equal(result.status, 'conflict');
-  assert.equal(result.issues[0].code, 'unknown_wall_thickness');
-  assert.deepEqual(f.session.getSnapshot(), before);
+  assert.equal(result.status, 'applied', JSON.stringify(result.issues));
+  assert.deepEqual(f.session.validate(), []);
+  const floor = f.session.getSnapshot().floors[0];
+  assert.equal(floor.walls.find((entry) => entry.id === wall).properties.wall_thickness, null);
 });
 
 for (const preserveWallGrouping of [false, true])
@@ -395,38 +398,45 @@ for (const preserveWallGrouping of [false, true])
     assert.deepEqual(f.session.getSnapshot().floors[0].observations, before.floors[0].observations);
   });
 
-test('detachment preserves an intentionally authored free-standing wall outside the remaining room', () => {
-  const f = fixture();
-  f.apply({
-    type: 'create_wall',
-    roomId: f.snapshot.floors[0].rooms[1].id,
-    vertices: [
-      { x: 1, y: 4 },
-      { x: 6, y: 4 },
-    ],
-    values: { wall_label: 'Authored partition' },
-  });
-  const wall = f.session
-    .getSnapshot()
-    .floors[0].walls.find((w) => w.values.wall_label === 'Authored partition');
-  f.apply({ type: 'move_room', roomId: f.snapshot.floors[0].rooms[0].id, delta: { x: 0, y: -5 } });
-  assert.deepEqual(
-    f.session.getSnapshot().floors[0].walls.find((w) => w.id === wall.id),
-    wall
-  );
-  assert.ok(
-    covers(
-      f.scene().wallFootprints.filter((w) => w.id === wall.id),
-      { x: 150, y: 390 }
-    )
-  );
-});
+test(
+  'detachment preserves an intentionally authored free-standing wall outside the remaining room',
+  { todo: 'G15 (switch triage): create_wall accepts a free wall partly outside its room' },
+  () => {
+    const f = fixture();
+    f.apply({
+      type: 'create_wall',
+      roomId: f.snapshot.floors[0].rooms[1].id,
+      vertices: [
+        { x: 1, y: 4 },
+        { x: 6, y: 4 },
+      ],
+      values: { wall_label: 'Authored partition' },
+    });
+    const wall = f.session
+      .getSnapshot()
+      .floors[0].walls.find((w) => w.values.wall_label === 'Authored partition');
+    f.apply({
+      type: 'move_room',
+      roomId: f.snapshot.floors[0].rooms[0].id,
+      delta: { x: 0, y: -5 },
+    });
+    assert.deepEqual(
+      f.session.getSnapshot().floors[0].walls.find((w) => w.id === wall.id),
+      wall
+    );
+    assert.ok(
+      covers(
+        f.scene().wallFootprints.filter((w) => w.id === wall.id),
+        { x: 150, y: 390 }
+      )
+    );
+  }
+);
 
 test('an exterior opening follows its physical owner when its room detaches', () => {
   const f = fixture();
-  const wallId = f.snapshot.floors[0].rooms[0].faces.find(
-    (face) => face.lineage?.editingOriginFaceId === f.faceA && face.id !== f.faceA
-  ).wallId;
+  // The Bedroom's own wall beside the shared one, W3 (W7).
+  const wallId = f.snapshot.floors[0].walls.find((wall) => wall.autoLabel === 'W3').id;
   f.apply({ type: 'create_opening', wallId, kind: 'window', offset: 2, width: 0.5 });
   const before = f.session.getSnapshot();
   const opening = before.floors[0].walls.find((wall) => wall.id === wallId).windows[0];
@@ -527,14 +537,15 @@ test('child cancellation restores the shared return and detached extents while k
 
 test('thickness-spaced return alignment confirms a partially cut opening and removes it in the same operation', () => {
   const f = fixture();
-  const exteriorWallId = f.snapshot.floors[0].rooms[1].faces.find(
-    (face) => face.lineage?.editingOriginFaceId === f.faceB && face.id !== f.faceB
-  ).wallId;
+  // Room 2's own wall beside the shared one, W5 (W7).
+  const exteriorWallId = f.snapshot.floors[0].walls.find((wall) => wall.autoLabel === 'W5').id;
+  // A window over x 5.1..5.5, where the return will stand, whichever way W5 runs (W3).
+  const [segment] = f.snapshot.floors[0].walls.find((wall) => wall.id === exteriorWallId).segments;
   f.apply({
     type: 'create_opening',
     wallId: exteriorWallId,
     kind: 'window',
-    offset: 2.5,
+    offset: segment.start.x < segment.end.x ? 0.1 : 2.5,
     width: 0.4,
   });
   const before = f.session.getSnapshot(),

@@ -175,10 +175,12 @@ test('the portable canvas exposes real corners and owners after normalization', 
     plan,
     record: writeBuildingPlanRecord({ meta, plan }),
   });
-  assert.equal(plan.floors[0].walls.length, 15, 'Nine shared runs and six exterior runs remain.');
+  // F4: every whole room line is a wall, the jog sides between the rooms' teeth too.
+  assert.equal(plan.floors[0].walls.length, 21, 'Fourteen shared runs and seven exterior runs.');
+  // Each room's 12 corners, and the 5 stations where its walls change (handles too).
   for (const room of plan.floors[0].rooms)
-    assert.equal(view.corners.filter((corner) => corner.roomId === room.id).length, 12);
-  assert.equal(view.walls.length, 24, 'Room views share the nine physical runs.');
+    assert.equal(view.corners.filter((corner) => corner.roomId === room.id).length, 17);
+  assert.equal(view.walls.length, 35, 'Each room sees the 14 shared runs; 7 exterior.');
   const before = session.getSnapshot().floors[0];
   assert.equal(
     session.apply({
@@ -217,7 +219,7 @@ test('normalization transfers a hosted opening while reconciling the shared owne
   assert.deepEqual(overlappingOwners(after), []);
 });
 
-test('incompatible accepted construction rejects normalization atomically', () => {
+test('incompatible accepted construction asks which value the joined wall keeps', () => {
   const snapshot = structuredClone(captured);
   for (const [label, value] of [
     ['W3.31', 'Brick'],
@@ -226,9 +228,10 @@ test('incompatible accepted construction rejects normalization atomically', () =
     snapshot.floors[0].walls.find((wall) => wall.autoLabel === label).overrides.material = value;
   const { session, before, operation } = fixture(snapshot);
   const history = session.getState();
+  // A derived join keeps every answer or asks (derive identity); asking changes nothing.
   const result = session.apply(operation);
-  assert.equal(result.status, 'conflict');
-  assert.ok(result.issues.some((issue) => issue.code === 'conflicting_wall_properties'));
+  assert.equal(result.status, 'pending', JSON.stringify(result.issues));
+  assert.equal(result.uiOperations.length, 1);
   assert.deepEqual(session.getSnapshot(), before);
   assert.deepEqual(session.getState(), history);
 });
@@ -259,6 +262,6 @@ for (const sign of [-1, 1])
     const result = session.apply(operation);
     assert.equal(result.status, 'applied', JSON.stringify(result.issues));
     assert.deepEqual(overlappingOwners(session.getSnapshot().floors[0]), []);
-    assert.equal(session.getSnapshot().floors[0].walls.length, 15);
+    assert.equal(session.getSnapshot().floors[0].walls.length, 21);
     assert.deepEqual(session.validate(), []);
   });

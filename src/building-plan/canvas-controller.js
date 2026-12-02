@@ -422,10 +422,8 @@ export function buildingPlanCanvasSnapshot({
 /**
  * Shared canvas rules. Hosts supply record transactions, navigation, and issue presentation.
  * No DOM, framework, lifecycle event, or record persistence belongs in this controller.
- * `derivedCommands` runs the geometry commands on the derived core (see the record session); a
- * host passes the same value to every session of one plan. `floorId`: the floor to show (an
- * entry's own floor; `showFloor` changes it), else the first. `measurementSystem`: the step drags
- * land on (`setMeasurementSystem` changes it).
+ * `floorId`: the floor to show (an entry's own floor; `showFloor` changes it), else the first.
+ * `measurementSystem`: the step drags land on (`setMeasurementSystem` changes it).
  */
 export class BuildingPlanCanvasController {
   constructor({
@@ -441,7 +439,6 @@ export class BuildingPlanCanvasController {
     confirmOpeningRemoval = () => false,
     managedTransactions = false,
     presentQuestion,
-    derivedCommands = false,
     floorId = null,
     measurementSystem = 'si',
   }) {
@@ -457,7 +454,6 @@ export class BuildingPlanCanvasController {
       confirmOpeningRemoval,
       managedTransactions,
       presentQuestion,
-      derivedCommands,
     });
     this.editingPolicy = normalizeBuildingPlanEditingPolicy(editingPolicy);
     // The floor below's pulls follow the host's switch (step 2, S4): off, the scene the pulls read
@@ -507,7 +503,6 @@ export class BuildingPlanCanvasController {
           properties: this.meta.properties,
           createId: this.createId,
           editingPolicy: this.editingPolicy,
-          derivedCommands: this.derivedCommands,
         });
         if (this.managedTransactions) this.session.beginScope({ id: PREVIEW_SCOPE_ID });
       } else {
@@ -532,7 +527,7 @@ export class BuildingPlanCanvasController {
       plan,
       gridSize: this.gridSize,
       activeFloorIndex: this.activeFloorIndex,
-      freeWallBends: this.derivedCommands,
+      freeWallBends: true,
     });
     this.floors = this.snapshot.floors;
     this.floorCount = this.floors.length;
@@ -844,7 +839,7 @@ export class BuildingPlanCanvasController {
         plan: proposal.snapshot,
         gridSize: this.gridSize,
         activeFloorIndex: this.activeFloorIndex,
-        freeWallBends: this.derivedCommands,
+        freeWallBends: true,
         floorBelow: this.snapshot?.floorBelow ?? null,
       });
     } catch (error) {

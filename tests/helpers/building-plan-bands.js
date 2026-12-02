@@ -15,7 +15,6 @@ export function example(editingPolicy) {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `c-${++serial}`,
-    derivedCommands: true,
     ...(editingPolicy ? { editingPolicy } : {}),
   });
   const floor = () => session.getSnapshot().floors[0];

@@ -15,7 +15,6 @@ function fixture(exterior = 0.2, interior = 0.2) {
     snapshot: createBuildingPlanSnapshot(),
     properties: meta.properties,
     createId: () => `room-${++serial}`,
-    derivedCommands: true,
     editingPolicy: { inheritedChangePolicy: 'apply', copyCustomAnswersAutomatically: true },
   });
   const apply = (operation) => {
@@ -122,7 +121,6 @@ test('a door on a shared wall stays with the room that stays; removing a room ke
   const moved = createBuildingPlanSession({
     snapshot: f.session.getSnapshot(),
     properties: meta.properties,
-    derivedCommands: true,
   });
   const away = moved.apply({
     floorId: f.floorId,

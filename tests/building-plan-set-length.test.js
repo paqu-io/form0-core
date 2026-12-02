@@ -6,8 +6,8 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 // Step 4, 4a (2026-11-30): `set_length`, a typed length as a command by ids (a host's, a laser
 // meter's or an AI's): the room, the length's two ends on one of its sides, which end stays and
 // the value in metres. Core works out what moves; in 4a an opening's edge (the opening slides, or
-// its width changes). The example's Bedroom's bottom side runs from (5, 3) to (0, 3): W3 (x 5..3,
-// its segment the same way, the door at offset 0.5, 0.9 wide: x 4.5..3.6), then W3.2 (x 3..0).
+// its width changes). The example's Bedroom's bottom side runs from (5, 3) to (0, 3): W3.1 (x 5..3,
+// its segment the same way, the door at offset 0.5, 0.9 wide: x 4.5..3.6), then W3 (x 3..0).
 // Room 2's top side runs from (3, 3.2) to (8, 3.2), the other way.
 
 function plan() {
@@ -15,11 +15,10 @@ function plan() {
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const wall = (label) => floor().walls.find((entry) => entry.autoLabel === label);
-  const door = () => wall('W3').doors[0];
+  const door = () => wall('W3.1').doors[0];
   const [bedroom, other] = floor().rooms;
   const vertex = (room, x, y) =>
     room.vertices.find((v) => Math.abs(v.x - x) < 1e-9 && Math.abs(v.y - y) < 1e-9).id;
@@ -96,7 +95,7 @@ test('ends that cannot move, lengths that are no lengths, ends apart: refused by
     t.setLength(t.refs.corner, { kind: 'opening', openingId: 'nothing', edge: 'start' }, 0.5),
     'length_ends_apart'
   );
-  // Past the split point: the door no longer fits on W3 (core's own refusal).
+  // Past the split point: the door no longer fits on W3.1 (core's own refusal).
   t.refused(t.setLength(t.refs.corner, t.refs.start, 1.5), 'opening_outside_wall');
   assert.deepEqual(t.at(), [0.5, 0.9]);
 });
@@ -113,12 +112,12 @@ test('a typed edge within half a millimetre of what it meets lands on it (T10)',
       type: 'create_opening',
       floorId: t.f.floorId,
       kind: 'window',
-      wallId: t.wall('W3').id,
+      wallId: t.wall('W3.1').id,
       offset: 1.5,
       width: 0.4,
     })
   );
-  const window = { kind: 'opening', openingId: t.wall('W3').windows[0].id, edge: 'start' };
+  const window = { kind: 'opening', openingId: t.wall('W3.1').windows[0].id, edge: 'start' };
   t.applied(t.setLength(t.refs.end, window, 0.0003, 'to'));
   assert.deepEqual(t.at(), [0.6, 0.9]);
   // A millimetre is a millimetre.
@@ -147,7 +146,6 @@ test('the canvas controller previews and applies a typed length', async () => {
   let record = f.record;
   const controller = new BuildingPlanCanvasController({
     meta: f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
@@ -162,7 +160,7 @@ test('the canvas controller previews and applies a typed length', async () => {
     keep: 'from',
     length: 0.8,
   };
-  // The door's start along W3's 2 m stretch: 0.5 m, then 0.8 m.
+  // The door's start along W3.1's 2 m stretch: 0.5 m, then 0.8 m.
   const startRatio = () => controller.getSnapshot().doors[0].startRatio;
   const before = record;
   assert.equal(controller.previewLength(command).status, 'ready');

@@ -58,7 +58,6 @@ test('the remainder of a wall inside an attached room wall becomes a cap of the 
     snapshot: createBuildingPlanSnapshot(),
     properties: meta.properties,
     createId: () => `id-${++serial}`,
-    derivedCommands: true,
     editingPolicy: { inheritedChangePolicy: 'apply' },
   });
   const apply = (operation) => {

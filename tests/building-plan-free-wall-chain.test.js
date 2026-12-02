@@ -31,7 +31,6 @@ function plan() {
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const room = () => floor().rooms[0];
@@ -83,7 +82,6 @@ function plan() {
     let record = writeBuildingPlanRecord({ meta: f.meta, plan: session.getSnapshot() });
     const controller = new BuildingPlanCanvasController({
       meta: f.meta,
-      derivedCommands: true,
       readRecord: () => record,
       writeRecord: (next) => ((record = next), true),
     });

@@ -8,8 +8,8 @@ import { applied, example } from './helpers/building-plan-bands.js';
 
 // A1 (decided 2026-11-25): the front view of one wall row, display only, in metres from the
 // side's left end as seen from inside the room (a free wall: from its row's side), the lengths its
-// fields count (WB3). The example's Bedroom is 0..5 × 0..3 m: W1 along the top, W3 (x 5..3, the
-// Shared door 0.5 m in from x 5) and W3.2 (x 3..0) along the bottom; Room 2's top is W3 then W3.1.
+// fields count (WB3). The example's Bedroom is 0..5 × 0..3 m: W1 along the top, W3.1 (x 5..3, the
+// Shared door 0.5 m in from x 5) and W3 (x 3..0) along the bottom; Room 2's top is W3.1 then W5.
 // The floor's bands at their defaults: ring 2.70 + 0.30, lintel 2.10 + 0.15, sill 0.75 + 0.15 (the
 // depths until typed, 150 mm for lintel and sill since 2026-11-26).
 
@@ -56,29 +56,29 @@ test("W1 from the Bedroom: its bands, a window between them, the shown wall's le
 
 test('a side of two rows is drawn whole, the shown row marked; the Shared door from each room', () => {
   const t = example();
-  const w32 = view(t, 'W3.2');
+  const w32 = view(t, 'W3');
   assert.equal(w32.length, 5);
   assert.deepEqual(pieces(w32), [
-    ['W3', 0, 2, false, 3],
-    ['W3.2', 2, 5, true, 3],
+    ['W3.1', 0, 2, false, 3],
+    ['W3', 2, 5, true, 3],
   ]);
-  // The door is W3's: listed with its row, 0.5 m from W3's left end as the Bedroom's entry says.
+  // The door is W3.1's: listed with its row, 0.5 m from W3.1's left end as the Bedroom's entry says.
   assert.deepEqual(
     w32.openings.map((o) => [o.kind, o.faceId, o.from, o.to, o.bottom, o.top]),
-    [['door', faceOf(t, 'W3'), 0.5, 1.4, 0, 2]]
+    [['door', faceOf(t, 'W3.1'), 0.5, 1.4, 0, 2]]
   );
   assert.deepEqual(w32.levels, [0, 3], "only the shown row's levels");
-  const w3 = view(t, 'W3');
+  const w3 = view(t, 'W3.1');
   assert.deepEqual(pieces(w3), [
-    ['W3', 0, 2, true, 3],
-    ['W3.2', 2, 5, false, 3],
+    ['W3.1', 0, 2, true, 3],
+    ['W3', 2, 5, false, 3],
   ]);
   assert.deepEqual(w3.levels, [0, 2, 3], "the door's head; a door has no sill level");
-  // Room 2 sees W3 from its own left end: the door 0.6 m in, as Room 2's entry says.
-  const other = view(t, 'W3', 1);
+  // Room 2 sees W3.1 from its own left end: the door 0.6 m in, as Room 2's entry says.
+  const other = view(t, 'W3.1', 1);
   assert.deepEqual(pieces(other), [
-    ['W3', 0, 2, true, 3],
-    ['W3.1', 2, 5, false, 3],
+    ['W3.1', 0, 2, true, 3],
+    ['W5', 2, 5, false, 3],
   ]);
   assert.deepEqual(
     other.openings.map((o) => [o.from, o.to]),
@@ -139,7 +139,7 @@ test("walls of unknown height: drawn to the room's highest level + 0.5 m, no top
   assert.deepEqual(w4.fit, { length: 5, height: 2.75 });
   // W1's lintel band raised: every unknown wall of the room is drawn to the new highest level.
   applied(t.edit('W1', 'lintel', { underside: 2.45 }));
-  for (const label of ['W1', 'W2', 'W3', 'W4'])
+  for (const label of ['W1', 'W2', 'W3.1', 'W4'])
     assert.ok(
       view(t, label).pieces.every((piece) => piece.drawnHeight === 3.1),
       label
@@ -226,17 +226,16 @@ test("the room's columns and beams against the side, not those standing free", (
   const w4 = view(t, 'W4');
   assert.deepEqual(beamsOf(w4), [['B#2', 0.5, 2.5, 2.75, 3, false]]);
   assert.deepEqual(w4.columns, []);
-  // The bottom side from the Bedroom: W3 (x 5..3) then W3.2; the beam's other end on W3.2.
-  const w3 = view(t, 'W3');
+  // The bottom side from the Bedroom: W3.1 (x 5..3) then W3; the beam's other end on W3.
+  const w3 = view(t, 'W3.1');
   assert.deepEqual(beamsOf(w3), [['B#1', 2.4, 2.6, 2.7, 3, true]]);
-  assert.equal(w3.roomBeams[0].faceId, faceOf(t, 'W3.2'));
+  assert.equal(w3.roomBeams[0].faceId, faceOf(t, 'W3'));
   assert.deepEqual(w3.columns, []);
   assert.deepEqual(w1.fit, { length: 5, height: 3 });
   // Through the controller, each with its canvas element.
   let record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });
   const controller = new BuildingPlanCanvasController({
     meta: t.f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
@@ -318,16 +317,15 @@ const withoutRefs = ({ rows, ...v }) => ({
 test('the canvas controller gives the front view of a wall row, each part with its element', () => {
   const t = example();
   bands(t);
-  window(t, 'W3.1', 0.4, 0.9, 1.2);
+  window(t, 'W5', 0.4, 0.9, 1.2);
   let record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });
   const controller = new BuildingPlanCanvasController({
     meta: t.f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
   const floor = controller.session.getSnapshot().floors[0];
-  const faceId = floor.rooms[1].faces.find((face) => face.wallId === t.wall('W3').id).id;
+  const faceId = floor.rooms[1].faces.find((face) => face.wallId === t.wall('W3.1').id).id;
   const v = controller.frontView(faceId);
   assert.deepEqual(withoutRefs(v), buildingPlanFrontView(floor, faceId));
   const snapshot = controller.getSnapshot();
@@ -339,7 +337,7 @@ test('the canvas controller gives the front view of a wall row, each part with i
   assert.deepEqual(
     v.openings.map((opening) => opening.ref.collection),
     ['doors', 'windows'],
-    'the Shared door and W3.1 window'
+    'the Shared door and W5 window'
   );
   for (const part of [...v.openings, ...v.beams]) {
     const entry = element(part.ref);

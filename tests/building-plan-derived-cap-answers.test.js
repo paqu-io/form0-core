@@ -38,7 +38,6 @@ test("a stub that only differs by a copied thickness retires: a row drag moves t
     snapshot,
     properties: f.meta.properties,
     createId: () => `cap-${++serial}`,
-    derivedCommands: true,
     editingPolicy: {
       inheritedChangePolicy: 'apply',
       thicknessAnchor: 'room_face',

@@ -11,7 +11,6 @@ const derivedSession = (snapshot) => {
     snapshot,
     properties: f.meta.properties,
     createId: () => `q5-${++serial}`,
-    derivedCommands: true,
     editingPolicy: {
       inheritedChangePolicy: 'apply',
       thicknessAnchor: 'room_face',

@@ -14,37 +14,67 @@ const thicker = (f, apply) =>
     activeRoomId: f.snapshot.floors[0].rooms[0].id,
   });
 
-test('the record session runs geometry commands on the derived core when hosts ask', () => {
-  for (const derivedCommands of [false, true]) {
-    const f = createBuildingPlanExample();
-    const session = createBuildingPlanRecordSession({
-      record: f.record,
-      meta: f.meta,
-      derivedCommands,
-    });
-    const result = thicker(f, (operation) => session.apply(operation));
-    assert.equal(result.status, 'applied', JSON.stringify(result.issues));
-    assert.equal(Array.isArray(result.carvedRoomIds), derivedCommands);
-  }
+test('the record session runs geometry commands on the derived core (the only one, S1)', () => {
+  const f = createBuildingPlanExample();
+  const session = createBuildingPlanRecordSession({ record: f.record, meta: f.meta });
+  const result = thicker(f, (operation) => session.apply(operation));
+  assert.equal(result.status, 'applied', JSON.stringify(result.issues));
+  assert.ok(Array.isArray(result.carvedRoomIds));
 });
 
-test('the canvas controller runs geometry commands on the derived core when hosts ask', () => {
-  for (const derivedCommands of [false, true]) {
-    const f = createBuildingPlanExample();
-    let record = f.record;
-    const controller = new BuildingPlanCanvasController({
-      meta: f.meta,
-      readRecord: () => record,
-      writeRecord: (next) => {
-        record = next;
-        return true;
-      },
-      derivedCommands,
-    });
-    const result = thicker(f, (operation) => controller.session.apply(operation));
-    assert.equal(result.status, 'applied', JSON.stringify(result.issues));
-    assert.equal(Array.isArray(result.carvedRoomIds), derivedCommands);
+test('the canvas controller runs geometry commands on the derived core (the only one, S1)', () => {
+  const f = createBuildingPlanExample();
+  let record = f.record;
+  const controller = new BuildingPlanCanvasController({
+    meta: f.meta,
+    readRecord: () => record,
+    writeRecord: (next) => {
+      record = next;
+      return true;
+    },
+  });
+  const result = thicker(f, (operation) => controller.session.apply(operation));
+  assert.equal(result.status, 'applied', JSON.stringify(result.issues));
+  assert.ok(Array.isArray(result.carvedRoomIds));
+});
+
+test('a batch mixing data and geometry refuses; retired operations are unknown (S1)', () => {
+  const f = createBuildingPlanExample();
+  const session = createBuildingPlanRecordSession({ record: f.record, meta: f.meta });
+  const before = session.getSnapshot();
+  const mixed = session.apply({
+    type: 'batch',
+    floorId: f.floorId,
+    operations: [
+      { type: 'set_values', floorId: f.floorId, values: { floor_note: 'x' } },
+      { type: 'resize_face', floorId: f.floorId, faceId: f.faceA, distance: 0.1 },
+    ],
+  });
+  assert.equal(mixed.status, 'conflict');
+  assert.equal(mixed.issues[0].code, 'invalid_batch');
+  for (const type of ['split_wall', 'separate_wall', 'join_walls', 'bind_faces']) {
+    const result = session.apply({ type, floorId: f.floorId });
+    assert.equal(result.issues[0].code, 'unknown_operation', type);
   }
+  assert.deepEqual(session.getSnapshot(), before);
+});
+
+test('a floor created and removed, and an empty batch, are plain data edits (S1)', () => {
+  const f = createBuildingPlanExample();
+  const session = createBuildingPlanRecordSession({ record: f.record, meta: f.meta });
+  const before = session.getSnapshot();
+  const empty = session.apply({ type: 'batch', operations: [], floorId: f.floorId });
+  assert.equal(empty.status, 'applied', JSON.stringify(empty.issues));
+  assert.deepEqual(session.getSnapshot(), before);
+  const created = session.apply({ type: 'create_floor', values: { floor_elevation: 3 } });
+  assert.equal(created.status, 'applied', JSON.stringify(created.issues));
+  const plan = session.getSnapshot();
+  assert.equal(plan.floors.length, 2);
+  assert.deepEqual(plan.floors[0], before.floors[0]);
+  assert.deepEqual(plan.floors[1].rooms, []);
+  const removed = session.apply({ type: 'remove_floor', floorId: created.created.id });
+  assert.equal(removed.status, 'applied', JSON.stringify(removed.issues));
+  assert.deepEqual(session.getSnapshot(), before);
 });
 
 test('a room drag that keeps the size within 1 mm moves and attaches the room', async () => {
@@ -59,7 +89,6 @@ test('a room drag that keeps the size within 1 mm moves and attaches the room', 
       record = next;
       return true;
     },
-    derivedCommands: true,
   });
   const g = controller.gridSize;
   await controller.createRoom({

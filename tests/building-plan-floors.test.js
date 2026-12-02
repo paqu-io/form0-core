@@ -225,7 +225,7 @@ for (const angle of [0, 0.37])
 
 for (const type of ['resize_face', 'create_room'])
   for (const value of ['apply', 'preserve', 'cancel']) {
-    test(`mixed-thickness ${type} retains one managed ${value} decision and atomic history`, () => {
+    test(`mixed-thickness ${type}: one managed ${value} decision (create_room), atomic history`, () => {
       const f = createBuildingPlanExample();
       const session = createBuildingPlanSession({
         snapshot: f.snapshot,
@@ -259,6 +259,16 @@ for (const type of ['resize_face', 'create_room'])
               attach: true,
             };
       const pending = session.apply(operation);
+      if (type === 'resize_face') {
+        // The dragged face's lengthened line is new geometry at the contact width (F3, R1):
+        // nothing inherited changes, so nothing is asked (G5, accepted at the switch).
+        assert.equal(pending.status, 'applied', JSON.stringify(pending.issues));
+        assert.deepEqual(session.validate(), []);
+        assert.deepEqual(buildingPlanBoundaryClearanceIssues(session.getSnapshot().floors[0]), []);
+        session.undo();
+        assert.deepEqual(session.getSnapshot(), before);
+        return;
+      }
       assert.equal(pending.status, 'pending', JSON.stringify(pending.issues));
       assert.equal(pending.uiOperations.length, 1);
       assert.deepEqual(session.getSnapshot(), before);

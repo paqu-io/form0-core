@@ -6,7 +6,7 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 
 const round = (value) => Math.round(value * 1e4) / 1e4 + 0;
 
-/** The example (rooms A and B sharing W3) in a session on the derived core. */
+/** The example (rooms A and B sharing W3.1) in a session on the derived core. */
 function example({ materials = false } = {}) {
   const f = createBuildingPlanExample();
   let serial = 0;
@@ -14,7 +14,6 @@ function example({ materials = false } = {}) {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `t-${++serial}`,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const apply = (operation) => {
@@ -55,23 +54,23 @@ test('a shared face drag moves the wall; jogs copy the adjacent part with their 
   assert.deepEqual(outline(floor, a), [
     [[0, 0], 'W1'],
     [[5, 0], 'W2'],
-    [[5, 3.2], 'W3'],
-    [[3, 3.2], 'W3.4'],
-    [[3, 3], 'W3.2'],
+    [[5, 3.2], 'W3.1'],
+    [[3, 3.2], 'W3.2'],
+    [[3, 3], 'W3'],
     [[0, 3], 'W4'],
   ]);
   assert.deepEqual(outline(floor, b), [
-    [[3, 3.4], 'W3'],
-    [[5, 3.4], 'cap:W3'],
-    [[5.2, 3.4], 'W3.3'],
-    [[5.2, 3.2], 'W3.1'],
+    [[3, 3.4], 'W3.1'],
+    [[5, 3.4], 'cap:W3.1'],
+    [[5.2, 3.4], 'W5.1'],
+    [[5.2, 3.2], 'W5'],
     [[8, 3.2], 'W6'],
     [[8, 6.2], 'W7'],
     [[3, 6.2], 'W8'],
   ]);
-  // A's exterior jog continues A's exterior wall, not the shared partition; B's jog B's W3.1.
-  assert.equal(wallBy(floor, 'W3.4').properties.material, 'M-W3.2');
-  assert.equal(wallBy(floor, 'W3.3').properties.material, 'M-W3.1');
+  // A's exterior jog continues A's exterior wall, not the shared partition; B's jog B's W5.
+  assert.equal(wallBy(floor, 'W3.2').properties.material, 'M-W3');
+  assert.equal(wallBy(floor, 'W5.1').properties.material, 'M-W5');
 });
 
 test('dragging back restores the walls; a negative drag steps around the neighbour corner', () => {
@@ -142,7 +141,6 @@ test('a partial drag of an exterior wall makes two jogs; the drawn part keeps it
     snapshot: createBuildingPlanSnapshot(),
     properties: meta.properties,
     createId: () => `id-${++serial}`,
-    derivedCommands: true,
   });
   const floorId = session.apply({ type: 'create_floor', values: {} }).created.id;
   session.apply({ type: 'create_room', floorId, rectangle: { x: 0, y: 0, width: 10, height: 4 } });

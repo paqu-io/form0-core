@@ -12,14 +12,13 @@ import {
 // touches a line an edit moves moves with it: a free wall's end (the wall gets longer or shorter,
 // or turns), a free wall lying along a face, a free wall's end on a moved free wall, a column.
 // The example's bedroom is 0..5 × 0..3 m (W1 above, W2 right, both 20 cm, outside it); the room
-// below it shares W3 (y 3..3.2, x 3..5). Free walls are given by their centreline, 20 cm thick.
+// below it shares W3.1 (y 3..3.2, x 3..5). Free walls are given by their centreline, 20 cm thick.
 
-function example(derived = true) {
+function example() {
   const f = createBuildingPlanExample();
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
-    derivedCommands: derived,
   });
   const floor = () => session.getSnapshot().floors[0];
   const room = (index = 0) => floor().rooms[index];
@@ -85,14 +84,6 @@ test('a free wall’s end on a face follows it, out and in; too short, or touchi
     [4.8, 1],
   ]);
   assert.deepEqual(codes(moveFace(clear, 'W2', -0.5)), ['free_wall_outside_room']);
-  // Today's engine: it stays.
-  const today = example(false);
-  freeWall(today, [
-    [3, 1],
-    [5, 1],
-  ]);
-  moveFace(today, 'W2', 0.3);
-  assert.deepEqual(centrelines(today)[0][1], [5, 1]);
 });
 
 test('a slanted wall keeps its end’s place along a moved face; at a corner move, its fraction', () => {
@@ -170,7 +161,7 @@ test('a shared wall moved from the other room carries the bedroom’s free wall 
     [4, 1],
     [4, 3],
   ]);
-  const below = faceOf(t, 'W3', t.room(1));
+  const below = faceOf(t, 'W3.1', t.room(1));
   assert.equal(t.apply({ type: 'resize_face', faceId: below.id, distance: 0.5 }).status, 'applied');
   assert.deepEqual(centrelines(t)[0], [
     [4, 1],

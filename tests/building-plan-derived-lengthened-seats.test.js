@@ -14,7 +14,6 @@ function example(exterior = null) {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `seat-${++serial}`,
-    derivedCommands: true,
     editingPolicy: { inheritedChangePolicy: 'apply', thicknessAnchor: 'midline' },
   });
   const floor = () => session.getSnapshot().floors[0];
@@ -90,7 +89,7 @@ test('a lengthened stretch that would stand in the neighbour wall lands at the c
     door.doors.map((entry) => entry.id)
   );
   const added = shared.find((wall) => wall.id !== door.id);
-  const w31 = before.walls.find((wall) => wall.autoLabel === 'W3.1');
+  const w31 = before.walls.find((wall) => wall.autoLabel === 'W5');
   assert.equal(added.lineage?.dividedFromWallId, w31.id);
 });
 

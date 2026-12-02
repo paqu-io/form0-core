@@ -3,14 +3,22 @@ import assert from 'node:assert/strict';
 import { createBuildingPlanSession } from '../src/index.js';
 import { createBuildingPlanExample } from '../examples/building-plan/create-example.js';
 import { rotate } from './helpers/building-plan-derive.js';
+import { readFileSync } from 'node:fs';
+
+const TODAY = JSON.parse(
+  readFileSync(
+    new URL('./fixtures/building-plan-corner-junctions-today.json', import.meta.url),
+    'utf8'
+  )
+);
 
 const round = (value) => Math.round(value * 1000) / 1000 + 0;
 
 /**
- * The example on today's engine or the derived core (shared walls move with a drag), turned by
+ * The example (shared walls move with a drag), turned by
  * `angle` about the origin. Points passed to `moveB` are in the example's own frame.
  */
-function example(derived = true, angle = 0) {
+function example(angle = 0) {
   const f = createBuildingPlanExample();
   const [c, s] = [Math.cos(angle), Math.sin(angle)];
   const turn = (x, y) => ({ x: x * c - y * s, y: x * s + y * c });
@@ -23,7 +31,6 @@ function example(derived = true, angle = 0) {
     snapshot: angle ? rotate(f.snapshot, angle) : f.snapshot,
     properties: f.meta.properties,
     createId: () => `j-${++serial}`,
-    derivedCommands: derived,
     editingPolicy: { sharedWallDrag: 'move_wall' },
   });
   const floor = () => session.getSnapshot().floors[0];
@@ -57,21 +64,32 @@ function corners(room) {
     .map((p) => [round(p.x), round(p.y)]);
 }
 
-/** Run the same steps on both engines and compare outlines after each one. */
-function bothEngines(steps, angle = 0) {
-  const [now, derived] = [example(false, angle), example(true, angle)];
-  for (const step of steps) {
-    for (const t of [now, derived]) step(t);
-    assert.deepEqual(derived.floor().rooms.map(corners), now.floor().rooms.map(corners));
-  }
-  return { now, derived };
+/**
+ * The steps on the derived core; after each one the outlines are those today's engine gave
+ * (recorded at the switch, `fixtures/building-plan-corner-junctions-today.json`).
+ */
+function bothEngines(key, steps, angle = 0) {
+  const derived = example(angle);
+  steps.forEach((step, index) => {
+    step(derived);
+    assert.deepEqual(
+      derived.floor().rooms.map(corners),
+      TODAY[key][index],
+      `${key}, step ${index}`
+    );
+  });
+  return { derived };
 }
 
 // After faceB +1, B's south-west corner (3,2.2) has A on both sides: A's corner (2.8,2) wraps it.
 const stepDown = (t) => t.applied({ type: 'resize_face', faceId: t.f.faceB, distance: 1 });
 
 test('a wrapped corner: the neighbour corner goes where its moved lines meet, and back', () => {
-  const { derived } = bothEngines([stepDown, (t) => t.moveB(3, 2.8), (t) => t.moveB(3, 2.2)]);
+  const { derived } = bothEngines('wrapped corner', [
+    stepDown,
+    (t) => t.moveB(3, 2.8),
+    (t) => t.moveB(3, 2.2),
+  ]);
   // The corner slid along B's own west line: B's station at (3,3) kept its place throughout.
   assert.ok(derived.vertexAt(1, [3, 3]));
 });
@@ -79,13 +97,16 @@ test('a wrapped corner: the neighbour corner goes where its moved lines meet, an
 test('a wrapped corner reaches past a leftover wall of the neighbour', () => {
   // After the drag to (3,1.4), A's slanted line runs on past the shared wall as a short wall of
   // its own before A's corner; dragging back must not make a jog there.
-  bothEngines([stepDown, (t) => t.moveB(3, 1.4), (t) => t.moveB(3, 2.2)]);
+  bothEngines('past a leftover wall', [stepDown, (t) => t.moveB(3, 1.4), (t) => t.moveB(3, 2.2)]);
 });
 
 test('a station landing on the corner merges into it', () => {
   // Up and back: on the way back B's automatic station at the end of the shared wall lands on
   // B's corner and must merge instead of leaving a zero-length edge.
-  const { derived } = bothEngines([(t) => t.moveB(3, 3.6), (t) => t.moveB(3, 3.2)]);
+  const { derived } = bothEngines('station merges', [
+    (t) => t.moveB(3, 3.6),
+    (t) => t.moveB(3, 3.2),
+  ]);
   const b = derived.floor().rooms[1];
   assert.deepEqual(
     b.vertices.map((v) => [round(v.x), round(v.y)]),
@@ -125,6 +146,7 @@ for (const angle of [0, 0.37])
     // B's east corner turns B's south line about its west corner (3,3.2): A's facing line turns
     // about a point next to its own station x = 3, where A's north line goes on to the west.
     const { derived } = bothEngines(
+      `turned line ${angle}`,
       [(t) => t.moveB(8, 2.8, 'east'), (t) => t.moveB(8, 3.2, 'east')],
       angle
     );
@@ -189,6 +211,7 @@ for (const angle of [0, 0.37])
     // down to it. Down to (3,1.8): back past (2.8,3), the return flips again and meets B's west
     // wall. Then back home. Same outlines as today at every step.
     bothEngines(
+      `return reverses ${angle}`,
       [stepDown, (t) => t.moveB(3, 3.6), (t) => t.moveB(3, 1.8), (t) => t.moveB(3, 2.2)],
       angle
     );

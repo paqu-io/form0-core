@@ -23,7 +23,6 @@ function example() {
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const room = () => floor().rooms[0];
@@ -48,7 +47,6 @@ function canvasOf(t) {
   let record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });
   const controller = new BuildingPlanCanvasController({
     meta: t.f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
@@ -173,7 +171,6 @@ test('a record holding a beam out of its room still reads, and refuses no unrela
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
-    derivedCommands: true,
   });
   const floor = session.getSnapshot().floors[0];
   const w2 = floor.walls.find((entry) => entry.autoLabel === 'W2');

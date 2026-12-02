@@ -35,7 +35,6 @@ function session() {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `h-${++serial}`,
-    derivedCommands: true,
     editingPolicy: { inheritedChangePolicy: 'apply', thicknessAnchor: 'midline' },
   });
   const applied = (operation, options) => {

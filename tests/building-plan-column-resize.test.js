@@ -19,7 +19,6 @@ function plan({ rotation = 0 } = {}) {
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
-    derivedCommands: true,
   });
   const bedroom = () => session.getSnapshot().floors[0].rooms[0];
   const columnId = session.apply({
@@ -84,7 +83,6 @@ async function canvasWith(element) {
   let record = f.record;
   const controller = new BuildingPlanCanvasController({
     meta: f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });

@@ -13,7 +13,7 @@ import { newFreeWallFace, newFreeWallWidth } from '../src/building-plan/free-wal
 // cover the room's outline once, turning at each; each side's pieces cover it end to end once,
 // each a row of the room; every row and every door or window of the room is on a side, each
 // opening inside one piece) and on the cases the lengths show. The example's Bedroom is 0..5 ×
-// 0..3 m, its bottom side W3 (x 5..3, a door 0.9 m at x 4.5..3.6) and W3.2 (x 3..0); walls 20 cm.
+// 0..3 m, its bottom side W3.1 (x 5..3, a door 0.9 m at x 4.5..3.6) and W3 (x 3..0); walls 20 cm.
 
 const plastered = { choice: [{ value: 'plastered', label: 'Plastered' }], other: [] };
 const G = 100;
@@ -25,7 +25,6 @@ function plan(steps = () => {}) {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `s-${++serial}`,
-    derivedCommands: true,
     editingPolicy: {
       inheritedChangePolicy: 'apply',
       thicknessAnchor: 'room_face',
@@ -44,7 +43,6 @@ function plan(steps = () => {}) {
   let record = writeBuildingPlanRecord({ meta: f.meta, plan: session.getSnapshot() });
   const controller = new BuildingPlanCanvasController({
     meta: f.meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
@@ -166,8 +164,8 @@ test('the example: the sides cover each room once; a side with two rows and a do
   assert.equal(bedroom.sides.length, 4, 'the vertex at (3, 3) is no corner');
   const bottom = sideAt(bedroom, 5, 3, 0, 3);
   assert.deepEqual(pieceLengths(t.snapshot, bottom), [
-    ['W3', 200],
-    ['W3.2', 300],
+    ['W3.1', 200],
+    ['W3', 300],
   ]);
   assert.equal(bottom.openings.length, 1);
   assert.equal(bottom.openings[0].kind, 'door');
@@ -176,11 +174,11 @@ test('the example: the sides cover each room once; a side with two rows and a do
     [50, 140]
   );
   assert.deepEqual(bottom.normal, { x: 0, y: -1 });
-  // The other room's top side: W3 and W3.1, the same door seen from below.
+  // The other room's top side: W3.1 and W5, the same door seen from below.
   const top = sideAt(other, 3, 3.2, 8, 3.2);
   assert.deepEqual(pieceLengths(t.snapshot, top), [
-    ['W3', 200],
-    ['W3.1', 300],
+    ['W3.1', 200],
+    ['W5', 300],
   ]);
   assert.deepEqual(
     [along(top, top.openings[0].from), along(top, top.openings[0].to)].map(Math.round),
@@ -191,11 +189,11 @@ test('the example: the sides cover each room once; a side with two rows and a do
 
 test("a side lists its rows' wall beams and bands by their ends along it (D1c)", () => {
   const t = plan(({ apply, wallOf }) => {
-    // A beam over the Shared door (x 3.45..4.65), and W3.2's own band from end to end.
+    // A beam over the Shared door (x 3.45..4.65), and W3's own band from end to end.
     apply({
       type: 'create_opening',
       kind: 'beam',
-      wallId: wallOf('W3').id,
+      wallId: wallOf('W3.1').id,
       offset: 0.35,
       length: 1.2,
       depth: 0.25,
@@ -204,7 +202,7 @@ test("a side lists its rows' wall beams and bands by their ends along it (D1c)",
     apply({
       type: 'create_opening',
       kind: 'beam',
-      wallId: wallOf('W3.2').id,
+      wallId: wallOf('W3').id,
       offset: 0,
       length: 3,
       depth: 0.3,
@@ -215,27 +213,27 @@ test("a side lists its rows' wall beams and bands by their ends along it (D1c)",
   const bottom = sideAt(bedroom, 5, 3, 0, 3);
   const ends = (side) =>
     side.beams.map((beam) => [along(side, beam.from), along(side, beam.to)].map(Math.round));
-  // From the Bedroom's right end: the beam 0.35..1.55 m in, W3.2's band 2..5 m.
+  // From the Bedroom's right end: the beam 0.35..1.55 m in, W3's band 2..5 m.
   assert.deepEqual(ends(bottom), [
     [35, 155],
     [200, 500],
   ]);
-  const [beam] = t.floor.walls.find((wall) => wall.autoLabel === 'W3').beams;
+  const [beam] = t.floor.walls.find((wall) => wall.autoLabel === 'W3.1').beams;
   assert.equal(bottom.beams[0].subjectId, beam.id);
-  // Room 2 sees the same beam from its own left end; W3.2 isn't on its side.
+  // Room 2 sees the same beam from its own left end; W3 isn't on its side.
   assert.deepEqual(ends(sideAt(other, 3, 3.2, 8, 3.2)), [[45, 165]]);
   t.controller.dispose();
 });
 
-test("a cap goes to the row it continues: W3's after W3.2's drag down, the return's below it", () => {
+test("a cap goes to the row it continues: W3.1's after W3's drag down, the return's below it", () => {
   const t = plan(({ apply, faceOf }) =>
-    apply({ type: 'resize_face', faceId: faceOf('W3.2'), distance: 0.752 })
+    apply({ type: 'resize_face', faceId: faceOf('W3'), distance: 0.752 })
   );
   assertSides(t.snapshot);
   const bedroom = t.snapshot.rooms[0];
-  // (3, 3) to (2.8, 3) is a cap of W3: one W3 piece 2.2 m long.
+  // (3, 3) to (2.8, 3) is a cap of W3.1: one W3.1 piece 2.2 m long.
   const bottom = sideAt(bedroom, 5, 3, 2.8, 3);
-  assert.deepEqual(pieceLengths(t.snapshot, bottom), [['W3', 220]]);
+  assert.deepEqual(pieceLengths(t.snapshot, bottom), [['W3.1', 220]]);
   // (2.8, 3) to (2.8, 3.2) is a cap of the return: one piece with its row.
   const ret = sideAt(bedroom, 2.8, 3, 2.8, 3.752);
   assert.equal(ret.pieces.length, 1);
@@ -259,14 +257,14 @@ const setPlaster = (apply, faceId, thickness) => {
     value: thickness,
   });
 };
-// The 2b hand test: W3.2 at 35 mm dragged down (its leftover stays a row), then up past its line.
+// The 2b hand test: W3 at 35 mm dragged down (its leftover stays a row), then up past its line.
 const handTest =
   (up) =>
   ({ apply, faceOf }) => {
-    setPlaster(apply, faceOf('W3'), 0.015);
-    setPlaster(apply, faceOf('W3.2'), 0.035);
-    apply({ type: 'resize_face', faceId: faceOf('W3.2'), distance: 0.752 });
-    if (up) apply({ type: 'resize_face', faceId: faceOf('W3.2'), distance: -1.702 });
+    setPlaster(apply, faceOf('W3.1'), 0.015);
+    setPlaster(apply, faceOf('W3'), 0.035);
+    apply({ type: 'resize_face', faceId: faceOf('W3'), distance: 0.752 });
+    if (up) apply({ type: 'resize_face', faceId: faceOf('W3'), distance: -1.702 });
   };
 
 test('a leftover row is a piece of its own; down and up keep the invariants', () => {
@@ -276,7 +274,7 @@ test('a leftover row is a piece of its own; down and up keep the invariants', ()
   assert.deepEqual(
     bottom.pieces.map((piece) => Math.round(gap(piece.from, piece.to))),
     [200, 20],
-    'W3, then the leftover'
+    'W3.1, then the leftover'
   );
   down.controller.dispose();
   const up = plan(handTest(true));
@@ -325,7 +323,7 @@ test('a split side has a piece per row; openings in order along the side', () =>
 test('a preview snapshot has its own sides, covered as the plan', () => {
   const t = plan();
   const faceId = t.floor.rooms[0].faces.find(
-    (face) => t.floor.walls.find((wall) => wall.id === face.wallId).autoLabel === 'W3.2'
+    (face) => t.floor.walls.find((wall) => wall.id === face.wallId).autoLabel === 'W3'
   ).id;
   const proposal = t.controller.previewOperation({
     type: 'resize_face',
@@ -363,7 +361,7 @@ test('more plans keep the invariants: a free wall, a room wrapping a corner, an 
         values: {},
       });
     },
-    // Exterior walls 0.5 m, W3.2 dragged 3.2 m down: the Bedroom wraps the other room's corner.
+    // Exterior walls 0.5 m, W3 dragged 3.2 m down: the Bedroom wraps the other room's corner.
     wrapped: ({ apply, faceOf }) => {
       apply({
         type: 'set_provider',
@@ -372,12 +370,12 @@ test('more plans keep the invariants: a free wall, a room wrapping a corner, an 
         property: 'wall_thickness',
         value: 0.5,
       });
-      apply({ type: 'resize_face', faceId: faceOf('W3.2'), distance: 3.2 });
+      apply({ type: 'resize_face', faceId: faceOf('W3'), distance: 3.2 });
     },
-    // The other room removed, W3.2 dragged 3 m down: an L whose step (W3) is free, with its door.
+    // The other room removed, W3 dragged 3 m down: an L whose step (W3.1) is free, with its door.
     'L with a step': ({ apply, faceOf, floor }) => {
       apply({ type: 'remove_room', roomId: floor().rooms[1].id });
-      apply({ type: 'resize_face', faceId: faceOf('W3.2'), distance: 3 });
+      apply({ type: 'resize_face', faceId: faceOf('W3'), distance: 3 });
       apply({
         type: 'create_room',
         attach: false,

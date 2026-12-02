@@ -5,15 +5,14 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 
 const round = (value) => Math.round(value * 1000) / 1000 + 0;
 
-/** The example on today's engine or the derived core, shared walls moving with a drag. */
-function example(derived) {
+/** The example, shared walls moving with a drag. */
+function example() {
   const f = createBuildingPlanExample();
   let serial = 0;
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `s-${++serial}`,
-    derivedCommands: derived,
     editingPolicy: { sharedWallDrag: 'move_wall' },
   });
   const floor = () => session.getSnapshot().floors[0];
@@ -48,16 +47,28 @@ function splitShared(t) {
     t.applied({ type: 'move_corner', roomId: t.floor().rooms[0].id, vertexId, point });
 }
 
-test('a shared Split point moves like a corner and returns: same outlines as today', () => {
-  const [now, derived] = [example(false), example(true)];
-  const [moveNow, moveDerived] = [now, derived].map(splitShared);
-  for (const point of [
-    { x: 3.5, y: 3.6 },
-    { x: 3.5, y: 3 },
+test('a shared Split point moves like a corner and returns', () => {
+  // The outlines today's engine gave (item 4a comparison).
+  const derived = example();
+  const move = splitShared(derived);
+  for (const [point, outlines] of [
+    [
+      { x: 3.5, y: 3.6 },
+      [
+        ['0,0', '5,0', '5,3', '3.5,3.6:cut', '0,3'],
+        ['3,3.717', '3.522,3.807:cut', '5.039,3.2', '8,3.2', '8,6.2', '3,6.2'],
+      ],
+    ],
+    [
+      { x: 3.5, y: 3 },
+      [
+        ['0,0', '5,0', '5,3', '3.5,3:cut', '0,3'],
+        ['3,3.2', '3.5,3.2:cut', '8,3.2', '8,6.2', '3,6.2'],
+      ],
+    ],
   ]) {
-    moveNow(point);
-    moveDerived(point);
-    assert.deepEqual(shape(derived.floor()), shape(now.floor()));
+    move(point);
+    assert.deepEqual(shape(derived.floor()), outlines);
   }
   // B's counterpart cut followed: it is at x = 3.5 on B's face again.
   assert.ok(derived.floor().rooms[1].vertices.some((v) => v.editingCutId && round(v.x) === 3.5));
@@ -66,7 +77,7 @@ test('a shared Split point moves like a corner and returns: same outlines as tod
 test('a shared Split point dragged into the neighbour and back restores the Split state', () => {
   // Today's engine makes a return along A's east wall at the pivot; the derived core bends there
   // (decision D), and dragging back straightens the line again.
-  const t = example(true);
+  const t = example();
   const move = splitShared(t);
   const split = shape(t.floor());
   move({ x: 3.5, y: 2.4 });
@@ -75,23 +86,24 @@ test('a shared Split point dragged into the neighbour and back restores the Spli
   assert.deepEqual(shape(t.floor()), split);
 });
 
-test('a dragged Split portion makes a jog that carries the cut at both ends, as today', () => {
-  const [now, derived] = [example(false), example(true)];
-  for (const t of [now, derived]) {
-    const south = t.floor().rooms[0].faces[0].id;
-    t.applied({ type: 'split_face', faceId: south, offset: 4.9 });
-    const portion = t
-      .floor()
-      .rooms[0].faces.find(
-        (face) => face.lineage?.editingOriginFaceId === south && face.id !== south
-      );
-    t.applied({ type: 'resize_face', faceId: portion.id, distance: -0.3 });
-  }
-  assert.deepEqual(shape(derived.floor()), shape(now.floor()));
+test('a dragged Split portion makes a jog that carries the cut at both ends', () => {
+  const t = example();
+  const south = t.floor().rooms[0].faces[0].id;
+  t.applied({ type: 'split_face', faceId: south, offset: 4.9 });
+  const portion = t
+    .floor()
+    .rooms[0].faces.find(
+      (face) => face.lineage?.editingOriginFaceId === south && face.id !== south
+    );
+  t.applied({ type: 'resize_face', faceId: portion.id, distance: -0.3 });
+  assert.deepEqual(shape(t.floor()), [
+    ['0,0', '4.9,0:cut', '4.9,0.3:cut', '5,0.3', '5,3', '0,3'],
+    ['3,3.2', '8,3.2', '8,6.2', '3,6.2'],
+  ]);
 });
 
-test('a corner sliding past a cut on the adjoining wall retires that cut (I3; today refuses)', () => {
-  const [now, derived] = [example(false), example(true)];
+test('a corner sliding past a cut on the adjoining wall retires that cut (I3)', () => {
+  const derived = example();
   const drag = (t) => {
     const south = t.floor().rooms[0].faces[0].id;
     t.applied({ type: 'split_face', faceId: south, offset: 4.9 });
@@ -104,7 +116,6 @@ test('a corner sliding past a cut on the adjoining wall retires that cut (I3; to
       distance: -0.3,
     });
   };
-  assert.equal(drag(now).issues?.[0]?.code, 'invalid_room_geometry');
   assert.equal(drag(derived).status, 'applied');
   assert.deepEqual(derived.session.validate(), []);
   const a = derived.floor().rooms[0];

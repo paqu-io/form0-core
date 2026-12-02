@@ -41,7 +41,7 @@ const name = (label) => ({ choice: [{ value: label.toLowerCase(), label }], othe
 
 /** A session with Bedroom and Kitchen (3 m) side by side on the ground floor. */
 function seeded() {
-  const seed = createBuildingPlanSession({ properties: meta.properties, derivedCommands: true });
+  const seed = createBuildingPlanSession({ properties: meta.properties });
   const floorId = seed.apply({
     type: 'create_floor',
     values: {
@@ -73,7 +73,6 @@ async function canvas() {
   const reported = [];
   const controller = new BuildingPlanCanvasController({
     meta,
-    derivedCommands: true,
     readRecord: () => record,
     writeRecord: (next) => {
       record = next;
@@ -166,7 +165,6 @@ function managedCanvas({ write } = {}) {
   });
   const editor = createBuildingPlanEditor({
     meta,
-    derivedCommands: true,
     record: writeBuildingPlanRecord({ meta, plan: seed.getSnapshot() }),
   });
   const floors = meta.repeatablesByNodeKey.floors.preferredKey;
@@ -180,7 +178,6 @@ function managedCanvas({ write } = {}) {
   const controller = new BuildingPlanCanvasController({
     meta,
     managedTransactions: true,
-    derivedCommands: true,
     readRecord: () => ({ values: {}, repeatable: editor.getRecord().repeatable }),
     writeRecord:
       write ||

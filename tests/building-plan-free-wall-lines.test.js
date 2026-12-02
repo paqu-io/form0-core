@@ -9,7 +9,7 @@ import { freeWallSideDistance, offsetLine } from '../src/building-plan/free-wall
 // gives a free wall's centreline (`points`) and its row's face (`sidePoints`), and the controller
 // turns a centreline back into that face. The example's interior walls are 20 cm thick.
 
-function controllerFor(derivedCommands = true) {
+function controllerFor() {
   const f = createBuildingPlanExample();
   let record = f.record;
   const controller = new BuildingPlanCanvasController({
@@ -19,7 +19,6 @@ function controllerFor(derivedCommands = true) {
       record = next;
       return true;
     },
-    derivedCommands,
   });
   const g = controller.gridSize;
   const floor = () => controller.session.getSnapshot().floors[0];
@@ -34,36 +33,34 @@ const round = (points) =>
   points.map(({ x, y }) => [x, y].map((value) => Math.round(value * 1e6) / 1e6));
 
 test('a free wall drawn by its centreline: the canvas gets it back, the row keeps its face', async () => {
-  for (const derived of [true, false]) {
-    const t = controllerFor(derived);
-    await t.controller.createWall(
-      t.room().id,
-      t.px([
-        [3, 1],
-        [5, 1],
-      ])
-    );
-    const wall = t.freeWall();
-    assert.deepEqual(t.metres(wall.points), [
+  const t = controllerFor();
+  await t.controller.createWall(
+    t.room().id,
+    t.px([
       [3, 1],
       [5, 1],
-    ]);
-    assert.deepEqual(t.metres(wall.axisPoints), t.metres(wall.points));
-    // The face it lies along, half its width to the centreline's left; stored as before.
-    assert.deepEqual(t.metres(wall.sidePoints), [
-      [3, 1.1],
-      [5, 1.1],
-    ]);
-    const face = t.room().faces.find((entry) => entry.freePath);
-    assert.deepEqual(round(face.freePath), [
-      [3, 1.1],
-      [5, 1.1],
-    ]);
-    // Room walls are given by their face, as before.
-    const roomWall = t.controller.getSnapshot().walls.find((entry) => entry.isBoundary);
-    assert.equal(roomWall.sidePoints, undefined);
-    t.controller.dispose();
-  }
+    ])
+  );
+  const wall = t.freeWall();
+  assert.deepEqual(t.metres(wall.points), [
+    [3, 1],
+    [5, 1],
+  ]);
+  assert.deepEqual(t.metres(wall.axisPoints), t.metres(wall.points));
+  // The face it lies along, half its width to the centreline's left; stored as before.
+  assert.deepEqual(t.metres(wall.sidePoints), [
+    [3, 1.1],
+    [5, 1.1],
+  ]);
+  const face = t.room().faces.find((entry) => entry.freePath);
+  assert.deepEqual(round(face.freePath), [
+    [3, 1.1],
+    [5, 1.1],
+  ]);
+  // Room walls are given by their face, as before.
+  const roomWall = t.controller.getSnapshot().walls.find((entry) => entry.isBoundary);
+  assert.equal(roomWall.sidePoints, undefined);
+  t.controller.dispose();
 });
 
 test('moved or turned by its centreline, a free wall keeps its side and its distance', async () => {

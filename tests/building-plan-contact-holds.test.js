@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createBuildingPlanSession } from '../src/index.js';
 import { createBuildingPlanExample } from '../examples/building-plan/create-example.js';
 
-// Room 2's east face is x = 8 (face acceptance-subject-50). With 500 mm exterior walls, a
+// Room 2's east face is x = 8 (face acceptance-subject-76). With 500 mm exterior walls, a
 // separate room whose west face is x = 9 is met when that face moves 0.5 m east.
 test('a dragged face adapts to a new 200 mm contact instead of pushing the neighbour', () => {
   const f = createBuildingPlanExample();
@@ -32,7 +32,7 @@ test('a dragged face adapts to a new 200 mm contact instead of pushing the neigh
   const neighbour = () => session.getSnapshot().floors[0].rooms.find((r) => r.id === neighbourId);
   const before = neighbour().vertices;
 
-  apply({ type: 'resize_face', faceId: 'acceptance-subject-50', distance: 0.5 });
+  apply({ type: 'resize_face', faceId: 'acceptance-subject-76', distance: 0.5 });
 
   const floor = session.getSnapshot().floors[0];
   assert.deepEqual(neighbour().vertices, before, 'The neighbour keeps its face.');

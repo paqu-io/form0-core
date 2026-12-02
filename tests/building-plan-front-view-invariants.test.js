@@ -65,9 +65,9 @@ const plans = {
     applied(t.window('W1', 1.9, 0.9, 1.2, 'W#1'));
     applied(t.window('W4', 0.5, 0.9, 1.2, 'W#2'));
   },
-  "a beam over the Shared door, W3.2's own band": (t) => {
-    beam(t, 'W3', 0.35, 1.2, 2);
-    beam(t, 'W3.2', 0, 3, 2.7);
+  "a beam over the Shared door, W3's own band": (t) => {
+    beam(t, 'W3.1', 0.35, 1.2, 2);
+    beam(t, 'W3', 0, 3, 2.7);
   },
   'the lintel band into the Shared door': (t) => {
     applied(t.answer('lintel'));
@@ -82,14 +82,14 @@ const plans = {
     bands(t);
     freeWall(t);
   },
-  'W3.2 dragged down, with bands (its leftover a row of its own)': (t) => {
+  'W3 dragged down, with bands (its leftover a row of its own)': (t) => {
     bands(t);
-    applied(t.apply({ type: 'resize_face', faceId: faceOf(t, 'W3.2'), distance: 0.752 }));
+    applied(t.apply({ type: 'resize_face', faceId: faceOf(t, 'W3'), distance: 0.752 }));
   },
   // Up past its line with bands is refused (a ring beam too short), so without.
-  'W3.2 dragged down, then up past its line': (t) => {
-    applied(t.apply({ type: 'resize_face', faceId: faceOf(t, 'W3.2'), distance: 0.752 }));
-    applied(t.apply({ type: 'resize_face', faceId: faceOf(t, 'W3.2'), distance: -1.702 }));
+  'W3 dragged down, then up past its line': (t) => {
+    applied(t.apply({ type: 'resize_face', faceId: faceOf(t, 'W3'), distance: 0.752 }));
+    applied(t.apply({ type: 'resize_face', faceId: faceOf(t, 'W3'), distance: -1.702 }));
   },
   'W1 split between two windows': (t) => {
     applied(t.window('W1', 3, 0.9, 1.2, 'W#1'));
@@ -106,11 +106,11 @@ const plans = {
         value: 0.5,
       })
     );
-    applied(t.apply({ type: 'resize_face', faceId: faceOf(t, 'W3.2'), distance: 3.2 }));
+    applied(t.apply({ type: 'resize_face', faceId: faceOf(t, 'W3'), distance: 3.2 }));
   },
   'an L with a step, a room of its own': (t) => {
     applied(t.apply({ type: 'remove_room', roomId: t.floor().rooms[1].id }));
-    applied(t.apply({ type: 'resize_face', faceId: faceOf(t, 'W3.2'), distance: 3 }));
+    applied(t.apply({ type: 'resize_face', faceId: faceOf(t, 'W3'), distance: 3 }));
     applied(
       t.apply({
         type: 'create_room',

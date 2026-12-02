@@ -22,30 +22,22 @@ import {
   carriedJoinChoices,
   groupSharedValueChoices,
 } from './shared-value-choices.js';
-import { applyBuildingPlanOperation } from './operations.js';
 import { applyOpeningOperation } from './opening-operations.js';
-import {
-  buildingPlanEditContext,
-  reconcileBuildingPlanCandidate,
-} from './candidate-reconciliation.js';
+import { buildingPlanEditContext } from './candidate-reconciliation.js';
 import { resolveBuildingPlanLength } from './length-commands.js';
 import { resolveBuildingPlanColumnResize } from './column-resize.js';
 import {
   resolveBuildingPlanBeamCreation,
   resolveBuildingPlanFreeWallCreation,
 } from './draw-commands.js';
-import {
-  keepingContactThickness,
-  keepsContactThickness,
-  seatsAttachedRoom,
-} from './attachment-seating.js';
+import { keepingContactThickness, keepsContactThickness } from './attachment-seating.js';
 import {
   applyDerivedOperation,
   derivedCandidateIssues,
   operationFloorIds,
   rederiveFloor,
-  usesDerivedPath,
 } from './derive/derived-edit.js';
+import { applyPlanDataOperation, buildingPlanOperationPath } from './derive/plan-data-commands.js';
 
 /**
  * A command on the derived core is prepared again for "Keep previous values": an attached room
@@ -220,7 +212,7 @@ function validate(snapshot) {
 /**
  * Own immutable candidate operations, accepted history, and nested editor scopes.
  * Hosts own rendering, form lifecycle events, and actual record persistence.
- * @param {{snapshot?: Object, properties?: Object, createId?: () => string, readOnly?: boolean, derivedCommands?: boolean, editingPolicy?: {inheritedChangePolicy?: 'ask'|'apply', copyCustomAnswersAutomatically?: boolean, snapping?: boolean, edgeAutoPan?: boolean, thicknessAnchor?: 'room_face'|'midline', sharedWallDrag?: 'widen'|'move_wall'}}} [options]
+ * @param {{snapshot?: Object, properties?: Object, createId?: () => string, readOnly?: boolean, editingPolicy?: {inheritedChangePolicy?: 'ask'|'apply', copyCustomAnswersAutomatically?: boolean, snapping?: boolean, edgeAutoPan?: boolean, thicknessAnchor?: 'room_face'|'midline', sharedWallDrag?: 'widen'|'move_wall'}}} [options]
  * @returns {Object} Portable building-plan session.
  */
 export function createBuildingPlanSession({
@@ -229,14 +221,9 @@ export function createBuildingPlanSession({
   createId = generateUuidV7,
   readOnly = false,
   editingPolicy = {},
-  derivedCommands = false,
   locale = 'en',
 } = {}) {
   editingPolicy = normalizeBuildingPlanEditingPolicy(editingPolicy);
-  // Room commands on the derived core (redesign step 3). Off until every geometry command family
-  // runs there: today's engine branches on lineage markers the derived identity rules write
-  // differently, so the two engines must not edit geometry on the same floor.
-  const derived = (operation) => derivedCommands && usesDerivedPath(operation);
   const specifications = copy({ ...BUILDING_PLAN_PROPERTIES, ...properties });
   let current = copy(snapshot);
   for (const floor of current?.floors || []) reconcileWallLabels(floor);
@@ -307,18 +294,14 @@ export function createBuildingPlanSession({
       let divisions = [],
         defaultConflicts = [],
         derivedIssues = [];
-      // Room commands run on the derived core; other operations stay on today's engine.
-      const derivedPath = derived(operation);
+      // One engine (the switch, S1): the derived core; a floor created or removed, and an empty
+      // batch, are plain data edits.
+      const path = buildingPlanOperationPath(operation);
       const { candidate, result } = prepareBuildingPlanEdit(
         current,
         copy(operation),
         (candidate, edit) => {
-          if (!derivedPath)
-            return applyBuildingPlanOperation(candidate, edit, {
-              createId,
-              specifications,
-              editingPolicy,
-            });
+          if (path === 'plan') return applyPlanDataOperation(candidate, edit, { createId });
           // Openings a confirmed edit removes first are plain data edits of the candidate; the
           // edit's own write-back reads them.
           if (edit.type === 'remove_opening' && operation.type !== 'remove_opening')
@@ -334,18 +317,14 @@ export function createBuildingPlanSession({
           return applied.result;
         },
         (candidate) => {
-          if (derivedPath) {
-            const checked = derivedCandidateIssues(current, candidate, operation, derivedIssues);
-            defaultConflicts = checked.defaultConflicts;
-            return checked.issues;
+          if (path === 'plan') {
+            const resolved = planDataIssues(candidate);
+            defaultConflicts = resolved.defaultConflicts;
+            return resolved.issues;
           }
-          const reconciled = reconcileBuildingPlanCandidate(candidate, current, operation, {
-            createId,
-            specifications,
-          });
-          divisions = reconciled.divisions;
-          defaultConflicts = reconciled.defaultConflicts;
-          return reconciled.issues;
+          const checked = derivedCandidateIssues(current, candidate, operation, derivedIssues);
+          defaultConflicts = checked.defaultConflicts;
+          return checked.issues;
         }
       );
 
@@ -373,6 +352,7 @@ export function createBuildingPlanSession({
         revision,
         candidate,
         operation: copy(operation),
+        path,
         changes,
         scopeId,
         opening,
@@ -465,46 +445,49 @@ export function createBuildingPlanSession({
     return changes;
   }
 
+  /** A plain data edit's checks: the answers resolved again, as when a plan is loaded. */
+  function planDataIssues(candidate) {
+    const resolved = reconcileBuildingPlanProperties(candidate, specifications);
+    return {
+      defaultConflicts: resolved.filter((issue) => issue.code === 'conflicting_room_defaults'),
+      issues: resolved.filter((issue) => issue.code !== 'conflicting_room_defaults'),
+    };
+  }
+
   /** `previous`: the candidate before a decision changed its answers (property operations). */
   function reconcilePrepared(prepared, previous = null) {
     try {
-      if (derived(prepared.operation)) {
-        const writeIssues = [];
-        const change = previous && { operation: prepared.operation, previous, current };
-        for (const floorId of operationFloorIds(prepared.operation)) {
-          const written = rederiveFloor(
-            prepared.candidate,
-            floorId,
-            { createId, specifications, editingPolicy },
-            change
-          );
-          prepared.divisions.push(...written.divisions);
-          writeIssues.push(...written.issues);
-          if (prepared.result?.carvedRoomIds)
-            prepared.result.carvedRoomIds = [
-              ...new Set([...prepared.result.carvedRoomIds, ...written.carvedRoomIds]),
-            ].sort();
-        }
-        const checked = derivedCandidateIssues(
-          current,
-          prepared.candidate,
-          prepared.operation,
-          writeIssues
-        );
-        prepared.defaultConflicts = checked.defaultConflicts;
+      if (prepared.path === 'plan') {
+        const resolved = planDataIssues(prepared.candidate);
+        prepared.defaultConflicts = resolved.defaultConflicts;
         prepared.changes = diffBuildingPlanSnapshots(current, prepared.candidate);
-        return checked.issues;
+        return resolved.issues;
       }
-      const reconciled = reconcileBuildingPlanCandidate(
-        prepared.candidate,
+      const writeIssues = [];
+      const change = previous && { operation: prepared.operation, previous, current };
+      for (const floorId of operationFloorIds(prepared.operation)) {
+        const written = rederiveFloor(
+          prepared.candidate,
+          floorId,
+          { createId, specifications, editingPolicy },
+          change
+        );
+        prepared.divisions.push(...written.divisions);
+        writeIssues.push(...written.issues);
+        if (prepared.result?.carvedRoomIds)
+          prepared.result.carvedRoomIds = [
+            ...new Set([...prepared.result.carvedRoomIds, ...written.carvedRoomIds]),
+          ].sort();
+      }
+      const checked = derivedCandidateIssues(
         current,
+        prepared.candidate,
         prepared.operation,
-        { createId, specifications }
+        writeIssues
       );
-      prepared.divisions.push(...reconciled.divisions);
-      prepared.defaultConflicts = reconciled.defaultConflicts;
+      prepared.defaultConflicts = checked.defaultConflicts;
       prepared.changes = diffBuildingPlanSnapshots(current, prepared.candidate);
-      return reconciled.issues;
+      return checked.issues;
     } catch (error) {
       return error.issues || [planIssue('invalid_operation', error.message)];
     }
@@ -595,9 +578,7 @@ export function createBuildingPlanSession({
     }
     if (
       decision === 'preserve' &&
-      (derived(prepared.operation)
-        ? reseatsDerivedRoom(prepared.operation)
-        : seatsAttachedRoom(prepared.operation)) &&
+      reseatsDerivedRoom(prepared.operation) &&
       !keepsContactThickness(prepared.operation)
     ) {
       // Keeping previous widths changes where the attached room must sit. Prepare the
@@ -611,12 +592,7 @@ export function createBuildingPlanSession({
       for (const change of inherited) {
         // On the derived core a contact the edit formed or broke has the width its geometry
         // gives (prepared again at the current widths); only answers are restored.
-        if (
-          derived(prepared.operation) &&
-          change.property === 'wall_thickness' &&
-          change.exposureChanged
-        )
-          continue;
+        if (change.property === 'wall_thickness' && change.exposureChanged) continue;
         const wall = prepared.candidate.floors
           .find((entry) => entry.id === change.floorId)
           .walls.find((entry) => entry.id === change.wallId);

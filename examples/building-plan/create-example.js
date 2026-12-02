@@ -99,12 +99,16 @@ export function createBuildingPlanExample() {
       rectangle,
       values: { room_name: choice('bedroom', 'Bedroom') },
     });
-  let floor = domain.getSnapshot().floors[0];
-  const faceA = floor.rooms[0].faces[2].id,
-    faceB = floor.rooms[1].faces[0].id;
-  apply({ type: 'bind_faces', floorId, referenceFaceId: faceA, faceId: faceB });
-  floor = domain.getSnapshot().floors[0];
-  const wallId = floor.rooms[0].faces[2].wallId;
+  // The two rooms are one wall width apart, so they share a wall (W3.1) where they face each
+  // other; each keeps its own wall on the rest of that side (W3, W5).
+  const floor = domain.getSnapshot().floors[0];
+  const [bedroom, room2] = floor.rooms;
+  const shared = bedroom.faces.find((face) =>
+    room2.faces.some((other) => other.wallId === face.wallId)
+  );
+  const faceA = shared.id,
+    faceB = room2.faces.find((face) => face.wallId === shared.wallId).id,
+    wallId = shared.wallId;
   apply({
     type: 'create_opening',
     floorId,

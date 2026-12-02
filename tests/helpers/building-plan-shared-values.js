@@ -32,7 +32,6 @@ export function sharedValuePlan({ snapshot, idPrefix = 'sv' } = {}) {
     ...(snapshot ? { snapshot } : {}),
     properties: meta.properties,
     createId: () => `${idPrefix}-${String(++serial).padStart(4, '0')}`,
-    derivedCommands: true,
     editingPolicy: { copyCustomAnswersAutomatically: true },
   });
   const name = (label) => ({ choice: [{ value: label.toLowerCase(), label }], other: [] });

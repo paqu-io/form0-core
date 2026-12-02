@@ -104,7 +104,6 @@ function controllerFor() {
       record = next;
       return true;
     },
-    derivedCommands: true,
   });
   const g = controller.gridSize;
   const px = (points) => points.map(([x, y]) => ({ x: x * g, y: y * g }));

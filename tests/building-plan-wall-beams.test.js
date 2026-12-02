@@ -9,7 +9,7 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 
 // Wall beams, unit 1 (decided 2026-11-24, WB1 to WB10; form0-react analyses/building-plan-ui.md,
 // "Wall beams"): beams stored once on the physical wall, a copy in each room's wall row, carried
-// by every edit as its doors and windows are. The example's W3 is shared by the Bedroom (0..5 ×
+// by every edit as its doors and windows are. The example's W3.1 is shared by the Bedroom (0..5 ×
 // 0..3) and Room 2 (3..8 × 3.2..6.2): 2 m, its axis from x = 5 to x = 3, a door at 3.6..4.5;
 // walls 3 m high and 20 cm thick.
 
@@ -22,7 +22,6 @@ function example() {
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `c-${++serial}`,
-    derivedCommands: true,
   });
   const floor = () => session.getSnapshot().floors[0];
   const apply = (operation) => session.apply({ floorId: f.floorId, ...operation });
@@ -136,14 +135,13 @@ test('a beam added from a wall entry: the whole wall, as wide as it, 30 cm deep,
   const editor = createBuildingPlanEditor({
     meta: f.meta,
     record: f.record,
-    derivedCommands: true,
   });
   const nodes = f.meta.repeatablesByNodeKey;
   const record = editor.getRecord();
   const floor = record.repeatable[nodes.floors.preferredKey][0];
   const room2 = floor.repeatable[nodes.rooms.preferredKey][1];
   const w3 = room2.repeatable[nodes.walls.preferredKey].find(
-    (row) => row.values[nodes.walls.fieldsByOriginalDataName.wall_label.dataName] === 'W3'
+    (row) => row.values[nodes.walls.fieldsByOriginalDataName.wall_label.dataName] === 'W3.1'
   );
   const base = [
     { key: nodes.floors.preferredKey, id: floor.id },
@@ -163,7 +161,7 @@ test('a beam added from a wall entry: the whole wall, as wide as it, 30 cm deep,
     parentScopeId: 'wall',
   });
   assert.equal(opened.status, 'opened', JSON.stringify(opened.issues));
-  const wall = editor.getSnapshot().floors[0].walls.find((entry) => entry.autoLabel === 'W3');
+  const wall = editor.getSnapshot().floors[0].walls.find((entry) => entry.autoLabel === 'W3.1');
   const [beam] = wall.beams;
   assert.deepEqual(
     {
@@ -224,7 +222,7 @@ test('a room beam: 15 by 30 cm from its list, its underside filled at the clear 
 
 test('a wall beam is carried by every edit, in place', () => {
   const t = example();
-  applied(addBeam(t, 'W3', 0.2, 1.5));
+  applied(addBeam(t, 'W3.1', 0.2, 1.5));
   applied(addBeam(t, 'W1', 1, 3));
   const before = beamPlaces(t.floor());
   assert.deepEqual(before, ['B#1 3.3,3.1..4.8,3.1', 'B#2 1,-0.1..4,-0.1']);
@@ -253,7 +251,7 @@ test('a wall beam is carried by every edit, in place', () => {
 
 test('a beam that would not fit its wall is refused', () => {
   const t = example();
-  const result = addBeam(t, 'W3', 1, 1.5);
+  const result = addBeam(t, 'W3.1', 1, 1.5);
   assert.equal(result.status, 'conflict');
   assert.ok(result.issues.some((issue) => issue.code === 'wall_beam_outside_wall'));
 });

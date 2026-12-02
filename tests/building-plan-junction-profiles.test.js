@@ -28,7 +28,7 @@ function fixture(angle = 0, sign = 1) {
   };
   for (const [label, amount] of [
     ['W2', 6.2],
-    ['W3.2', 3.2],
+    ['W3', 3.2],
   ]) {
     const result = setup.apply({
       type: 'resize_face',
@@ -257,11 +257,8 @@ for (const angle of [0, 0.37])
         !floor.rooms.some((room) => pointInPolygon(capPoint, room.vertices, false)),
         'The cap must not remain recorded as clear room space'
       );
-      assert.equal(
-        floor.walls.length,
-        before.floors[0].walls.length,
-        'A corner cap has no new physical owner'
-      );
+      // F4: the Bedroom's notch step round Room 2's wall is a whole room line, so a wall.
+      assert.equal(floor.walls.length, before.floors[0].walls.length + 1, 'the notch step');
       assert.deepEqual(
         floor.rooms[1].vertices,
         before.floors[0].rooms[1].vertices,
@@ -287,7 +284,8 @@ for (const angle of [0, 0.37])
           value !== 0.8,
           'Reducing thickness must return the cap area to clear space'
         );
-        assert.equal(current.walls.length, before.floors[0].walls.length);
+        // The notch step is a wall while the wall is thicker than 0.2 (F4).
+        assert.equal(current.walls.length, before.floors[0].walls.length + (value > 0.2 ? 1 : 0));
         f.roundTrip();
       }
     });

@@ -46,7 +46,7 @@ test('both public exports decode canonical records in either key mode', () => {
       decoded
     );
     const [floor] = compact.floors;
-    const wall = floor.walls.find((candidate) => candidate.name === 'W3');
+    const wall = floor.walls.find((candidate) => candidate.name === 'W3.1');
     assert.equal(wall.thickness, 0.2);
     assert.equal(wall.height, 3);
     assert.equal(wall.attributes.material, 'Masonry');
@@ -62,11 +62,18 @@ test('both public exports decode canonical records in either key mode', () => {
     );
     assert.equal(new Set(faces.map((face) => face.sideId)).size, 2);
     assert.deepEqual(floor.wallJunctions, full.floors[0].wallJunctions);
-    const collinear = floor.wallJunctions.find(
+    // The shared wall meets the rooms' own walls in line at both ends (x 3 and x 5).
+    const collinear = floor.wallJunctions.filter(
       (junction) =>
         junction.axisIntersection === null && junction.walls.some((ref) => ref.wallId === wall.id)
     );
-    assert.deepEqual(collinear.contact, { x: 5, y: 3.1 });
+    assert.deepEqual(
+      collinear.map((junction) => junction.contact).sort((p, q) => p.x - q.x),
+      [
+        { x: 3, y: 3.1 },
+        { x: 5, y: 3.1 },
+      ]
+    );
     assert.ok(JSON.stringify(compact).length < JSON.stringify(full).length);
     return compact;
   });
@@ -196,7 +203,7 @@ test('a selected plan inside a repeatable exports one owning record', () => {
 
 test('an unknown thickness retains the wall axis and door with no inferred material contacts', () => {
   const t = example();
-  const wallId = t.wall('W3').id;
+  const wallId = t.wall('W3.1').id;
   applied(t.apply({ type: 'set_property', wallId, property: 'wall_thickness', value: null }));
   const { schema, meta } = t.f;
   const record = serialize(

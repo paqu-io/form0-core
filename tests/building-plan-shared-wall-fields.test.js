@@ -19,7 +19,6 @@ function example(secondName = null) {
     const session = createBuildingPlanSession({
       snapshot: f.snapshot,
       properties: f.meta.properties,
-      derivedCommands: true,
     });
     const floor = session.getSnapshot().floors[0];
     const result = session.apply({
@@ -33,7 +32,7 @@ function example(secondName = null) {
     assert.equal(result.status, 'applied', JSON.stringify(result.issues));
     record = writeBuildingPlanRecord({ meta: f.meta, plan: session.getSnapshot() });
   }
-  const editor = createBuildingPlanEditor({ meta: f.meta, derivedCommands: true, record });
+  const editor = createBuildingPlanEditor({ meta: f.meta, record });
   const walls = f.meta.repeatablesByNodeKey.walls;
   const field = (test) => walls.fields.find(test).dataName;
   return {

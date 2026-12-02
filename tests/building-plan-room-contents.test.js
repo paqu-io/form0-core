@@ -13,12 +13,11 @@ import {
 // it. The example's bedroom is 0..5 × 0..3 m with 20 cm walls outside it (its right wall W2 from
 // x 5 to 5.2), and a door "Shared door" in its lower wall from x 3.6 to 4.5.
 
-function example(derived = true) {
+function example() {
   const f = createBuildingPlanExample();
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
-    derivedCommands: derived,
   });
   const floor = () => session.getSnapshot().floors[0];
   const room = () => floor().rooms[0];
@@ -112,7 +111,7 @@ test('a wall moved in past a column clear of it, or a size typed out of the room
 });
 
 test('an entry previewing its unchanged row (an empty batch): no refusal for a column in a wall', () => {
-  // The empty batch goes to today's engine even on the derived one; it has no column rule.
+  // An empty batch is a plain data edit (the switch, S1): no placement rule runs.
   const t = example();
   assert.equal(t.column(5.05, 1.5).status, 'applied');
   const result = t.session.preview({ type: 'batch', operations: [], floorId: t.f.floorId });
@@ -275,23 +274,26 @@ test('an L-shaped room’s notch and corner, a slanted face within 0.1 mm', () =
   assert.equal(freeWall(t, end(0.00005), room(18).id).status, 'applied');
 });
 
-test('today’s engine, and an entry’s empty batch: no free wall rule', () => {
-  // Today's engine retires at the switch and gets no new rule; an entry previewing its unchanged
-  // row sends an empty batch, which runs there even on derived pages.
-  const old = example(false);
+test('an entry’s empty batch: no free wall rule, even over a wall that breaks it', () => {
+  // An entry previewing its unchanged row sends an empty batch, a plain data edit (S1). A plan
+  // whose free wall leaves its room (a stored one, built here as data) gets no refusal from it;
+  // any other edit names the wall.
+  const t = example();
   assert.equal(
-    freeWall(old, [
+    freeWall(t, [
       { x: 3, y: 1 },
-      { x: 7, y: 1 },
+      { x: 4.5, y: 1 },
     ]).status,
     'applied'
   );
-  const f = createBuildingPlanExample();
-  const derived = createBuildingPlanSession({
-    snapshot: old.session.getSnapshot(),
-    properties: f.meta.properties,
-    derivedCommands: true,
-  });
-  const result = derived.preview({ type: 'batch', operations: [], floorId: old.f.floorId });
-  assert.deepEqual(result.issues || [], []);
+  const plan = t.session.getSnapshot();
+  const face = plan.floors[0].rooms[0].faces.find((entry) => entry.freePath);
+  const wall = plan.floors[0].walls.find((entry) => entry.id === face.wallId);
+  for (const point of [...face.freePath, ...wall.segments.flatMap((s) => [s.start, s.end])])
+    if (point.x > 4) point.x = 7;
+  const stored = createBuildingPlanSession({ snapshot: plan, properties: t.f.meta.properties });
+  const empty = stored.preview({ type: 'batch', operations: [], floorId: t.f.floorId });
+  assert.deepEqual(empty.issues || [], []);
+  const edit = stored.preview({ type: 'set_values', floorId: t.f.floorId, values: { a: 1 } });
+  assert.deepEqual(codes(edit), ['free_wall_outside_room']);
 });

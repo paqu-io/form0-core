@@ -6,15 +6,14 @@ import { usesDerivedPath } from '../src/building-plan/derive/derived-edit.js';
 
 const round = (value) => Math.round(value * 1000) / 1000 + 0;
 
-/** The example on today's engine or the derived core. */
-function example(derived, editingPolicy = {}) {
+/** The example on the derived core. */
+function example(editingPolicy = {}) {
   const f = createBuildingPlanExample();
   let serial = 0;
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `t-${++serial}`,
-    derivedCommands: derived,
     editingPolicy,
   });
   const floor = () => session.getSnapshot().floors[0];
@@ -38,20 +37,19 @@ function shape(floor) {
   });
 }
 
-/** The same steps on both engines: statuses, refusal codes and outlines must match each time. */
-function bothEngines(steps, editingPolicy = {}) {
-  const [now, derived] = [example(false, editingPolicy), example(true, editingPolicy)];
-  const results = [];
-  for (const step of steps) {
-    const [a, b] = [now, derived].map((t) => step(t));
-    assert.equal(b.status, a.status, JSON.stringify(b.issues));
-    assert.equal(b.issues?.[0]?.code, a.issues?.[0]?.code);
-    assert.deepEqual(shape(derived.floor()), shape(now.floor()));
-    results.push(b);
-  }
+/** The steps on the derived core: each applies, unless marked with the refusal it gets. */
+function onDerived(steps, editingPolicy = {}) {
+  const derived = example(editingPolicy);
+  const results = steps.map((step) => {
+    const result = (step.run || step)(derived);
+    assert.equal(result.status, step.status || 'applied', JSON.stringify(result.issues));
+    if (step.code) assert.equal(result.issues?.[0]?.code, step.code);
+    return result;
+  });
   assert.deepEqual(derived.session.validate(), []);
-  return { now, derived, results };
+  return { derived, results };
 }
+const refused = (code, run) => ({ status: 'conflict', code, run });
 
 const thickness = (t, value, extra = {}) =>
   t.apply({
@@ -74,7 +72,7 @@ test('property operations, and batches made only of them, run on the derived cor
 test('a thicker shared wall keeps the anchor room; the neighbour notches round its wall (R2)', () => {
   // A (0..5 x 0..3) anchors; B's stretch moves 0.05 into B, and its jog lands past A's east
   // wall (x = 5.2) instead of at the shared wall's end, as today.
-  const { derived, results } = bothEngines([
+  const { derived, results } = onDerived([
     (t) => thickness(t, 0.25, { activeRoomId: t.rooms()[0].id }),
   ]);
   const [a, b] = derived.rooms();
@@ -85,18 +83,18 @@ test('a thicker shared wall keeps the anchor room; the neighbour notches round i
     '8,3.2',
   ]);
   assert.deepEqual(results[0].carvedRoomIds, [b.id]);
-  assert.deepEqual(shape(derived.floor())[0], shape(example(true).floor())[0], a.id);
+  assert.deepEqual(shape(derived.floor())[0], shape(example().floor())[0], a.id);
 });
 
 test("midline moves both rooms by half, each notching round the other room's wall", () => {
-  const { results } = bothEngines([(t) => thickness(t, 0.4, { activeRoomId: t.rooms()[0].id })], {
+  const { results } = onDerived([(t) => thickness(t, 0.4, { activeRoomId: t.rooms()[0].id })], {
     thicknessAnchor: 'midline',
   });
   assert.equal(results[0].carvedRoomIds.length, 2);
 });
 
 test('a wall made thinner again restores the outline it had (round trip)', () => {
-  const t = example(true);
+  const t = example();
   const start = shape(t.floor());
   const active = t.rooms()[0].id;
   for (const value of [0.4, 0.3, 0.2]) {
@@ -116,7 +114,7 @@ test('floor defaults change every wall in one command, notches at the new widths
     property: 'wall_thickness',
     value,
   });
-  bothEngines([
+  onDerived([
     (t) =>
       t.apply({
         type: 'batch',
@@ -128,7 +126,7 @@ test('floor defaults change every wall in one command, notches at the new widths
   ]);
   // Under midline every exterior face moves in by half the change (today refuses this one,
   // `unbound_room_face`).
-  const t = example(true, { thicknessAnchor: 'midline' });
+  const t = example({ thicknessAnchor: 'midline' });
   const result = t.apply(provider('floor_exterior_wall_thickness', 0.3));
   assert.equal(result.status, 'applied', JSON.stringify(result.issues));
   assert.deepEqual(t.session.validate(), []);
@@ -137,9 +135,9 @@ test('floor defaults change every wall in one command, notches at the new widths
   assert.ok(['7.95,3.25', '7.95,6.15', '3.05,6.15'].every((corner) => b.includes(corner)));
 });
 
-test('a thicker Split portion steps at the cut, as today', () => {
+test('a thicker Split portion steps at the cut', () => {
   let cut = null;
-  bothEngines([
+  onDerived([
     (t) => {
       const result = t.apply({ type: 'split_face', faceId: t.f.faceA, offset: 0.5 });
       cut = result.created.id;
@@ -174,33 +172,37 @@ test('an exterior wall grows outward under room_face and moves the room by half 
       property: 'wall_thickness',
       value: 0.4,
     });
-  const kept = bothEngines([exterior]);
-  assert.deepEqual(shape(kept.derived.floor()), shape(example(true).floor()));
-  const moved = bothEngines([exterior], { thicknessAnchor: 'midline' });
+  const kept = onDerived([exterior]);
+  assert.deepEqual(shape(kept.derived.floor()), shape(example().floor()));
+  const moved = onDerived([exterior], { thicknessAnchor: 'midline' });
   assert.ok(shape(moved.derived.floor())[0].includes('0,0.1'));
 });
 
 test('an explicitly unknown thickness keeps the geometry; a negative one refuses', () => {
-  const { derived } = bothEngines([(t) => thickness(t, null), (t) => thickness(t, -0.1)]);
-  assert.deepEqual(shape(derived.floor()), shape(example(true).floor()));
+  const { derived } = onDerived([
+    (t) => thickness(t, null),
+    refused('invalid_dimension', (t) => thickness(t, -0.1)),
+  ]);
+  assert.deepEqual(shape(derived.floor()), shape(example().floor()));
 });
 
-test('rooms disagreeing on defaults: the chosen width moves the rooms as today', () => {
+test('rooms disagreeing on defaults: the chosen width moves the rooms', () => {
+  const bedroom = {
+    'candidate:0': ['0,0', '5,0', '5,3', '0,3'],
+    'candidate:1': ['0,0', '5,0', '5,2.9', '2.7,2.9', '2.7,3', '0,3'],
+  };
   for (const pick of ['candidate:0', 'candidate:1']) {
-    const outcome = [false, true].map((derived) => {
-      const t = example(derived);
-      const [a, b] = t.rooms();
-      const defaults = (room, value) =>
-        t.apply({ type: 'set_defaults', roomId: room.id, property: 'wall_thickness', value });
-      assert.equal(defaults(a, 0.2).status, 'applied');
-      const pending = defaults(b, 0.3);
-      assert.equal(pending.status, 'pending', JSON.stringify(pending.issues));
-      const requestId = pending.uiOperations[0].params.requestId;
-      const done = t.session.resolveUIRequest(requestId, { value: pick });
-      assert.equal(done.status, 'applied', JSON.stringify(done.issues));
-      if (derived) assert.deepEqual(t.session.validate(), []);
-      return shape(t.floor());
-    });
-    assert.deepEqual(outcome[1], outcome[0], pick);
+    const t = example();
+    const [a, b] = t.rooms();
+    const defaults = (room, value) =>
+      t.apply({ type: 'set_defaults', roomId: room.id, property: 'wall_thickness', value });
+    assert.equal(defaults(a, 0.2).status, 'applied');
+    const pending = defaults(b, 0.3);
+    assert.equal(pending.status, 'pending', JSON.stringify(pending.issues));
+    const requestId = pending.uiOperations[0].params.requestId;
+    const done = t.session.resolveUIRequest(requestId, { value: pick });
+    assert.equal(done.status, 'applied', JSON.stringify(done.issues));
+    assert.deepEqual(t.session.validate(), []);
+    assert.deepEqual(shape(t.floor()), [bedroom[pick], ['3,3.2', '8,3.2', '8,6.2', '3,6.2']], pick);
   }
 });

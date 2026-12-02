@@ -5,7 +5,7 @@ import { applied, example } from './helpers/building-plan-bands.js';
 // Bands unit 4b (decided 2026-11-25): a band edit that runs bands into openings asks first: fit
 // the openings (a head down to the band's underside, a window's sill up to the sill band's top),
 // keep them (problems to fix, 4a) or cancel. Clashes already there, opening edits and other
-// problems don't ask. The example's walls are 3 m high; the Shared door (2 m) is on W3.
+// problems don't ask. The example's walls are 3 m high; the Shared door (2 m) is on W3.1.
 
 const pending = (result) => {
   assert.equal(result.status, 'pending', JSON.stringify(result.issues));
@@ -13,7 +13,7 @@ const pending = (result) => {
 };
 const answer = (t, result, value) =>
   t.session.resolveUIRequest(pending(result).requestId, { value });
-const door = (t) => t.wall('W3').doors[0];
+const door = (t) => t.wall('W3.1').doors[0];
 const window1 = (t) => t.wall('W1').windows[0];
 const heights = (opening) => [opening.sillHeight ?? null, opening.height];
 
@@ -33,7 +33,7 @@ test('the floor lowering its lintel band into a door asks; Fit lowers the door, 
   assert.deepEqual(pending(result).title, 'Openings in the way');
   assert.equal(
     pending(result).message,
-    'This edit runs Lintel band into 1 opening: Shared door (W3).'
+    'This edit runs Lintel band into 1 opening: Shared door (W3.1).'
   );
   assert.deepEqual(
     pending(result).buttons.map((button) => button.id),
@@ -41,27 +41,27 @@ test('the floor lowering its lintel band into a door asks; Fit lowers the door, 
   );
   applied(answer(t, result, 'fit'));
   assert.equal(door(t).height, 1.9);
-  assert.equal(t.band('W3', 'lintel').underside, 1.9);
+  assert.equal(t.band('W3.1', 'lintel').underside, 1.9);
   assert.deepEqual(t.listed(), []);
   assert.equal(t.session.undo().status, 'undone');
   assert.equal(door(t).height, 2);
-  assert.equal(t.band('W3', 'lintel').underside, 2.1);
+  assert.equal(t.band('W3.1', 'lintel').underside, 2.1);
 });
 
 test('Keep applies the edit and leaves the problem; Cancel changes nothing', () => {
   const t = withLintel();
   applied(answer(t, lowerLintel(t, 1.9), 'keep'));
   assert.equal(door(t).height, 2);
-  assert.deepEqual(t.listed(), ['W3 opening_into_band Shared door + Lintel band']);
+  assert.deepEqual(t.listed(), ['W3.1 opening_into_band Shared door + Lintel band']);
   // Already there: a deeper band, or a Split of the wall away from the door, doesn't ask again.
   applied(t.floorValues({ floor_lintel_band_depth: 0.3 }));
-  const face = t.floor().rooms[0].faces.find((entry) => entry.wallId === t.wall('W3').id);
+  const face = t.floor().rooms[0].faces.find((entry) => entry.wallId === t.wall('W3.1').id);
   applied(t.apply({ type: 'split_face', faceId: face.id, offset: 0.2 }));
 
   const s = withLintel();
   const cancelled = answer(s, lowerLintel(s, 1.9), 'cancel');
   assert.equal(cancelled.status, 'unchanged');
-  assert.equal(s.band('W3', 'lintel').underside, 2.1);
+  assert.equal(s.band('W3.1', 'lintel').underside, 2.1);
   assert.equal(door(s).height, 2);
 });
 
@@ -129,7 +129,7 @@ test('an opening that would keep no height is named and left as it is', () => {
   const result = lowerLintel(t, 0.8);
   assert.equal(
     pending(result).message,
-    'This edit runs Lintel band into 2 openings: Window 1 (W1) and Shared door (W3). Window 1 (W1) would keep no height: fitting leaves it as it is.'
+    'This edit runs Lintel band into 2 openings: Window 1 (W1) and Shared door (W3.1). Window 1 (W1) would keep no height: fitting leaves it as it is.'
   );
   applied(answer(t, result, 'fit'));
   assert.deepEqual(heights(window1(t)), [0.9, 1.2]);

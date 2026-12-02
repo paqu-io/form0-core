@@ -72,10 +72,16 @@ test('extending a shared boundary retains full wall coverage, opening position a
   coverage(after);
   assert.deepEqual(validateBuildingPlanSnapshot(after), []);
   assert.deepEqual(after.floors[0].observations, before.floors[0].observations);
-  assert.deepEqual(
-    after.floors[0].walls.flatMap((w) => w.doors),
-    before.floors[0].walls.flatMap((w) => w.doors)
-  );
+  // The door keeps its place, size and answers; the wall it lies on now runs further, so its
+  // stored segment is that wall's (W2: openings are anchored on their row).
+  const ends = (plan) =>
+    openingWorldPositions(plan).map(({ start, end, ...rest }) => ({
+      ...rest,
+      ends: [start, end].map(({ x, y }) => `${x},${y}`).sort(),
+    }));
+  assert.deepEqual(ends(after.floors[0]), ends(before.floors[0]));
+  const values = (plan) => plan.walls.flatMap((w) => w.doors).map((door) => door.values);
+  assert.deepEqual(values(after.floors[0]), values(before.floors[0]));
   f.session.undo();
   assert.deepEqual(f.session.getSnapshot(), before);
   f.session.redo();
@@ -283,7 +289,7 @@ for (const distance of [-0.6, -0.8])
     assert.deepEqual(f.session.getSnapshot(), before);
   });
 
-test('new contact conflicts preserve both physical answers until an explicit common resolution', () => {
+test('a new contact with different answers asks which one the shared wall keeps', () => {
   const f = fixture(),
     roomId = f.snapshot.floors[0].rooms[1].id;
   assert.equal(
@@ -291,31 +297,37 @@ test('new contact conflicts preserve both physical answers until an explicit com
       .status,
     'applied'
   );
+  // Apart, each room's wall on that side (W3, W5) gets its own material.
   const floor = f.session.getSnapshot().floors[0];
-  const a = floor.rooms[0].faces.find((face) => face.id === f.faceA).wallId;
-  const b = floor.rooms[1].faces.find((face) => face.id === f.faceB).wallId;
-  for (const [wallId, value] of [
-    [a, 'Concrete'],
-    [b, 'Brick'],
+  const wall = (label) => floor.walls.find((entry) => entry.autoLabel === label).id;
+  for (const [label, value] of [
+    ['W3', 'Concrete'],
+    ['W5', 'Brick'],
   ])
     assert.equal(
       f.session.apply({
         type: 'set_property',
         floorId: f.floorId,
-        wallId,
+        wallId: wall(label),
         property: 'material',
         value,
       }).status,
       'applied'
     );
+  // Back in contact, the join keeps every answer or asks (derive identity): one question with
+  // both rooms' values; asking changes nothing, the answer applies the edit.
   const before = f.session.getSnapshot();
   const operation = { type: 'move_room', floorId: f.floorId, roomId, delta: { x: -10, y: 0 } };
-  assert.equal(f.session.apply(operation).status, 'conflict');
+  const asked = f.session.apply(operation);
+  assert.equal(asked.status, 'pending', JSON.stringify(asked.issues));
   assert.deepEqual(f.session.getSnapshot(), before);
-  assert.equal(
-    f.session.apply({ ...operation, resolutions: { material: 'Concrete' } }).status,
-    'applied'
-  );
+  const { requestId, buttons } = asked.uiOperations[0].params;
+  const concrete = buttons.find((button) => /Concrete/.test(button.label)).id;
+  assert.equal(f.session.resolveUIRequest(requestId, { value: concrete }).status, 'applied');
+  const shared = f.session
+    .getSnapshot()
+    .floors[0].walls.find((entry) => entry.sides.every((side) => side.roomId));
+  assert.equal(shared.properties.material, 'Concrete');
 });
 
 test('confirmation cannot overwrite an answer changed while the prompt was open', async () => {
@@ -469,7 +481,7 @@ test('confirmed removal cannot discard a separately open opening editor', async 
   editor.openRow({ path, scopeId: 'floor' });
   for (const [key, index, scopeId, parentScopeId] of [
     [n.rooms.preferredKey, 0, 'room', 'floor'],
-    [n.walls.preferredKey, 2, 'wall', 'room'],
+    [n.walls.preferredKey, 3, 'wall', 'room'], // the shared wall W3.1 (after the Bedroom's W3)
     [n.face_doors.preferredKey, 0, 'door', 'wall'],
   ]) {
     path = [...path, { key, index }];
@@ -507,7 +519,8 @@ test('confirmed removal cannot discard a separately open opening editor', async 
 for (const up of [-0.2, -0.6, -0.8])
   test(`local physical pieces reconcile automatic contacts during return movement (${up})`, () => {
     const f = fixture();
-    f.session.setEditingPolicy({ preserveWallGrouping: true });
+    // Today's shared-wall drag (F5).
+    f.session.setEditingPolicy({ preserveWallGrouping: true, sharedWallDrag: 'move_wall' });
     const right = originalFaces(f.snapshot.floors[0].rooms[0])[1].id;
     for (const [face, distance] of [
       [f.faceA, 0.6],
