@@ -57,6 +57,7 @@ export function rebuildEdges(room, list, oldEdges, jogs, plan, createId) {
     const run = a.run && b.run;
     const [p, q] = run ? [a.back, b.back] : [a.out || a.back, b.out || b.back];
     let best = null;
+    let nearest = null;
     for (const edge of oldEdges.values()) {
       if (!edge.frame) continue;
       if (Math.abs(offset(edge.frame, p)) > SAME || Math.abs(offset(edge.frame, q)) > SAME)
@@ -64,11 +65,18 @@ export function rebuildEdges(room, list, oldEdges, jogs, plan, createId) {
       const [from, to] = [along(edge.frame, p), along(edge.frame, q)];
       if (to - from <= SAME) continue;
       const shared = Math.min(to, edge.frame.length) - Math.max(from, 0);
+      if (!nearest || nearest.shared < shared) nearest = { edge, from, to, shared };
       if (shared < -SAME || (best && best.shared >= shared)) continue;
       best = { edge, from, to, shared };
     }
-    if (!best) refuse('invalid_room_geometry', 'This edit would break the room outline.');
     const stations = run ? [along(plan.line.frame, p), along(plan.line.frame, q)] : null;
+    // A stretch regained past the stretch's end (a closed return along another wall, the end
+    // followed along the line, G4b) may read back past the old line's end: the nearest edge there.
+    const regained =
+      stations &&
+      (Math.min(...stations) >= plan.to - SAME || Math.max(...stations) <= plan.from + SAME);
+    if (!best && regained) best = nearest;
+    if (!best) refuse('invalid_room_geometry', 'This edit would break the room outline.');
     provenance.push({
       startId: pair[0],
       endId: pair[1],

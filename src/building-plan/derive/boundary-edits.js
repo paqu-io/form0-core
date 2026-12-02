@@ -34,6 +34,10 @@ export function lineVertexIds(room, line) {
  *   vertex at the station moves to that point, no jog. With no station the line's end vertex
  *   stays where the turn carries it (the moved line lies on the adjoining line).
  *
+ * An end's `follow` (face drags): the contact's end at the stretch's end goes that much further
+ * along the line, with the other room's corner (G4b). A jog's `direction`: a return along
+ * another wall (`stretch-ends.js`).
+ *
  * The room is edited in place. Returns, per resulting edge, its provenance: the old edge it is
  * part of with the old stations it spans (beyond the old ends when lengthened) and whether it
  * moved, or a jog. Edges of an extension carry `extension: 'start'|'end'` (the side they extend).
@@ -127,6 +131,24 @@ export function moveRoomStretch(room, plan, createId) {
     entry.vertex = { ...entry.vertex, ...cleanPoint(point) };
   }
 
+  // G4b: a contact's end inside the run (an automatic station) follows the other room's corner
+  // along the line (`end.follow`, face drags only), and is read back where it now lies.
+  const follows = [
+    [startEnd, false],
+    [endEnd, true],
+  ].filter(([end]) => end.follow && !plan.map);
+  for (const [end, atEnd] of follows) {
+    const at = atEnd ? plan.to : plan.from;
+    const entry = lineEntries.find((item) => Math.abs(station(item) - at) <= SAME);
+    if (!entry?.run || !entry.vertex.physicalBoundaryId || entry.vertex.editingCutId) continue;
+    const point = plus(entry.vertex, {
+      x: frame.tangent.x * end.follow,
+      y: frame.tangent.y * end.follow,
+    });
+    entry.vertex = { ...entry.vertex, ...cleanPoint(point) };
+    entry.back = unmapAt(atEnd)(entry.vertex);
+  }
+
   // Each end reconnects on the stretch's working state (`stretch-ends.js`).
   const jogs = [];
   const stretch = {
@@ -157,5 +179,11 @@ export function moveRoomStretch(room, plan, createId) {
   if (problem || Math.sign(signedArea(vertices)) !== Math.sign(signedArea(room.vertices)))
     refuse('invalid_room_geometry', problem || 'This edit would turn the room inside out.');
   const lengths = new Map([...oldEdges].map(([id, edge]) => [id, edge.frame?.length ?? 0]));
-  return { edges: rebuildEdges(room, list, oldEdges, jogs, plan, createId), lengths };
+  // The stretch's ends where they now read back (a followed end moved along the line).
+  const followed = {
+    ...plan,
+    from: plan.from + (plan.map ? 0 : startEnd.follow || 0),
+    to: plan.to + (plan.map ? 0 : endEnd.follow || 0),
+  };
+  return { edges: rebuildEdges(room, list, oldEdges, jogs, followed, createId), lengths };
 }

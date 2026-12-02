@@ -39,6 +39,29 @@ function leavePassed(s, placed, atEnd) {
 }
 
 /**
+ * A return along another wall (`end.direction`, G4b) is not square to the line: moved vertices its
+ * top (`point`) reached or passed leave the line, and so do automatic stations the stretch kept
+ * between its end and the return's foot (a return short of the end), so the line beyond reaches
+ * the foot.
+ */
+function leaveAroundReturn(s, end, atEnd, stay, point) {
+  const { plan, lineEntries, removed, movedFrameAt, station } = s;
+  const movedFrame = movedFrameAt(atEnd);
+  const sign = atEnd ? 1 : -1;
+  const stretchEnd = atEnd ? plan.to : plan.from;
+  for (const entry of lineEntries) {
+    if (entry === stay) continue;
+    const passed =
+      movedFrame && sign * (along(movedFrame, entry.vertex) - along(movedFrame, point)) >= -SAME;
+    if (entry.run && passed) removed.add(entry.vertex.id);
+    const value = station(entry);
+    const between = sign * (value - end.station) > SAME && sign * (value - stretchEnd) <= SAME;
+    const automatic = entry.vertex.physicalBoundaryId && !entry.vertex.editingCutId;
+    if (!entry.run && between && automatic) removed.add(entry.vertex.id);
+  }
+}
+
+/**
  * Reconnect one end of the moved stretch (`end` as planned; `atEnd`: its end, else its start).
  */
 export function reconnectEnd(s, end, atEnd) {
@@ -121,6 +144,7 @@ export function reconnectEnd(s, end, atEnd) {
       ids: atEnd ? [moved.vertex.id, stay.vertex.id] : [stay.vertex.id, moved.vertex.id],
       end: atEnd ? 1 : 0,
     });
+    if (end.direction) leaveAroundReturn(s, end, atEnd, stay, point);
     return;
   }
   // shift: the line's end vertex is the top of a jog (one or more collinear edges) leading to

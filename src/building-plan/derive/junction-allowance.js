@@ -42,17 +42,19 @@ export function junctionAllowance(derived, line, other, contactWidth) {
 
 /**
  * The return a room makes against the other room's adjoining wall at a moved contact's end: the
- * line parallel to that wall at its width outside it (where this room's clear space must stop),
- * as a station on this line and a direction. Null when the other room has no adjoining wall there.
+ * line parallel to that wall, as a station on this line and a direction. A shrinking room's return
+ * stands at that wall's width outside it (where its clear space must stop); a growing room's, on
+ * its room face (`onRoomFace`), so the return's own wall continues that wall (G4b, A2). Null when
+ * the other room has no adjoining wall there.
  */
-export function junctionReturn(derived, line, other) {
+export function junctionReturn(derived, line, other, onRoomFace = false) {
   if (!other || other.situation.kind === 'straight' || !reachesMovedFace(other)) return null;
   const adjoining =
     other.situation.kind === 'shift' ? other.situation.jog : other.situation.adjoining;
   const width = pieceAtLineEnd(derived, adjoining, !other.atEnd)?.width ?? 0;
   if (!(width > 0)) return null;
   const { frame } = adjoining;
-  const base = pointAt(frame, 0, adjoining.outward * width);
+  const base = pointAt(frame, 0, onRoomFace ? 0 : adjoining.outward * width);
   const det = line.frame.tangent.x * frame.tangent.y - line.frame.tangent.y * frame.tangent.x;
   if (Math.abs(det) <= 1e-9) return null;
   const t =
@@ -60,4 +62,18 @@ export function junctionReturn(derived, line, other) {
       (base.y - line.frame.start.y) * frame.tangent.x) /
     det;
   return { station: t, direction: frame.tangent };
+}
+
+/**
+ * How far a moved contact's end goes along this room's line beyond where `shift` takes it: a piece
+ * ends square to its wall at the other room's corner, and that corner slides along the other
+ * room's adjoining wall (G4b). Zero on a square plan, or when the other room's corner holds.
+ */
+export function cornerFollow(line, other, shift) {
+  if (!other || other.stationary || other.situation.kind !== 'slide') return 0;
+  const along = other.situation.adjoining.frame.tangent;
+  const { tangent, normal } = line.frame;
+  const across = dot(along, normal);
+  if (Math.abs(across) < 1e-9) return 0;
+  return (dot(shift, normal) * dot(along, tangent)) / across - dot(shift, tangent);
 }

@@ -8,7 +8,7 @@ const refuse = (code, message, subject) => {
 import { anchorAt } from './line-spans.js';
 import { retreatStation } from './jog-retreat.js';
 import { planTurnedEnd } from './turn-ends.js';
-import { junctionAllowance, junctionReturn } from './junction-allowance.js';
+import { cornerFollow, junctionAllowance, junctionReturn } from './junction-allowance.js';
 
 export { pieceAtLineEnd } from './junction-allowance.js';
 
@@ -62,7 +62,8 @@ export function endSituation(lines, caps, line, station, atEnd) {
     dot(line.frame.tangent, beyond.frame.tangent) > 0 &&
     parallelTo(line.frame, beyond.frame.start, beyond.frame.end);
   if (square && continues) return { kind: 'shift', reach, jog: next, continuation: beyond };
-  return { kind: 'slide', reach, adjoining: next };
+  // A return along another wall (not square) to a parallel continuation can close the same way.
+  return { kind: 'slide', reach, adjoining: next, ...(continues ? { continuation: beyond } : {}) };
 }
 
 /** Offset into the room of a parallel line, measured from `line`. */
@@ -189,7 +190,24 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
   const map = run.maps?.[atEnd ? 1 : 0] || run.map;
   const shift = map ? minus(map(point), point) : delta;
   const moved = dot(shift, inward(line));
-  if (situation.kind === 'slide') return { type: 'slide' };
+  const partner = run.ends[atEnd ? 1 : 0].partner;
+  // The contact's end follows the other room's corner along this line (zero on a square plan).
+  const follow = map ? 0 : cornerFollow(line, partner, shift);
+  if (situation.kind === 'slide') {
+    // A return along another wall that the moved line closes (it lands on the parallel line
+    // beyond) goes as a closed step does: what moved with the line continues the line beyond.
+    const beyond = situation.continuation;
+    if (beyond && Math.abs(moved - depth(line, beyond)) <= SAME) {
+      const at = atEnd ? 0 : beyond.frame.length;
+      return {
+        type: 'shift',
+        station: null,
+        joinAnchor: subjectNear(beyond, at, at + sign),
+        follow,
+      };
+    }
+    return { type: 'slide' };
+  }
   const relative = situation.kind === 'shift' ? moved - depth(line, situation.continuation) : moved;
   // The step remains: the moved line stops short of the continuation, as the old line did.
   const remains =
@@ -198,7 +216,6 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
     Math.sign(relative) === Math.sign(-depth(line, situation.continuation));
   // A held jog (another room's contact) stays while the step remains: the corner slides along it.
   if (situation.held && remains) return { type: 'slide' };
-  const partner = run.ends[atEnd ? 1 : 0].partner;
   const allowance = relative > SAME ? junctionAllowance(derived, line, partner, run.width ?? 0) : 0;
   // A stretch growing with no room across it: its jog steps back from other rooms' material.
   // The strip the room gains lies between the old and the moved line (not the continuation).
@@ -245,9 +262,12 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
     };
   }
   // Against the other room's adjoining wall the return runs parallel to it (square on a plan
-  // drawn square, along a slanted wall otherwise).
-  const square = relative > SAME ? junctionReturn(derived, line, partner) : null;
-  const against = square && sign * (square.station - station) > -SAME ? square : null;
+  // drawn square, along a slanted wall otherwise): a shrinking room's outside that wall, a growing
+  // room's on its room face, continuing it (G4b), which may stand short of the contact's end.
+  const square =
+    Math.abs(relative) > SAME ? junctionReturn(derived, line, partner, relative < 0) : null;
+  const slack = relative < 0 ? (run.width ?? 0) + SAME : SAME;
+  const against = square && sign * (square.station - station) > -slack ? square : null;
   const target = against ? against.station : place(station + sign * allowance);
   // A jog would pass the line's corner: the whole remainder of the line moves instead.
   if (atEnd ? target >= line.frame.length - SAME : target <= SAME) return { type: 'slide' };
@@ -258,6 +278,7 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
   return {
     type: 'jog',
     station: target,
+    follow,
     jogAnchor: choose(staying),
     ...(against ? { direction: against.direction } : {}),
   };
