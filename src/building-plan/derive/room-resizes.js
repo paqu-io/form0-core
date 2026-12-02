@@ -84,8 +84,8 @@ function combineDrags(primary, options) {
 
 /**
  * `resize_room` on the derived core. A room sharing no wall scales to the new bounds (its
- * partitions with it; rows and openings keep their proportional place). A room sharing walls
- * moves each changed side as a face drag, all in one command.
+ * partitions with it; rows keep their proportional place, openings as `openingStart`). A room
+ * sharing walls moves each changed side as a face drag, all in one command.
  */
 export function resizeRoom(primary, operation, options) {
   const room = primary.rooms.find((entry) => entry.id === operation.roomId);
@@ -154,7 +154,22 @@ export function resizeRoom(primary, operation, options) {
   return { result: {}, preferredRoomIds: drags.finish() };
 }
 
-/** A room sharing no wall scales to `rectangle`; rows and openings keep their place in proportion. */
+/**
+ * Rule 4 (item 3, G16): an opening keeps its width and its distance from the end of its edge that
+ * stays; when both ends move, its proportional place (its centre scaled).
+ */
+function openingStart(room, before, edge, opening, oldLength, length) {
+  const stays = (id) => {
+    const [a, b] = [before, room.vertices].map((list) => list.find((v) => v.id === id));
+    return near(a.x, b.x) && near(a.y, b.y);
+  };
+  if (stays(edge.startId)) return opening.from;
+  if (stays(edge.endId)) return length - (oldLength - opening.from);
+  const k = length / oldLength;
+  return (opening.from + opening.width / 2) * k - opening.width / 2;
+}
+
+/** A room sharing no wall scales to `rectangle`; rows keep their place in proportion. */
 function scaleRoom(primary, room, old, rectangle) {
   const scale = (p) =>
     cleanPoint({
@@ -163,6 +178,7 @@ function scaleRoom(primary, room, old, rectangle) {
       y: rectangle.y + ((p.y - old.y) * rectangle.height) / old.height,
     });
   const lengths = new Map(room.edges.map((edge) => [edge.id, edgeLength(room, edge)]));
+  const before = room.vertices;
   room.vertices = room.vertices.map(scale);
   const problem = polygonIssue(room.vertices);
   if (problem) refuse('invalid_room_geometry', problem);
@@ -183,9 +199,9 @@ function scaleRoom(primary, room, old, rectangle) {
     for (const opening of subject.openings || []) {
       const anchor = first.get(opening.faceId);
       if (anchor?.roomId !== room.id) continue;
-      const k = ratio.get(anchor.edgeId);
-      const length = lengths.get(anchor.edgeId) * k;
-      const start = (opening.from + opening.width / 2) * k - opening.width / 2;
+      const edge = room.edges.find((entry) => entry.id === anchor.edgeId);
+      const length = lengths.get(edge.id) * ratio.get(edge.id);
+      const start = openingStart(room, before, edge, opening, lengths.get(edge.id), length);
       if (start < -SAME || start + opening.width > length + SAME)
         refuse(
           'opening_crosses_edit_boundary',

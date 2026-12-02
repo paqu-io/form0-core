@@ -40,24 +40,67 @@ const faceAt = (room, axis, value) =>
     })
   );
 
-test('resize_room scales a room that shares no wall; its door keeps its place in proportion', () => {
+// Rule 4 (item 3, G16): a 0.9 m door 1 m along a 5 m wall keeps its distance from the end that
+// stays; when both ends move, its proportional place. Where it was: x 1 to 1.9.
+for (const [label, rectangle, from] of [
+  ['the left side moves', { x: -1, y: 0, width: 6, height: 3 }, 1],
+  ['the right side moves', { x: 0, y: 0, width: 6, height: 3 }, 1],
+  ['both sides move', { x: -1, y: 0, width: 7, height: 3 }, -1 + 1.45 * (7 / 5) - 0.45],
+  ['only the height changes', { x: 0, y: 0, width: 5, height: 4 }, 1],
+])
+  test(`resize_room scales a room that shares no wall; its door when ${label} (G16)`, () => {
+    const t = fixture();
+    const id = t.room({ x: 0, y: 0, width: 5, height: 3 });
+    const wall = t.floor().walls.find((entry) => entry.segments[0].start.y < 0);
+    t.apply({
+      type: 'create_opening',
+      wallId: wall.id,
+      kind: 'door',
+      offset: 1,
+      width: 0.9,
+      height: 2,
+    });
+    t.apply({ type: 'resize_room', roomId: id, rectangle });
+    const bounds = roomBounds(t.byId(id));
+    assert.deepEqual(
+      [bounds.x, bounds.y, bounds.width, bounds.height],
+      [rectangle.x, rectangle.y, rectangle.width, rectangle.height]
+    );
+    const after = t.floor().walls.find((entry) => entry.id === wall.id);
+    const door = after.doors[0];
+    const { start, end } = after.segments[0];
+    const direction = Math.sign(end.x - start.x);
+    const ends = [
+      start.x + direction * door.offset,
+      start.x + direction * (door.offset + door.width),
+    ];
+    assert.ok(near(door.width, 0.9));
+    assert.ok(near(Math.min(...ends), from), `the door starts at x ${Math.min(...ends)}`);
+  });
+
+test('resize_room refuses when a door no longer fits its wall (G16)', () => {
   const t = fixture();
-  const id = t.room({ x: 0, y: 0, width: 4, height: 3 });
-  const wall = t.floor().walls[0];
+  const id = t.room({ x: 0, y: 0, width: 5, height: 3 });
+  const wall = t.floor().walls.find((entry) => entry.segments[0].start.y < 0);
   t.apply({
     type: 'create_opening',
     wallId: wall.id,
     kind: 'door',
-    offset: 1,
+    offset: 3.5,
     width: 0.9,
     height: 2,
   });
-  t.apply({ type: 'resize_room', roomId: id, rectangle: { x: 0, y: 0, width: 8, height: 3 } });
-  const bounds = roomBounds(t.byId(id));
-  assert.deepEqual([bounds.x, bounds.y, bounds.width, bounds.height], [0, 0, 8, 3]);
-  const door = t.floor().walls.find((entry) => entry.id === wall.id).doors[0];
-  assert.ok(near(door.width, 0.9));
-  assert.ok(near(door.offset + door.width / 2, 2 * (1 + 0.45)), 'its centre scales with the wall');
+  const before = t.session.getSnapshot();
+  const result = t.session.apply({
+    type: 'resize_room',
+    floorId: t.floorId,
+    roomId: id,
+    rectangle: { x: 0, y: 0, width: 4, height: 3 },
+  });
+  // The command's refusal doesn't name the door, so the session reports the general one.
+  assert.equal(result.status, 'conflict');
+  assert.equal(result.issues[0].code, 'opening_outside_wall');
+  assert.deepEqual(t.session.getSnapshot(), before);
 });
 
 test('resize_room moves the sides of a room sharing walls as face drags; the neighbour follows', () => {

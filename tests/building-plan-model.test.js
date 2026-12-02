@@ -335,44 +335,38 @@ test('readonly sessions reject operations without opening scopes', () => {
   assert.equal(session.getSnapshot().floors.length, 0);
 });
 
-test(
-  'ordinary stretches keep opening width and distance from the unchanged end',
-  {
-    todo: 'G16 (switch triage): resize_room moves a door proportionally instead of keeping its distance from the unchanged end',
-  },
-  () => {
-    const f = fixture();
-    const roomId = f.room({ x: 0, y: 0, width: 5, height: 3 });
-    const wallId = originalFaces(f.floor().rooms[0])[0].wallId;
-    f.apply({
-      type: 'create_opening',
-      floorId: f.floorId,
-      wallId,
-      kind: 'door',
-      offset: 1,
-      width: 0.9,
-      height: 2,
-    });
-    f.apply({
-      type: 'resize_room',
-      floorId: f.floorId,
-      roomId,
-      rectangle: { x: -1, y: 0, width: 6, height: 3 },
-    });
-    const opening = f.floor().walls.find((wall) => wall.id === wallId).doors[0];
-    assert.equal(opening.width, 0.9);
-    assert.equal(opening.offset, 2);
-    const before = f.session.getSnapshot();
-    const invalid = f.session.apply({
-      type: 'resize_room',
-      floorId: f.floorId,
-      roomId,
-      rectangle: { x: -1, y: 0, width: 1, height: 3 },
-    });
-    assert.equal(invalid.status, 'conflict');
-    assert.deepEqual(f.session.getSnapshot(), before);
-  }
-);
+test('ordinary stretches keep opening width and distance from the unchanged end', () => {
+  const f = fixture();
+  const roomId = f.room({ x: 0, y: 0, width: 5, height: 3 });
+  const wallId = originalFaces(f.floor().rooms[0])[0].wallId;
+  f.apply({
+    type: 'create_opening',
+    floorId: f.floorId,
+    wallId,
+    kind: 'door',
+    offset: 1,
+    width: 0.9,
+    height: 2,
+  });
+  f.apply({
+    type: 'resize_room',
+    floorId: f.floorId,
+    roomId,
+    rectangle: { x: -1, y: 0, width: 6, height: 3 },
+  });
+  const opening = f.floor().walls.find((wall) => wall.id === wallId).doors[0];
+  assert.equal(opening.width, 0.9);
+  assert.equal(opening.offset, 2);
+  const before = f.session.getSnapshot();
+  const invalid = f.session.apply({
+    type: 'resize_room',
+    floorId: f.floorId,
+    roomId,
+    rectangle: { x: -1, y: 0, width: 1, height: 3 },
+  });
+  assert.equal(invalid.status, 'conflict');
+  assert.deepEqual(f.session.getSnapshot(), before);
+});
 
 test('construction split and join preserve distinct facing extents, questions and opening identities', () => {
   const f = fixture();
