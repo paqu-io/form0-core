@@ -19,6 +19,7 @@ import { divideSubjects, retireSubjects } from './subject-divisions.js';
 import { dividePartitionSubjects } from './partition-divisions.js';
 import { releaseSharedChoices } from './shared-choices.js';
 import { placeRoomStations } from './room-stations.js';
+import { divideCuts } from './cut-divisions.js';
 import { assembleRows, capOf } from './stored-rows.js';
 import { buildStoredWalls } from './stored-walls.js';
 
@@ -153,6 +154,7 @@ export function writeBackBuildingPlanFloor(primary, derived, options = {}) {
 
   const markers = new Map();
   const rebuilt = primary.rooms.map((room) => placeRoomStations(context, room, markers));
+  divideCuts(context, rebuilt);
   const rows = assembleRows(context, rebuilt);
   const rooms = new Map(rebuilt.map(({ room }) => [room.id, room]));
   const walls = buildStoredWalls(context, rooms, rows);

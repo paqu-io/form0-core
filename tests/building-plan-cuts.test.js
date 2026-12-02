@@ -235,27 +235,23 @@ test('an internal straight partition supports editing cuts and Rejoin without du
   assert.deepEqual(f.session.validate(), []);
 });
 
-test(
-  'detaching a room gives its copied cuts independent identities and Rejoin leaves the stationary cuts intact',
-  { todo: 'G10 (switch triage): after a room moves away both rooms keep one cut id' },
-  () => {
-    const f = fixture();
-    const cutId = f.apply({ type: 'split_face', faceId: f.faceA, offset: 1.5 }).created.id;
-    f.apply({
-      type: 'move_room',
-      roomId: f.snapshot.floors[0].rooms[0].id,
-      delta: { x: -10, y: 0 },
-    });
-    const floor = f.session.getSnapshot().floors[0];
-    const copied = floor.rooms[0].vertices.find((v) => v.editingCutId).editingCutId;
-    assert.notEqual(copied, cutId);
-    f.apply({ type: 'rejoin_cut', cutId: copied });
-    assert.equal(originalVertices(f.session.getSnapshot().floors[0].rooms[0]).length, 4);
-    assert.ok(
-      f.session.getSnapshot().floors[0].rooms[1].vertices.some((v) => v.editingCutId === cutId)
-    );
-  }
-);
+test('detaching a room gives its copied cuts independent identities and Rejoin leaves the stationary cuts intact', () => {
+  const f = fixture();
+  const cutId = f.apply({ type: 'split_face', faceId: f.faceA, offset: 1.5 }).created.id;
+  f.apply({
+    type: 'move_room',
+    roomId: f.snapshot.floors[0].rooms[0].id,
+    delta: { x: -10, y: 0 },
+  });
+  const floor = f.session.getSnapshot().floors[0];
+  const copied = floor.rooms[0].vertices.find((v) => v.editingCutId).editingCutId;
+  assert.notEqual(copied, cutId);
+  f.apply({ type: 'rejoin_cut', cutId: copied });
+  assert.equal(originalVertices(f.session.getSnapshot().floors[0].rooms[0]).length, 4);
+  assert.ok(
+    f.session.getSnapshot().floors[0].rooms[1].vertices.some((v) => v.editingCutId === cutId)
+  );
+});
 
 test('canvas split placement projects magnetic nodes, supports precise bypass, and commits once without navigation', async () => {
   const f = fixture();
