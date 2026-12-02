@@ -631,39 +631,68 @@ for (const conflicting of [false, true])
     assert.deepEqual(domain.getSnapshot(), before);
   });
 
-test(
-  'an interior-500 return rejects genuine material overlap independently of gesture history',
-  {
-    todo: 'G8 (switch triage): a drag beside a 500 mm interior wall reshapes the stationary room instead of refusing',
-  },
-  () => {
-    const f = fixture(0.2, 0.5),
-      initial = f.domain.getSnapshot();
-    const room = initial.floors[0].rooms[0];
-    const south = room.faces.find(
-      (face) =>
-        face.id !== f.sharedFaceId &&
-        face.edgeIds.some((id) => {
-          const edge = polygonEdges(room).find((edge) => edge.id === id);
-          return edge.start.y === 3 && edge.end.y === 3;
-        })
-    );
-    for (const prefix of [[], [0.3]]) {
-      const domain = f.session(initial);
-      for (const distance of prefix) f.move(south.id, distance, domain);
-      const before = domain.getSnapshot();
-      const result = domain.apply({
-        type: 'resize_face',
-        floorId: f.floorId,
-        faceId: south.id,
-        distance: prefix.length ? 0.3 : 0.6,
-      });
-      assert.equal(result.status, 'conflict');
-      assert.ok(result.issues.some((issue) => issue.code === 'wall_clearance_conflict'));
-      assert.deepEqual(domain.getSnapshot(), before);
-    }
+test('an interior-500 return lands at the shared width independently of gesture history (R1)', () => {
+  // Interior 0.5, exterior 0.2: A's own south piece goes 0.6 m down beside B's west wall. B holds;
+  // A's jog lands 0.5 m from it (the shared width) and they share 0.1 m. The part of A's face the
+  // drag can't take stays behind as caps of the 0.5 m walls (the drag's leftover, queued). The
+  // mirror of derived-face-contacts' "an exterior portion returns across an interior-500
+  // junction"; today's engine refused (wall_clearance_conflict).
+  const f = fixture(0.2, 0.5),
+    initial = f.domain.getSnapshot();
+  const room = initial.floors[0].rooms[0];
+  const south = room.faces.find(
+    (face) =>
+      face.id !== f.sharedFaceId &&
+      face.edgeIds.some((id) => {
+        const edge = polygonEdges(room).find((edge) => edge.id === id);
+        return edge.start.y === 3 && edge.end.y === 3;
+      })
+  );
+  const shape = (plan) => ({
+    rooms: plan.floors[0].rooms.map((entry) => entry.vertices.map(({ x, y }) => [x, y])),
+    walls: plan.floors[0].walls.map((wall) => [
+      wall.exposure,
+      wall.properties.wall_thickness,
+      wall.segments.map(({ start, end }) => [start.x, start.y, end.x, end.y]),
+    ]),
+  });
+  const plans = [[0.6], [0.3, 0.3]].map((steps) => {
+    const domain = f.session(initial);
+    for (const distance of steps) f.move(south.id, distance, domain);
+    return domain.getSnapshot();
+  });
+  assert.deepEqual(shape(plans[1]), shape(plans[0]));
+  const [a, b] = plans[0].floors[0].rooms;
+  const [a0, b0] = initial.floors[0].rooms;
+  for (const corner of b0.vertices) {
+    const now = b.vertices.find((vertex) => vertex.id === corner.id);
+    assert.deepEqual([now.x, now.y], [corner.x, corner.y], 'B holds');
   }
-);
+  assert.deepEqual(
+    b.vertices
+      .filter((vertex) => !b0.vertices.some((entry) => entry.id === vertex.id))
+      .map(({ x, y }) => [x, y]),
+    [[3, 3.6]],
+    "B gains only the contact's end"
+  );
+  assert.deepEqual(
+    a.vertices.map(({ x, y }) => [x, y]),
+    [
+      ...a0.vertices.slice(0, 4).map(({ x, y }) => [x, y]),
+      [2.5, 3],
+      [2.5, 3.5],
+      [2.5, 3.6],
+      [0, 3.6],
+    ],
+    "A's face at 3.6, its jog 0.5 m from B's west face"
+  );
+  const contact = plans[0].floors[0].walls.find(
+    (wall) =>
+      wall.sides.filter((side) => side.roomId).length === 2 && wall.segments[0].start.x === 2.75
+  );
+  assert.equal(contact.properties.wall_thickness, 0.5);
+  assert.deepEqual([contact.segments[0].start.y, contact.segments[0].end.y].sort(), [3.5, 3.6]);
+});
 
 function assertExclusiveFacingCoverage(floor) {
   for (const room of floor.rooms)
