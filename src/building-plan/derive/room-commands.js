@@ -93,7 +93,8 @@ function createRoom(primary, operation, { createId, specifications }) {
   if (problem) throw new Error(problem);
   assignRoomEdges(room, createId);
   primary.rooms.push(room);
-  if (operation.attach === true) seat(primary, room, operation, specifications);
+  // Seated against rooms in place as a moved room is, unless `attach: false` (G13).
+  if (operation.attach !== false) seat(primary, room, operation, specifications);
   return { created: { type: 'room', id: room.id } };
 }
 

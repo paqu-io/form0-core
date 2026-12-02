@@ -44,7 +44,7 @@ import { applyPlanDataOperation, buildingPlanOperationPath } from './derive/plan
  * is seated, and a dragged face or its jogs land, at the walls' current widths.
  */
 const reseatsDerivedRoom = (operation) =>
-  (operation.type === 'create_room' && operation.attach === true) ||
+  (operation.type === 'create_room' && operation.attach !== false) ||
   (operation.type === 'move_room' && operation.attach !== false) ||
   operation.type === 'resize_face';
 

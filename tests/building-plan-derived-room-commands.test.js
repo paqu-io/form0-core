@@ -48,6 +48,33 @@ test('a room created one thickness from another shares a wall at once; walls kee
   assert.deepEqual(f.labels(), ['W1', 'W2', 'W3', 'W3.1', 'W4', 'W5', 'W6', 'W7', 'W8']);
 });
 
+test('a created room seats as a moved one does; attach: false places it as given (G13)', () => {
+  // Exterior 0.4, interior 0.2: B drawn 0.4 from A, where A's wall already is. Seated, B lands at
+  // the shared width and the two share one 0.2 wall; without seating they kept two 0.4 walls in
+  // one band (G13, switch triage).
+  for (const attach of [undefined, false]) {
+    const f = fixture(0.4, 0.2);
+    const roomB = f.apply({
+      type: 'create_room',
+      rectangle: { x: 2, y: 3.4, width: 2, height: 3 },
+      ...(attach === false ? { attach } : {}),
+    }).created.id;
+    const floor = f.floor();
+    const top = Math.min(...room(floor, roomB).vertices.map((vertex) => vertex.y));
+    const shared = floor.walls.filter((wall) => wall.exposure === 'interior');
+    if (attach === false) {
+      assert.equal(top, 3.4, 'placed as given');
+      assert.equal(shared.length, 0);
+    } else {
+      assert.equal(top, 3.2, 'seated at the shared width');
+      assert.deepEqual(
+        shared.map((wall) => wall.properties.wall_thickness),
+        [0.2]
+      );
+    }
+  }
+});
+
 test('snapping seats the moved room at the shared thickness; rooms in place do not move', () => {
   const f = fixture(0.5, 0.2);
   const roomB = f.apply({ type: 'create_room', rectangle: { x: 3, y: 4, width: 5, height: 3 } })

@@ -13,7 +13,7 @@ import { findFace } from './model.js';
 export function seatsAttachedRoom(operation) {
   if (operation.type === 'batch') return (operation.operations || []).some(seatsAttachedRoom);
   const attaches =
-    (operation.type === 'create_room' && operation.attach === true) ||
+    (operation.type === 'create_room' && operation.attach !== false) ||
     (operation.type === 'move_room' && operation.attach !== false);
   return attaches && (operation.attachmentTolerance ?? 0) > 0;
 }
