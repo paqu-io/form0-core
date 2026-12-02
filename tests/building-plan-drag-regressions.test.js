@@ -10,7 +10,7 @@ import {
 } from '../src/index.js';
 import { distance } from '../src/building-plan/geometry.js';
 import { buildingPlanBoundaryClearanceIssues } from '../src/building-plan/footprints.js';
-import { openingWorldPositions } from './helpers/building-plan-v2.js';
+import { openingSpans, openingWorldPositions } from './helpers/building-plan-v2.js';
 import { textField, repeatableSection } from './helpers/calculation-fixtures.js';
 
 function fixture(angle = 0, sign = 1) {
@@ -403,56 +403,50 @@ for (const [angle, sign] of [
   [0.37, 1],
   [-0.61, -1],
 ])
-  test(
-    `downward exterior-piece jog fits the stationary neighbour band (${angle}, ${sign})`,
-    {
-      todo:
-        sign === -1 &&
-        'G19 (switch triage): on a reflected plan a drag moves the Shared door or renews a corner',
-    },
-    () => {
-      const f = fixture(angle, sign),
-        before = f.session.getSnapshot();
-      const room2 = before.floors[0].rooms[1];
-      const result = f.session.apply({
-        type: 'resize_face',
-        floorId: f.floorId,
-        faceId: f.faceId,
-        distance: 0.5,
-      });
-      assert.equal(result.status, 'applied', JSON.stringify(result.issues));
-      const after = f.session.getSnapshot(),
-        floor = after.floors[0];
-      assert.deepEqual(f.session.validate(), []);
-      assert.deepEqual(buildingPlanBoundaryClearanceIssues(floor), []);
-      for (const vertex of room2.vertices)
-        assert.deepEqual(
-          floor.rooms[1].vertices.find((point) => point.id === vertex.id),
-          vertex
-        );
-      const shared = floor.walls.filter((wall) => wall.sides.every((side) => side.roomId));
-      assert.ok(
-        shared.some((wall) => {
-          const segment = wall.segments[0],
-            a = f.local(segment.start),
-            b = f.local(segment.end);
-          return (
-            Math.abs(a.x - 2.9) < 1e-6 &&
-            Math.abs(b.x - 2.9) < 1e-6 &&
-            Math.abs(Math.abs(a.y - b.y) - 0.3) < 1e-6
-          );
-        }),
-        "The new return must share Room 2's existing left-wall axis over the new coverage"
+  test(`downward exterior-piece jog fits the stationary neighbour band (${angle}, ${sign})`, () => {
+    const f = fixture(angle, sign),
+      before = f.session.getSnapshot();
+    const room2 = before.floors[0].rooms[1];
+    const result = f.session.apply({
+      type: 'resize_face',
+      floorId: f.floorId,
+      faceId: f.faceId,
+      distance: 0.5,
+    });
+    assert.equal(result.status, 'applied', JSON.stringify(result.issues));
+    const after = f.session.getSnapshot(),
+      floor = after.floors[0];
+    assert.deepEqual(f.session.validate(), []);
+    assert.deepEqual(buildingPlanBoundaryClearanceIssues(floor), []);
+    for (const vertex of room2.vertices)
+      assert.deepEqual(
+        floor.rooms[1].vertices.find((point) => point.id === vertex.id),
+        vertex
       );
-      assert.deepEqual(openingWorldPositions(floor), openingWorldPositions(before.floors[0]));
-      const saved = writeBuildingPlanRecord({ meta: f.meta, plan: after });
-      assert.deepEqual(readBuildingPlanRecord({ meta: f.meta, record: saved }), after);
-      f.session.undo();
-      assert.deepEqual(f.session.getSnapshot(), before);
-      f.session.redo();
-      assert.deepEqual(f.session.getSnapshot(), after);
-    }
-  );
+    const shared = floor.walls.filter((wall) => wall.sides.every((side) => side.roomId));
+    assert.ok(
+      shared.some((wall) => {
+        const segment = wall.segments[0],
+          a = f.local(segment.start),
+          b = f.local(segment.end);
+        return (
+          Math.abs(a.x - 2.9) < 1e-6 &&
+          Math.abs(b.x - 2.9) < 1e-6 &&
+          Math.abs(Math.abs(a.y - b.y) - 0.3) < 1e-6
+        );
+      }),
+      "The new return must share Room 2's existing left-wall axis over the new coverage"
+    );
+    // On the reflected plan the shared wall is written in W3's direction, the other way round:
+    // the door stays, its offset counted from the other end (G19, accepted 2026-12-02).
+    assert.deepEqual(openingSpans(floor), openingSpans(before.floors[0]));
+    const saved = writeBuildingPlanRecord({ meta: f.meta, plan: after });
+    assert.deepEqual(readBuildingPlanRecord({ meta: f.meta, record: saved }), after);
+    f.session.undo();
+    assert.deepEqual(f.session.getSnapshot(), before);
+    f.session.redo();
+    assert.deepEqual(f.session.getSnapshot(), after);
+  });
 
 for (const steps of [
   [-1, 2],

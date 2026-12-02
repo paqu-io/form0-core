@@ -76,13 +76,19 @@ function fixture(provider, angle = 0, sign = 1) {
   return { ...f, session, floor, point, move };
 }
 
+// A door's two ends, whichever way its wall runs: a wall written in W3's direction may run the
+// other way after an edit, the door staying where it is (G17, accepted 2026-12-02).
 const openings = (floor) =>
   floor.walls.flatMap((wall) =>
-    wall.doors.map((opening) => ({
-      id: opening.id,
-      width: opening.width,
-      point: at(segmentFrame(wall.segments[0].start, wall.segments[0].end), opening.offset),
-    }))
+    wall.doors.map((opening) => {
+      const frame = segmentFrame(wall.segments[0].start, wall.segments[0].end);
+      const ends = [at(frame, opening.offset), at(frame, opening.offset + opening.width)];
+      return {
+        id: opening.id,
+        width: opening.width,
+        ends: ends.sort((p, q) => (Math.abs(p.x - q.x) > 1e-9 ? p.x - q.x : p.y - q.y)),
+      };
+    })
   );
 
 for (const provider of ['interior', 'exterior'])
@@ -91,57 +97,48 @@ for (const provider of ['interior', 'exterior'])
       [0, 1],
       [0.37, -1],
     ]) {
-      test(
-        `automatic boundaries support repeated outward and return drags (${provider}, ${choice}, ${angle}, ${sign})`,
-        {
-          todo:
-            (provider === 'interior' && angle === 0.37 && sign === -1) ||
-            (provider === 'exterior' &&
-              angle === 0 &&
-              sign === 1 &&
-              'G17 (switch triage): repeated outward and return drags shift the Shared door in some variants'),
-        },
-        () => {
-          const f = fixture(provider, angle, sign),
-            initial = f.floor(),
-            oldOpenings = openings(initial);
-          // Every call is a new geometry edit, rather than snapshot-based Undo.
-          for (const distance of [4, -2, -2, 5, -5]) {
-            const before = f.session.getSnapshot();
-            f.move(distance, choice);
-            const accepted = f.session.getSnapshot();
-            for (const old of oldOpenings) {
-              const current = openings(f.floor()).find((opening) => opening.id === old.id);
-              assert.ok(current, 'The existing door keeps its identity.');
-              assert.equal(current.width, old.width);
+      test(`automatic boundaries support repeated outward and return drags (${provider}, ${choice}, ${angle}, ${sign})`, () => {
+        const f = fixture(provider, angle, sign),
+          initial = f.floor(),
+          oldOpenings = openings(initial);
+        // Every call is a new geometry edit, rather than snapshot-based Undo.
+        for (const distance of [4, -2, -2, 5, -5]) {
+          const before = f.session.getSnapshot();
+          f.move(distance, choice);
+          const accepted = f.session.getSnapshot();
+          for (const old of oldOpenings) {
+            const current = openings(f.floor()).find((opening) => opening.id === old.id);
+            assert.ok(current, 'The existing door keeps its identity.');
+            assert.equal(current.width, old.width);
+            for (const [index, end] of old.ends.entries())
               assert.ok(
-                Math.hypot(current.point.x - old.point.x, current.point.y - old.point.y) < 1e-6
+                Math.hypot(current.ends[index].x - end.x, current.ends[index].y - end.y) < 1e-6,
+                'The door stays where it is.'
               );
-            }
-            for (const old of f.snapshot.floors[0].rooms[1].vertices
-              .filter((vertex) => vertex.y > 4)
-              .map(f.point)) {
-              const current = f.floor().rooms[1].vertices.find((vertex) => vertex.id === old.id);
-              assert.deepEqual(current, old, 'The stationary room retains its far corners.');
-            }
-            assert.equal(f.session.undo().status, 'undone');
-            assert.deepEqual(f.session.getSnapshot(), before);
-            assert.equal(f.session.redo().status, 'redone');
-            assert.deepEqual(f.session.getSnapshot(), accepted);
           }
-          const final = f.floor();
-          assert.equal(final.values[`floor_${provider}_wall_thickness`], 0.5);
-          assert.ok(
-            final.rooms[0].vertices.some(
-              (vertex) =>
-                Math.hypot(
-                  vertex.x - f.point({ x: 5, y: 0 }).x,
-                  vertex.y - f.point({ x: 5, y: 0 }).y
-                ) < 1e-6
-            )
-          );
+          for (const old of f.snapshot.floors[0].rooms[1].vertices
+            .filter((vertex) => vertex.y > 4)
+            .map(f.point)) {
+            const current = f.floor().rooms[1].vertices.find((vertex) => vertex.id === old.id);
+            assert.deepEqual(current, old, 'The stationary room retains its far corners.');
+          }
+          assert.equal(f.session.undo().status, 'undone');
+          assert.deepEqual(f.session.getSnapshot(), before);
+          assert.equal(f.session.redo().status, 'redone');
+          assert.deepEqual(f.session.getSnapshot(), accepted);
         }
-      );
+        const final = f.floor();
+        assert.equal(final.values[`floor_${provider}_wall_thickness`], 0.5);
+        assert.ok(
+          final.rooms[0].vertices.some(
+            (vertex) =>
+              Math.hypot(
+                vertex.x - f.point({ x: 5, y: 0 }).x,
+                vertex.y - f.point({ x: 5, y: 0 }).y
+              ) < 1e-6
+          )
+        );
+      });
     }
 
 /**

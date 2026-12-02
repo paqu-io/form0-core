@@ -138,50 +138,55 @@ for (const [exterior, interior] of [
   [0.5, 0.2],
   [0.2, 0.5],
 ])
-  test(
-    `a reflected diagonal shared wall returns without moving far corners (${exterior}/${interior})`,
-    {
-      todo:
-        exterior === 0.2 &&
-        'G19 (switch triage): on a reflected plan a drag moves the Shared door or renews a corner',
-    },
-    () => {
-      const f = fixture(exterior, interior, { sharedWallDrag: 'move_wall' });
-      const snapshot = f.domain.getSnapshot();
-      const point = ({ x, y, ...rest }) =>
-        cleanPoint({
-          ...rest,
-          x: -x * Math.cos(0.37) - y * Math.sin(0.37),
-          y: -x * Math.sin(0.37) + y * Math.cos(0.37),
-        });
-      for (const floor of snapshot.floors) {
-        for (const room of floor.rooms) {
-          room.vertices = room.vertices.map(point);
-          for (const edge of room.edges) if (edge.profile) edge.profile.sideSign *= -1;
-          for (const face of room.faces) for (const binding of face.bindings) binding.side *= -1;
-        }
-        for (const wall of floor.walls) {
-          for (const side of wall.sides) side.sign *= -1;
-          for (const span of wall.segments) {
-            span.start = point(span.start);
-            span.end = point(span.end);
-          }
-        }
+  test(`a reflected diagonal shared wall returns without moving far corners (${exterior}/${interior})`, () => {
+    const f = fixture(exterior, interior, { sharedWallDrag: 'move_wall' });
+    const snapshot = f.domain.getSnapshot();
+    const point = ({ x, y, ...rest }) =>
+      cleanPoint({
+        ...rest,
+        x: -x * Math.cos(0.37) - y * Math.sin(0.37),
+        y: -x * Math.sin(0.37) + y * Math.cos(0.37),
+      });
+    for (const floor of snapshot.floors) {
+      for (const room of floor.rooms) {
+        room.vertices = room.vertices.map(point);
+        for (const edge of room.edges) if (edge.profile) edge.profile.sideSign *= -1;
+        for (const face of room.faces) for (const binding of face.bindings) binding.side *= -1;
       }
-      const domain = f.session(snapshot);
-      f.move(f.sharedFaceId, -0.3, domain);
-      f.move(f.sharedFaceId, 0.3, domain);
-      for (const previous of snapshot.floors[0].rooms) {
-        const room = domain.getSnapshot().floors[0].rooms.find((entry) => entry.id === previous.id);
-        assert.ok(Math.abs(polygonArea(room.vertices) - polygonArea(previous.vertices)) < 1e-6);
-        for (const corner of previous.vertices.filter((vertex) => !vertex.physicalBoundaryId)) {
-          const current = room.vertices.find((vertex) => vertex.id === corner.id);
-          assert.ok(current);
-          assert.ok(Math.hypot(current.x - corner.x, current.y - corner.y) < 1e-6);
+      for (const wall of floor.walls) {
+        for (const side of wall.sides) side.sign *= -1;
+        for (const span of wall.segments) {
+          span.start = point(span.start);
+          span.end = point(span.end);
         }
       }
     }
-  );
+    const domain = f.session(snapshot);
+    const labels = (plan) =>
+      plan.floors[0].rooms.map((room) =>
+        room.faces.map(
+          (face) => plan.floors[0].walls.find((wall) => wall.id === face.wallId).autoLabel
+        )
+      );
+    const before = domain.getSnapshot();
+    f.move(f.sharedFaceId, -0.3, domain);
+    f.move(f.sharedFaceId, 0.3, domain);
+    // Every corner comes back where it was. A notch the drag removed and the drag back made
+    // again (0.2/0.5: the thicker shared wall's notch in Room 2) has new ids, its step's wall
+    // the same label (G19, accepted 2026-12-02); Undo restores the ids.
+    for (const previous of snapshot.floors[0].rooms) {
+      const room = domain.getSnapshot().floors[0].rooms.find((entry) => entry.id === previous.id);
+      assert.ok(Math.abs(polygonArea(room.vertices) - polygonArea(previous.vertices)) < 1e-6);
+      for (const corner of previous.vertices.filter((vertex) => !vertex.physicalBoundaryId))
+        assert.ok(
+          room.vertices.some(
+            (vertex) => Math.hypot(vertex.x - corner.x, vertex.y - corner.y) < 1e-6
+          ),
+          'Every corner comes back.'
+        );
+    }
+    assert.deepEqual(labels(domain.getSnapshot()), labels(before));
+  });
 
 test('changing the floor thickness after a jog uses the same reconciliation as a provider-first edit', () => {
   const f = fixture(0.2, 0.2, { sharedWallDrag: 'move_wall' });

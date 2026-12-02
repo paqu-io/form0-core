@@ -105,3 +105,17 @@ export function openingWorldPositions(floor) {
     )
     .sort((a, b) => a.id.localeCompare(b.id));
 }
+
+/**
+ * Openings by where they stand, whichever way their wall runs: `openingWorldPositions` with the
+ * two ends in a fixed order (by x, then y). A wall written in W3's canonical direction may run the
+ * other way after an edit (G17, G19: accepted 2026-12-02); its openings stay where they are, their
+ * offsets counted from the other end.
+ */
+export function openingSpans(floor) {
+  const before = (p, q) => (Math.abs(p.x - q.x) > 1e-9 ? p.x < q.x : p.y <= q.y);
+  return openingWorldPositions(floor).map(({ start, end, ...rest }) => ({
+    ...rest,
+    ends: before(start, end) ? [start, end] : [end, start],
+  }));
+}
