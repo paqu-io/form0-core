@@ -18,8 +18,11 @@ function fixture(editingPolicy) {
   });
   return { ...f, controller, plan: () => readBuildingPlanRecord({ meta: f.meta, record }) };
 }
-async function move(f, id, y, snapping = false, zoom = 1) {
-  id = sharedFaceId(f.plan(), id);
+// `own`: `id` is a face of the current plan, dragged as it is. Otherwise it is an original face,
+// followed to the shared face that continues it (`sharedFaceId` reads the rows' lineage, so a
+// current face divided into a shared stretch would be taken for that stretch: G3, 2026-12-02).
+async function move(f, id, y, snapping = false, zoom = 1, own = false) {
+  if (!own) id = sharedFaceId(f.plan(), id);
   const wall = f.controller.getSnapshot().walls.find((wall) => wall.id === id);
   const original = wall.points;
   f.controller.interaction.begin();
@@ -110,31 +113,26 @@ test('short jog centres remain wall targets while their endpoint remains a corne
 });
 
 for (const zoom of [1, 2.5, 4, 6])
-  test(
-    `an exterior piece snaps to physical contact when the pointer reaches the other room face (zoom=${zoom})`,
-    {
-      todo: 'G3 (switch triage): with move_wall, a drag into line with the moved shared portion applies but changes nothing',
-    },
-    async () => {
-      const f = fixture();
-      try {
-        await move(f, f.faceB, 2.6);
-        await move(f, f.faceB, 3.8);
-        const left = f.controller
-          .getSnapshot()
-          .walls.find(
-            (wall) =>
-              wall.roomId === f.plan().floors[0].rooms[0].id &&
-              wall.points.length === 2 &&
-              wall.points.every((point) => Math.abs(point.y - 60) < 1e-6) &&
-              wall.points.some((point) => Math.abs(point.x) < 1e-6)
-          );
-        assert.ok(left);
-        const y = await move(f, left.id, 3.8, true, zoom);
-        assert.equal(y, 3.6, 'Align the physical band while preserving the 0.20 m face separation');
-        assert.equal(originalVertices(f.plan().floors[0].rooms[0]).length, 4);
-      } finally {
-        f.controller.dispose();
-      }
+  test(`an exterior piece snaps to physical contact when the pointer reaches the other room face (zoom=${zoom})`, async () => {
+    // Today's shared-wall drag (F5): with widen, Room 2 detaches on the way (F7).
+    const f = fixture({ sharedWallDrag: 'move_wall' });
+    try {
+      await move(f, f.faceB, 2.6);
+      await move(f, f.faceB, 3.8);
+      const left = f.controller
+        .getSnapshot()
+        .walls.find(
+          (wall) =>
+            wall.roomId === f.plan().floors[0].rooms[0].id &&
+            wall.points.length === 2 &&
+            wall.points.every((point) => Math.abs(point.y - 60) < 1e-6) &&
+            wall.points.some((point) => Math.abs(point.x) < 1e-6)
+        );
+      assert.ok(left);
+      const y = await move(f, left.id, 3.8, true, zoom, true);
+      assert.equal(y, 3.6, 'Align the physical band while preserving the 0.20 m face separation');
+      assert.equal(originalVertices(f.plan().floors[0].rooms[0]).length, 4);
+    } finally {
+      f.controller.dispose();
     }
-  );
+  });
