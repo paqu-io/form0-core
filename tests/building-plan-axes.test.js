@@ -304,40 +304,34 @@ for (const grouped of [false, true])
   });
 
 for (const grouped of [false, true])
-  test(
-    `split jogs and short thickness-profile shoulders do not intrude into room clearance (${grouped})`,
-    {
-      todo: 'G2 (switch triage): walls some derived edits create lack the empty providerOverrides/repeatable the reader adds (round trip)',
-    },
-    () => {
-      const f = fixture(grouped);
-      f.apply({ type: 'split_face', faceId: f.faceA, offset: 1.5 });
-      f.apply({ type: 'resize_face', faceId: f.faceA, distance: 0.6 });
-      assert.deepEqual(intrusions(f.coherent()), []);
-      f.apply({ type: 'resize_face', faceId: f.faceA, distance: -0.6 });
-      assert.deepEqual(intrusions(f.coherent()), []);
-      const g = fixture(grouped);
-      g.apply({ type: 'split_face', faceId: g.faceB, offset: 1.5 });
-      const face = g.session
-        .getSnapshot()
-        .floors[0].rooms[1].faces.find(
-          (face) => face.lineage?.editingOriginFaceId === g.faceB && face.id !== g.faceB
-        );
-      g.apply({ type: 'set_property', faceId: face.id, property: 'wall_thickness', value: 0.4 });
-      g.apply({
-        type: 'batch',
-        operations: ['interior', 'exterior'].map((exposure) => ({
-          type: 'set_provider',
-          floorId: g.floorId,
-          nodeKey: 'floors',
-          fieldName: `floor_${exposure}_wall_thickness`,
-          property: 'wall_thickness',
-          value: 0.3,
-        })),
-      });
-      assert.deepEqual(intrusions(g.coherent()), []);
-    }
-  );
+  test(`split jogs and short thickness-profile shoulders do not intrude into room clearance (${grouped})`, () => {
+    const f = fixture(grouped);
+    f.apply({ type: 'split_face', faceId: f.faceA, offset: 1.5 });
+    f.apply({ type: 'resize_face', faceId: f.faceA, distance: 0.6 });
+    assert.deepEqual(intrusions(f.coherent()), []);
+    f.apply({ type: 'resize_face', faceId: f.faceA, distance: -0.6 });
+    assert.deepEqual(intrusions(f.coherent()), []);
+    const g = fixture(grouped);
+    g.apply({ type: 'split_face', faceId: g.faceB, offset: 1.5 });
+    const face = g.session
+      .getSnapshot()
+      .floors[0].rooms[1].faces.find(
+        (face) => face.lineage?.editingOriginFaceId === g.faceB && face.id !== g.faceB
+      );
+    g.apply({ type: 'set_property', faceId: face.id, property: 'wall_thickness', value: 0.4 });
+    g.apply({
+      type: 'batch',
+      operations: ['interior', 'exterior'].map((exposure) => ({
+        type: 'set_provider',
+        floorId: g.floorId,
+        nodeKey: 'floors',
+        fieldName: `floor_${exposure}_wall_thickness`,
+        property: 'wall_thickness',
+        value: 0.3,
+      })),
+    });
+    assert.deepEqual(intrusions(g.coherent()), []);
+  });
 
 test('corner position input cannot replace vertex identity or cut metadata', () => {
   const f = fixture(),

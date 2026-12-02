@@ -112,32 +112,26 @@ test(
   }
 );
 
-test(
-  'Rejoin removes a compatible shared cut atomically and Undo restores its rows and identity',
-  {
-    todo: 'G2 (switch triage): walls some derived edits create lack the empty providerOverrides/repeatable the reader adds (round trip)',
-  },
-  () => {
-    const f = fixture();
-    const cutId = f.apply({ type: 'split_face', faceId: f.faceA, offset: 1.5 }).created.id;
-    const split = f.session.getSnapshot();
-    f.apply({ type: 'rejoin_cut', cutId });
-    const joined = f.session.getSnapshot();
-    for (const room of joined.floors[0].rooms) {
-      assert.equal(room.vertices.length, 5);
-      assert.equal(room.faces.length, 5);
-    }
-    assert.deepEqual(
-      joined.floors[0].walls.map(({ lineage, ...wall }) => wall),
-      f.snapshot.floors[0].walls.map(({ lineage, ...wall }) => wall)
-    );
-    assert.deepEqual(joined.floors[0].observations, f.snapshot.floors[0].observations);
-    assert.equal(f.session.undo().status, 'undone');
-    assert.deepEqual(f.session.getSnapshot(), split);
-    assert.equal(f.session.redo().status, 'redone');
-    assert.deepEqual(f.session.getSnapshot(), joined);
+test('Rejoin removes a compatible shared cut atomically and Undo restores its rows and identity', () => {
+  const f = fixture();
+  const cutId = f.apply({ type: 'split_face', faceId: f.faceA, offset: 1.5 }).created.id;
+  const split = f.session.getSnapshot();
+  f.apply({ type: 'rejoin_cut', cutId });
+  const joined = f.session.getSnapshot();
+  for (const room of joined.floors[0].rooms) {
+    assert.equal(room.vertices.length, 5);
+    assert.equal(room.faces.length, 5);
   }
-);
+  assert.deepEqual(
+    joined.floors[0].walls.map(({ lineage, ...wall }) => wall),
+    f.snapshot.floors[0].walls.map(({ lineage, ...wall }) => wall)
+  );
+  assert.deepEqual(joined.floors[0].observations, f.snapshot.floors[0].observations);
+  assert.equal(f.session.undo().status, 'undone');
+  assert.deepEqual(f.session.getSnapshot(), split);
+  assert.equal(f.session.redo().status, 'redone');
+  assert.deepEqual(f.session.getSnapshot(), joined);
+});
 
 test('Rejoin rejects a jog; one side answer against none is kept on the rejoined wall', () => {
   const f = fixture();

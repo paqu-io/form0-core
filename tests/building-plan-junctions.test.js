@@ -129,26 +129,20 @@ for (const orientation of orientations)
         f.coherent();
       });
 
-    test(
-      `existing return can reverse after a corner edit, angle=${orientation.angle}, grouped=${grouped}`,
-      {
-        todo: 'G2 (switch triage): walls some derived edits create lack the empty providerOverrides/repeatable the reader adds (round trip)',
-      },
-      () => {
-        const f = fixture(orientation, grouped);
-        f.apply({ type: 'resize_face', faceId: f.faceB, distance: 1 });
-        const room = f.session.getSnapshot().floors[0].rooms[1];
-        for (const y of [3.6, 1.8, 2.2]) {
-          f.apply({
-            type: 'move_corner',
-            roomId: room.id,
-            vertexId: originalVertices(room)[0].id,
-            point: f.point({ x: 3, y }),
-          });
-          f.coherent();
-        }
+    test(`existing return can reverse after a corner edit, angle=${orientation.angle}, grouped=${grouped}`, () => {
+      const f = fixture(orientation, grouped);
+      f.apply({ type: 'resize_face', faceId: f.faceB, distance: 1 });
+      const room = f.session.getSnapshot().floors[0].rooms[1];
+      for (const y of [3.6, 1.8, 2.2]) {
+        f.apply({
+          type: 'move_corner',
+          roomId: room.id,
+          vertexId: originalVertices(room)[0].id,
+          point: f.point({ x: 3, y }),
+        });
+        f.coherent();
       }
-    );
+    });
 
     for (const corner of [0, 1])
       for (const distance of [-0.3, 0.3])

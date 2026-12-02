@@ -187,81 +187,73 @@ test('corner edits preserve explicit cuts in complex rooms and reject collapse',
 for (const preserveWallGrouping of [false, true])
   for (const pin of [false, true])
     for (const targetY of [1.4, 2.8])
-      test(
-        `reshaping a jog's shared corner holds the stationary neighbour wall and can return (${pin ? 'pinned' : 'unpinned'}, grouped=${preserveWallGrouping}, y=${targetY})`,
-        {
-          todo:
-            targetY === 1.4 &&
-            'G2 (switch triage): walls some derived edits create lack the empty providerOverrides/repeatable the reader adds (round trip)',
-        },
-        () => {
-          const f = fixture({ preserveWallGrouping });
-          f.apply({ type: 'resize_face', faceId: f.faceB, distance: 1 });
-          const before = f.session.getSnapshot(),
-            floor = before.floors[0],
-            room = floor.rooms[1];
-          const stationary = floor.rooms[0].faces.find((face) =>
-            face.edgeIds.some((id) => {
-              const edge = floor.rooms[0].edges.find((e) => e.id === id);
-              return [edge.startId, edge.endId].every(
-                (id) => floor.rooms[0].vertices.find((v) => v.id === id).y === 3
-              );
-            })
-          );
-          assert.ok(stationary);
-          const endpointIds = floor.rooms[0].edges
-            .filter((e) => stationary.edgeIds.includes(e.id))
-            .flatMap((e) => [e.startId, e.endId]);
-          const fixed = floor.rooms[0].vertices.filter((v) => endpointIds.includes(v.id));
-          const pinnedFaceIds = pin ? [stationary.id] : [];
-          f.apply({
-            type: 'move_corner',
-            roomId: room.id,
-            vertexId: originalVertices(room)[0].id,
-            point: { x: 3, y: targetY },
-            pinnedFaceIds,
-          });
-          const next = f.session.getSnapshot().floors[0];
+      test(`reshaping a jog's shared corner holds the stationary neighbour wall and can return (${pin ? 'pinned' : 'unpinned'}, grouped=${preserveWallGrouping}, y=${targetY})`, () => {
+        const f = fixture({ preserveWallGrouping });
+        f.apply({ type: 'resize_face', faceId: f.faceB, distance: 1 });
+        const before = f.session.getSnapshot(),
+          floor = before.floors[0],
+          room = floor.rooms[1];
+        const stationary = floor.rooms[0].faces.find((face) =>
+          face.edgeIds.some((id) => {
+            const edge = floor.rooms[0].edges.find((e) => e.id === id);
+            return [edge.startId, edge.endId].every(
+              (id) => floor.rooms[0].vertices.find((v) => v.id === id).y === 3
+            );
+          })
+        );
+        assert.ok(stationary);
+        const endpointIds = floor.rooms[0].edges
+          .filter((e) => stationary.edgeIds.includes(e.id))
+          .flatMap((e) => [e.startId, e.endId]);
+        const fixed = floor.rooms[0].vertices.filter((v) => endpointIds.includes(v.id));
+        const pinnedFaceIds = pin ? [stationary.id] : [];
+        f.apply({
+          type: 'move_corner',
+          roomId: room.id,
+          vertexId: originalVertices(room)[0].id,
+          point: { x: 3, y: targetY },
+          pinnedFaceIds,
+        });
+        const next = f.session.getSnapshot().floors[0];
+        assert.deepEqual(
+          next.rooms[0].vertices.filter((v) => endpointIds.includes(v.id)),
+          fixed,
+          'The unshared stationary wall must not tilt.'
+        );
+        for (const vertex of originalVertices(room).slice(1))
           assert.deepEqual(
-            next.rooms[0].vertices.filter((v) => endpointIds.includes(v.id)),
-            fixed,
-            'The unshared stationary wall must not tilt.'
+            next.rooms[1].vertices.find((point) => point.id === vertex.id),
+            vertex
           );
-          for (const vertex of originalVertices(room).slice(1))
-            assert.deepEqual(
-              next.rooms[1].vertices.find((point) => point.id === vertex.id),
-              vertex
-            );
-          const east = floor.rooms[0].vertices.filter((v) => v.x === 5);
-          for (const old of east)
-            assert.equal(
-              next.rooms[0].vertices.find((v) => v.id === old.id).x,
-              5,
-              'The stationary east wall must stay vertical.'
-            );
-          const moved = f.session.getSnapshot();
-          const record = writeBuildingPlanRecord({ meta: f.meta, record: f.record, plan: moved });
-          assert.deepEqual(readBuildingPlanRecord({ meta: f.meta, record }), moved);
-          assert.deepEqual(moved.floors[0].observations, before.floors[0].observations);
-          f.apply({
-            type: 'move_corner',
-            roomId: room.id,
-            vertexId: originalVertices(room)[0].id,
-            point: { x: 3, y: 2.2 },
-            pinnedFaceIds,
-          });
-          for (const [index, original] of floor.rooms.entries())
-            for (const vertex of originalVertices(original)) {
-              const current = f.session
-                .getSnapshot()
-                .floors[0].rooms[index].vertices.find((point) => point.id === vertex.id);
-              assert.ok(current);
-              assert.ok(Math.hypot(current.x - vertex.x, current.y - vertex.y) < 1e-6);
-            }
-          const returned = f.session.getSnapshot();
-          f.session.undo();
-          assert.deepEqual(f.session.getSnapshot(), moved);
-          f.session.redo();
-          assert.deepEqual(f.session.getSnapshot(), returned);
-        }
-      );
+        const east = floor.rooms[0].vertices.filter((v) => v.x === 5);
+        for (const old of east)
+          assert.equal(
+            next.rooms[0].vertices.find((v) => v.id === old.id).x,
+            5,
+            'The stationary east wall must stay vertical.'
+          );
+        const moved = f.session.getSnapshot();
+        const record = writeBuildingPlanRecord({ meta: f.meta, record: f.record, plan: moved });
+        assert.deepEqual(readBuildingPlanRecord({ meta: f.meta, record }), moved);
+        assert.deepEqual(moved.floors[0].observations, before.floors[0].observations);
+        f.apply({
+          type: 'move_corner',
+          roomId: room.id,
+          vertexId: originalVertices(room)[0].id,
+          point: { x: 3, y: 2.2 },
+          pinnedFaceIds,
+        });
+        for (const [index, original] of floor.rooms.entries())
+          for (const vertex of originalVertices(original)) {
+            const current = f.session
+              .getSnapshot()
+              .floors[0].rooms[index].vertices.find((point) => point.id === vertex.id);
+            assert.ok(current);
+            assert.ok(Math.hypot(current.x - vertex.x, current.y - vertex.y) < 1e-6);
+          }
+        const returned = f.session.getSnapshot();
+        f.session.undo();
+        assert.deepEqual(f.session.getSnapshot(), moved);
+        f.session.redo();
+        assert.deepEqual(f.session.getSnapshot(), returned);
+      });

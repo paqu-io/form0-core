@@ -132,6 +132,10 @@ export function buildStoredWalls(context, rooms, rows) {
     } = subject;
     const wall = {
       ...copy(rest),
+      // The record reader's shape, whatever the subject carried (a subject an edit created has
+      // neither): a plan read back equals the plan written (G2).
+      providerOverrides: copy(rest.providerOverrides || {}),
+      repeatable: copy(rest.repeatable || {}),
       referenceFaceId: reference.id,
       segments: [segment],
       sides,
