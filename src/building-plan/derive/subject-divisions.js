@@ -163,8 +163,10 @@ export function divideSubjects(context) {
 
 /**
  * A subject left without a piece retires only when nothing would be lost: no openings, no
- * custom rows, and either no answers or a compatible survivor of the same split root (thickness
- * and height overrides of an automatic piece do not migrate). Otherwise the edit is refused.
+ * custom rows, and either no answers or a compatible survivor of the same split root. An
+ * automatic piece's thickness does not count (contacts and widening write it, F3 and F7); its
+ * height does, as the derived core never writes one (G7: a closed jog's return kept its own
+ * height only by refusing). Otherwise the edit is refused.
  */
 export function retireSubjects(context) {
   const live = new Set(
@@ -220,7 +222,7 @@ function retirementSurvivor(context, subject, live) {
   const kept = (owner) =>
     Object.fromEntries(
       Object.entries(owner.overrides || {}).filter(
-        ([key]) => !automatic || !['wall_thickness', 'wall_height'].includes(key)
+        ([key]) => !automatic || key !== 'wall_thickness'
       )
     );
   const same = (a, b) =>

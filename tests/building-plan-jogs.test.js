@@ -157,36 +157,37 @@ test('changing editor policy preserves accepted data and applies only to future 
 });
 
 for (const preserveWallGrouping of [false, true])
-  test(
-    `realignment retains distinct construction answers (${preserveWallGrouping})`,
-    {
-      todo: 'G7 (switch triage): closing a jog whose wall has its own answer drops the answer instead of refusing',
-    },
-    () => {
-      const f = fixture({ preserveWallGrouping });
-      const plan = f.move(0.6);
-      const wall = plan.floors[0].walls.find((entry) =>
-        entry.segments.some((segment) => segment.junction)
-      );
-      assert.equal(
-        f.session.apply({
-          type: 'set_property',
-          floorId: f.floorId,
-          wallId: wall.id,
-          property: 'wall_height',
-          value: 2.6,
-        }).status,
-        'applied'
-      );
-      const before = f.session.getSnapshot();
-      const result = f.session.apply({
-        type: 'resize_face',
+  test(`realignment retains distinct construction answers (${preserveWallGrouping})`, () => {
+    const f = fixture({ preserveWallGrouping });
+    const existing = new Set(f.snapshot.floors[0].walls.map((entry) => entry.id));
+    const plan = f.move(0.6);
+    // The return the drag made at the shared stretch's open end (W3.2); a height is its own
+    // answer, so closing the jog refuses (G7).
+    const wall = plan.floors[0].walls.find(
+      (entry) =>
+        !existing.has(entry.id) &&
+        entry.exposure === 'exterior' &&
+        entry.segments[0].start.x === entry.segments[0].end.x
+    );
+    assert.ok(wall);
+    assert.equal(
+      f.session.apply({
+        type: 'set_property',
         floorId: f.floorId,
-        faceId: f.faceA,
-        distance: -0.6,
-      });
-      assert.equal(result.status, 'conflict');
-      assert.match(result.issues[0].message, /answers|overrides|smaller/i);
-      assert.deepEqual(f.session.getSnapshot(), before);
-    }
-  );
+        wallId: wall.id,
+        property: 'wall_height',
+        value: 2.6,
+      }).status,
+      'applied'
+    );
+    const before = f.session.getSnapshot();
+    const result = f.session.apply({
+      type: 'resize_face',
+      floorId: f.floorId,
+      faceId: f.faceA,
+      distance: -0.6,
+    });
+    assert.equal(result.status, 'conflict');
+    assert.match(result.issues[0].message, /answers|overrides|smaller/i);
+    assert.deepEqual(f.session.getSnapshot(), before);
+  });

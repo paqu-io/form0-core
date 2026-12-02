@@ -245,36 +245,32 @@ for (const [exterior, interior] of [
     }
   });
 
-test(
-  'automatic return cleanup preserves distinct answers by rejecting their retirement',
-  {
-    todo: 'G7 (switch triage): closing a jog whose wall has its own answer drops the answer instead of refusing',
-  },
-  () => {
-    const f = fixture();
-    f.move(f.sharedFaceId, -0.3);
-    const floor = f.domain.getSnapshot().floors[0];
-    const returning = floor.walls.find(
-      (wall) => wall.exposure === 'interior' && wall.segments[0].start.x === wall.segments[0].end.x
-    );
-    assert.ok(returning);
-    f.apply({
-      type: 'set_values',
-      floorId: f.floorId,
-      wallId: returning.id,
-      values: { survey_note: 'Keep this distinct construction answer' },
-    });
-    const before = f.domain.getSnapshot();
-    const result = f.domain.apply({
-      type: 'resize_face',
-      floorId: f.floorId,
-      faceId: f.sharedFaceId,
-      distance: 0.3,
-    });
-    assert.equal(result.status, 'conflict');
-    assert.deepEqual(f.domain.getSnapshot(), before);
-  }
-);
+test('automatic return cleanup preserves distinct answers by rejecting their retirement', () => {
+  const f = fixture();
+  f.move(f.sharedFaceId, -0.3);
+  const floor = f.domain.getSnapshot().floors[0];
+  // The return the drag made (W3.2): exterior on the derived core, as it faces open ground.
+  const returning = floor.walls.find(
+    ({ segments: [segment] }) =>
+      segment.start.x === segment.end.x && Math.abs(segment.end.y - segment.start.y) < 1
+  );
+  assert.ok(returning);
+  f.apply({
+    type: 'set_values',
+    floorId: f.floorId,
+    wallId: returning.id,
+    values: { survey_note: 'Keep this distinct construction answer' },
+  });
+  const before = f.domain.getSnapshot();
+  const result = f.domain.apply({
+    type: 'resize_face',
+    floorId: f.floorId,
+    faceId: f.sharedFaceId,
+    distance: 0.3,
+  });
+  assert.equal(result.status, 'conflict');
+  assert.deepEqual(f.domain.getSnapshot(), before);
+});
 
 test('automatic exterior stations retire after expansion and return at the default thickness', () => {
   const f = fixture(0.2, 0.2);
