@@ -31,7 +31,8 @@ function pieceEnds(context, roomId, index) {
  * Every piece end on a room line must be a vertex. A missing one is inserted with a new
  * `physicalBoundaryId` (shared by both rooms at that boundary); a collinear vertex that is not an
  * explicit cut and lies inside one piece, or between two caps of one source, is removed, joining
- * its edges. Corners and cuts stay.
+ * its edges. A collinear vertex left at a piece end without a `physicalBoundaryId` (a corner left
+ * in line, G1) gets that end's, as an inserted one does. Corners and cuts stay.
  *
  * Edge identity: an output edge keeps the ID of a source edge whose row is its subject's
  * reference row, else whose row has its subject, else the first; other edges get new IDs.
@@ -48,6 +49,7 @@ export function placeRoomStations(context, room, markers) {
     );
   const locate = (edge) => edge && context.edgeLine.get(`${room.id}:${edge.id}`);
   const removed = new Set();
+  const marked = new Map();
   for (let i = 0; i < count; i++) {
     const vertex = room.vertices[i];
     const [before, after] = [edgeAt((i + count - 1) % count), edgeAt(i)].map(locate);
@@ -70,6 +72,16 @@ export function placeRoomStations(context, room, markers) {
       );
     const [ending, starting] = [capAt(true), capAt(false)];
     if (inside || (ending && starting && ending.piece === starting.piece)) removed.add(vertex.id);
+    else if (!vertex.physicalBoundaryId) {
+      // A corner left in line (a collapsed Split portion's corner, G1) bounds two walls: it is a
+      // station, so it moves along its line and Rejoin can join the two.
+      const end = pieceEnds(context, room.id, after.line.index).find(
+        (entry) => Math.abs(entry.station - station) <= SAME
+      );
+      if (!end) continue;
+      if (!markers.has(end.key)) markers.set(end.key, context.createId());
+      marked.set(vertex.id, markers.get(end.key));
+    }
   }
   const start = room.vertices.findIndex((vertex) => !removed.has(vertex.id));
   if (start < 0) return { room, outputs: [] };
@@ -88,7 +100,8 @@ export function placeRoomStations(context, room, markers) {
     const located = locate(edge);
     if (!removed.has(vertex.id)) {
       if (current) close(vertex.id);
-      vertices.push(vertex);
+      const boundaryId = marked.get(vertex.id);
+      vertices.push(boundaryId ? { ...vertex, physicalBoundaryId: boundaryId } : vertex);
       current = { startId: vertex.id, line: located?.line ?? null, sources: [] };
     }
     const [from, to] = located ? [located.edge.from, located.edge.to] : [0, 0];

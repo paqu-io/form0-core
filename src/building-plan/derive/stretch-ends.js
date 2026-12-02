@@ -62,6 +62,22 @@ function leaveAroundReturn(s, end, atEnd, stay, point) {
 }
 
 /**
+ * The moved line's end vertex leaves for the jog's foot (G1; I3 (b), as the old engine's
+ * `56cd5e5`). A cut on it stays when the foot carries the same cut: the jog between the Split's
+ * portions closed and the Split point is straight again. Otherwise the jog was a Split portion that
+ * collapsed onto a corner, and the cut retires in this room: no vertex keeps it.
+ */
+function settleCut(s, gone, foot) {
+  const cutId = gone.vertex.editingCutId;
+  if (!cutId || foot.vertex.editingCutId === cutId) return;
+  for (const entry of s.list)
+    if (entry.vertex.editingCutId === cutId) {
+      const { editingCutId: _, ...vertex } = entry.vertex;
+      entry.vertex = vertex;
+    }
+}
+
+/**
  * Reconnect one end of the moved stretch (`end` as planned; `atEnd`: its end, else its start).
  */
 export function reconnectEnd(s, end, atEnd) {
@@ -175,6 +191,7 @@ export function reconnectEnd(s, end, atEnd) {
     // The moved line now runs on the continuation: its last edge reaches the continuation's
     // first vertex, which is read back on the old line like a slid corner.
     removed.add(corner.vertex.id);
+    settleCut(s, corner, foot);
     foot.out = foot.back;
     foot.back = unmapAt(atEnd)(foot.back);
     foot.run = true;
