@@ -276,36 +276,62 @@ test('a door on disappearing automatic coverage uses the existing explicit remov
   assert.deepEqual(f.session.validate(), []);
 });
 
-test(
-  'a stationary pinned wall remains a constraint when an automatic shoulder reaches its corner',
-  {
-    todo: 'G18 (switch triage): pinned faces ask a question instead of refusing with pinned_wall_conflict',
-  },
-  () => {
-    const f = fixture('interior'),
-      before = f.session.getSnapshot(),
-      floor = before.floors[0];
-    const face = floor.rooms[0].faces.find(
-      (face) => floor.walls.find((wall) => wall.id === face.wallId).autoLabel === 'W2'
+// G18 (switch triage, 2026-12-03): not a gap. The old engine refused because its own reshape
+// changed W6 where the shoulder reached its corner; the derived drag leaves W6 as it is (R1: the
+// Bedroom runs along Room 2's bottom at W5's current width, W5 wholly shared, its face unmoved),
+// so its pin holds. A pinned wall a drag would change still refuses: W5, divided by a shorter
+// drag's shoulder.
+test('a stationary pinned wall remains a constraint when an automatic shoulder reaches its corner', () => {
+  const f = fixture('interior'),
+    before = f.session.getSnapshot(),
+    floor = before.floors[0];
+  const roomFace = (index, label) =>
+    floor.rooms[index].faces.find(
+      (face) => floor.walls.find((wall) => wall.id === face.wallId).autoLabel === label
     );
-    const pinned = floor.rooms[1].faces.find(
-      (face) => floor.walls.find((wall) => wall.id === face.wallId).autoLabel === 'W6'
+  const face = roomFace(0, 'W2');
+  const operation = (pinned, distance = 4) => ({
+    type: 'resize_face',
+    floorId: f.floorId,
+    faceId: face.id,
+    distance,
+    pinnedFaceIds: [pinned.id],
+  });
+  const refused = f.session.apply(operation(roomFace(1, 'W5'), 1));
+  assert.equal(refused.status, 'conflict');
+  assert.ok(
+    refused.issues.some((issue) => issue.code === 'pinned_wall_conflict'),
+    JSON.stringify(refused.issues)
+  );
+  assert.deepEqual(f.session.getSnapshot(), before);
+
+  const pinned = roomFace(1, 'W6');
+  const wallOf = (snapshot) =>
+    snapshot.floors[0].walls.find(
+      (wall) =>
+        wall.id === snapshot.floors[0].rooms[1].faces.find((entry) => entry.id === pinned.id).wallId
     );
-    const result = f.session.apply({
-      type: 'resize_face',
-      floorId: f.floorId,
-      faceId: face.id,
-      distance: 4,
-      pinnedFaceIds: [pinned.id],
+  let result = f.session.apply(operation(pinned));
+  // Under 'ask' the new contact is reviewed (the G5 family); either answer gives this plan.
+  if (result.status === 'pending')
+    result = f.session.resolveUIRequest(result.uiOperations[0].params.requestId, {
+      value: 'apply',
     });
-    assert.equal(result.status, 'conflict');
-    assert.ok(
-      result.issues.some((issue) => issue.code === 'pinned_wall_conflict'),
-      JSON.stringify(result.issues)
-    );
-    assert.deepEqual(f.session.getSnapshot(), before);
-  }
-);
+  assert.equal(result.status, 'applied', JSON.stringify(result.issues));
+  const after = f.session.getSnapshot();
+  // Room 2's corners hold (the station where the Bedroom's old corner was goes with it).
+  const corners = (vertices) =>
+    vertices
+      .filter((v, i) => {
+        const [a, b] = [vertices.at(i - 1), vertices[(i + 1) % vertices.length]];
+        return Math.abs((v.x - a.x) * (b.y - v.y) - (v.y - a.y) * (b.x - v.x)) > 1e-9;
+      })
+      .map(({ x, y }) => [x, y]);
+  assert.deepEqual(corners(after.floors[0].rooms[1].vertices), corners(floor.rooms[1].vertices));
+  assert.deepEqual(wallOf(after).segments, wallOf(before).segments);
+  assert.deepEqual(f.session.validate(), []);
+  assert.deepEqual(buildingPlanBoundaryClearanceIssues(after.floors[0]), []);
+});
 
 test('cancelling a multi-gesture child restores automatic ownership and earlier parent answers', () => {
   const f = fixture('exterior');
