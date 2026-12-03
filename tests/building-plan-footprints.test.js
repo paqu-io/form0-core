@@ -398,40 +398,38 @@ for (const preserveWallGrouping of [false, true])
     assert.deepEqual(f.session.getSnapshot().floors[0].observations, before.floors[0].observations);
   });
 
-test(
-  'detachment preserves an intentionally authored free-standing wall outside the remaining room',
-  { todo: 'G15 (switch triage): create_wall accepts a free wall partly outside its room' },
-  () => {
-    const f = fixture();
-    f.apply({
-      type: 'create_wall',
-      roomId: f.snapshot.floors[0].rooms[1].id,
-      vertices: [
-        { x: 1, y: 4 },
-        { x: 6, y: 4 },
-      ],
-      values: { wall_label: 'Authored partition' },
-    });
-    const wall = f.session
-      .getSnapshot()
-      .floors[0].walls.find((w) => w.values.wall_label === 'Authored partition');
-    f.apply({
-      type: 'move_room',
-      roomId: f.snapshot.floors[0].rooms[0].id,
-      delta: { x: 0, y: -5 },
-    });
-    assert.deepEqual(
-      f.session.getSnapshot().floors[0].walls.find((w) => w.id === wall.id),
-      wall
-    );
-    assert.ok(
-      covers(
-        f.scene().wallFootprints.filter((w) => w.id === wall.id),
-        { x: 150, y: 390 }
-      )
-    );
-  }
-);
+// G15 (switch triage, 2026-12-03): a free wall partly outside its room can't be authored any more
+// (D8: create_wall refuses, room-contents); the detachment keeps a free wall in the room that stays.
+test('detachment preserves an intentionally authored free-standing wall in the remaining room', () => {
+  const f = fixture();
+  f.apply({
+    type: 'create_wall',
+    roomId: f.snapshot.floors[0].rooms[1].id,
+    vertices: [
+      { x: 4, y: 4 },
+      { x: 6, y: 4 },
+    ],
+    values: { wall_label: 'Authored partition' },
+  });
+  const wall = f.session
+    .getSnapshot()
+    .floors[0].walls.find((w) => w.values.wall_label === 'Authored partition');
+  f.apply({
+    type: 'move_room',
+    roomId: f.snapshot.floors[0].rooms[0].id,
+    delta: { x: 0, y: -5 },
+  });
+  assert.deepEqual(
+    f.session.getSnapshot().floors[0].walls.find((w) => w.id === wall.id),
+    wall
+  );
+  assert.ok(
+    covers(
+      f.scene().wallFootprints.filter((w) => w.id === wall.id),
+      { x: 500, y: 390 }
+    )
+  );
+});
 
 test('an exterior opening follows its physical owner when its room detaches', () => {
   const f = fixture();
