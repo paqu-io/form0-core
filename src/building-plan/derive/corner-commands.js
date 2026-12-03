@@ -96,7 +96,7 @@ export function moveCorner(primary, operation, { createId, specifications }) {
   }));
 
   const runs = cornerNeighbourRuns(derived, room, sides);
-  prepareEnds(derived, runs);
+  prepareEnds(derived, runs, primary.subjects);
 
   // The corner's own room: its runs turn; rows and openings keep their place from the end that
   // stayed. On a side whose line keeps its place, stations stay (or leave once passed).

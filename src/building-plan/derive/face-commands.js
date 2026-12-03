@@ -96,7 +96,7 @@ function resizeOnce(
     runs[0].partnerRun = run;
     runs[0].width = plan.width ?? follower.width;
   }
-  prepareEnds(derived, runs);
+  prepareEnds(derived, runs, primary.subjects);
 
   // R1: the moved lines and the jogs adapt to the faces already in place.
   const context = {

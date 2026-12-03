@@ -11,13 +11,14 @@ import {
 } from '../src/index.js';
 import { createBuildingPlanExample } from '../examples/building-plan/create-example.js';
 
-function fixture() {
+function fixture(editingPolicy = {}) {
   const f = createBuildingPlanExample();
   let serial = 0;
   const session = createBuildingPlanSession({
     snapshot: f.snapshot,
     properties: f.meta.properties,
     createId: () => `cut-test-${++serial}`,
+    editingPolicy,
   });
   const apply = (operation) => {
     const result = session.apply({ floorId: f.floorId, ...operation });
@@ -79,38 +80,35 @@ test('an editing cut divides physical ownership and copies accepted surface answ
   assert.deepEqual(f.session.validate(), []);
 });
 
-test(
-  'moving a split portion creates an orthogonal local jog and keeps the explicit cut after realignment',
-  { todo: 'G9 (switch triage): with move_wall, M7 refuses dragging a pushed Split portion back' },
-  () => {
-    const f = fixture();
-    const cut = f.apply({ type: 'split_face', faceId: f.faceA, offset: 1.5 }).created.id;
-    f.apply({ type: 'resize_face', faceId: f.faceA, distance: 0.6 });
-    const moved = f.session.getSnapshot().floors[0];
-    for (const room of moved.rooms)
-      for (const edge of room.edges) {
-        const a = room.vertices.find((v) => v.id === edge.startId);
-        const b = room.vertices.find((v) => v.id === edge.endId);
-        assert.ok(
-          a.x === b.x || a.y === b.y,
-          'A local edit must leave straight orthogonal boundaries.'
-        );
-      }
-    const room = moved.rooms[0];
-    assert.ok(room.vertices.some((v) => v.x === 0 && v.y === 3));
-    const movingEdge = room.edges.find((edge) =>
-      [edge.startId, edge.endId].every((id) => room.vertices.find((v) => v.id === id).y === 3.6)
-    );
-    const movingFace = room.faces.find((face) => face.edgeIds.includes(movingEdge.id));
-    f.apply({ type: 'resize_face', faceId: movingFace.id, distance: -0.6 });
-    for (const restored of f.session.getSnapshot().floors[0].rooms) {
-      assert.ok(restored.vertices.some((v) => v.editingCutId === cut));
-      assert.equal(originalVertices(restored).length, 5);
+test('moving a split portion creates an orthogonal local jog and keeps the explicit cut after realignment', () => {
+  // Today's shared-wall drag (F5): with widen, Room 2 stays pushed outside an entry (F7).
+  const f = fixture({ sharedWallDrag: 'move_wall' });
+  const cut = f.apply({ type: 'split_face', faceId: f.faceA, offset: 1.5 }).created.id;
+  f.apply({ type: 'resize_face', faceId: f.faceA, distance: 0.6 });
+  const moved = f.session.getSnapshot().floors[0];
+  for (const room of moved.rooms)
+    for (const edge of room.edges) {
+      const a = room.vertices.find((v) => v.id === edge.startId);
+      const b = room.vertices.find((v) => v.id === edge.endId);
+      assert.ok(
+        a.x === b.x || a.y === b.y,
+        'A local edit must leave straight orthogonal boundaries.'
+      );
     }
-    f.apply({ type: 'rejoin_cut', cutId: cut });
-    assert.ok(f.session.getSnapshot().floors[0].rooms.every((room) => room.faces.length === 5));
+  const room = moved.rooms[0];
+  assert.ok(room.vertices.some((v) => v.x === 0 && v.y === 3));
+  const movingEdge = room.edges.find((edge) =>
+    [edge.startId, edge.endId].every((id) => room.vertices.find((v) => v.id === id).y === 3.6)
+  );
+  const movingFace = room.faces.find((face) => face.edgeIds.includes(movingEdge.id));
+  f.apply({ type: 'resize_face', faceId: movingFace.id, distance: -0.6 });
+  for (const restored of f.session.getSnapshot().floors[0].rooms) {
+    assert.ok(restored.vertices.some((v) => v.editingCutId === cut));
+    assert.equal(originalVertices(restored).length, 5);
   }
-);
+  f.apply({ type: 'rejoin_cut', cutId: cut });
+  assert.ok(f.session.getSnapshot().floors[0].rooms.every((room) => room.faces.length === 5));
+});
 
 test('Rejoin removes a compatible shared cut atomically and Undo restores its rows and identity', () => {
   const f = fixture();

@@ -12,9 +12,10 @@ const samePlace = (p, q, width) => Math.hypot(p.x - q.x, p.y - q.y) <= width + S
 
 /**
  * How each moved stretch (a run) reconnects at its ends, and each end's partner: the end of the
- * run across the moved wall at the same place.
+ * run across the moved wall at the same place. `subjects` (the primary's) lets a junction's corner
+ * block move with the stretch (G9, `endSituation`).
  */
-export function prepareEnds(derived, runs) {
+export function prepareEnds(derived, runs, subjects = null) {
   const key = (line) => `${line.roomId}:${line.index}`;
   const moving = new Set(runs.filter((run) => !run.stationary).map((run) => key(run.line)));
   for (const run of runs)
@@ -26,7 +27,15 @@ export function prepareEnds(derived, runs) {
       situation: holdContactJog(
         derived,
         moving,
-        endSituation(derived.lines, derived.caps, run.line, atEnd ? run.to : run.from, atEnd)
+        endSituation(
+          derived.lines,
+          derived.caps,
+          run.line,
+          atEnd ? run.to : run.from,
+          atEnd,
+          derived.pieces,
+          subjects
+        )
       ),
     }));
   for (const run of runs)
@@ -246,7 +255,7 @@ function refreshRun(primary, run, specifications) {
   if (to - from <= SAME) return null;
   const next = { ...run, line, from, to };
   const partner = run.ends.map((end) => end.partner);
-  prepareEnds(fresh, [next]);
+  prepareEnds(fresh, [next], primary.subjects);
   next.ends.forEach((end, index) => (end.partner = partner[index]));
   return next;
 }

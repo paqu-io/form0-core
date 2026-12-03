@@ -152,7 +152,7 @@ export function changeThickness(primary, before, operation, { createId, specific
   // 2026-11-20): its face moves by half the change.
   shiftPartitions(primary, before, specifications);
   if (!moving.length) return { result: { carvedRoomIds: [] }, preferredRoomIds: all };
-  prepareEnds(derived, [...moving, ...staying]);
+  prepareEnds(derived, [...moving, ...staying], primary.subjects);
   // Ends paired at the current width; jogs keep clear of the wall at its new width.
   for (const run of moving) run.width = run.next;
   const across = [...moving, ...staying].map((run) => run.partnerRun?.roomId).filter(Boolean);
