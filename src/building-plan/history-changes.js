@@ -93,16 +93,22 @@ export function patch(root, change, inverse) {
   if (change.kind === 'order') {
     const entry = locate(root, change.path);
     if (!entry || !Array.isArray(entry.value)) return false;
-    const expected = inverse ? change.after : change.before;
-    if (
-      !equalValue(
-        entry.value.map((item) => item.id),
-        expected
-      )
-    )
-      return false;
+    // The order change comes after the array's own additions and removals (G22). Applied, they
+    // are done: the array holds the entries of `after`, the added ones perhaps out of place.
+    // Undone, it comes first: the array is still `after`; entries the edit added go to the end,
+    // where their own changes remove them, and removed ones return at their index once the rest
+    // are in their former order.
+    const ids = entry.value.map((item) => item.id);
+    const found = inverse
+      ? equalValue(ids, change.after)
+      : ids.length === change.after.length && change.after.every((id) => ids.includes(id));
+    if (!found) return false;
     const order = inverse ? change.before : change.after;
-    entry.parent[entry.key] = order.map((id) => entry.value.find((item) => item.id === id));
+    const byId = new Map(entry.value.map((item) => [item.id, item]));
+    entry.parent[entry.key] = [
+      ...order.filter((id) => byId.has(id)).map((id) => byId.get(id)),
+      ...entry.value.filter((item) => !order.includes(item.id)),
+    ];
     return true;
   }
   const entry = locate(root, change.path);
