@@ -808,191 +808,179 @@ test('Rejoin cannot retire a wall row with an open editor, and succeeds after th
 
 for (const preserveWallGrouping of [false, true])
   for (const movingRight of [false, true])
-    test(
-      `a split internal partition moves locally, keeps its cut after straightening, and Rejoins (grouped=${preserveWallGrouping}, right=${movingRight})`,
-      {
-        todo: 'G11 (switch triage): straightening a partition portion or return refuses with partition_alignment',
-      },
-      () => {
-        const f = fixture();
-        f.session.setEditingPolicy({ preserveWallGrouping });
-        const wallId = f.apply({
-          type: 'create_wall',
-          roomId: f.snapshot.floors[0].rooms[0].id,
-          vertices: [
-            { x: 1, y: 1 },
-            { x: 4, y: 1 },
-          ],
-        }).created.id;
-        const openingId = f.apply({
-          type: 'create_opening',
-          wallId,
-          kind: 'window',
-          offset: 1.5,
-          width: 0.6,
-          height: 1,
-          sillHeight: 1,
-        }).created.id;
-        const first = f.session
-          .getSnapshot()
-          .floors[0].rooms[0].faces.find((face) => face.wallId === wallId);
-        const cutId = f.apply({ type: 'split_face', faceId: first.id, offset: 1 }).created.id;
-        const second = f.session
-          .getSnapshot()
-          .floors[0].rooms[0].faces.find(
-            (face) => face.lineage?.editingOriginFaceId === first.id && face.id !== first.id
-          );
-        const moving = movingRight ? second : first,
-          stationary = movingRight ? first : second;
-        const xs = movingRight ? [2, 4] : [1, 2];
-        f.apply({
-          type: 'update_wall',
-          wallId,
-          faceId: moving.id,
-          vertices: xs.map((x) => ({ x, y: 1.5 })),
-        });
-        let floor = f.session.getSnapshot().floors[0];
-        assert.equal(floor.rooms[0].faces.filter((face) => face.freePath).length, 3);
-        assert.equal(floor.walls.length, 12);
-        assert.ok(
-          floor.rooms[0].faces
-            .find((face) => face.id === stationary.id)
-            .freePath.every((point) => point.y === 1)
+    test(`a split internal partition moves locally, keeps its cut after straightening, and Rejoins (grouped=${preserveWallGrouping}, right=${movingRight})`, () => {
+      const f = fixture();
+      f.session.setEditingPolicy({ preserveWallGrouping });
+      const wallId = f.apply({
+        type: 'create_wall',
+        roomId: f.snapshot.floors[0].rooms[0].id,
+        vertices: [
+          { x: 1, y: 1 },
+          { x: 4, y: 1 },
+        ],
+      }).created.id;
+      const openingId = f.apply({
+        type: 'create_opening',
+        wallId,
+        kind: 'window',
+        offset: 1.5,
+        width: 0.6,
+        height: 1,
+        sillHeight: 1,
+      }).created.id;
+      const first = f.session
+        .getSnapshot()
+        .floors[0].rooms[0].faces.find((face) => face.wallId === wallId);
+      const cutId = f.apply({ type: 'split_face', faceId: first.id, offset: 1 }).created.id;
+      const second = f.session
+        .getSnapshot()
+        .floors[0].rooms[0].faces.find(
+          (face) => face.lineage?.editingOriginFaceId === first.id && face.id !== first.id
         );
-        const record = writeBuildingPlanRecord({ meta: f.meta, plan: f.session.getSnapshot() });
-        const scene = buildingPlanCanvasSnapshot({
-          meta: f.meta,
-          record,
-          plan: f.session.getSnapshot(),
-          gridSize: 1,
-        });
-        const covers = (point) =>
-          scene.wallFootprints.some((wall) =>
-            wall.polygons.some((polygon) => {
-              const sides = polygon.map((a, index) => {
-                const b = polygon[(index + 1) % polygon.length];
-                return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
-              });
-              return (
-                sides.every((value) => value >= -1e-6) || sides.every((value) => value <= 1e-6)
-              );
-            })
-          );
-        assert.ok(
-          covers({ x: movingRight ? 2.1 : 1.9, y: 0.9 }),
-          'The partition return has continuous corner material.'
-        );
-        // J5 (4d): the portion and its return stay joined at the crossing of their lines, so the
-        // corner beyond them is material too (today left them apart).
-        assert.ok(covers({ x: movingRight ? 1.9 : 2.1, y: 1.1 }));
-        assert.ok(
-          readBuildingPlanRecord({ meta: f.meta, record }).floors[0].rooms[0].faces.some(
-            (face) => face.lineage?.editingReturn
-          )
-        );
-        assert.deepEqual(f.session.validate(), []);
-        const moved = f.session.getSnapshot();
-        assert.equal(f.session.undo().status, 'undone');
-        assert.equal(f.session.redo().status, 'redone');
-        assert.deepEqual(f.session.getSnapshot(), moved);
-        const selected = floor.rooms[0].faces.find((face) => face.id === moving.id);
-        f.apply({
-          type: 'update_wall',
-          wallId: selected.wallId,
-          faceId: moving.id,
-          vertices: xs.map((x) => ({ x, y: 1 })),
-        });
-        floor = f.session.getSnapshot().floors[0];
-        assert.equal(floor.rooms[0].faces.filter((face) => face.freePath).length, 2);
-        assert.ok(
-          floor.rooms[0].faces.some((face) =>
-            face.freePath?.some((point) => point.editingCutId === cutId)
-          )
-        );
-        f.apply({ type: 'rejoin_cut', cutId });
-        assert.equal(
-          f.session.getSnapshot().floors[0].rooms[0].faces.filter((face) => face.freePath).length,
-          1
-        );
-        assert.equal(f.session.getSnapshot().floors[0].walls.length, 10);
-        const opening = f.session
-          .getSnapshot()
-          .floors[0].walls.flatMap((wall) => wall.windows)
-          .find((opening) => opening.id === openingId);
-        assert.equal(opening.width, 0.6);
-        assert.equal(opening.offset, 1.5);
-        assert.deepEqual(f.session.validate(), []);
-      }
-    );
-
-test(
-  'straightening a partition return offers the existing explicit opening-removal resolution',
-  {
-    todo: 'G11 (switch triage): straightening a partition portion or return refuses with partition_alignment',
-  },
-  () => {
-    const f = fixture();
-    const wallId = f.apply({
-      type: 'create_wall',
-      roomId: f.snapshot.floors[0].rooms[0].id,
-      vertices: [
-        { x: 1, y: 1 },
-        { x: 4, y: 1 },
-      ],
-    }).created.id;
-    const first = f.session
-      .getSnapshot()
-      .floors[0].rooms[0].faces.find((face) => face.wallId === wallId);
-    f.apply({ type: 'split_face', faceId: first.id, offset: 1 });
-    const second = f.session
-      .getSnapshot()
-      .floors[0].rooms[0].faces.find(
-        (face) => face.lineage?.editingOriginFaceId === first.id && face.id !== first.id
+      const moving = movingRight ? second : first,
+        stationary = movingRight ? first : second;
+      const xs = movingRight ? [2, 4] : [1, 2];
+      f.apply({
+        type: 'update_wall',
+        wallId,
+        faceId: moving.id,
+        vertices: xs.map((x) => ({ x, y: 1.5 })),
+      });
+      let floor = f.session.getSnapshot().floors[0];
+      assert.equal(floor.rooms[0].faces.filter((face) => face.freePath).length, 3);
+      assert.equal(floor.walls.length, 12);
+      assert.ok(
+        floor.rooms[0].faces
+          .find((face) => face.id === stationary.id)
+          .freePath.every((point) => point.y === 1)
       );
-    f.apply({
-      type: 'update_wall',
-      wallId,
-      faceId: second.id,
-      vertices: [
-        { x: 2, y: 1.6 },
-        { x: 4, y: 1.6 },
-      ],
-    });
-    let floor = f.session.getSnapshot().floors[0];
-    const connector = floor.rooms[0].faces.find((face) => face.lineage?.editingReturn);
-    const openingId = f.apply({
-      type: 'create_opening',
-      wallId: connector.wallId,
-      kind: 'window',
-      offset: 0.1,
-      width: 0.2,
-      height: 1,
-      sillHeight: 1,
-    }).created.id;
-    const before = f.session.getSnapshot();
-    floor = before.floors[0];
-    const operation = {
-      type: 'update_wall',
-      floorId: f.floorId,
-      wallId: floor.rooms[0].faces.find((face) => face.id === second.id).wallId,
-      faceId: second.id,
-      vertices: [
-        { x: 2, y: 1 },
-        { x: 4, y: 1 },
-      ],
-    };
-    const rejected = f.session.apply(operation);
-    assert.equal(rejected.issues[0].code, 'opening_cut_requires_confirmation');
-    assert.deepEqual(rejected.issues[0].openingIds, [openingId]);
-    assert.deepEqual(f.session.getSnapshot(), before);
-    f.apply({ ...operation, removeOpeningIds: [openingId] });
-    assert.ok(
-      !f.session
+      const record = writeBuildingPlanRecord({ meta: f.meta, plan: f.session.getSnapshot() });
+      const scene = buildingPlanCanvasSnapshot({
+        meta: f.meta,
+        record,
+        plan: f.session.getSnapshot(),
+        gridSize: 1,
+      });
+      const covers = (point) =>
+        scene.wallFootprints.some((wall) =>
+          wall.polygons.some((polygon) => {
+            const sides = polygon.map((a, index) => {
+              const b = polygon[(index + 1) % polygon.length];
+              return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
+            });
+            return sides.every((value) => value >= -1e-6) || sides.every((value) => value <= 1e-6);
+          })
+        );
+      assert.ok(
+        covers({ x: movingRight ? 2.1 : 1.9, y: 0.9 }),
+        'The partition return has continuous corner material.'
+      );
+      // J5 (4d): the portion and its return stay joined at the crossing of their lines, so the
+      // corner beyond them is material too (today left them apart).
+      assert.ok(covers({ x: movingRight ? 1.9 : 2.1, y: 1.1 }));
+      assert.ok(
+        readBuildingPlanRecord({ meta: f.meta, record }).floors[0].rooms[0].faces.some(
+          (face) => face.lineage?.editingReturn
+        )
+      );
+      assert.deepEqual(f.session.validate(), []);
+      const moved = f.session.getSnapshot();
+      assert.equal(f.session.undo().status, 'undone');
+      assert.equal(f.session.redo().status, 'redone');
+      assert.deepEqual(f.session.getSnapshot(), moved);
+      // Back into line, sent as the canvas sends it: the stored face moved. A free wall's
+      // return stands centred on its split point (4a-4), so the moved portion's face ends half
+      // the wall's width past it (2.1 or 1.9), not at the face as split (G11: a test artefact).
+      const selected = floor.rooms[0].faces.find((face) => face.id === moving.id);
+      f.apply({
+        type: 'update_wall',
+        wallId: selected.wallId,
+        faceId: moving.id,
+        vertices: selected.freePath.map(({ x }) => ({ x, y: 1 })),
+      });
+      floor = f.session.getSnapshot().floors[0];
+      assert.equal(floor.rooms[0].faces.filter((face) => face.freePath).length, 2);
+      assert.ok(
+        floor.rooms[0].faces.some((face) =>
+          face.freePath?.some((point) => point.editingCutId === cutId)
+        )
+      );
+      f.apply({ type: 'rejoin_cut', cutId });
+      assert.equal(
+        f.session.getSnapshot().floors[0].rooms[0].faces.filter((face) => face.freePath).length,
+        1
+      );
+      assert.equal(f.session.getSnapshot().floors[0].walls.length, 10);
+      const opening = f.session
         .getSnapshot()
         .floors[0].walls.flatMap((wall) => wall.windows)
-        .some((opening) => opening.id === openingId)
+        .find((opening) => opening.id === openingId);
+      assert.equal(opening.width, 0.6);
+      assert.equal(opening.offset, 1.5);
+      assert.deepEqual(f.session.validate(), []);
+    });
+
+test('straightening a partition return offers the existing explicit opening-removal resolution', () => {
+  const f = fixture();
+  const wallId = f.apply({
+    type: 'create_wall',
+    roomId: f.snapshot.floors[0].rooms[0].id,
+    vertices: [
+      { x: 1, y: 1 },
+      { x: 4, y: 1 },
+    ],
+  }).created.id;
+  const first = f.session
+    .getSnapshot()
+    .floors[0].rooms[0].faces.find((face) => face.wallId === wallId);
+  f.apply({ type: 'split_face', faceId: first.id, offset: 1 });
+  const second = f.session
+    .getSnapshot()
+    .floors[0].rooms[0].faces.find(
+      (face) => face.lineage?.editingOriginFaceId === first.id && face.id !== first.id
     );
-    f.session.undo();
-    assert.deepEqual(f.session.getSnapshot(), before);
-  }
-);
+  f.apply({
+    type: 'update_wall',
+    wallId,
+    faceId: second.id,
+    vertices: [
+      { x: 2, y: 1.6 },
+      { x: 4, y: 1.6 },
+    ],
+  });
+  let floor = f.session.getSnapshot().floors[0];
+  const connector = floor.rooms[0].faces.find((face) => face.lineage?.editingReturn);
+  const openingId = f.apply({
+    type: 'create_opening',
+    wallId: connector.wallId,
+    kind: 'window',
+    offset: 0.1,
+    width: 0.2,
+    height: 1,
+    sillHeight: 1,
+  }).created.id;
+  const before = f.session.getSnapshot();
+  floor = before.floors[0];
+  // The stored face moved back into line, as the canvas sends it (4a-4: it ends at 1.9).
+  const moved = floor.rooms[0].faces.find((face) => face.id === second.id);
+  const operation = {
+    type: 'update_wall',
+    floorId: f.floorId,
+    wallId: moved.wallId,
+    faceId: second.id,
+    vertices: moved.freePath.map(({ x }) => ({ x, y: 1 })),
+  };
+  const rejected = f.session.apply(operation);
+  assert.equal(rejected.issues[0].code, 'opening_cut_requires_confirmation');
+  assert.deepEqual(rejected.issues[0].openingIds, [openingId]);
+  assert.deepEqual(f.session.getSnapshot(), before);
+  f.apply({ ...operation, removeOpeningIds: [openingId] });
+  assert.ok(
+    !f.session
+      .getSnapshot()
+      .floors[0].walls.flatMap((wall) => wall.windows)
+      .some((opening) => opening.id === openingId)
+  );
+  f.session.undo();
+  assert.deepEqual(f.session.getSnapshot(), before);
+});
