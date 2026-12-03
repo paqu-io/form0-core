@@ -3,8 +3,8 @@ import { SAME, along, lineFrame, offset } from './grid.js';
 import { deriveBuildingPlanPieces } from './pieces.js';
 import { nameOf } from '../wall-children.js';
 
-const refuse = (code, message) => {
-  throw Object.assign(new Error(message), { issues: [{ code, message }] });
+const refuse = (code, message, details = {}) => {
+  throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
 };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const lengthOf = (room, edge) => {
@@ -28,9 +28,11 @@ export function removeStation(primary, room, vertexId, dropEdgeId) {
     .flatMap((subject) => subject.openings || [])
     .find((opening) => dropped.some((anchor) => anchor.faceId === opening.faceId));
   if (crossing)
+    // Named, so the session offers its removal, as for a face drag (G23).
     refuse(
       'opening_crosses_edit_boundary',
-      `${nameOf(crossing)} crosses this wall edit. Move it or split a different portion.`
+      `${nameOf(crossing)} crosses this wall edit. Move it or split a different portion.`,
+      { subject: { type: crossing.type, id: crossing.id }, openingIds: [crossing.id] }
     );
   primary.anchors = primary.anchors.filter((anchor) => !dropped.includes(anchor));
   room.vertices = room.vertices.filter((vertex) => vertex.id !== vertexId);

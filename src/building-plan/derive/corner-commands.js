@@ -7,8 +7,8 @@ import { cornerNeighbourRuns } from './corner-neighbours.js';
 import { dropPassedStations, snapStations } from './corner-stations.js';
 import { nameOf } from '../wall-children.js';
 
-const refuse = (code, message) => {
-  throw Object.assign(new Error(message), { issues: [{ code, message }] });
+const refuse = (code, message, details = {}) => {
+  throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
 };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -179,9 +179,11 @@ function respanRoom(primary, room, lengths) {
       );
       const start = startFixed || endFixed ? from : (from + to - opening.width) / 2;
       if (start < -SAME || start + opening.width > next + SAME)
+        // Named, so the session offers its removal, as for a face drag (G23).
         refuse(
           'opening_crosses_edit_boundary',
-          `${nameOf(opening)} crosses this wall edit. Move it or split a different portion.`
+          `${nameOf(opening)} crosses this wall edit. Move it or split a different portion.`,
+          { subject: { type: opening.type, id: opening.id }, openingIds: [opening.id] }
         );
       opening.from = start;
     }

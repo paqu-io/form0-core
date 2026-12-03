@@ -167,3 +167,34 @@ test('a corner move that would break a notched outline refuses, saying what to d
   assert.equal(result.issues[0].message, `This edit would break the room outline. ${SMALLER}`);
   assert.deepEqual(t.session.getSnapshot(), before);
 });
+
+const doorIds = (floor) => floor.walls.flatMap((wall) => wall.doors.map((door) => door.id));
+
+for (const [what, point] of [
+  ['along its wall, past the door', { x: 4, y: 3 }],
+  ["onto the station, collapsing the door's stretch", { x: 3, y: 3 }],
+])
+  test(`a corner moved ${what} asks to remove the door, as face drags do (G23)`, () => {
+    const t = example();
+    const before = t.session.getSnapshot();
+    const [door] = doorIds(t.floor());
+    const result = t.moveCorner(0, [5, 3], point);
+    assert.equal(result.status, 'conflict');
+    assert.equal(result.issues[0].code, 'opening_cut_requires_confirmation');
+    assert.deepEqual(result.issues[0].openingIds, [door]);
+    assert.deepEqual(t.session.getSnapshot(), before);
+    const room = t.floor().rooms[0];
+    const confirmed = t.session.apply({
+      type: 'move_corner',
+      floorId: t.f.floorId,
+      roomId: room.id,
+      vertexId: room.vertices.find((v) => v.x === 5 && v.y === 3).id,
+      point,
+      removeOpeningIds: [door],
+    });
+    assert.equal(confirmed.status, 'applied', JSON.stringify(confirmed.issues));
+    assert.deepEqual(doorIds(t.floor()), []);
+    assert.deepEqual(t.session.validate(), []);
+    assert.equal(t.session.undo().status, 'undone');
+    assert.deepEqual(t.session.getSnapshot(), before);
+  });
