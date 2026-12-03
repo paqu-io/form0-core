@@ -1,10 +1,9 @@
-import { cleanPoint, polygonIssue } from '../geometry.js';
 import { copyBuildingPlanData as copy, equalValue } from '../model.js';
 import { SAME, along } from './grid.js';
 import { deriveBuildingPlanPieces } from './pieces.js';
 import { roomLines } from './room-lines.js';
 import { resizeFace } from './face-commands.js';
-import { nameOf } from '../wall-children.js';
+import { scaleRoom } from './room-scaling.js';
 
 const refuse = (code, message, details = {}) => {
   throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
@@ -19,10 +18,6 @@ const bounds = (vertices) => {
     width: Math.max(...xs) - Math.min(...xs),
     height: Math.max(...ys) - Math.min(...ys),
   };
-};
-const edgeLength = (room, edge) => {
-  const [p, q] = [edge.startId, edge.endId].map((id) => room.vertices.find((v) => v.id === id));
-  return Math.hypot(q.x - p.x, q.y - p.y);
 };
 
 /** The room line through the middle of a stretch, as a key `roomId:index`, if any. */
@@ -152,63 +147,6 @@ export function resizeRoom(primary, operation, options) {
   const drags = combineDrags(primary, options);
   for (const step of steps) drags.drag(step);
   return { result: {}, preferredRoomIds: drags.finish() };
-}
-
-/**
- * Rule 4 (item 3, G16): an opening keeps its width and its distance from the end of its edge that
- * stays; when both ends move, its proportional place (its centre scaled).
- */
-function openingStart(room, before, edge, opening, oldLength, length) {
-  const stays = (id) => {
-    const [a, b] = [before, room.vertices].map((list) => list.find((v) => v.id === id));
-    return near(a.x, b.x) && near(a.y, b.y);
-  };
-  if (stays(edge.startId)) return opening.from;
-  if (stays(edge.endId)) return length - (oldLength - opening.from);
-  const k = length / oldLength;
-  return (opening.from + opening.width / 2) * k - opening.width / 2;
-}
-
-/** A room sharing no wall scales to `rectangle`; rows keep their place in proportion. */
-function scaleRoom(primary, room, old, rectangle) {
-  const scale = (p) =>
-    cleanPoint({
-      ...p,
-      x: rectangle.x + ((p.x - old.x) * rectangle.width) / old.width,
-      y: rectangle.y + ((p.y - old.y) * rectangle.height) / old.height,
-    });
-  const lengths = new Map(room.edges.map((edge) => [edge.id, edgeLength(room, edge)]));
-  const before = room.vertices;
-  room.vertices = room.vertices.map(scale);
-  const problem = polygonIssue(room.vertices);
-  if (problem) refuse('invalid_room_geometry', problem);
-  for (const partition of primary.partitions)
-    if (partition.roomId === room.id) partition.path = partition.path.map(scale);
-  const ratio = new Map(
-    room.edges.map((edge) => [edge.id, edgeLength(room, edge) / lengths.get(edge.id)])
-  );
-  for (const anchor of primary.anchors) {
-    if (anchor.roomId !== room.id || anchor.to == null) continue;
-    anchor.from *= ratio.get(anchor.edgeId);
-    anchor.to *= ratio.get(anchor.edgeId);
-  }
-  const first = new Map();
-  for (const anchor of primary.anchors)
-    if (!first.has(anchor.faceId)) first.set(anchor.faceId, anchor);
-  for (const subject of primary.subjects.values())
-    for (const opening of subject.openings || []) {
-      const anchor = first.get(opening.faceId);
-      if (anchor?.roomId !== room.id) continue;
-      const edge = room.edges.find((entry) => entry.id === anchor.edgeId);
-      const length = lengths.get(edge.id) * ratio.get(edge.id);
-      const start = openingStart(room, before, edge, opening, lengths.get(edge.id), length);
-      if (start < -SAME || start + opening.width > length + SAME)
-        refuse(
-          'opening_crosses_edit_boundary',
-          `${nameOf(opening)} no longer fits its wall. Move it first.`
-        );
-      opening.from = start;
-    }
 }
 
 /**
