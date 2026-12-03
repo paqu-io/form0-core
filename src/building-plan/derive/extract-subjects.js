@@ -61,9 +61,31 @@ function anchorOpening(opening, wall, reference) {
 }
 
 /**
+ * A jog the Split spans: every row of the wall runs between two vertices of one cut (a jog formed
+ * at a cut carries it at both ends, item 4's 4a rule 3). The write-back marks it as separated, as
+ * every wall touching a cut, but it is no division the Split made (G12).
+ */
+function jogAtCut(floor, wall) {
+  let rows = 0;
+  for (const room of floor.rooms)
+    for (const face of room.faces || []) {
+      if (face.wallId !== wall.id) continue;
+      if (face.freePath) return false;
+      const cut = (id) => room.vertices.find((point) => point.id === id)?.editingCutId;
+      for (const edgeId of face.edgeIds || []) {
+        const edge = room.edges.find((entry) => entry.id === edgeId);
+        if (!edge || !cut(edge.startId) || cut(edge.startId) !== cut(edge.endId)) return false;
+        rows++;
+      }
+    }
+  return rows > 0;
+}
+
+/**
  * Wall subjects: the answer-bearing identities of the stored walls, without geometry. Sides keep
  * their identity and answers under the canonical sign (+1 is the reference row's side); the
  * room a side faces is derived. The segment identity and planner markers are carried as data.
+ * `lastWidth` and `cutJog` (see `jogAtCut`) are read from the stored geometry and never written.
  *
  * Resolved `properties` and `provenance` are kept because inheritance reads them (an inherited
  * side value counts as explicit when its provenance is not the schema); write-back resolves
@@ -86,6 +108,7 @@ export function extractBuildingPlanSubjects(floor) {
         Object.entries(segment).filter(([key]) => !GEOMETRY_KEYS.includes(key))
       ),
       lastWidth: Number.isFinite(segment.referenceOffset) ? segment.referenceOffset * 2 : 0,
+      cutJog: jogAtCut(floor, wall),
       sides: (sides || []).map(({ roomId, ...side }) => ({
         ...side,
         sign: side.sign * orientation,

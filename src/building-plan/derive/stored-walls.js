@@ -126,6 +126,7 @@ export function buildStoredWalls(context, rooms, rows) {
       segmentId,
       segmentFlags,
       lastWidth,
+      cutJog: _cutJog,
       sides: _sides,
       openings: _openings,
       ...rest

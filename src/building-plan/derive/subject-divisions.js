@@ -166,7 +166,8 @@ export function divideSubjects(context) {
  * custom rows, and either no answers or a compatible survivor of the same split root. An
  * automatic piece's thickness does not count (contacts and widening write it, F3 and F7); its
  * height does, as the derived core never writes one (G7: a closed jog's return kept its own
- * height only by refusing). Otherwise the edit is refused.
+ * height only by refusing). A jog the Split spans is an automatic piece too, though it touches
+ * the cut (G12: a thicker Split piece's notch closes on a reset). Otherwise the edit is refused.
  */
 export function retireSubjects(context) {
   const live = new Set(
@@ -217,8 +218,10 @@ function capSource(context, subject, live) {
 function retirementSurvivor(context, subject, live) {
   const origin = subject.lineage?.splitFromWallId || subject.lineage?.jogOriginWallId;
   if (!origin) return null;
+  // A jog the Split spans is marked separated but is automatic all the same (G12).
   const automatic =
-    subject.lineage?.automaticDivision && !subject.lineage.explicitPhysicalSeparation;
+    subject.lineage?.automaticDivision &&
+    (!subject.lineage.explicitPhysicalSeparation || subject.cutJog);
   const kept = (owner) =>
     Object.fromEntries(
       Object.entries(owner.overrides || {}).filter(

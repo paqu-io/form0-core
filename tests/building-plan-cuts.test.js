@@ -386,76 +386,70 @@ test('the existing Thickness field edits only a split unshared span and child Ca
   assert.deepEqual(editor.getSnapshot(), baseline);
 });
 
-test(
-  'shared portion thickness anchors the active face, updates both room sides and resets without a micro-jog',
-  {
-    todo: 'G12 (switch triage): resetting a thicker Split piece refuses: its notch step holds copied answers',
-  },
-  () => {
-    const f = fixture();
-    const cutId = f.apply({ type: 'split_face', faceId: f.faceB, offset: 1.5 }).created.id;
-    const before = f.session.getSnapshot();
-    f.apply({
-      type: 'set_property',
-      faceId: f.faceB,
-      activeRoomId: before.floors[0].rooms[1].id,
-      property: 'wall_thickness',
-      value: 0.4,
-    });
-    const after = f.session.getSnapshot();
-    const floor = after.floors[0];
-    assert.ok(floor.walls.every((wall) => wall.segments.length === 1));
-    assert.deepEqual(floor.rooms[1].vertices, before.floors[0].rooms[1].vertices);
-    assert.ok(floor.rooms[0].vertices.some((vertex) => vertex.x === 3 && vertex.y === 2.8));
-    assert.ok(floor.rooms[0].vertices.some((vertex) => vertex.x === 4.5 && vertex.y === 2.8));
-    const selected = floor.rooms[1].faces.find((face) => face.id === f.faceB);
-    const counterpart = floor.rooms[0].faces.find((face) => face.wallId === selected.wallId);
-    const wall = floor.walls.find((wall) => wall.id === selected.wallId);
-    assert.equal(wall.properties.wall_thickness, 0.4);
-    // The retained piece keeps the shared wall's id (W7); the Split's other piece stays 0.2.
-    const other = floor.walls.find(
-      (entry) => entry.id !== wall.id && entry.sides.every((side) => side.roomId)
-    );
-    assert.equal(other.properties.wall_thickness, 0.2);
+test('shared portion thickness anchors the active face, updates both room sides and resets without a micro-jog', () => {
+  const f = fixture();
+  const cutId = f.apply({ type: 'split_face', faceId: f.faceB, offset: 1.5 }).created.id;
+  const before = f.session.getSnapshot();
+  f.apply({
+    type: 'set_property',
+    faceId: f.faceB,
+    activeRoomId: before.floors[0].rooms[1].id,
+    property: 'wall_thickness',
+    value: 0.4,
+  });
+  const after = f.session.getSnapshot();
+  const floor = after.floors[0];
+  assert.ok(floor.walls.every((wall) => wall.segments.length === 1));
+  assert.deepEqual(floor.rooms[1].vertices, before.floors[0].rooms[1].vertices);
+  assert.ok(floor.rooms[0].vertices.some((vertex) => vertex.x === 3 && vertex.y === 2.8));
+  assert.ok(floor.rooms[0].vertices.some((vertex) => vertex.x === 4.5 && vertex.y === 2.8));
+  const selected = floor.rooms[1].faces.find((face) => face.id === f.faceB);
+  const counterpart = floor.rooms[0].faces.find((face) => face.wallId === selected.wallId);
+  const wall = floor.walls.find((wall) => wall.id === selected.wallId);
+  assert.equal(wall.properties.wall_thickness, 0.4);
+  // The retained piece keeps the shared wall's id (W7); the Split's other piece stays 0.2.
+  const other = floor.walls.find(
+    (entry) => entry.id !== wall.id && entry.sides.every((side) => side.roomId)
+  );
+  assert.equal(other.properties.wall_thickness, 0.2);
+  assert.deepEqual(
+    floor.walls
+      .flatMap((wall) => wall.doors)
+      .map(({ id, width, height }) => ({ id, width, height })),
+    before.floors[0].walls
+      .flatMap((wall) => wall.doors)
+      .map(({ id, width, height }) => ({ id, width, height }))
+  );
+  assert.deepEqual(floor.observations, before.floors[0].observations);
+  const projection = buildingPlanCanvasSnapshot({
+    meta: f.meta,
+    record: writeBuildingPlanRecord({ meta: f.meta, plan: after }),
+    plan: after,
+    gridSize: 20,
+  });
+  assert.equal(projection.walls.find((face) => face.id === counterpart.id).thickness, 0.4);
+  assert.equal(projection.walls.find((face) => face.id === f.faceB).thickness, 0.4);
+  const incompatible = f.session.apply({ type: 'rejoin_cut', floorId: f.floorId, cutId });
+  assert.equal(incompatible.status, 'conflict');
+  assert.deepEqual(f.session.getSnapshot(), after);
+  f.session.undo();
+  assert.deepEqual(f.session.getSnapshot(), before);
+  f.session.redo();
+  assert.deepEqual(f.session.getSnapshot(), after);
+  f.apply({
+    type: 'set_property',
+    faceId: f.faceB,
+    activeRoomId: floor.rooms[1].id,
+    property: 'wall_thickness',
+    reset: true,
+  });
+  for (let i = 0; i < 2; i++)
     assert.deepEqual(
-      floor.walls
-        .flatMap((wall) => wall.doors)
-        .map(({ id, width, height }) => ({ id, width, height })),
-      before.floors[0].walls
-        .flatMap((wall) => wall.doors)
-        .map(({ id, width, height }) => ({ id, width, height }))
+      f.session.getSnapshot().floors[0].rooms[i].vertices.map(({ x, y }) => [x, y]),
+      before.floors[0].rooms[i].vertices.map(({ x, y }) => [x, y])
     );
-    assert.deepEqual(floor.observations, before.floors[0].observations);
-    const projection = buildingPlanCanvasSnapshot({
-      meta: f.meta,
-      record: writeBuildingPlanRecord({ meta: f.meta, plan: after }),
-      plan: after,
-      gridSize: 20,
-    });
-    assert.equal(projection.walls.find((face) => face.id === counterpart.id).thickness, 0.4);
-    assert.equal(projection.walls.find((face) => face.id === f.faceB).thickness, 0.4);
-    const incompatible = f.session.apply({ type: 'rejoin_cut', floorId: f.floorId, cutId });
-    assert.equal(incompatible.status, 'conflict');
-    assert.deepEqual(f.session.getSnapshot(), after);
-    f.session.undo();
-    assert.deepEqual(f.session.getSnapshot(), before);
-    f.session.redo();
-    assert.deepEqual(f.session.getSnapshot(), after);
-    f.apply({
-      type: 'set_property',
-      faceId: f.faceB,
-      activeRoomId: floor.rooms[1].id,
-      property: 'wall_thickness',
-      reset: true,
-    });
-    for (let i = 0; i < 2; i++)
-      assert.deepEqual(
-        f.session.getSnapshot().floors[0].rooms[i].vertices.map(({ x, y }) => [x, y]),
-        before.floors[0].rooms[i].vertices.map(({ x, y }) => [x, y])
-      );
-    f.apply({ type: 'rejoin_cut', cutId });
-  }
-);
+  f.apply({ type: 'rejoin_cut', cutId });
+});
 
 test('portion overrides keep live defaults, explicit unknown and readonly intent through round trips', () => {
   const f = fixture();
@@ -608,61 +602,57 @@ test('partition Rejoin retains incompatible local thickness and its explicit cut
   assert.deepEqual(f.session.getSnapshot(), before);
 });
 
-test(
-  'thickness profiles do not own rows or retire another open split-piece editor',
-  {
-    todo: 'G12 (switch triage): resetting a thicker Split piece refuses: its notch step holds copied answers',
-  },
-  () => {
-    const f = fixture();
-    f.apply({ type: 'split_face', faceId: f.faceB, offset: 1.5 });
-    f.apply({
-      type: 'set_property',
-      faceId: f.faceB,
-      property: 'wall_thickness',
-      value: 0.4,
-      activeRoomId: f.session.getSnapshot().floors[0].rooms[1].id,
-    });
-    const editor = createBuildingPlanEditor({
-      meta: f.meta,
-      record: writeBuildingPlanRecord({ meta: f.meta, plan: f.session.getSnapshot() }),
-    });
-    const nodes = f.meta.repeatablesByNodeKey;
-    const model = nodes.walls.fields.find((field) => field.binding?.role === 'storage').dataName;
-    const rows =
-      editor.getRecord().repeatable[nodes.floors.preferredKey][0].repeatable[
-        nodes.rooms.preferredKey
-      ];
-    const path = (room, id) => [
-      { key: nodes.floors.preferredKey, index: 0 },
-      { key: nodes.rooms.preferredKey, index: room },
-      {
-        key: nodes.walls.preferredKey,
-        index: rows[room].repeatable[nodes.walls.preferredKey].findIndex(
-          (row) => JSON.parse(row.values[model]).id === id
-        ),
-      },
+test('thickness profiles do not own rows or retire another open split-piece editor', () => {
+  const f = fixture();
+  f.apply({ type: 'split_face', faceId: f.faceB, offset: 1.5 });
+  f.apply({
+    type: 'set_property',
+    faceId: f.faceB,
+    property: 'wall_thickness',
+    value: 0.4,
+    activeRoomId: f.session.getSnapshot().floors[0].rooms[1].id,
+  });
+  const editor = createBuildingPlanEditor({
+    meta: f.meta,
+    record: writeBuildingPlanRecord({ meta: f.meta, plan: f.session.getSnapshot() }),
+  });
+  const nodes = f.meta.repeatablesByNodeKey;
+  const model = nodes.walls.fields.find((field) => field.binding?.role === 'storage').dataName;
+  const rows =
+    editor.getRecord().repeatable[nodes.floors.preferredKey][0].repeatable[
+      nodes.rooms.preferredKey
     ];
-    const shared = editor.openRow({ path: path(1, f.faceB), scopeId: 'shared' });
-    const floor = editor.getSnapshot().floors[0];
-    assert.ok(floor.walls.every((wall) => !wall.segments[0].junction));
-    const selected = floor.rooms[1].faces.find((face) => face.id === f.faceB);
-    const sibling = floor.rooms[0].faces.find(
-      (face) =>
-        face.wallId !== selected.wallId &&
-        floor.walls.find((wall) => wall.id === face.wallId).sides.every((side) => side.roomId)
-    );
-    assert.ok(sibling);
-    editor.openRow({ path: path(0, sibling.id), scopeId: 'sibling' });
-    assert.equal(
-      editor.updateRow('shared', shared.row, { resetProperties: ['wall_thickness'] }).status,
-      'applied'
-    );
-    assert.ok(editor.hasEditor('sibling'));
-    assert.ok(editor.getSnapshot().floors[0].walls.some((wall) => wall.id === sibling.wallId));
-    assert.equal(editor.getSnapshot().floors[0].walls.length, floor.walls.length);
-  }
-);
+  const path = (room, id) => [
+    { key: nodes.floors.preferredKey, index: 0 },
+    { key: nodes.rooms.preferredKey, index: room },
+    {
+      key: nodes.walls.preferredKey,
+      index: rows[room].repeatable[nodes.walls.preferredKey].findIndex(
+        (row) => JSON.parse(row.values[model]).id === id
+      ),
+    },
+  ];
+  const shared = editor.openRow({ path: path(1, f.faceB), scopeId: 'shared' });
+  const floor = editor.getSnapshot().floors[0];
+  assert.ok(floor.walls.every((wall) => !wall.segments[0].junction));
+  const selected = floor.rooms[1].faces.find((face) => face.id === f.faceB);
+  const sibling = floor.rooms[0].faces.find(
+    (face) =>
+      face.wallId !== selected.wallId &&
+      floor.walls.find((wall) => wall.id === face.wallId).sides.every((side) => side.roomId)
+  );
+  assert.ok(sibling);
+  editor.openRow({ path: path(0, sibling.id), scopeId: 'sibling' });
+  assert.equal(
+    editor.updateRow('shared', shared.row, { resetProperties: ['wall_thickness'] }).status,
+    'applied'
+  );
+  assert.ok(editor.hasEditor('sibling'));
+  assert.ok(editor.getSnapshot().floors[0].walls.some((wall) => wall.id === sibling.wallId));
+  // F4: the notch's two steps (at the Split and past Room 2's west wall) were walls while
+  // notched; they retire with it.
+  assert.equal(editor.getSnapshot().floors[0].walls.length, floor.walls.length - 2);
+});
 
 test('live thickness changes preserve explicit cuts and readonly sessions refuse both commands', () => {
   const f = fixture();
