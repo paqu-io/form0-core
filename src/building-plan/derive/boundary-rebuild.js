@@ -76,7 +76,11 @@ export function rebuildEdges(room, list, oldEdges, jogs, plan, createId) {
       stations &&
       (Math.min(...stations) >= plan.to - SAME || Math.max(...stations) <= plan.from + SAME);
     if (!best && regained) best = nearest;
-    if (!best) refuse('invalid_room_geometry', 'This edit would break the room outline.');
+    if (!best)
+      refuse(
+        'invalid_room_geometry',
+        'This edit would break the room outline. Try a smaller move.'
+      );
     provenance.push({
       startId: pair[0],
       endId: pair[1],

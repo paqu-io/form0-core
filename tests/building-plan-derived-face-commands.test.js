@@ -191,3 +191,25 @@ test('refusals: an extent outside the edge, a non-finite distance, an inverted r
   refused({ faceId: t.f.faceA, distance: Number.NaN }, 'invalid_dimension');
   refused({ faceId: t.f.faceA, distance: -4 }, 'invalid_room_geometry');
 });
+
+for (const [label, message] of [
+  ['W3', "make the room's walls cross"],
+  ['W1', 'collapse the room'],
+])
+  test(`dragging ${label} across its room refuses, saying what to do (G6)`, () => {
+    const t = example();
+    const floor = t.floor();
+    const wall = floor.walls.find((entry) => entry.autoLabel === label);
+    const face = floor.rooms[0].faces.find((entry) => entry.wallId === wall.id);
+    const before = t.session.getSnapshot();
+    const result = t.session.apply({
+      type: 'resize_face',
+      floorId: t.f.floorId,
+      faceId: face.id,
+      distance: -3,
+    });
+    assert.equal(result.status, 'conflict');
+    assert.equal(result.issues[0].code, 'invalid_room_geometry');
+    assert.equal(result.issues[0].message, `This edit would ${message}. Try a smaller move.`);
+    assert.deepEqual(t.session.getSnapshot(), before);
+  });

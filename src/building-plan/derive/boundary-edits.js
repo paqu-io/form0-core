@@ -1,4 +1,4 @@
-import { cleanPoint, polygonIssue } from '../geometry.js';
+import { cleanPoint, outlineRefusal, polygonIssue } from '../geometry.js';
 import { SAME, along, lineFrame, offset, pointAt } from './grid.js';
 import { signedArea } from './room-lines.js';
 import { mergeCollapsed, rebuildEdges } from './boundary-rebuild.js';
@@ -177,7 +177,7 @@ export function moveRoomStretch(room, plan, createId) {
   const vertices = list.map((entry) => entry.vertex);
   const problem = polygonIssue(vertices);
   if (problem || Math.sign(signedArea(vertices)) !== Math.sign(signedArea(room.vertices)))
-    refuse('invalid_room_geometry', problem || 'This edit would turn the room inside out.');
+    refuse('invalid_room_geometry', outlineRefusal('This edit', problem));
   const lengths = new Map([...oldEdges].map(([id, edge]) => [id, edge.frame?.length ?? 0]));
   // The stretch's ends where they now read back (a followed end moved along the line).
   const followed = {

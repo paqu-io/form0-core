@@ -199,7 +199,7 @@ export function retireSubjects(context) {
     if (hasRows || (hasAnswers && !survivor))
       refuse(
         'wall_retirement_conflict',
-        'This edit removes a physical piece with unresolved answers or records. Resolve them before continuing.',
+        `${wallName(subject)} has answers or records of its own that this edit would remove. Reset or remove them in its entry first.`,
         { subject: { type: 'wall', id: subject.id } }
       );
     context.subjects.delete(subject.id);
@@ -207,6 +207,9 @@ export function retireSubjects(context) {
     context.retired.push(subject.id);
   }
 }
+
+/** A wall's name in a refusal (G6): its label, else its automatic label (W3.2). */
+const wallName = (subject) => subject.values?.wall_label || subject.autoLabel || 'This wall';
 
 /** A stretch that became a cap retires into its source when their answers agree (F4). */
 function capSource(context, subject, live) {

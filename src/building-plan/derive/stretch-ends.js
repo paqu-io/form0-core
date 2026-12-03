@@ -13,6 +13,9 @@ const refuse = (code, message) => {
 };
 const minus = (p, d) => ({ x: p.x - d.x, y: p.y - d.y });
 
+/** A collapse refusal says what to do, as the corner's (G6). */
+const COLLAPSE = 'This edit would collapse a wall. Try a smaller move.';
+
 /** Intersection of the lines through p (direction u) and q (direction v), or null if parallel. */
 export function intersect(p, u, q, v) {
   const det = u.x * v.y - u.y * v.x;
@@ -124,7 +127,7 @@ export function reconnectEnd(s, end, atEnd) {
         reversed = { ids: atEnd ? ids : ids.reverse(), end: atEnd ? 1 : 0, reversed: old?.id };
       }
     }
-    if (!point) refuse('invalid_room_geometry', 'This edit would collapse a wall.');
+    if (!point) refuse('invalid_room_geometry', COLLAPSE);
     if (reversed) jogs.push(reversed);
     corner.vertex = { ...corner.vertex, ...cleanPoint(point) };
     corner.back = unmapAt(atEnd)(point);
@@ -199,7 +202,7 @@ export function reconnectEnd(s, end, atEnd) {
   }
   const top = onMovedLine(pointAt(frame, end.station), jogDirection, atEnd);
   const point = intersect(top, jogDirection, foot.back, continuation);
-  if (!point) refuse('invalid_room_geometry', 'This edit would collapse a wall.');
+  if (!point) refuse('invalid_room_geometry', COLLAPSE);
   corner.vertex = { ...corner.vertex, ...cleanPoint(top) };
   corner.back = pointAt(frame, end.station);
   corner.run = true;

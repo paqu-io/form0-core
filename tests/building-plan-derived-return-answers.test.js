@@ -69,6 +69,11 @@ for (const sharedWallDrag of ['widen', 'move_wall'])
         }
         assert.equal(result.status, 'conflict');
         assert.equal(result.issues[0].code, 'wall_retirement_conflict');
+        // G6: the message names the wall and the way out.
+        assert.equal(
+          result.issues[0].message,
+          `${label} has answers or records of its own that this edit would remove. Reset or remove them in its entry first.`
+        );
         assert.deepEqual(t.session.getSnapshot(), before);
       });
 

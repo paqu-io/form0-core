@@ -95,24 +95,22 @@ for (const preserveWallGrouping of [false, true]) {
   });
 }
 
-test(
-  'rejected shared-face collapse remains atomic and explains how to recover',
-  { todo: 'G6 (switch triage): the face-collapse refusal does not say what to do' },
-  () => {
-    const f = fixture();
-    const before = f.session.getSnapshot();
-    const result = f.session.apply({
-      type: 'resize_face',
-      floorId: f.floorId,
-      faceId: f.faceA,
-      distance: 3.2,
-    });
-    assert.equal(result.status, 'conflict');
-    assert.deepEqual(f.session.getSnapshot(), before);
-    assert.match(result.issues[0].message, /room|wall/i);
-    assert.match(result.issues[0].message, /shorter|smaller|back|cancel/i);
-  }
-);
+test('rejected shared-face collapse remains atomic and explains how to recover', () => {
+  const f = fixture();
+  const before = f.session.getSnapshot();
+  const result = f.session.apply({
+    type: 'resize_face',
+    floorId: f.floorId,
+    faceId: f.faceA,
+    distance: 3.2,
+  });
+  assert.equal(result.status, 'conflict');
+  assert.deepEqual(f.session.getSnapshot(), before);
+  assert.match(result.issues[0].message, /room|wall/i);
+  assert.match(result.issues[0].message, /shorter|smaller|back|cancel/i);
+  // G6: what to do, as the corner's.
+  assert.equal(result.issues[0].message, 'This edit would collapse a wall. Try a smaller move.');
+});
 
 test('jog ownership and canonical opening identities survive record round trips and Undo', () => {
   const f = fixture();

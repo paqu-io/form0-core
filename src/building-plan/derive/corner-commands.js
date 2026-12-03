@@ -1,4 +1,4 @@
-import { cleanPoint, isPoint, polygonIssue } from '../geometry.js';
+import { cleanPoint, isPoint, outlineRefusal, polygonIssue } from '../geometry.js';
 import { SAME, along, lineFrame, offset } from './grid.js';
 import { deriveBuildingPlanPieces } from './pieces.js';
 import { signedArea } from './room-lines.js';
@@ -39,7 +39,8 @@ function cornerRun(room, index, step) {
 function turnMap(fixed, corner, point) {
   const before = lineFrame(fixed, corner);
   const after = lineFrame(fixed, point);
-  if (!before || !after) refuse('invalid_room_geometry', 'This corner would collapse a wall.');
+  if (!before || !after)
+    refuse('invalid_room_geometry', 'This corner would collapse a wall. Try a smaller move.');
   const scale = after.length / before.length;
   const place = (frame, station, distance) => ({
     x: frame.start.x + frame.tangent.x * station + frame.normal.x * distance,
@@ -123,7 +124,7 @@ export function moveCorner(primary, operation, { createId, specifications }) {
   const problem = polygonIssue(room.vertices);
   const turned = signedArea(room.vertices);
   if (problem || Math.sign(turned) !== Math.sign(signedArea(outline)))
-    refuse('invalid_room_geometry', problem || 'This corner would turn the room inside out.');
+    refuse('invalid_room_geometry', outlineRefusal('This corner', problem));
   const after = ends(room);
   for (const [id, [p, q]] of before) {
     if (!after.has(id)) continue;

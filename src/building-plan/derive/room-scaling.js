@@ -60,9 +60,11 @@ export function scaleRoom(primary, room, old, rectangle) {
       const length = lengths.get(edge.id) * ratio.get(edge.id);
       const start = openingStart(room, before, edge, opening, lengths.get(edge.id), length);
       if (start < -SAME || start + opening.width > length + SAME)
+        // Named, so the session offers its removal, as for a face drag (G6).
         refuse(
           'opening_crosses_edit_boundary',
-          `${nameOf(opening)} no longer fits its wall. Move it first.`
+          `${nameOf(opening)} no longer fits its wall. Move it first.`,
+          { subject: { type: opening.type, id: opening.id }, openingIds: [opening.id] }
         );
       opening.from = start;
     }

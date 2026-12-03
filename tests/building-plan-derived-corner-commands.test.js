@@ -130,3 +130,40 @@ test('refusals: an unknown corner, a corner that turns the room inside out', () 
   assert.notEqual(inverted.status, 'applied');
   assert.equal(inverted.issues[0].code, 'invalid_room_geometry');
 });
+
+const SMALLER = 'Try a smaller move.';
+
+for (const [what, roomIndex, corner, point, message] of [
+  ['onto the far end of its wall', 1, [8, 6.2], { x: 3, y: 6.2 }, 'collapse a wall'],
+  ['onto the far end of its other wall', 1, [8, 6.2], { x: 8, y: 3.2 }, 'collapse a wall'],
+  ['past the far end of its wall', 1, [8, 6.2], { x: 2, y: 6.2 }, "make the room's walls cross"],
+  [
+    'past the far end of its other wall',
+    1,
+    [8, 6.2],
+    { x: 8, y: 2 },
+    "make the room's walls cross",
+  ],
+  ['across the room', 0, [0, 0], { x: 7.5, y: 4.5 }, 'turn the room inside out'],
+])
+  test(`a corner moved ${what} refuses, saying what to do (G6)`, () => {
+    const t = example();
+    const before = t.session.getSnapshot();
+    const result = t.moveCorner(roomIndex, corner, point);
+    assert.equal(result.status, 'conflict');
+    assert.equal(result.issues[0].code, 'invalid_room_geometry');
+    assert.equal(result.issues[0].message, `This corner would ${message}. ${SMALLER}`);
+    assert.deepEqual(t.session.getSnapshot(), before);
+  });
+
+test('a corner move that would break a notched outline refuses, saying what to do (G6)', () => {
+  const t = example();
+  const notch = { type: 'resize_face', floorId: t.f.floorId, faceId: t.f.faceA, distance: 0.6 };
+  assert.equal(t.session.apply(notch).status, 'applied');
+  const before = t.session.getSnapshot();
+  const result = t.moveCorner(1, [3, 3.8], { x: 6, y: 3.8 });
+  assert.equal(result.status, 'conflict');
+  assert.equal(result.issues[0].code, 'invalid_room_geometry');
+  assert.equal(result.issues[0].message, `This edit would break the room outline. ${SMALLER}`);
+  assert.deepEqual(t.session.getSnapshot(), before);
+});

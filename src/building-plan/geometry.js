@@ -113,6 +113,22 @@ export function polygonIssue(vertices) {
   return null;
 }
 
+const EDIT_WOULD = new Map([
+  ['The room boundary intersects itself.', "make the room's walls cross"],
+  ['The room has collapsed.', 'collapse the room'],
+  ['A room edge has collapsed.', 'collapse a wall'],
+]);
+
+/**
+ * The refusal of an edit that would leave its room's outline invalid (G6): what the edit would do
+ * and what to try. `edit` names it ("This corner"); `problem` is `polygonIssue`'s, or none when
+ * the room would turn inside out.
+ */
+export function outlineRefusal(edit, problem) {
+  const would = problem ? EDIT_WOULD.get(problem) : 'turn the room inside out';
+  return `${would ? `${edit} would ${would}.` : problem} Try a smaller move.`;
+}
+
 export function pointInPolygon(point, vertices, includeBoundary = true) {
   let inside = false;
   for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i++) {
