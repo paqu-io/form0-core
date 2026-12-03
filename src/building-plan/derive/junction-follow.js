@@ -1,5 +1,6 @@
 import { SAME, along, pointAt } from './grid.js';
-import { depth, endSituation, pieceAt, pieceAtLineEnd } from './face-plans.js';
+import { depth, pieceAt, pieceAtLineEnd } from './face-plans.js';
+import { endSituation } from './end-situations.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 

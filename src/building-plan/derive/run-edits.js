@@ -3,7 +3,8 @@ import { moveRoomStretch } from './boundary-edits.js';
 import { remapRoomSpans } from './span-remap.js';
 import { deriveBuildingPlanPieces } from './pieces.js';
 import { anchorAt } from './line-spans.js';
-import { endSituation, planEnd } from './face-plans.js';
+import { planEnd } from './face-plans.js';
+import { endSituation } from './end-situations.js';
 
 /** The physical point of a run end. */
 const endPoint = (run, atEnd) => pointAt(run.line.frame, atEnd ? run.to : run.from);
