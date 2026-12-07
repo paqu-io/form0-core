@@ -17,6 +17,7 @@ import { rejoinCut, splitFace } from './cut-commands.js';
 import { changeThickness } from './thickness-commands.js';
 import { PARTITION_COMMANDS } from './partition-commands.js';
 import { SELF_FACING_OPERATIONS, selfFacingWallIssues } from './self-facing-walls.js';
+import { facingWallOverlapIssues } from './facing-wall-overlaps.js';
 import {
   DATA_OPERATIONS,
   PROPERTY_OPERATIONS,
@@ -231,8 +232,9 @@ export function rederiveFloor(snapshot, floorId, options, change = null) {
 /**
  * Split the write-back's issues as today's reconciliation does: conflicting room defaults become
  * a question; any other issue refuses the edit. Pins and wall clearance are checked as today; a
- * face or corner drag must not leave a slit against the room's own wall (Q5); columns and free
- * walls stay where they may (`room-contents.js`), beams too (`beam-contents.js`).
+ * face or corner drag must not leave a slit against the room's own wall (Q5), nor any edit make
+ * two rooms' walls cross (G20); columns and free walls stay where they may (`room-contents.js`),
+ * beams too (`beam-contents.js`).
  */
 export function derivedCandidateIssues(before, candidate, operation, writeIssues) {
   const defaultConflicts = writeIssues.filter(
@@ -255,6 +257,15 @@ export function derivedCandidateIssues(before, candidate, operation, writeIssues
       ...buildingPlanPinIssues(before, candidate, operation.pinnedFaceIds),
       ...floors.flatMap((floor) => buildingPlanBoundaryClearanceIssues(floor)),
       ...selfFacing,
+      ...floors.flatMap((floor) =>
+        facingWallOverlapIssues(
+          before.floors.find((entry) => entry.id === floor.id),
+          floor,
+          {
+            dataEdit: isDataOperation(operation),
+          }
+        )
+      ),
       // Columns stay in their room and its walls, clear of each other and of openings (4a-1).
       ...floors.flatMap((floor) =>
         columnPlacementIssues(

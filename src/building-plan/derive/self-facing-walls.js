@@ -14,7 +14,7 @@ export const SELF_FACING_OPERATIONS = Object.freeze([
  * The room faces of a floor's exterior walls: per axis segment, the room's face line, the outward
  * direction (away from the room) and the wall's width.
  */
-function exteriorFaces(floor) {
+export function exteriorFaces(floor) {
   const faces = [];
   for (const wall of floor.walls) {
     const rooms = wall.sides.filter((side) => side.roomId);
@@ -41,14 +41,17 @@ function exteriorFaces(floor) {
   return faces;
 }
 
-const outwardOf = (face) => ({
+export const outwardOf = (face) => ({
   x: face.frame.normal.x * face.outward,
   y: face.frame.normal.y * face.outward,
 });
-const stations = (frame, face) => [along(frame, face.frame.start), along(frame, face.frame.end)];
+export const stations = (frame, face) => [
+  along(frame, face.frame.start),
+  along(frame, face.frame.end),
+];
 
 /** The rooms' edges before the edit, with their outward side (whatever wall or cap they had). */
-function roomEdges(floor) {
+export function roomEdges(floor) {
   return floor.rooms.flatMap((room) =>
     room.vertices
       .map((point, index) => ({

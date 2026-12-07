@@ -151,7 +151,9 @@ test("a free step stays put when the dragged stretch moves in (no retreat on the
 });
 
 test('a free step that stays where it stands keeps its door: the corner slides along it', () => {
-  for (const distance of [-0.1, 0.1, 0.25]) {
+  // 0.2 at most: Room 2 stands 0.6 away, and the two 0.2 walls touch there (further, they cross,
+  // G20).
+  for (const distance of [-0.1, 0.1, 0.2]) {
     const t = lShaped({ keepDoor: true });
     const before = doorCentre(t.floor());
     // No door question: the step is not placed again.
