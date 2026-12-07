@@ -51,8 +51,8 @@ function straightRuns(points) {
 /**
  * `create_wall` (rule 13): a free path inside a room, with a new wall taking the operation's ID
  * and answers; the body lies on side +1 of the path, as today. Each straight run is a partition
- * row of that wall; the write-back divides the wall per run (W9, W9.1, ...), as today's engine
- * separates runs.
+ * row of that wall; the write-back divides the wall per run (W9, W9.1, ...), as the old engine
+ * separated runs.
  */
 function createWall(primary, operation, { createId }) {
   const room = primary.rooms.find((entry) => entry.id === operation.roomId);

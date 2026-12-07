@@ -11,7 +11,6 @@ import {
 } from '../src/index.js';
 import { BUILDING_PLAN_BLUEPRINT } from '../src/schema/building-plan-blueprint.js';
 import { LEVEL_DEPENDENT_HEIGHTS } from '../src/schema/building-plan-floors.js';
-import { normalizePhysicalPieces } from '../src/building-plan/physical-pieces.js';
 import { mergeWallSides } from '../src/building-plan/wall-sides.js';
 import {
   numericField,
@@ -970,33 +969,6 @@ test('both surfaces of an internal partition in one room remain independently ed
     readBuildingPlanRecord({ meta: f.meta, record: editor.getRecord() }),
     editor.getSnapshot()
   );
-});
-
-test('automatic retirement preserves independent physical and surface provider intent', () => {
-  for (const scope of ['physical_wall', 'wall_face']) {
-    const f = fixture();
-    f.add({ x: 0, y: 0, width: 6, height: 4 });
-    const floor = f.floor(),
-      survivor = floor.walls[0],
-      retiring = structuredClone(survivor);
-    retiring.id = 'retiring';
-    retiring.segments = [];
-    retiring.lineage = { automaticDivision: 'adjacency', splitFromWallId: survivor.id };
-    for (const side of retiring.sides) side.id = `retiring-${side.sign}`;
-    const acceptedSource = scope === 'physical_wall' ? survivor : survivor.sides[0];
-    const retiringSource = scope === 'physical_wall' ? retiring : retiring.sides[0];
-    acceptedSource.providerOverrides = { opening_rating: 'A' };
-    retiringSource.providerOverrides = { opening_rating: null };
-    floor.walls.push(retiring);
-    let serial = 0;
-    assert.throws(
-      () => normalizePhysicalPieces(floor, () => `retirement-${++serial}`),
-      (error) => error.issues?.[0]?.code === 'wall_retirement_conflict',
-      `${scope} explicit unknown must not disappear into a differently answered survivor`
-    );
-    assert.ok(floor.walls.includes(retiring));
-    assert.equal(retiringSource.providerOverrides.opening_rating, null);
-  }
 });
 
 test('merging corresponding surfaces preserves explicit provider intent and rejects answer loss', () => {

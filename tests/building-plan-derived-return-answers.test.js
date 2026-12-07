@@ -95,3 +95,52 @@ test('a height copied with the jog (F1) retires with it; changed on its wall, it
   assert.equal(result.status, 'conflict');
   assert.equal(result.issues[0].code, 'wall_retirement_conflict');
 });
+
+/**
+ * A provider answer is the return's own too (v2:971's rule, rewritten at S2 on the derived
+ * engine): an explicit unknown (null) on W3.2, on the wall or on one of its sides, against W3's
+ * answer refuses to retire; the same answer retires with the return.
+ */
+function providerAnswers(scope, onReturn, onWall) {
+  const f = createBuildingPlanExample();
+  let id = 0;
+  const open = (snapshot) =>
+    createBuildingPlanSession({
+      snapshot,
+      properties: f.meta.properties,
+      editingPolicy: { sharedWallDrag: 'move_wall' },
+      createId: () => `provider-${++id}`,
+    });
+  const drag = (session, distance) =>
+    session.apply({ type: 'resize_face', floorId: f.floorId, faceId: f.faceA, distance });
+  const opened = open(f.snapshot);
+  assert.equal(drag(opened, 0.6).status, 'applied');
+  const snapshot = opened.getSnapshot();
+  const wall = (label) => snapshot.floors[0].walls.find((entry) => entry.autoLabel === label);
+  const sign = wall('W3.2').sides[0].sign;
+  const owner = (label) =>
+    scope === 'physical_wall' ? wall(label) : wall(label).sides.find((side) => side.sign === sign);
+  owner('W3.2').providerOverrides = { opening_rating: onReturn };
+  owner('W3').providerOverrides = { opening_rating: onWall };
+  // The answers are stored data (the example declares no provider field to set them with).
+  const session = open(snapshot);
+  return { session, returnId: wall('W3.2').id, back: () => drag(session, -0.6) };
+}
+
+for (const scope of ['physical_wall', 'wall_face'])
+  test(`closing the jog keeps a return's explicit unknown provider answer (${scope})`, () => {
+    const differ = providerAnswers(scope, null, 'A');
+    const before = differ.session.getSnapshot();
+    const result = differ.back();
+    assert.equal(result.status, 'conflict');
+    assert.equal(result.issues[0].code, 'wall_retirement_conflict');
+    assert.deepEqual(differ.session.getSnapshot(), before);
+
+    const same = providerAnswers(scope, 'A', 'A');
+    assert.equal(same.back().status, 'applied');
+    const walls = same.session.getSnapshot().floors[0].walls;
+    assert.equal(
+      walls.find((entry) => entry.id === same.returnId),
+      undefined
+    );
+  });

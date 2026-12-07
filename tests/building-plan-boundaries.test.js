@@ -411,33 +411,6 @@ test('invalid opening resizing keeps ordinary width validation without suggestin
   assert.deepEqual(f.session.getSnapshot(), before);
 });
 
-test('an unrelated floor edit cannot offer removal for a pre-existing partial opening elsewhere', async () => {
-  const f = fixture(),
-    snapshot = f.session.getSnapshot();
-  const { applyBuildingPlanOperation } = await import('../src/building-plan/operations.js');
-  const { BUILDING_PLAN_PROPERTIES } = await import('../src/building-plan/model.js');
-  let serial = 0;
-  applyBuildingPlanOperation(
-    snapshot,
-    {
-      type: 'resize_face',
-      floorId: f.floorId,
-      faceId: originalFaces(snapshot.floors[0].rooms[1])[3].id,
-      distance: -1,
-    },
-    {
-      createId: () => `legacy-${++serial}`,
-      specifications: { ...BUILDING_PLAN_PROPERTIES, ...f.meta.properties },
-    }
-  );
-  const session = createBuildingPlanSession({ snapshot, properties: f.meta.properties });
-  const before = session.getSnapshot();
-  const result = session.apply({ type: 'create_floor' });
-  assert.equal(result.status, 'applied');
-  assert.ok(!result.issues.some((issue) => issue.code === 'opening_cut_requires_confirmation'));
-  assert.deepEqual(session.getSnapshot().floors[0], before.floors[0]);
-});
-
 test('child cancellation restores confirmed geometry/removal while keeping an earlier floor default', async () => {
   const f = fixture();
   const { createBuildingPlanEditor } = await import('../src/index.js');

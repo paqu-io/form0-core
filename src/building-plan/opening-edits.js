@@ -1,4 +1,4 @@
-import { copyBuildingPlanData as copy, planIssue, equalValue } from './model.js';
+import { copyBuildingPlanData as copy, planIssue } from './model.js';
 import { GEOMETRY_EPSILON as EPS } from './geometry.js';
 import { labelOf, nameOf, spanOf, wallChildren } from './wall-children.js';
 
@@ -59,7 +59,6 @@ export function prepareBuildingPlanEdit(current, operation, apply, validate) {
       )
     )
   );
-  const previousCuts = partialOpeningCuts(current);
   const requested = operation.removeOpeningIds;
   const base = { ...operation };
   delete base.removeOpeningIds;
@@ -86,19 +85,8 @@ export function prepareBuildingPlanEdit(current, operation, apply, validate) {
     const issues = validate(candidate);
     const other = issues.filter((issue) => issue.code !== 'opening_outside_wall');
     if (other.length) throw Object.assign(new Error(other[0].message), { issues: other });
-    const cuts = partialOpeningCuts(candidate).filter(
-      (cut) =>
-        !previousCuts.some(
-          (previous) =>
-            previous.id === cut.id &&
-            previous.roomId === cut.roomId &&
-            previous.wallId === cut.wallId &&
-            previous.segmentId === cut.segmentId &&
-            previous.offset === cut.offset &&
-            previous.width === cut.width &&
-            equalValue(previous.extent, cut.extent)
-        )
-    );
+    // Every edit runs here, so a plan the session wrote holds no partial cut: each one is new.
+    const cuts = partialOpeningCuts(candidate);
     const idsToRemove = [
       ...new Set([...cuts.map((cut) => cut.id), ...issues.map((issue) => issue.subject?.id)]),
     ];

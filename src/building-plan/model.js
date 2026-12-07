@@ -1,18 +1,13 @@
 import { areJsonValuesEqual } from '../utilities/value-equality.js';
-import { createWallSides, wallSide } from './wall-sides.js';
+import { wallSide } from './wall-sides.js';
 import { resolveInheritedProperty, nodeSubjects } from './inheritance.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
 import { validateFieldValue } from '../schema/field-value-registry.js';
 import {
   GEOMETRY_EPSILON as EPS,
-  add,
   at,
-  assignRoomEdges,
-  cleanPoint,
   distance,
-  dot,
   isPoint,
-  multiply,
   near,
   polygonArea,
   polygonEdges,
@@ -21,7 +16,6 @@ import {
   polygonsOverlap,
   project,
   segmentFrame,
-  subtract,
 } from './geometry.js';
 import { nameOf } from './wall-children.js';
 
@@ -76,12 +70,6 @@ export function findFace(floor, faceId) {
   throw new Error('The room-facing wall portion no longer exists.');
 }
 
-export function facesOfWall(floor, wallId) {
-  return floor.rooms.flatMap((room) =>
-    room.faces.filter((face) => face.wallId === wallId).map((face) => ({ room, face }))
-  );
-}
-
 export const buildingPlanSegmentThickness = (wall, segment) => wall.properties.wall_thickness;
 
 /** Defaults are proposals/properties, never measurements or new evidence. */
@@ -93,16 +81,6 @@ export function resolveBuildingPlanProperty(
 ) {
   return resolveInheritedProperty(
     { floor, subject: wall, wall, nodeKey: 'walls' },
-    property,
-    specification
-  );
-}
-
-export function resolveRoomFaceProperty(floor, room, face, property, specification = {}) {
-  const wall = floor.walls.find((entry) => entry.id === face.wallId);
-  const side = wallSide(floor, face);
-  return resolveInheritedProperty(
-    { floor, subject: side || face, wall, side, room, nodeKey: 'walls' },
     property,
     specification
   );
@@ -215,54 +193,6 @@ function faceEdges(room, face) {
   }));
 }
 
-/** Remap only existing, explicitly established subjects; proximity never merges walls. */
-export function rebindBuildingPlanFaces(floor, createId = generateUuidV7) {
-  for (const room of floor.rooms)
-    for (const face of room.faces) {
-      const wall = findWall(floor, face.wallId);
-      const previous = face.bindings || [];
-      const bindings = [];
-      for (const edge of faceEdges(room, face))
-        for (const segment of wall.segments) {
-          const thickness = wall.properties.wall_thickness;
-          const frame = segmentFrame(segment.start, segment.end);
-          // Parallelism is judged by endpoint offsets (metres), not by edge direction:
-          // a micron-scale edge's direction is rounding noise and depends on world axes.
-          const a = project(frame, edge.start);
-          const b = project(frame, edge.end);
-          const half = typeof thickness === 'number' ? thickness / 2 : segment.referenceOffset || 0;
-          if (!near(Math.abs(a.offset), half) || !near(a.offset, b.offset)) continue;
-          const low = Math.max(0, Math.min(a.along, b.along));
-          const high = Math.min(frame.length, Math.max(a.along, b.along));
-          if (high - low <= EPS) continue;
-          const direction = dot(frame.tangent, edge.tangent) >= 0 ? 1 : -1;
-          if (
-            !face.freePath &&
-            half > EPS &&
-            (a.offset < 0 ? -1 : 1) !== direction * Math.sign(polygonArea(room.vertices))
-          )
-            continue;
-          const edgeStart = project(edge, at(frame, low, a.offset)).along;
-          const edgeEnd = project(edge, at(frame, high, a.offset)).along;
-          const old = previous.find(
-            (entry) => entry.edgeId === edge.id && entry.segmentId === segment.id
-          );
-          bindings.push({
-            id: old?.id || createId(),
-            segmentId: segment.id,
-            edgeId: edge.id,
-            interval: [low, high],
-            roomInterval: [Math.min(edgeStart, edgeEnd) || 0, Math.max(edgeStart, edgeEnd) || 0],
-            direction,
-            side: a.offset < 0 ? -1 : 1,
-          });
-        }
-      face.bindings = bindings;
-      const side = wall.sides?.find((entry) => entry.sign === bindings[0]?.side);
-      if (side) face.sideId = side.id;
-    }
-}
-
 export function createBuildingPlanFloor({
   id = generateUuidV7(),
   values = {},
@@ -275,78 +205,6 @@ export function createBuildingPlanFloor({
     rooms: [],
     walls: [],
   };
-}
-
-export function createBuildingPlanRoom(
-  floor,
-  { id, rectangle, vertices, values = {}, defaults = {} },
-  createId = generateUuidV7,
-  specifications = BUILDING_PLAN_PROPERTIES
-) {
-  const input = vertices || [
-    { x: rectangle.x, y: rectangle.y },
-    { x: rectangle.x + rectangle.width, y: rectangle.y },
-    { x: rectangle.x + rectangle.width, y: rectangle.y + rectangle.height },
-    { x: rectangle.x, y: rectangle.y + rectangle.height },
-  ];
-  const room = {
-    id: id || createId(),
-    values: copyBuildingPlanData(values),
-    defaults: copyBuildingPlanData(defaults),
-    vertices: input.map((p) => cleanPoint({ ...p, id: p.id || createId() })),
-    edges: [],
-    faces: [],
-    columns: [],
-    beams: [],
-    objects: [],
-  };
-  const problem = polygonIssue(room.vertices);
-  if (problem) throw new Error(problem);
-  assignRoomEdges(room, createId);
-  floor.rooms.push(room);
-  const side = Math.sign(polygonArea(room.vertices));
-  for (const edge of polygonEdges(room)) {
-    const wallId = createId();
-    const face = {
-      id: createId(),
-      wallId,
-      edgeIds: [edge.id],
-      overrides: {},
-      bindings: [],
-      values: {},
-    };
-    room.faces.push(face);
-    const wall = {
-      id: wallId,
-      overrides: {},
-      properties: {},
-      provenance: {},
-      values: {},
-      referenceFaceId: face.id,
-      segments: [],
-      sides: createWallSides(createId),
-      doors: [],
-      windows: [],
-      beams: [],
-    };
-    floor.walls.push(wall);
-    const thickness = resolveBuildingPlanProperty(
-      floor,
-      wall,
-      'wall_thickness',
-      specifications.wall_thickness
-    ).value;
-    const offset = typeof thickness === 'number' && thickness > 0 ? thickness / 2 : 0;
-    wall.segments.push({
-      id: createId(),
-      start: at(edge, 0, -side * offset),
-      end: at(edge, edge.length, -side * offset),
-      referenceOffset: offset,
-    });
-  }
-  reconcileBuildingPlanProperties({ floors: [floor] }, specifications);
-  rebindBuildingPlanFaces(floor, createId);
-  return room;
 }
 
 export function buildingPlanFaceSegments(floor, room, face) {
@@ -627,9 +485,7 @@ function validateSnapshot(snapshot) {
           register({ columns: 'column', beams: 'beam', objects: 'object' }[kind], item);
           const points = [item.position, item.start, item.end].filter((point) => point != null);
           // A column may stand in its room's walls (4a-1, 2026-11-20): where it may stand is
-          // checked on the derived engine's edits (`room-contents.js`), so a record holding one
-          // still reads. Today's engine has no rule of its own for it: it also checks edits the
-          // derived engine leaves to it (an unchanged row's empty batch) on derived pages. Beams
+          // checked on the edits (`room-contents.js`), so a record holding one still reads. Beams
           // the same since 3a-3 (`beam-contents.js`: the beam named, its body as well as its ends).
           const inside = (point) =>
             kind === 'columns' ||

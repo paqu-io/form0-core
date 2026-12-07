@@ -1,7 +1,7 @@
 import { copyBuildingPlanData as copy, findRoom, planIssue } from './model.js';
 import { roomBeamUnderside } from './beam-defaults.js';
 
-/** The room element operations, shared by today's engine and the derived core. */
+/** The room element operations, data edits the derived core runs. */
 export const ELEMENT_OPERATIONS = Object.freeze([
   'create_element',
   'update_element',

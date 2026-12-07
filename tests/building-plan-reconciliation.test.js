@@ -15,8 +15,6 @@ import {
   segmentFrame,
 } from '../src/building-plan/geometry.js';
 import { buildingPlanBoundaryClearanceIssues } from '../src/building-plan/footprints.js';
-import { isolateBuildingPlanContact } from '../src/building-plan/physical-pieces.js';
-import { findFace, rebindBuildingPlanFaces } from '../src/building-plan/model.js';
 import { sharedFacePair } from './helpers/building-plan-v2.js';
 
 /** An explicit thickness answer on a wall. */
@@ -535,35 +533,6 @@ for (const firstDistance of [0.3, 1.8728])
       assert.equal(opening(), undefined);
     }
   });
-
-test('contact isolation retains the reference owner after an uncovered leading extension', () => {
-  let serial = 0;
-  const createId = () => `contact-reference-${++serial}`;
-  const session = createBuildingPlanSession({ createId });
-  const floorId = session.apply({ type: 'create_floor', defaults: { wall_thickness: 0.2 } }).created
-    .id;
-  session.apply({ type: 'create_room', floorId, rectangle: { x: 3, y: 3.2, width: 5, height: 3 } });
-  const floor = session.getSnapshot().floors[0],
-    face = floor.rooms[0].faces[0],
-    entry = findFace(floor, face.id);
-  const segment = entry.wall.segments[0],
-    wallId = entry.wall.id,
-    segmentId = segment.id,
-    sideId = face.sideId;
-  segment.start.x = 0;
-  rebindBuildingPlanFaces(floor, createId);
-  const selected = isolateBuildingPlanContact(
-    floor,
-    entry,
-    segmentId,
-    { start: { x: 3, y: 3.2 }, end: { x: 6, y: 3.2 } },
-    createId
-  );
-  assert.equal(selected.wall.id, wallId);
-  assert.equal(selected.contactSegmentId, segmentId);
-  assert.equal(selected.face.id, face.id);
-  assert.equal(selected.face.sideId, sideId);
-});
 
 for (const conflicting of [false, true])
   test(`south-junction contact protects physical inspection records (${conflicting})`, () => {

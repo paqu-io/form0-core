@@ -38,7 +38,7 @@ import { wallBeamPlacementIssues } from '../wall-beam-placement.js';
 /** Edits a wall beam's ends don't follow through: a cut across a beam is refused (WB8). */
 const CUT_OPERATIONS = ['split_face', 'rejoin_cut'];
 
-/** Operations that run on the derived core (step 3); the others stay on today's engine. */
+/** Operations that run on the derived core; the plain data edits are in `plan-data-commands.js`. */
 export const DERIVED_OPERATIONS = Object.freeze([
   'create_room',
   'move_room',

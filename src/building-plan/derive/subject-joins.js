@@ -205,7 +205,7 @@ function touching(context, p, q) {
 /**
  * Pieces join again when they meet with the same rooms, no explicit cut between them, the same
  * width and the same answers: a boundary that no room, cut or answer explains does not survive.
- * Today's engine only re-joined automatic divisions of one root; under the derived identities a
+ * The old engine only re-joined automatic divisions of one root; under the derived identities a
  * remainder keeps its own identity, so the rule covers any compatible neighbour except a wall
  * the user separated explicitly. A subject that existed survives, then the longer piece, then the
  * split root, then the lower label.

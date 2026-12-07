@@ -2,7 +2,7 @@ import { wallSide } from './wall-sides.js';
 import { propertySpecification, nodeSubjects } from './inheritance.js';
 import { copyBuildingPlanData as copy, findFace, findRoom, findWall, planIssue } from './model.js';
 
-/** Answer edits of the property operations, shared by today's engine and the derived core. */
+/** Answer edits of the property operations, run by the derived core. */
 
 function failOperation(code, message, subject = null, details = {}) {
   const error = new Error(message);
@@ -98,7 +98,7 @@ export function applyProperty(floor, operation, specifications) {
   }
 }
 
-/** The value operations, shared by today's engine and the derived core. */
+/** The value operations, data edits the derived core runs. */
 export const VALUE_OPERATIONS = Object.freeze(['set_values', 'set_custom_rows']);
 
 /**

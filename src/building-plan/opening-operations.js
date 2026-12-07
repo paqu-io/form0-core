@@ -5,7 +5,7 @@ import { BAND_OWN_VALUES, bandKind, bandOf, withOwnValue } from './band-rows.js'
 const EDITABLE = ['offset', 'width', 'height', 'sillHeight', 'segmentId', 'values'];
 const BEAM_EDITABLE = ['length', 'depth', 'underside'];
 
-/** The opening operations, shared by today's engine and the derived core. */
+/** The opening operations, data edits the derived core runs. */
 export const OPENING_OPERATIONS = Object.freeze([
   'create_opening',
   'update_opening',
