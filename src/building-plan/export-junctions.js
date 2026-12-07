@@ -7,8 +7,8 @@ import {
   pointOnSegment,
   project,
   segmentFrame,
+  junctionIntersection,
 } from './geometry.js';
-import { junctionIntersection } from './junction-edits.js';
 
 function describeFootprint(polygon) {
   const bounds = polygon.reduce(

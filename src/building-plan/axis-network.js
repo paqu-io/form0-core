@@ -6,9 +6,9 @@ import {
   polygonEdges,
   project,
   segmentFrame,
+  junctionIntersection,
 } from './geometry.js';
 import { buildingPlanSegmentThickness } from './model.js';
-import { junctionIntersection } from './junction-edits.js';
 
 /**
  * Geometric wall incidence, independent of physical subject grouping. Axis stations

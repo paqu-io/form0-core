@@ -40,6 +40,15 @@ export function project(frame, point) {
   return { along: dot(delta, frame.tangent), offset: dot(delta, frame.normal) };
 }
 
+/** Supporting-line intersection; no axis-specific or endpoint-clamping rule. */
+export function junctionIntersection(a, b) {
+  const cross = a.tangent.x * b.tangent.y - a.tangent.y * b.tangent.x;
+  if (Math.abs(cross) <= GEOMETRY_EPSILON) return null;
+  const dx = b.start.x - a.start.x,
+    dy = b.start.y - a.start.y;
+  return at(a, (dx * b.tangent.y - dy * b.tangent.x) / cross);
+}
+
 export function polygonArea(vertices) {
   return (
     vertices.reduce(

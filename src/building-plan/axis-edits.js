@@ -12,6 +12,7 @@ import {
   polygonEdges,
   project,
   segmentFrame,
+  junctionIntersection,
 } from './geometry.js';
 import {
   buildingPlanSegmentThickness,
@@ -26,7 +27,6 @@ import { normalizeRoomBoundary } from './topology.js';
 import {
   buildingPlanJunctionAllowance,
   buildingPlanJunctionReferences,
-  junctionIntersection,
   resolveBuildingPlanConnection,
   reshapeBuildingPlanBoundary,
 } from './junction-edits.js';

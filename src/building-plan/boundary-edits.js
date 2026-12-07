@@ -16,7 +16,7 @@ import {
   equalValue,
   planIssue,
 } from './model.js';
-import { labelOf, spanOf, wallChildren } from './wall-children.js';
+import { wallChildren } from './wall-children.js';
 
 /** Reconcile captured straight extents with their physical host, retaining its identity and fixed-end offsets. */
 export function repairSharedWallExtents(floor, before) {
@@ -67,49 +67,6 @@ export function repairSharedWallExtents(floor, before) {
       for (const opening of wallChildren(wall).filter((item) => item.segmentId === segment.id))
         opening.offset -= from;
     }
-}
-
-/** Return partial opening/facing intersections, combining portions of the same room before testing. */
-export function partialOpeningCuts(snapshot) {
-  const cuts = [];
-  for (const floor of snapshot.floors)
-    for (const wall of floor.walls)
-      for (const opening of wallChildren(wall))
-        for (const room of floor.rooms) {
-          const span = spanOf(opening);
-          const intervals = room.faces
-            .filter((face) => face.wallId === wall.id)
-            .flatMap((face) =>
-              face.bindings.filter((b) => b.segmentId === opening.segmentId).map((b) => b.interval)
-            )
-            .sort((a, b) => a[0] - b[0]);
-          const merged = [];
-          for (const [from, to] of intervals) {
-            const previous = merged.at(-1);
-            if (previous && from <= previous[1] + EPS) previous[1] = Math.max(previous[1], to);
-            else merged.push([from, to]);
-          }
-          const overlap = merged.reduce(
-            (size, [from, to]) =>
-              size +
-              Math.max(0, Math.min(to, opening.offset + span) - Math.max(from, opening.offset)),
-            0
-          );
-          if (overlap > EPS && overlap < span - EPS)
-            cuts.push({
-              floorId: floor.id,
-              wallId: wall.id,
-              roomId: room.id,
-              id: opening.id,
-              type: opening.type,
-              label: labelOf(opening),
-              extent: merged,
-              offset: opening.offset,
-              width: span,
-              segmentId: opening.segmentId,
-            });
-        }
-  return cuts;
 }
 
 /** Resizing a fully captured boundary cannot silently leave an uncovered physical extent. */

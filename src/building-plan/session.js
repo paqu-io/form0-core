@@ -23,7 +23,7 @@ import {
   groupSharedValueChoices,
 } from './shared-value-choices.js';
 import { applyOpeningOperation } from './opening-operations.js';
-import { buildingPlanEditContext } from './candidate-reconciliation.js';
+import { buildingPlanEditContext } from './edit-context.js';
 import { resolveBuildingPlanLength } from './length-commands.js';
 import { resolveBuildingPlanColumnResize } from './column-resize.js';
 import {

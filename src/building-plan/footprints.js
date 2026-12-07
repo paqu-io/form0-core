@@ -9,10 +9,10 @@ import {
   subtract,
   distance,
   polygonsOverlap,
+  junctionIntersection,
 } from './geometry.js';
 import { buildingPlanSegmentThickness, planIssue } from './model.js';
 import { createBuildingPlanAxisNetwork } from './axis-network.js';
-import { junctionIntersection } from './junction-edits.js';
 import { wallCornerPolygon } from './corner-profiles.js';
 import { freeWallSegmentBodies } from './free-wall-body.js';
 
