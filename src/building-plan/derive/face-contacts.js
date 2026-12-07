@@ -1,6 +1,7 @@
 import { GAP_TOLERANCE, SAME, lineFrame, offset, overlap, along, pointAt } from './grid.js';
 import { roomLines } from './room-lines.js';
-import { annotateLines } from './line-spans.js';
+import { annotateLines, contactStretches, contactSubjectId } from './line-spans.js';
+import { resolveWallThickness } from './thickness.js';
 import { contactWindow, facingGap, matchedWidth } from './contact-window.js';
 import { depth, inward, pieceAt } from './face-plans.js';
 
@@ -135,8 +136,16 @@ export function explicitContactWidths(primary, before, editedIds, context) {
           widths.push({ ...key, width: keep.width });
           continue;
         }
-        const window = contactWindow(primary, floor, specifications, roomId, b, found.onB, false);
-        if (Math.abs(found.gap - window.inherited) <= GAP_TOLERANCE) continue;
+        // A contact the derivation forms at this gap all along needs no explicit width: read the
+        // widths it resolves, stretch by stretch (G24: not the facing wall's at the middle).
+        const rooms = [roomId, b.roomId].sort();
+        const formed = contactStretches(a, b, found.onA).every(({ from, to, onB }) => {
+          const subjectId = contactSubjectId(a, [from, to], b, onB);
+          const subject = (subjectId && primary.subjects.get(subjectId)) || null;
+          const width = resolveWallThickness(floor, specifications, subject, rooms).value;
+          return Math.abs(found.gap - width) <= GAP_TOLERANCE;
+        });
+        if (formed) continue;
         const current = pieceAt(before, b, (found.onB[0] + found.onB[1]) / 2)?.width;
         if (!(current > 0) || Math.abs(found.gap - current) > GAP_TOLERANCE) continue;
         if (overlapBefore(before, room.id, a, b) >= found.onA[1] - found.onA[0] - SAME) continue;

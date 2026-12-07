@@ -1,16 +1,17 @@
 import { GAP_TOLERANCE, SAME, along, offset, overlap, pointAt, stationsWithin } from './grid.js';
 import { roomLines } from './room-lines.js';
-import { anchorAt, annotateLines, lineStations } from './line-spans.js';
+import {
+  anchorAt,
+  annotateLines,
+  contactStretches,
+  contactSubjectId,
+  lineStations,
+} from './line-spans.js';
 import { separateCaps } from './caps.js';
 import { resolutionFloor, resolveWallThickness } from './thickness.js';
 
 /** Contacts are only searched up to this gap; no wall is thicker. */
 const MAX_GAP = 3;
-
-const toLine = (from, to, a, b) =>
-  [along(b.frame, pointAt(a.frame, from)), along(b.frame, pointAt(a.frame, to))].sort(
-    (x, y) => x - y
-  );
 
 /** Distance from line a to line b at a station of a, measured outward from a's room. */
 const gapAt = (a, b, station) =>
@@ -69,17 +70,11 @@ export function deriveBuildingPlanPieces(primary, specifications) {
     )?.width ?? null;
 
   for (const { a, b, interval } of facingPairs(lines)) {
-    const stations = stationsWithin(
-      [...lineStations(a), ...lineStations(b).map((s) => along(a.frame, pointAt(b.frame, s)))],
-      ...interval
-    );
-    for (let i = 0; i < stations.length - 1; i++) {
-      const [from, to] = [stations[i], stations[i + 1]];
+    for (const { from, to, onB } of contactStretches(a, b, interval)) {
       const gap = (gapAt(a, b, from) + gapAt(a, b, to)) / 2;
-      const onB = toLine(from, to, a, b);
       const anchorA = anchorAt(a, from, to);
       const anchorB = anchorAt(b, ...onB);
-      const subjectId = anchorA?.subjectId ?? anchorB?.subjectId ?? null;
+      const subjectId = contactSubjectId(a, [from, to], b, onB);
       const explicit = explicitWidth(a, b);
       const value = explicit ?? thickness(subjectId, [a.roomId, b.roomId]);
       const anchoredBoth = anchorA && anchorA.subjectId === anchorB?.subjectId;
