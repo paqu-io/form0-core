@@ -161,6 +161,29 @@ test('another face of the neighbour within reach is not taken for the pushed one
   assert.ok(near(aSide(a), 4.7), 'A’s side widened the remaining 0.3');
 });
 
+/** The floor's interior thickness, as its row's field sets it. */
+const interior = (floorId, value) => ({
+  type: 'set_provider',
+  floorId,
+  nodeKey: 'floors',
+  fieldName: 'floor_interior_wall_thickness',
+  property: 'wall_thickness',
+  value,
+});
+
+test('a thickness typed in the editor is not returned: only its drags are (G26)', () => {
+  const t = example();
+  t.session.beginScope({ id: 'entry' });
+  const typed = t.session.apply(interior(t.f.floorId, 0.5), { scopeId: 'entry' });
+  assert.equal(typed.status, 'applied', JSON.stringify(typed.issues));
+  assert.ok(near(bFace(t.rooms()[1]), 3.5), 'B gave way to the thicker wall');
+  const typedPlan = t.rooms().map(points);
+  t.drag(-1, 'entry');
+  assert.ok(near(bFace(t.rooms()[1]), 3.5), 'dragged away, B keeps its face');
+  t.drag(1, 'entry');
+  assert.deepEqual(t.rooms().map(points), typedPlan, 'dragged back, the plan after the thickness');
+});
+
 /** The web host: the editor holds the entry's scope and commits; the canvas previews. */
 function managedCanvas() {
   const f = createBuildingPlanExample();
@@ -232,5 +255,22 @@ test('a managed canvas returns a notch’s side its entry made, from the plans i
   assert.ok(near(notchSide(preview.snapshot.floors[0].rooms[1]), 5.2), 'the preview returns it');
   assert.ok(await controller.apply(back));
   assert.ok(near(notchSide(m.plan().floors[0].rooms[1]), 5.2), 'and so does the drop');
+  controller.dispose();
+});
+
+test('a managed canvas previews a drag away after a thickness its host typed (G26)', async () => {
+  const m = managedCanvas();
+  m.open();
+  const controller = m.controller();
+  controller.syncFromState();
+  const typed = m.editor.apply(interior(m.f.floorId, 0.5), { scopeId: 'room-entry' });
+  assert.equal(typed.status, 'applied', JSON.stringify(typed.issues));
+  controller.syncFromState();
+  const away = m.operation(faceAt(m.plan().floors[0].rooms[0], 'y', 3, 4), -1);
+  const preview = controller.previewOperation(away);
+  assert.equal(preview.status, 'ready', JSON.stringify(preview.issues));
+  assert.ok(near(bFace(preview.snapshot.floors[0].rooms[1]), 3.5), 'the preview keeps B');
+  assert.ok(await controller.apply(away));
+  assert.ok(near(bFace(m.plan().floors[0].rooms[1]), 3.5), 'and so does the drop');
   controller.dispose();
 });

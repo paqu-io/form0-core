@@ -709,7 +709,7 @@ export class BuildingPlanCanvasController {
           (typeof this.readOnly === 'function' ? this.readOnly() : this.readOnly) ||
           committed.status !== 'applied'
         ) {
-          this.session.synchronize(before);
+          this.session.synchronize(before, { operation });
           this.reportIssues(committed.issues || []);
           return null;
         }
@@ -736,14 +736,15 @@ export class BuildingPlanCanvasController {
         accepted?.status === 'unchanged' ||
         accepted?.status === 'conflict'
       ) {
-        if (committed) this.session.synchronize(before);
+        if (committed) this.session.synchronize(before, { operation });
         if (accepted?.issues) this.reportIssues(accepted.issues);
         return null;
       }
       let result = committed;
       if (accepted?.record) {
         const synchronized = this.session.synchronize(
-          readBuildingPlanRecord({ meta: this.meta, record: accepted.record })
+          readBuildingPlanRecord({ meta: this.meta, record: accepted.record }),
+          { operation }
         );
         result = {
           ...accepted,

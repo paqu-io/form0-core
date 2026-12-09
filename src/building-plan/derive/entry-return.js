@@ -3,6 +3,18 @@ import { roomLines } from './room-lines.js';
 import { sharedWallLimit, sharedWallMode } from './shared-wall-drag.js';
 
 const dot = (a, b) => a.x * b.x + a.y * b.y;
+/** The gestures whose pushes a drag back returns. */
+const DRAGS = ['resize_face', 'move_corner', 'resize_room', 'resize_preserve_group', 'move_room'];
+const samePosition = (a, b) => (a == null ? b == null : b != null && Math.abs(a - b) <= SAME);
+
+/**
+ * The kind of change that made a plan an editor went through: `drag` for a gesture that moves
+ * faces, `other` for anything else (a typed thickness, Undo, Cancel, a host's draft).
+ *
+ * @param {Object|null} operation
+ * @returns {'drag'|'other'}
+ */
+export const entryChangeKind = (operation) => (DRAGS.includes(operation?.type) ? 'drag' : 'other');
 /** The direction a room line faces (out of its room). */
 const facing = ({ frame, outward }) => ({
   x: frame.normal.x * outward,
@@ -20,14 +32,15 @@ const facing = ({ frame, outward }) => ({
  * the plan it opened on, then the plan after each change) in which the neighbour had this face. A
  * face an earlier push in the editor made, such as a notch's side, is found in the plan after that
  * push. The face is found by geometry, not by row identity (a push can divide the neighbour's
- * row): see `faceIn`.
+ * row): see `faceIn`. A face a change other than a drag moved (a typed thickness, an Undo) counts
+ * from the plan after that change (G26): only the editor's drags are returned.
  *
  * @param {Object} operation `resize_face`, `distance` negative for a drag away
  * @param {{stretch: Object, sharing: Array<Object>}} prepared the dragged stretch and the
  *   neighbours sharing it (`face-plans.js`)
  * @param {{entryFloors?: Array<Object>, editingPolicy?: Object, specifications?: Object}} context
- *   `entryFloors`: the stored floor in each plan the editor went through, earliest first (none
- *   outside an editor)
+ *   `entryFloors`: the stored floor in each plan the editor went through, earliest first, with the
+ *   kind of change that made it (`{floor, kind}`; none outside an editor)
  * @returns {number} the distance to move the whole wall back (0: none)
  */
 export function entryReturnDistance(operation, { stretch, sharing }, context) {
@@ -36,8 +49,15 @@ export function entryReturnDistance(operation, { stretch, sharing }, context) {
   if (sharedWallMode(operation, editingPolicy) !== 'widen') return 0;
   const follower = sharing[0];
   const widest = Math.max(sharedWallLimit(specifications), follower.width || 0);
-  for (const floor of entryFloors) {
-    const pushed = faceIn(floor, follower, stretch.roomId, widest);
+  const positions = entryFloors.map(({ floor }) => faceIn(floor, follower, stretch.roomId, widest));
+  let start = 0;
+  for (let index = 1; index < positions.length; index++)
+    if (
+      entryFloors[index].kind === 'other' &&
+      !samePosition(positions[index], positions[index - 1])
+    )
+      start = index;
+  for (const pushed of positions.slice(start)) {
     if (pushed == null) continue;
     return pushed <= SAME ? 0 : Math.min(pushed, -operation.distance);
   }

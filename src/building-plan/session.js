@@ -107,7 +107,7 @@ export function createBuildingPlanSession({
   const proposals = new WeakMap();
   const scopes = new Map();
   const entryPlans = createEntryPlans();
-  const remember = () => entryPlans.remember(scopes.values(), current);
+  const remember = (operation = null) => entryPlans.remember(scopes.values(), current, operation);
   const questions = createUIRequestRegistry({ createId });
   let pendingGeneration = 0;
   const initialIssues = [
@@ -498,7 +498,7 @@ export function createBuildingPlanSession({
       });
       future = [];
       revision++;
-      remember();
+      remember(prepared.operation);
     }
     return response('applied', [], {
       snapshot: getSnapshot(),
@@ -654,8 +654,11 @@ export function createBuildingPlanSession({
     preview,
     commit,
     apply,
-    /** Adopt a validated host draft without manufacturing a gesture or lifecycle event. */
-    synchronize(snapshot) {
+    /**
+     * Adopt a validated host draft without manufacturing a gesture or lifecycle event.
+     * `operation`: the edit the draft carries, when the caller made it (a canvas's own drag).
+     */
+    synchronize(snapshot, { operation = null } = {}) {
       const candidate = copy(snapshot);
       for (const floor of candidate.floors || [])
         reconcileWallLabels(
@@ -671,7 +674,7 @@ export function createBuildingPlanSession({
         current = candidate;
         future = [];
         revision++;
-        remember();
+        remember(operation);
       }
       return response('synchronized', [], { snapshot: getSnapshot() });
     },

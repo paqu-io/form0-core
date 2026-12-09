@@ -106,8 +106,8 @@ function followAndWrite(snapshot, floor, before, primary, options, operation) {
 /**
  * Apply a room or face operation to a candidate snapshot through the derived core: extract the
  * floor's primary data, apply the command, derive, and write the floor back in place.
- * `entryStates`: the plans the editor the edit runs in went through, earliest first (none outside
- * an editor).
+ * `entryStates`: the plans the editor the edit runs in went through, earliest first, each
+ * `{plan, kind}` (`entry-plans.js`; none outside an editor).
  *
  * @returns {{result: Object, divisions: Array<Object>, issues: Array<Object>}}
  */
@@ -124,8 +124,8 @@ export function applyDerivedOperation(
   const before = extractBuildingPlanPrimary(floor);
   const command = FACE_COMMANDS[operation.type];
   const entryFloors = (entryStates || [])
-    .map((plan) => plan.floors?.find((entry) => entry.id === floor.id))
-    .filter(Boolean);
+    .map(({ plan, kind }) => ({ floor: plan.floors?.find((entry) => entry.id === floor.id), kind }))
+    .filter((entry) => entry.floor);
   // A wall beam's end at its wall's end follows it (wall beams 2b): held as a point meanwhile.
   const held = CUT_OPERATIONS.includes(operation.type) ? [] : holdWallBeamEnds(primary);
   let applied;
