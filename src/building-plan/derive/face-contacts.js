@@ -117,9 +117,11 @@ export function seatJogStation(primary, run, plan, atEnd, delta, context) {
 export function explicitContactWidths(primary, before, editedIds, context) {
   const { floor, specifications, kept } = context;
   const widths = [];
-  const others = otherLines(primary, editedIds);
   for (const roomId of editedIds) {
     const room = primary.rooms.find((entry) => entry.id === roomId);
+    // A kept contact may face another edited room (G30: move_wall edits both rooms); F3 only
+    // rooms the edit left alone.
+    const others = otherLines(primary, [roomId]);
     for (const a of annotateLines(roomLines(room), primary))
       for (const b of others) {
         const found = facingGap(a, b);
@@ -136,6 +138,7 @@ export function explicitContactWidths(primary, before, editedIds, context) {
           widths.push({ ...key, width: keep.width });
           continue;
         }
+        if (editedIds.includes(b.roomId)) continue;
         // A contact the derivation forms at this gap all along needs no explicit width: read the
         // widths it resolves, stretch by stretch (G24: not the facing wall's at the middle).
         const rooms = [roomId, b.roomId].sort();
