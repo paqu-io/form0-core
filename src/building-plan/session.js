@@ -14,6 +14,7 @@ import {
 } from './model.js';
 import { createUIRequestRegistry } from '../utilities/ui-requests.js';
 import { reconcileWallLabels } from './wall-labels.js';
+import { createEntryPlans } from './entry-plans.js';
 import { assignBuildingPlanDefaultNames } from './default-names.js';
 import { sharedValueQuestion } from './shared-value-question.js';
 import { nextBandQuestion } from './band-questions.js';
@@ -105,13 +106,8 @@ export function createBuildingPlanSession({
   let future = [];
   const proposals = new WeakMap();
   const scopes = new Map();
-  // The plans each open editor went through, earliest first: the plan it opened on, then the plan
-  // after each change. Kept out of `getState()`; a drag back reads them (`entry-return.js`).
-  const scopeStates = new WeakMap();
-  const remember = () => {
-    const plan = copy(current);
-    for (const scope of scopes.values()) scopeStates.get(scope).push(plan);
-  };
+  const entryPlans = createEntryPlans();
+  const remember = () => entryPlans.remember(scopes.values(), current);
   const questions = createUIRequestRegistry({ createId });
   let pendingGeneration = 0;
   const initialIssues = [
@@ -183,7 +179,7 @@ export function createBuildingPlanSession({
             createId,
             specifications,
             editingPolicy,
-            entryStates: scopeId == null ? null : scopeStates.get(scopes.get(scopeId)),
+            entryStates: scopeId == null ? null : entryPlans.of(scopes.get(scopeId)),
           });
           divisions = applied.divisions;
           derivedIssues = applied.issues;
@@ -529,7 +525,7 @@ export function createBuildingPlanSession({
     pendingGeneration++;
     const scope = { id, parentScopeId, subject: copy(subject) };
     scopes.set(id, scope);
-    scopeStates.set(scope, [copy(current)]);
+    entryPlans.open(scope, current);
     return response('opened', [], { scopeId: id });
   }
 
