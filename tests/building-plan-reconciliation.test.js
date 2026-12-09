@@ -16,70 +16,7 @@ import {
 } from '../src/building-plan/geometry.js';
 import { buildingPlanBoundaryClearanceIssues } from '../src/building-plan/footprints.js';
 import { sharedFacePair } from './helpers/building-plan-v2.js';
-
-/** An explicit thickness answer on a wall. */
-const own = (overrides = {}) => Object.hasOwn(overrides, 'wall_thickness');
-
-/** `editingPolicy`: added to the fixture's ('move_wall' for today's shared-wall drag, F5). */
-
-function fixture(exterior = 0.5, interior = 0.2, editingPolicy = {}) {
-  const meta = expandBuildingPlanSchema({
-    form: { elements: [{ type: 'BuildingPlanSection', key: 'plan', data_name: 'plan' }] },
-  }).buildingPlanMeta[0];
-  let serial = 0;
-  const session = (snapshot) =>
-    createBuildingPlanSession({
-      snapshot,
-      properties: meta.properties,
-      createId: () => `reconciliation-${++serial}`,
-      editingPolicy: {
-        inheritedChangePolicy: 'apply',
-        copyCustomAnswersAutomatically: true,
-        ...editingPolicy,
-      },
-    });
-  const domain = session();
-  const apply = (operation, target = domain) => {
-    const result = target.apply(operation);
-    assert.equal(result.status, 'applied', JSON.stringify(result.issues));
-    assert.deepEqual(target.validate(), []);
-    for (const floor of target.getSnapshot().floors) {
-      assert.deepEqual(buildingPlanBoundaryClearanceIssues(floor), []);
-      for (const room of floor.rooms) assert.equal(polygonIssue(room.vertices), null);
-    }
-    return result;
-  };
-  const floorId = apply({
-    type: 'create_floor',
-    values: { floor_exterior_wall_thickness: 0.2, floor_interior_wall_thickness: 0.2 },
-  }).created.id;
-  for (const rectangle of [
-    { x: 0, y: 0, width: 5, height: 3 },
-    { x: 3, y: 3.2, width: 5, height: 3 },
-  ])
-    apply({ type: 'create_room', floorId, rectangle });
-  const floor = domain.getSnapshot().floors[0];
-  const roomId = floor.rooms[0].id;
-  const sharedFaceId = sharedFacePair(floor)[0];
-  const eastFaceId = floor.rooms[0].faces[1].id;
-  apply({
-    type: 'batch',
-    operations: [
-      ['exterior', exterior],
-      ['interior', interior],
-    ].map(([name, value]) => ({
-      type: 'set_provider',
-      floorId,
-      nodeKey: 'floors',
-      fieldName: `floor_${name}_wall_thickness`,
-      property: 'wall_thickness',
-      value,
-    })),
-  });
-  const move = (faceId, distance, target = domain) =>
-    apply({ type: 'resize_face', floorId, faceId, distance }, target);
-  return { domain, session, apply, floorId, roomId, sharedFaceId, eastFaceId, move, meta };
-}
+import { fixture } from './helpers/building-plan-reconciliation.js';
 
 for (const [exterior, interior] of [
   [0.2, 0.2],
@@ -201,52 +138,6 @@ test('changing the floor thickness after a jog uses the same reconciliation as a
   for (const room of f.domain.getSnapshot().floors[0].rooms)
     assert.ok(Math.abs(polygonArea(room.vertices) - 15) < 1e-6);
 });
-
-test('a shared-wall drag applies without an inherited-change question (G5, accepted at the switch)', () => {
-  // The derived core asks only where a contact lands at a width other than the current one;
-  // here the jogs copy their adjacent part (F1) and nothing inherited changes.
-  const f = fixture();
-  f.domain.setEditingPolicy({ inheritedChangePolicy: 'ask' });
-  const before = f.domain.getSnapshot();
-  const result = f.domain.apply({
-    type: 'resize_face',
-    floorId: f.floorId,
-    faceId: f.sharedFaceId,
-    distance: -0.3,
-  });
-  assert.equal(result.status, 'applied', JSON.stringify(result.issues));
-  assert.deepEqual(f.domain.validate(), []);
-  assert.deepEqual(buildingPlanBoundaryClearanceIssues(f.domain.getSnapshot().floors[0]), []);
-  assert.equal(f.domain.getSnapshot().floors[0].values.floor_exterior_wall_thickness, 0.5);
-  const after = f.domain.getSnapshot();
-  assert.equal(f.domain.undo().status, 'undone');
-  assert.deepEqual(f.domain.getSnapshot(), before);
-  assert.equal(f.domain.redo().status, 'redone');
-  assert.deepEqual(f.domain.getSnapshot(), after);
-});
-
-for (const [exterior, interior] of [
-  [0.5, 0.2],
-  [0.2, 0.5],
-])
-  test(`a shared wall moved out and back asks nothing and writes no answers (G5) (${exterior}/${interior})`, () => {
-    // Today's shared-wall drag (F5). Without the inherited-change question (G5, accepted at the
-    // switch) no "Keep previous values" answers are written, so the drag back is free.
-    const f = fixture(exterior, interior, { sharedWallDrag: 'move_wall' });
-    f.domain.setEditingPolicy({ inheritedChangePolicy: 'ask', sharedWallDrag: 'move_wall' });
-    const start = f.domain.getSnapshot();
-    const move = (distance) =>
-      f.domain.apply({ type: 'resize_face', floorId: f.floorId, faceId: f.sharedFaceId, distance });
-    const out = move(-0.3);
-    assert.equal(out.status, 'applied', JSON.stringify(out.issues));
-    assert.ok(f.domain.getSnapshot().floors[0].walls.every((wall) => !own(wall.overrides)));
-    const back = move(0.3);
-    assert.equal(back.status, 'applied', JSON.stringify(back.issues));
-    for (const previous of start.floors[0].rooms) {
-      const room = f.domain.getSnapshot().floors[0].rooms.find((entry) => entry.id === previous.id);
-      assert.ok(Math.abs(polygonArea(room.vertices) - polygonArea(previous.vertices)) < 1e-6);
-    }
-  });
 
 test('automatic return cleanup preserves distinct answers by rejecting their retirement', () => {
   const f = fixture();
