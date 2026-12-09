@@ -98,6 +98,24 @@ test('past the return the wall widens as before, B where the editor found it', (
   assert.ok(widened, 'the widened width (0.2 + 0.2) is explicit, as widen sets it');
 });
 
+test('N3: widened, then dragged towards B, the wall moves whole at its widened width', () => {
+  // The mirror of the return, left out on purpose (2026-11-22): narrowing back would drop the
+  // explicit width widen stores. Same in an editor and outside one (F5/F7).
+  for (const scopeId of ['entry', null]) {
+    const t = example();
+    if (scopeId) t.session.beginScope({ id: scopeId });
+    t.drag(-0.3, scopeId);
+    t.drag(0.3, scopeId);
+    const floor = t.session.getSnapshot().floors[0];
+    const [a, b] = floor.rooms;
+    assert.ok(near(aFace(a), 3), `${scopeId}: A's face is back`);
+    assert.ok(near(bFace(b), 3.5), `${scopeId}: B's face moved with the whole wall`);
+    const shared = floor.walls.filter((wall) => wall.exposure === 'interior');
+    assert.equal(shared.length, 1);
+    assert.ok(near(shared[0].overrides?.wall_thickness ?? 0, 0.5), 'still 0.2 + 0.3, explicit');
+  }
+});
+
 test('outside an editor, and for a push saved before the editor opened, B keeps its face', () => {
   const free = example();
   free.drag(0.5);
