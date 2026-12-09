@@ -114,9 +114,12 @@ function resizeOnce(
   const out = { x: -inward(stretch.line).x, y: -inward(stretch.line).y };
   const delta = { x: out.x * distance, y: out.y * distance };
 
+  // The growing room is edited first, whichever side was dragged (G25): a shrinking room's new
+  // jog seats (R1) against the walls in place, and the growing room's moved corner lengthens them.
+  const grows = (run) => delta.x * inward(run.line).x + delta.y * inward(run.line).y < -SAME;
   // Neighbours whose junction sits at a corner the drag slides along a shared wall follow it.
   const moving = [
-    ...runs.filter((run) => !run.stationary),
+    ...runs.filter((run) => !run.stationary).sort((a, b) => grows(b) - grows(a)),
     ...junctionFollowers(
       derived,
       runs,

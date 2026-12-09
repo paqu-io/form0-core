@@ -205,3 +205,43 @@ test("a detached room's step returns against the neighbour's wall, as while wide
     );
   }
 });
+
+test('move_wall: one plan whichever room is dragged; the step shares the wall it meets (G25)', () => {
+  // Exterior walls 0.5: once W3.1 moves past its own width into Room 1, Room 2's west wall W8
+  // lengthens beside Room 1's new step. The growing room is edited first, so the step lands one
+  // interior wall from W8 (R1) and shares it. Before, dragged from Room 1, the step stood outside
+  // W8, both 0.5 walls in one band over the drag less 0.2.
+  const r6 = (value) => Math.round(value * 1e6) / 1e6;
+  const point = (p) => [r6(p.x), r6(p.y)];
+  for (const distance of [0.3, 0.8]) {
+    const [fromA, fromB] = [
+      ['faceA', -distance],
+      ['faceB', distance],
+    ].map(([face, signed]) => {
+      const t = example(0.5, { sharedWallDrag: 'move_wall' });
+      t.apply({ type: 'resize_face', faceId: t.f[face], distance: signed });
+      return t.floor();
+    });
+    const shape = (floor) => ({
+      rooms: floor.rooms.map((room) => room.vertices.map(point)),
+      walls: floor.walls
+        .map((wall) =>
+          [wall.autoLabel, wall.exposure, wall.properties.wall_thickness]
+            .concat(wall.segments.flatMap((segment) => [segment.start, segment.end].map(point)))
+            .join(' ')
+        )
+        .sort(),
+    });
+    assert.deepEqual(shape(fromA), shape(fromB), String(distance));
+    const [a, b] = fromA.rooms;
+    const step = fromA.walls.find((wall) =>
+      wall.segments.every((segment) => near(segment.start.x, 2.9) && near(segment.end.x, 2.9))
+    );
+    assert.ok(step, `${distance}: a wall between Room 1's step (x 2.8) and W8 (x 3)`);
+    assert.equal(step.exposure, 'interior');
+    assert.equal(step.properties.wall_thickness, 0.2);
+    assert.deepEqual(step.sides.map((side) => side.roomId).sort(), [a.id, b.id].sort());
+    const [segment] = step.segments;
+    assert.ok(near(Math.abs(segment.end.y - segment.start.y), distance - 0.2), String(distance));
+  }
+});

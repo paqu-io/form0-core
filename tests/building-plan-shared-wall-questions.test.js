@@ -34,15 +34,23 @@ for (const [exterior, interior] of [
   [0.5, 0.2],
   [0.2, 0.5],
 ])
-  test(`a shared wall moved out and back asks nothing and writes no answers (G5) (${exterior}/${interior})`, () => {
+  test(`a shared wall moved out and back writes no answers (G5) (${exterior}/${interior})`, () => {
     // Today's shared-wall drag (F5). Without the inherited-change question (G5, accepted at the
-    // switch) no "Keep previous values" answers are written, so the drag back is free.
+    // switch) no "Keep previous values" answers are written, so the drag back is free. At 0.5/0.2
+    // the way out asks once (G25): the stretch of Room 2's west wall beside Room 1's new step
+    // becomes their shared interior wall, as when Room 2's side is dragged.
     const f = fixture(exterior, interior, { sharedWallDrag: 'move_wall' });
     f.domain.setEditingPolicy({ inheritedChangePolicy: 'ask', sharedWallDrag: 'move_wall' });
     const start = f.domain.getSnapshot();
     const move = (distance) =>
       f.domain.apply({ type: 'resize_face', floorId: f.floorId, faceId: f.sharedFaceId, distance });
-    const out = move(-0.3);
+    let out = move(-0.3);
+    if (exterior > interior) {
+      assert.equal(out.status, 'pending');
+      const { message, requestId } = out.uiOperations[0].params;
+      assert.match(message, /^1 inherited physical value/);
+      out = f.domain.resolveUIRequest(requestId, { value: 'apply' });
+    }
     assert.equal(out.status, 'applied', JSON.stringify(out.issues));
     assert.ok(f.domain.getSnapshot().floors[0].walls.every((wall) => !own(wall.overrides)));
     const back = move(0.3);
