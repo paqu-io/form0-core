@@ -385,7 +385,11 @@ test('automatic custom copying leaves inherited reviews and genuine conflicts ac
   const before = f.session.getSnapshot();
   const result = f.session.apply(operation);
   assert.equal(result.status, 'pending');
-  assert.match(result.uiOperations[0].params.message, /inherited physical/);
+  // The inherited review, named (G32); no copy sentence, as copying is automatic.
+  assert.equal(
+    result.uiOperations[0].params.message,
+    'W3.1 (part of W3) is now an interior wall: its Thickness is shown at the interior default, 200 mm. It was 400 mm.'
+  );
   assert.equal(answer(f, result, 'cancel').status, 'unchanged');
   assert.deepEqual(f.session.getSnapshot(), before);
 });

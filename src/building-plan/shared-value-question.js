@@ -2,11 +2,11 @@ import { BUILDING_PLAN_MEASURES } from '../schema/building-plan-measures.js';
 import { buildingPlanFloorTitle } from './row-title.js';
 import { bandEntryLabel } from './derive/band-join-values.js';
 
-const plainLabel = (field) => (field?.label || '').replace(/\s*[[(](?:m|mm)[\])]$/, '');
+export const plainLabel = (field) => (field?.label || '').replace(/\s*[[(](?:m|mm)[\])]$/, '');
 const round = (value, digits) => Number(value.toFixed(digits));
 
 /** A value as a person reads it: metres and millimetres for dimensions, labels for choices. */
-function formatValue(value, property) {
+export function formatValue(value, property) {
   if (value == null || value === '') return 'empty';
   if (typeof value === 'number') {
     const measure = BUILDING_PLAN_MEASURES[property];
@@ -96,7 +96,7 @@ function wallName(snapshot, id, typed = true) {
 const listed = (names) =>
   names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
-function specificationFor(specifications, key) {
+export function specificationFor(specifications, key) {
   const entries = Object.values(specifications).filter((entry) => entry.property === key);
   return entries.find((entry) => entry.nodeKey === 'walls') || entries[0];
 }

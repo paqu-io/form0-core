@@ -305,6 +305,7 @@ export function createBuildingPlanSession({
           changes.push({
             floorId: floor.id,
             wallId: wall.id,
+            fromWallId: old.id,
             property,
             before: copy(old.properties[property]),
             after: copy(value),
@@ -410,7 +411,14 @@ export function createBuildingPlanSession({
     ) {
       const question = questions.create(
         {
-          ...reviewQuestion({ inherited, transfers }),
+          ...reviewQuestion({
+            inherited,
+            transfers,
+            candidate: prepared.candidate,
+            current,
+            specifications,
+            reseats: reseatsDerivedRoom(prepared.operation),
+          }),
           context: { revision, scopeId: prepared.scopeId },
         },
         (reply) => ({ proposal, reply }),

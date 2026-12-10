@@ -49,7 +49,7 @@ for (const [exterior, interior] of [
     if (exterior > interior) {
       assert.equal(out.status, 'pending');
       const { message, requestId } = out.uiOperations[0].params;
-      assert.match(message, /^1 inherited physical value/);
+      assert.match(message, /^W8\.1 \(part of W8\) is now an interior wall/);
       out = f.domain.resolveUIRequest(requestId, { value: 'apply' });
     }
     assert.equal(out.status, 'applied', JSON.stringify(out.issues));
@@ -78,7 +78,10 @@ test('"Keep previous values" after move_wall: one shared wall at the kept width,
       f.domain.apply({ type: 'resize_face', floorId: f.floorId, faceId, distance });
     let out = move(side ? 0.3 : -0.3);
     assert.equal(out.status, 'pending', `side ${side}`);
-    assert.match(out.uiOperations[0].params.message, /^1 inherited physical value/);
+    assert.match(
+      out.uiOperations[0].params.message,
+      /^W8\.1 \(part of W8\) is now an interior wall/
+    );
     out = f.domain.resolveUIRequest(out.uiOperations[0].params.requestId, { value: 'preserve' });
     assert.equal(out.status, 'applied', JSON.stringify(out.issues));
     assert.deepEqual(f.domain.validate(), []);
