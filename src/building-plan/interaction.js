@@ -43,13 +43,19 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
   const edge = createEdgePan(settings);
   const captureError = (entry) => entry.captureError ?? entry.error;
   function choose(candidates, zoom) {
+    const tolerance = (entry) => (latch.has(entry.key) ? 13 : 8);
+    // On its target within the screen tolerance, not only captured across a wall's band.
+    const exact = (entry) => entry.error * zoom <= tolerance(entry);
     const ranked = candidates
-      .filter((entry) => captureError(entry) * zoom <= (latch.has(entry.key) ? 13 : 8))
+      .filter((entry) => captureError(entry) * zoom <= tolerance(entry))
       .sort(
         (a, b) =>
-          Number(Boolean(b.contact)) - Number(Boolean(a.contact)) ||
-          Number(latch.has(b.key)) - Number(latch.has(a.key)) ||
+          // Walls facing each other along their length first, so rooms attach; then an exact
+          // target over a band's capture, the closest, and a held one only on a tie (G31).
+          Number(Boolean(b.facing)) - Number(Boolean(a.facing)) ||
+          Number(exact(b)) - Number(exact(a)) ||
           a.error - b.error ||
+          Number(latch.has(b.key)) - Number(latch.has(a.key)) ||
           Number(Boolean(a.below)) - Number(Boolean(b.below)) ||
           a.key.localeCompare(b.key)
       );
@@ -167,14 +173,18 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
             ? -Math.sign(polygonArea(neighbour.vertices)) * thickness
             : 0;
         const otherAxis = wall.axisPoints?.length === 2 ? segmentFrame(...wall.axisPoints) : null;
-        if (ownAxisOffset !== null && otherAxis)
+        // A wall of the dragged room in line with it keeps the room's inside line straight: face
+        // to face, whatever their thicknesses (G31). Other walls line up their centrelines.
+        const inLine = wall.roomId === roomId && direction > 0;
+        if (ownAxisOffset !== null && otherAxis && !inLine)
           expected = project(other, otherAxis.start).offset - direction * ownAxisOffset;
         const offset = project(other, start).offset;
         const difference = expected - offset;
         const delta = { x: other.normal.x * difference, y: other.normal.y * difference };
         candidates.push({
           key: `face:${index}:${wall.id}`,
-          contact: overlap >= -8 / zoom,
+          // Overlapping along their length, not only meeting end to end.
+          facing: overlap > 1e-6,
           error: Math.abs(difference),
           // Opposing inside faces bound the same physical material. Capture contact across
           // that band as well as the usual screen tolerance, even when zoomed in closely.
