@@ -17,6 +17,7 @@ import { reconcileWallLabels } from './wall-labels.js';
 import { createEntryPlans } from './entry-plans.js';
 import { assignBuildingPlanDefaultNames } from './default-names.js';
 import { sharedValueQuestion } from './shared-value-question.js';
+import { reviewQuestion } from './review-question.js';
 import { nextBandQuestion } from './band-questions.js';
 import {
   applySharedValueChoice,
@@ -409,31 +410,7 @@ export function createBuildingPlanSession({
     ) {
       const question = questions.create(
         {
-          title: 'Review wall changes',
-          message: [
-            inherited.length ? `${inherited.length} inherited physical value(s) would change.` : '',
-            transfers.length
-              ? 'This split copies explicit custom answers and records to the resulting pieces. Confirm that copying is appropriate.'
-              : '',
-          ]
-            .filter(Boolean)
-            .join(' '),
-          buttons: inherited.length
-            ? [
-                {
-                  id: 'apply',
-                  label: 'Use new defaults' + (transfers.length ? ' and copy answers' : ''),
-                },
-                {
-                  id: 'preserve',
-                  label: 'Keep previous values' + (transfers.length ? ' and copy answers' : ''),
-                },
-                { id: 'cancel', label: 'Cancel operation' },
-              ]
-            : [
-                { id: 'apply', label: 'Copy answers' },
-                { id: 'cancel', label: 'Cancel operation' },
-              ],
+          ...reviewQuestion({ inherited, transfers }),
           context: { revision, scopeId: prepared.scopeId },
         },
         (reply) => ({ proposal, reply }),
