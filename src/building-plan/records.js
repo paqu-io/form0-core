@@ -13,7 +13,7 @@ import {
 import { at, distance, project, segmentFrame, roomBounds } from './geometry.js';
 import { faceSeesSegmentReversed, offsetSeenFrom } from './opening-sides.js';
 import { WALL_CHILDREN, wallChildForNode } from './wall-children.js';
-import { readWallBeam, writeWallBeam } from './wall-beam-records.js';
+import { readWallBeam, refreshWallBeamBand, writeWallBeam } from './wall-beam-records.js';
 
 const metadataFor = (options) => {
   if (options.meta) return options.meta;
@@ -751,6 +751,7 @@ export function refreshBuildingPlanProjections(options) {
     for (const wall of walls.values()) {
       flags('physical_walls', wall, wall);
       for (const side of rows(meta, 'wall_sides', wall)) flags('wall_sides', side, wall, side);
+      for (const beam of rows(meta, 'wall_beams', wall)) refreshWallBeamBand(ROW_IO, meta, beam);
     }
     for (const room of rows(meta, 'rooms', floor))
       for (const face of rows(meta, 'walls', room)) {

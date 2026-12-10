@@ -53,6 +53,12 @@ export function bandKind(kind) {
   return BAND_KINDS.find((entry) => entry.kind === kind) || null;
 }
 
+/** A kind as the hidden field's choice value, or null for a beam added by hand. */
+export function bandValue(kind) {
+  const band = bandKind(kind);
+  return band ? { choice: [{ value: band.kind, label: band.title }], other: [] } : null;
+}
+
 /** The wall's answer for a band ('yes', 'no' or null). */
 function answerOf(wall, band) {
   return wall.properties?.[band.wall]?.choice?.[0]?.value ?? null;
@@ -100,9 +106,7 @@ export function keepBandRows(floor, createId) {
             id: createId(),
             type: 'beam',
             segmentId: segment.id,
-            values: {
-              [BAND_FIELD]: { choice: [{ value: band.kind, label: band.title }], other: [] },
-            },
+            values: { [BAND_FIELD]: bandValue(band.kind) },
           };
           added.push(row);
         }

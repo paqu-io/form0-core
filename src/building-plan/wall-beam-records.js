@@ -1,8 +1,10 @@
+import { BAND_FIELD, bandOf, bandValue } from './band-rows.js';
 import { copyBuildingPlanData as copy } from './model.js';
 
 /**
  * A wall beam in the record (2026-11-24): a row under its physical wall, its place and size in its
- * system fields, its identity and segment in its model. `io`: `records.js`'s row accessors.
+ * system fields, its identity, segment and band kind in its model. `io`: `records.js`'s row
+ * accessors.
  */
 const NODE = 'wall_beams';
 
@@ -10,10 +12,11 @@ const NODE = 'wall_beams';
 export function readWallBeam(io, meta, row) {
   const state = io.modelOf(meta, NODE, row);
   const field = (name) => io.read(meta, NODE, row, name);
-  // The band kind is internal, so not among the row's plain answers (bands unit 2).
-  const band = field('wall_beam_band');
   const values = io.plainValues(meta, NODE, row);
-  if (band?.choice?.length) values.wall_beam_band = band;
+  // The band kind is the model's (step 6, 2026-12-10): its hidden field is derived, so a submitted
+  // record leaves it out.
+  const band = bandValue(state.band);
+  if (band) values[BAND_FIELD] = band;
   return {
     id: state.id,
     type: 'beam',
@@ -35,6 +38,7 @@ export function readWallBeam(io, meta, row) {
 
 /** The model's beam into its row (its answers first, then its place and size over them). */
 export function writeWallBeam(io, meta, row, beam, wall) {
+  const band = bandOf(beam);
   io.writePlain(meta, NODE, row, beam.values);
   io.writeProperties(meta, NODE, row, beam);
   io.writeCustom(meta, NODE, row, beam);
@@ -42,6 +46,7 @@ export function writeWallBeam(io, meta, row, beam, wall) {
     ...io.intent(beam),
     id: beam.id,
     segmentId: beam.segmentId,
+    ...(band ? { band } : {}),
     ...(beam.provenance ? { provenance: beam.provenance } : {}),
     ...(beam.ownValues?.length ? { ownValues: [...beam.ownValues] } : {}),
   });
@@ -52,7 +57,12 @@ export function writeWallBeam(io, meta, row, beam, wall) {
     ['wall_beam_depth', beam.depth],
     ['wall_beam_distance_from_floor', beam.underside],
     ['wall_beam_wall_reference', wall.id],
-    ['wall_beam_band', beam.values?.wall_beam_band],
+    [BAND_FIELD, bandValue(band)],
   ])
     io.write(meta, NODE, row, name, value ?? null);
+}
+
+/** The hidden band field from the row's model, so a loaded record's evaluation sees it. */
+export function refreshWallBeamBand(io, meta, row) {
+  io.write(meta, NODE, row, BAND_FIELD, bandValue(io.modelOf(meta, NODE, row).band));
 }
