@@ -1493,7 +1493,7 @@ assert.ok(
 
 const floorRepeatable = expandedBuildingPlan.elements[0];
 assert.equal(floorRepeatable.type, 'RepeatableSection');
-const floorSuffix = generateKey(`${buildingPlanPrototype.data_name}:floors`);
+const floorSuffix = generateKey(`${buildingPlanPrototype.key}:floors`);
 assert.equal(floorRepeatable.data_name, `building_plan_floors_${floorSuffix}`);
 assert.ok(
   Array.isArray(floorRepeatable.elements) && floorRepeatable.elements.length > 0,
@@ -1504,7 +1504,7 @@ const roomRepeatable = floorRepeatable.elements.find(
   (el) => el.key === buildingPlanMeta[0].repeatablesByNodeKey.rooms.key
 );
 assert.ok(roomRepeatable, 'Floor should generate Rooms repeatable');
-const roomSuffix = generateKey(`${buildingPlanPrototype.data_name}:floors:rooms`);
+const roomSuffix = generateKey(`${buildingPlanPrototype.key}:floors:rooms`);
 assert.equal(roomRepeatable.data_name, `building_plan_rooms_${roomSuffix}`);
 
 const floorsMeta = buildingPlanMeta[0]?.repeatablesByNodeKey?.floors;

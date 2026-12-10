@@ -575,7 +575,15 @@ export function createBuildingPlanBlueprint(overrides = {}) {
       };
       if (field.type === 'Section') {
         const elements = routeTree(field.elements || [], nodeKey, scope, config.scope, outside);
-        return elements.length ? [{ ...clone(field), elements }] : [];
+        if (!elements.length) return [];
+        // An outside copy is named like its fields (keys are unique in a node, unit 2).
+        const section = { ...clone(field), elements };
+        if (outside)
+          Object.assign(section, {
+            key: `${field.key}_outside`,
+            ...(field.data_name ? { data_name: `${field.data_name}_outside` } : {}),
+          });
+        return [section];
       }
       const chosen = config.scope;
       if (scope !== 'all' && chosen !== scope) return [];

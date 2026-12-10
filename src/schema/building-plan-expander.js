@@ -150,15 +150,24 @@ function buildRepeatableTree(
     fieldsByOriginalKey: {},
   };
 
+  // Numbers the applicability flags below (derived, never stored).
   let fieldCounter = 0;
+  // A field's stored key is its own key plus a code from the plan's key, its element and that key
+  // (step 6, 2, unit 2, 2026-12-10): no data name, section or position, so a saved record keeps
+  // its answers when a form is edited, as ordinary fields do. Keys are unique in an element.
+  const identities = new Set();
   function compileFields(fields, parts = [], owner = repeatableMeta, register = true) {
     return fields.map((field) => {
       const cloned = deepClone(field);
       const originalKey = cloned.key || null;
       const originalDataName = cloned.data_name || null;
-      const suffix = generateKey(
-        `${namespaceSeed}:${parts.join(':')}:${originalDataName}:${fieldCounter++}`
-      );
+      const identity = originalKey || originalDataName;
+      if (identities.has(identity))
+        throw new TypeError(
+          `BuildingPlan ${nodeKey} has two fields with the key "${identity}"; keys must be unique.`
+        );
+      identities.add(identity);
+      const suffix = generateKey(`${namespaceSeed}:${identity}`);
       cloned.key = createScopedKey(originalKey || originalDataName, suffix);
       cloned.data_name = createScopedDataName(originalDataName, suffix);
       delete cloned.building_plan;
@@ -337,13 +346,14 @@ function expandBuildingPlanSection(field, buildingPlanMeta) {
     properties: deepClone(blueprint.properties),
   };
 
+  // The plan's key roots its stored keys (unit 2): its data name can change.
   const rootRepeatable = buildRepeatableTree(
     blueprint.root,
     blueprint,
     overridesByNode,
     localMeta,
     [field.data_name],
-    [field.data_name]
+    [field.key || field.data_name]
   );
 
   for (const node of localMeta.repeatables) {
