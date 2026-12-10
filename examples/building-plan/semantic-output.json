@@ -20,6 +20,14 @@
         "floor_exterior_wall_thickness": 0.2,
         "floor_exterior_wall_plaster": { "choice": [], "other": [] },
         "floor_exterior_wall_plaster_thickness": null,
+        "floor_ring_beam": { "choice": [], "other": [] },
+        "floor_ring_beam_depth": null,
+        "floor_lintel_band": { "choice": [], "other": [] },
+        "floor_lintel_band_distance_from_floor": null,
+        "floor_lintel_band_depth": null,
+        "floor_sill_band": { "choice": [], "other": [] },
+        "floor_sill_band_distance_from_floor": null,
+        "floor_sill_band_depth": null,
         "floor_note": "Keep this earlier floor answer"
       },
       "overrides": {},
@@ -34,10 +42,10 @@
             { "x": 5, "y": 0, "id": "acceptance-subject-4" },
             { "x": 5, "y": 3, "id": "acceptance-subject-5" },
             {
+              "id": "acceptance-subject-65",
               "x": 3,
               "y": 3,
-              "id": "acceptance-subject-77",
-              "physicalBoundaryId": "acceptance-subject-76"
+              "physicalBoundaryId": "acceptance-subject-64"
             },
             { "x": 0, "y": 3, "id": "acceptance-subject-6" }
           ],
@@ -53,13 +61,13 @@
               "endId": "acceptance-subject-5"
             },
             {
-              "id": "acceptance-subject-78",
+              "id": "acceptance-subject-66",
               "startId": "acceptance-subject-5",
-              "endId": "acceptance-subject-77"
+              "endId": "acceptance-subject-65"
             },
             {
-              "id": "acceptance-subject-79",
-              "startId": "acceptance-subject-77",
+              "id": "acceptance-subject-9",
+              "startId": "acceptance-subject-65",
               "endId": "acceptance-subject-6"
             },
             {
@@ -71,22 +79,22 @@
           "defaults": {},
           "values": {
             "room_name": { "choice": [{ "value": "bedroom", "label": "Bedroom" }], "other": [] },
+            "room_structural_clear_height": 3,
             "room_note": null,
-            "room_elevation": 0,
-            "room_structural_clear_height": 3
+            "room_elevation": 0
           },
           "overrides": {},
           "providerOverrides": {},
           "repeatable": {},
           "faces": [
             {
-              "id": "acceptance-subject-12",
+              "id": "acceptance-subject-27",
               "wallId": "acceptance-subject-11",
               "sideId": "acceptance-subject-14",
               "bindings": [
                 {
-                  "id": "acceptance-subject-31",
-                  "segmentId": "acceptance-subject-15",
+                  "id": "acceptance-subject-28",
+                  "segmentId": "acceptance-subject-12",
                   "edgeId": "acceptance-subject-7",
                   "interval": [0, 5],
                   "roomInterval": [0, 5],
@@ -111,13 +119,13 @@
               }
             },
             {
-              "id": "acceptance-subject-17",
-              "wallId": "acceptance-subject-16",
-              "sideId": "acceptance-subject-19",
+              "id": "acceptance-subject-29",
+              "wallId": "acceptance-subject-15",
+              "sideId": "acceptance-subject-18",
               "bindings": [
                 {
-                  "id": "acceptance-subject-32",
-                  "segmentId": "acceptance-subject-20",
+                  "id": "acceptance-subject-30",
+                  "segmentId": "acceptance-subject-16",
                   "edgeId": "acceptance-subject-8",
                   "interval": [0, 3],
                   "roomInterval": [0, 3],
@@ -142,46 +150,14 @@
               }
             },
             {
-              "id": "acceptance-subject-22",
-              "wallId": "acceptance-subject-21",
-              "sideId": "acceptance-subject-24",
+              "id": "acceptance-subject-31",
+              "wallId": "acceptance-subject-19",
+              "sideId": "acceptance-subject-22",
               "bindings": [
                 {
-                  "id": "acceptance-subject-81",
-                  "segmentId": "acceptance-subject-25",
-                  "edgeId": "acceptance-subject-78",
-                  "interval": [0, 2],
-                  "roomInterval": [0, 2],
-                  "direction": 1,
-                  "side": 1
-                }
-              ],
-              "overrides": {},
-              "values": {},
-              "edgeIds": ["acceptance-subject-78"],
-              "lineage": { "editingOriginFaceId": "acceptance-subject-22" },
-              "properties": {
-                "finish": null,
-                "measured_thickness": null,
-                "wall_plaster": { "choice": [], "other": [] },
-                "wall_plaster_thickness": null
-              },
-              "provenance": {
-                "finish": { "scope": "schema", "mode": "inherit" },
-                "measured_thickness": { "scope": "schema", "mode": "inherit" },
-                "wall_plaster": { "scope": "schema", "mode": "inherit" },
-                "wall_plaster_thickness": { "scope": "schema", "mode": "inherit" }
-              }
-            },
-            {
-              "id": "acceptance-subject-80",
-              "wallId": "acceptance-subject-90",
-              "sideId": "acceptance-subject-92",
-              "bindings": [
-                {
-                  "id": "acceptance-subject-85",
-                  "segmentId": "acceptance-subject-84",
-                  "edgeId": "acceptance-subject-79",
+                  "id": "acceptance-subject-32",
+                  "segmentId": "acceptance-subject-20",
+                  "edgeId": "acceptance-subject-9",
                   "interval": [0, 3],
                   "roomInterval": [0, 3],
                   "direction": 1,
@@ -190,8 +166,8 @@
               ],
               "overrides": {},
               "values": {},
-              "edgeIds": ["acceptance-subject-79"],
-              "lineage": { "editingOriginFaceId": "acceptance-subject-22" },
+              "edgeIds": ["acceptance-subject-9"],
+              "lineage": { "jogOriginFaceId": "acceptance-subject-31" },
               "properties": {
                 "finish": null,
                 "measured_thickness": null,
@@ -206,13 +182,45 @@
               }
             },
             {
-              "id": "acceptance-subject-27",
-              "wallId": "acceptance-subject-26",
-              "sideId": "acceptance-subject-29",
+              "id": "acceptance-subject-70",
+              "wallId": "acceptance-subject-44",
+              "sideId": "acceptance-subject-47",
+              "bindings": [
+                {
+                  "id": "acceptance-subject-71",
+                  "segmentId": "acceptance-subject-45",
+                  "edgeId": "acceptance-subject-66",
+                  "interval": [0, 2],
+                  "roomInterval": [0, 2],
+                  "direction": 1,
+                  "side": 1
+                }
+              ],
+              "overrides": {},
+              "values": {},
+              "edgeIds": ["acceptance-subject-66"],
+              "lineage": { "jogOriginFaceId": "acceptance-subject-31" },
+              "properties": {
+                "finish": null,
+                "measured_thickness": null,
+                "wall_plaster": { "choice": [], "other": [] },
+                "wall_plaster_thickness": null
+              },
+              "provenance": {
+                "finish": { "scope": "schema", "mode": "inherit" },
+                "measured_thickness": { "scope": "schema", "mode": "inherit" },
+                "wall_plaster": { "scope": "schema", "mode": "inherit" },
+                "wall_plaster_thickness": { "scope": "schema", "mode": "inherit" }
+              }
+            },
+            {
+              "id": "acceptance-subject-33",
+              "wallId": "acceptance-subject-23",
+              "sideId": "acceptance-subject-26",
               "bindings": [
                 {
                   "id": "acceptance-subject-34",
-                  "segmentId": "acceptance-subject-30",
+                  "segmentId": "acceptance-subject-24",
                   "edgeId": "acceptance-subject-10",
                   "interval": [0, 3],
                   "roomInterval": [0, 3],
@@ -261,10 +269,10 @@
           "vertices": [
             { "x": 3, "y": 3.2, "id": "acceptance-subject-36" },
             {
+              "id": "acceptance-subject-68",
               "x": 5,
               "y": 3.2,
-              "id": "acceptance-subject-70",
-              "physicalBoundaryId": "acceptance-subject-69"
+              "physicalBoundaryId": "acceptance-subject-67"
             },
             { "x": 8, "y": 3.2, "id": "acceptance-subject-37" },
             { "x": 8, "y": 6.2, "id": "acceptance-subject-38" },
@@ -272,13 +280,13 @@
           ],
           "edges": [
             {
-              "id": "acceptance-subject-71",
+              "id": "acceptance-subject-40",
               "startId": "acceptance-subject-36",
-              "endId": "acceptance-subject-70"
+              "endId": "acceptance-subject-68"
             },
             {
-              "id": "acceptance-subject-72",
-              "startId": "acceptance-subject-70",
+              "id": "acceptance-subject-69",
+              "startId": "acceptance-subject-68",
               "endId": "acceptance-subject-37"
             },
             {
@@ -300,23 +308,23 @@
           "defaults": {},
           "values": {
             "room_name": { "choice": [{ "value": "bedroom", "label": "Bedroom" }], "other": [] },
+            "room_structural_clear_height": 3,
             "room_note": null,
-            "room_elevation": 0,
-            "room_structural_clear_height": 3
+            "room_elevation": 0
           },
           "overrides": {},
           "providerOverrides": {},
           "repeatable": {},
           "faces": [
             {
-              "id": "acceptance-subject-45",
-              "wallId": "acceptance-subject-21",
-              "sideId": "acceptance-subject-23",
+              "id": "acceptance-subject-72",
+              "wallId": "acceptance-subject-44",
+              "sideId": "acceptance-subject-46",
               "bindings": [
                 {
-                  "id": "acceptance-subject-74",
-                  "segmentId": "acceptance-subject-25",
-                  "edgeId": "acceptance-subject-71",
+                  "id": "acceptance-subject-73",
+                  "segmentId": "acceptance-subject-45",
+                  "edgeId": "acceptance-subject-40",
                   "interval": [0, 2],
                   "roomInterval": [0, 2],
                   "direction": -1,
@@ -325,8 +333,7 @@
               ],
               "overrides": {},
               "values": {},
-              "edgeIds": ["acceptance-subject-71"],
-              "lineage": { "editingOriginFaceId": "acceptance-subject-45" },
+              "edgeIds": ["acceptance-subject-40"],
               "properties": {
                 "finish": null,
                 "measured_thickness": null,
@@ -341,24 +348,23 @@
               }
             },
             {
-              "id": "acceptance-subject-73",
-              "wallId": "acceptance-subject-87",
-              "sideId": "acceptance-subject-88",
+              "id": "acceptance-subject-74",
+              "wallId": "acceptance-subject-48",
+              "sideId": "acceptance-subject-51",
               "bindings": [
                 {
-                  "id": "acceptance-subject-86",
-                  "segmentId": "acceptance-subject-83",
-                  "edgeId": "acceptance-subject-72",
+                  "id": "acceptance-subject-75",
+                  "segmentId": "acceptance-subject-49",
+                  "edgeId": "acceptance-subject-69",
                   "interval": [0, 3],
                   "roomInterval": [0, 3],
-                  "direction": -1,
-                  "side": -1
+                  "direction": 1,
+                  "side": 1
                 }
               ],
               "overrides": {},
               "values": {},
-              "edgeIds": ["acceptance-subject-72"],
-              "lineage": { "editingOriginFaceId": "acceptance-subject-45" },
+              "edgeIds": ["acceptance-subject-69"],
               "properties": {
                 "finish": null,
                 "measured_thickness": null,
@@ -373,12 +379,12 @@
               }
             },
             {
-              "id": "acceptance-subject-50",
-              "wallId": "acceptance-subject-49",
-              "sideId": "acceptance-subject-52",
+              "id": "acceptance-subject-76",
+              "wallId": "acceptance-subject-52",
+              "sideId": "acceptance-subject-55",
               "bindings": [
                 {
-                  "id": "acceptance-subject-65",
+                  "id": "acceptance-subject-77",
                   "segmentId": "acceptance-subject-53",
                   "edgeId": "acceptance-subject-41",
                   "interval": [0, 3],
@@ -404,13 +410,13 @@
               }
             },
             {
-              "id": "acceptance-subject-55",
-              "wallId": "acceptance-subject-54",
-              "sideId": "acceptance-subject-57",
+              "id": "acceptance-subject-78",
+              "wallId": "acceptance-subject-56",
+              "sideId": "acceptance-subject-59",
               "bindings": [
                 {
-                  "id": "acceptance-subject-66",
-                  "segmentId": "acceptance-subject-58",
+                  "id": "acceptance-subject-79",
+                  "segmentId": "acceptance-subject-57",
                   "edgeId": "acceptance-subject-42",
                   "interval": [0, 5],
                   "roomInterval": [0, 5],
@@ -435,13 +441,13 @@
               }
             },
             {
-              "id": "acceptance-subject-60",
-              "wallId": "acceptance-subject-59",
-              "sideId": "acceptance-subject-62",
+              "id": "acceptance-subject-80",
+              "wallId": "acceptance-subject-60",
+              "sideId": "acceptance-subject-63",
               "bindings": [
                 {
-                  "id": "acceptance-subject-67",
-                  "segmentId": "acceptance-subject-63",
+                  "id": "acceptance-subject-81",
+                  "segmentId": "acceptance-subject-61",
                   "edgeId": "acceptance-subject-43",
                   "interval": [0, 3],
                   "roomInterval": [0, 3],
@@ -490,26 +496,35 @@
         {
           "id": "acceptance-subject-11",
           "autoLabel": "W1",
-          "referenceFaceId": "acceptance-subject-12",
+          "referenceFaceId": "acceptance-subject-27",
           "providerOverrides": {},
           "segments": [
             {
-              "id": "acceptance-subject-15",
+              "id": "acceptance-subject-12",
               "start": { "x": 0, "y": -0.1 },
               "end": { "x": 5, "y": -0.1 },
               "referenceOffset": 0.1
             }
           ],
           "overrides": {},
-          "properties": { "wall_height_m": 3, "wall_thickness_m": 0.2, "material": "Masonry" },
+          "properties": {
+            "wall_height": 3,
+            "wall_thickness": 0.2,
+            "material": "Masonry",
+            "wall_ring_beam": { "choice": [], "other": [] },
+            "wall_lintel_band": { "choice": [], "other": [] },
+            "wall_sill_band": { "choice": [], "other": [] }
+          },
           "provenance": {
-            "wall_height_m": {
-              "scope": "floor",
-              "ids": ["acceptance-subject-1"],
-              "providers": [],
+            "wall_height": {
+              "scope": "room",
+              "ids": ["acceptance-subject-2"],
+              "providers": [
+                { "id": "acceptance-subject-2", "field": "room_structural_clear_height" }
+              ],
               "mode": "inherit"
             },
-            "wall_thickness_m": {
+            "wall_thickness": {
               "scope": "floor",
               "ids": ["acceptance-subject-1"],
               "providers": [
@@ -517,11 +532,15 @@
               ],
               "mode": "inherit"
             },
-            "material": { "scope": "schema", "mode": "inherit" }
+            "material": { "scope": "schema", "mode": "inherit" },
+            "wall_ring_beam": { "scope": "schema", "mode": "inherit" },
+            "wall_lintel_band": { "scope": "schema", "mode": "inherit" },
+            "wall_sill_band": { "scope": "schema", "mode": "inherit" }
           },
           "values": {},
           "doors": [],
           "windows": [],
+          "beams": [],
           "lineage": {},
           "repeatable": {},
           "sides": [
@@ -569,28 +588,37 @@
           "exposure": "exterior"
         },
         {
-          "id": "acceptance-subject-16",
+          "id": "acceptance-subject-15",
           "autoLabel": "W2",
-          "referenceFaceId": "acceptance-subject-17",
+          "referenceFaceId": "acceptance-subject-29",
           "providerOverrides": {},
           "segments": [
             {
-              "id": "acceptance-subject-20",
+              "id": "acceptance-subject-16",
               "start": { "x": 5.1, "y": 0 },
               "end": { "x": 5.1, "y": 3 },
               "referenceOffset": 0.1
             }
           ],
           "overrides": {},
-          "properties": { "wall_height_m": 3, "wall_thickness_m": 0.2, "material": "Masonry" },
+          "properties": {
+            "wall_height": 3,
+            "wall_thickness": 0.2,
+            "material": "Masonry",
+            "wall_ring_beam": { "choice": [], "other": [] },
+            "wall_lintel_band": { "choice": [], "other": [] },
+            "wall_sill_band": { "choice": [], "other": [] }
+          },
           "provenance": {
-            "wall_height_m": {
-              "scope": "floor",
-              "ids": ["acceptance-subject-1"],
-              "providers": [],
+            "wall_height": {
+              "scope": "room",
+              "ids": ["acceptance-subject-2"],
+              "providers": [
+                { "id": "acceptance-subject-2", "field": "room_structural_clear_height" }
+              ],
               "mode": "inherit"
             },
-            "wall_thickness_m": {
+            "wall_thickness": {
               "scope": "floor",
               "ids": ["acceptance-subject-1"],
               "providers": [
@@ -598,16 +626,20 @@
               ],
               "mode": "inherit"
             },
-            "material": { "scope": "schema", "mode": "inherit" }
+            "material": { "scope": "schema", "mode": "inherit" },
+            "wall_ring_beam": { "scope": "schema", "mode": "inherit" },
+            "wall_lintel_band": { "scope": "schema", "mode": "inherit" },
+            "wall_sill_band": { "scope": "schema", "mode": "inherit" }
           },
           "values": {},
           "doors": [],
           "windows": [],
+          "beams": [],
           "lineage": {},
           "repeatable": {},
           "sides": [
             {
-              "id": "acceptance-subject-18",
+              "id": "acceptance-subject-17",
               "sign": -1,
               "roomId": null,
               "overrides": {},
@@ -627,7 +659,7 @@
               "repeatable": {}
             },
             {
-              "id": "acceptance-subject-19",
+              "id": "acceptance-subject-18",
               "sign": 1,
               "roomId": "acceptance-subject-2",
               "overrides": {},
@@ -650,28 +682,37 @@
           "exposure": "exterior"
         },
         {
-          "id": "acceptance-subject-87",
-          "autoLabel": "W3.1",
-          "referenceFaceId": "acceptance-subject-73",
+          "id": "acceptance-subject-19",
+          "autoLabel": "W3",
+          "referenceFaceId": "acceptance-subject-31",
           "providerOverrides": {},
           "segments": [
             {
-              "id": "acceptance-subject-83",
-              "start": { "x": 8, "y": 3.1 },
-              "end": { "x": 5, "y": 3.1 },
+              "id": "acceptance-subject-20",
+              "start": { "x": 3, "y": 3.1 },
+              "end": { "x": 0, "y": 3.1 },
               "referenceOffset": 0.1
             }
           ],
           "overrides": {},
-          "properties": { "wall_height_m": 3, "wall_thickness_m": 0.2, "material": "Masonry" },
+          "properties": {
+            "wall_height": 3,
+            "wall_thickness": 0.2,
+            "material": "Masonry",
+            "wall_ring_beam": { "choice": [], "other": [] },
+            "wall_lintel_band": { "choice": [], "other": [] },
+            "wall_sill_band": { "choice": [], "other": [] }
+          },
           "provenance": {
-            "wall_height_m": {
-              "scope": "floor",
-              "ids": ["acceptance-subject-1"],
-              "providers": [],
+            "wall_height": {
+              "scope": "room",
+              "ids": ["acceptance-subject-2"],
+              "providers": [
+                { "id": "acceptance-subject-2", "field": "room_structural_clear_height" }
+              ],
               "mode": "inherit"
             },
-            "wall_thickness_m": {
+            "wall_thickness": {
               "scope": "floor",
               "ids": ["acceptance-subject-1"],
               "providers": [
@@ -679,23 +720,26 @@
               ],
               "mode": "inherit"
             },
-            "material": { "scope": "schema", "mode": "inherit" }
+            "material": { "scope": "schema", "mode": "inherit" },
+            "wall_ring_beam": { "scope": "schema", "mode": "inherit" },
+            "wall_lintel_band": { "scope": "schema", "mode": "inherit" },
+            "wall_sill_band": { "scope": "schema", "mode": "inherit" }
           },
           "values": {},
           "doors": [],
           "windows": [],
+          "beams": [],
           "lineage": {
-            "mergedWallIds": ["acceptance-subject-44"],
-            "splitFromWallId": "acceptance-subject-21",
-            "dividedFromWallId": "acceptance-subject-21",
+            "splitFromWallId": "acceptance-subject-19",
+            "dividedFromWallId": "acceptance-subject-19",
             "automaticDivision": "adjacency"
           },
           "repeatable": {},
           "sides": [
             {
-              "id": "acceptance-subject-88",
+              "id": "acceptance-subject-21",
               "sign": -1,
-              "roomId": "acceptance-subject-35",
+              "roomId": null,
               "overrides": {},
               "values": {},
               "properties": {
@@ -713,9 +757,9 @@
               "repeatable": {}
             },
             {
-              "id": "acceptance-subject-89",
+              "id": "acceptance-subject-22",
               "sign": 1,
-              "roomId": null,
+              "roomId": "acceptance-subject-2",
               "overrides": {},
               "values": {},
               "properties": {
@@ -736,28 +780,38 @@
           "exposure": "exterior"
         },
         {
-          "id": "acceptance-subject-21",
-          "autoLabel": "W3",
-          "referenceFaceId": "acceptance-subject-22",
+          "id": "acceptance-subject-44",
+          "autoLabel": "W3.1",
+          "referenceFaceId": "acceptance-subject-70",
           "providerOverrides": {},
           "segments": [
             {
-              "id": "acceptance-subject-25",
+              "id": "acceptance-subject-45",
               "start": { "x": 5, "y": 3.1 },
               "end": { "x": 3, "y": 3.1 },
               "referenceOffset": 0.1
             }
           ],
           "overrides": {},
-          "properties": { "wall_height_m": 3, "wall_thickness_m": 0.2, "material": "Masonry" },
+          "properties": {
+            "wall_height": 3,
+            "wall_thickness": 0.2,
+            "material": "Masonry",
+            "wall_ring_beam": { "choice": [], "other": [] },
+            "wall_lintel_band": { "choice": [], "other": [] },
+            "wall_sill_band": { "choice": [], "other": [] }
+          },
           "provenance": {
-            "wall_height_m": {
-              "scope": "floor",
-              "ids": ["acceptance-subject-1"],
-              "providers": [],
+            "wall_height": {
+              "scope": "room",
+              "ids": ["acceptance-subject-2", "acceptance-subject-35"],
+              "providers": [
+                { "id": "acceptance-subject-2", "field": "room_structural_clear_height" },
+                { "id": "acceptance-subject-35", "field": "room_structural_clear_height" }
+              ],
               "mode": "inherit"
             },
-            "wall_thickness_m": {
+            "wall_thickness": {
               "scope": "floor",
               "ids": ["acceptance-subject-1"],
               "providers": [
@@ -765,23 +819,26 @@
               ],
               "mode": "inherit"
             },
-            "material": { "scope": "schema", "mode": "inherit" }
+            "material": { "scope": "schema", "mode": "inherit" },
+            "wall_ring_beam": { "scope": "schema", "mode": "inherit" },
+            "wall_lintel_band": { "scope": "schema", "mode": "inherit" },
+            "wall_sill_band": { "scope": "schema", "mode": "inherit" }
           },
           "values": {},
           "doors": [
             {
-              "id": "acceptance-subject-93",
+              "id": "acceptance-subject-82",
               "type": "door",
-              "segmentId": "acceptance-subject-25",
+              "segmentId": "acceptance-subject-45",
               "offset": 0.5,
               "width": 0.9,
               "height": 2,
               "sillHeight": null,
               "values": {
                 "door_label": "Shared door",
-                "door_width_m": 0.9,
-                "door_height_m": 2,
-                "door_offset_m": 0.5
+                "door_width": 0.9,
+                "door_height": 2,
+                "door_offset": 0.5
               },
               "overrides": {},
               "providerOverrides": {},
@@ -789,16 +846,16 @@
             }
           ],
           "windows": [],
+          "beams": [],
           "lineage": {
-            "mergedWallIds": ["acceptance-subject-44"],
-            "splitFromWallId": "acceptance-subject-21",
-            "dividedFromWallId": "acceptance-subject-21",
+            "splitFromWallId": "acceptance-subject-19",
+            "dividedFromWallId": "acceptance-subject-19",
             "automaticDivision": "adjacency"
           },
           "repeatable": {},
           "sides": [
             {
-              "id": "acceptance-subject-23",
+              "id": "acceptance-subject-46",
               "sign": -1,
               "roomId": "acceptance-subject-35",
               "overrides": {},
@@ -818,7 +875,7 @@
               "repeatable": {}
             },
             {
-              "id": "acceptance-subject-24",
+              "id": "acceptance-subject-47",
               "sign": 1,
               "roomId": "acceptance-subject-2",
               "overrides": {},
@@ -841,114 +898,37 @@
           "exposure": "interior"
         },
         {
-          "id": "acceptance-subject-90",
-          "autoLabel": "W3.2",
-          "referenceFaceId": "acceptance-subject-80",
-          "providerOverrides": {},
-          "segments": [
-            {
-              "id": "acceptance-subject-84",
-              "start": { "x": 3, "y": 3.1 },
-              "end": { "x": 0, "y": 3.1 },
-              "referenceOffset": 0.1
-            }
-          ],
-          "overrides": {},
-          "properties": { "wall_height_m": 3, "wall_thickness_m": 0.2, "material": "Masonry" },
-          "provenance": {
-            "wall_height_m": {
-              "scope": "floor",
-              "ids": ["acceptance-subject-1"],
-              "providers": [],
-              "mode": "inherit"
-            },
-            "wall_thickness_m": {
-              "scope": "floor",
-              "ids": ["acceptance-subject-1"],
-              "providers": [
-                { "id": "acceptance-subject-1", "field": "floor_exterior_wall_thickness" }
-              ],
-              "mode": "inherit"
-            },
-            "material": { "scope": "schema", "mode": "inherit" }
-          },
-          "values": {},
-          "doors": [],
-          "windows": [],
-          "lineage": {
-            "mergedWallIds": ["acceptance-subject-44"],
-            "splitFromWallId": "acceptance-subject-21",
-            "dividedFromWallId": "acceptance-subject-21",
-            "automaticDivision": "adjacency"
-          },
-          "repeatable": {},
-          "sides": [
-            {
-              "id": "acceptance-subject-91",
-              "sign": -1,
-              "roomId": null,
-              "overrides": {},
-              "values": {},
-              "properties": {
-                "finish": null,
-                "measured_thickness": null,
-                "wall_plaster": { "choice": [], "other": [] },
-                "wall_plaster_thickness": null
-              },
-              "provenance": {
-                "finish": { "scope": "schema", "mode": "inherit" },
-                "measured_thickness": { "scope": "schema", "mode": "inherit" },
-                "wall_plaster": { "scope": "schema", "mode": "inherit" },
-                "wall_plaster_thickness": { "scope": "schema", "mode": "inherit" }
-              },
-              "repeatable": {}
-            },
-            {
-              "id": "acceptance-subject-92",
-              "sign": 1,
-              "roomId": "acceptance-subject-2",
-              "overrides": {},
-              "values": {},
-              "properties": {
-                "finish": null,
-                "measured_thickness": null,
-                "wall_plaster": { "choice": [], "other": [] },
-                "wall_plaster_thickness": null
-              },
-              "provenance": {
-                "finish": { "scope": "schema", "mode": "inherit" },
-                "measured_thickness": { "scope": "schema", "mode": "inherit" },
-                "wall_plaster": { "scope": "schema", "mode": "inherit" },
-                "wall_plaster_thickness": { "scope": "schema", "mode": "inherit" }
-              },
-              "repeatable": {}
-            }
-          ],
-          "exposure": "exterior"
-        },
-        {
-          "id": "acceptance-subject-26",
+          "id": "acceptance-subject-23",
           "autoLabel": "W4",
-          "referenceFaceId": "acceptance-subject-27",
+          "referenceFaceId": "acceptance-subject-33",
           "providerOverrides": {},
           "segments": [
             {
-              "id": "acceptance-subject-30",
+              "id": "acceptance-subject-24",
               "start": { "x": -0.1, "y": 3 },
               "end": { "x": -0.1, "y": 0 },
               "referenceOffset": 0.1
             }
           ],
           "overrides": {},
-          "properties": { "wall_height_m": 3, "wall_thickness_m": 0.2, "material": "Masonry" },
+          "properties": {
+            "wall_height": 3,
+            "wall_thickness": 0.2,
+            "material": "Masonry",
+            "wall_ring_beam": { "choice": [], "other": [] },
+            "wall_lintel_band": { "choice": [], "other": [] },
+            "wall_sill_band": { "choice": [], "other": [] }
+          },
           "provenance": {
-            "wall_height_m": {
-              "scope": "floor",
-              "ids": ["acceptance-subject-1"],
-              "providers": [],
+            "wall_height": {
+              "scope": "room",
+              "ids": ["acceptance-subject-2"],
+              "providers": [
+                { "id": "acceptance-subject-2", "field": "room_structural_clear_height" }
+              ],
               "mode": "inherit"
             },
-            "wall_thickness_m": {
+            "wall_thickness": {
               "scope": "floor",
               "ids": ["acceptance-subject-1"],
               "providers": [
@@ -956,16 +936,20 @@
               ],
               "mode": "inherit"
             },
-            "material": { "scope": "schema", "mode": "inherit" }
+            "material": { "scope": "schema", "mode": "inherit" },
+            "wall_ring_beam": { "scope": "schema", "mode": "inherit" },
+            "wall_lintel_band": { "scope": "schema", "mode": "inherit" },
+            "wall_sill_band": { "scope": "schema", "mode": "inherit" }
           },
           "values": {},
           "doors": [],
           "windows": [],
+          "beams": [],
           "lineage": {},
           "repeatable": {},
           "sides": [
             {
-              "id": "acceptance-subject-28",
+              "id": "acceptance-subject-25",
               "sign": -1,
               "roomId": null,
               "overrides": {},
@@ -985,7 +969,7 @@
               "repeatable": {}
             },
             {
-              "id": "acceptance-subject-29",
+              "id": "acceptance-subject-26",
               "sign": 1,
               "roomId": "acceptance-subject-2",
               "overrides": {},
@@ -1008,9 +992,103 @@
           "exposure": "exterior"
         },
         {
-          "id": "acceptance-subject-49",
+          "id": "acceptance-subject-48",
+          "autoLabel": "W5",
+          "referenceFaceId": "acceptance-subject-74",
+          "providerOverrides": {},
+          "segments": [
+            {
+              "id": "acceptance-subject-49",
+              "start": { "x": 5, "y": 3.1 },
+              "end": { "x": 8, "y": 3.1 },
+              "referenceOffset": 0.1
+            }
+          ],
+          "overrides": {},
+          "properties": {
+            "wall_height": 3,
+            "wall_thickness": 0.2,
+            "material": "Masonry",
+            "wall_ring_beam": { "choice": [], "other": [] },
+            "wall_lintel_band": { "choice": [], "other": [] },
+            "wall_sill_band": { "choice": [], "other": [] }
+          },
+          "provenance": {
+            "wall_height": {
+              "scope": "room",
+              "ids": ["acceptance-subject-35"],
+              "providers": [
+                { "id": "acceptance-subject-35", "field": "room_structural_clear_height" }
+              ],
+              "mode": "inherit"
+            },
+            "wall_thickness": {
+              "scope": "floor",
+              "ids": ["acceptance-subject-1"],
+              "providers": [
+                { "id": "acceptance-subject-1", "field": "floor_exterior_wall_thickness" }
+              ],
+              "mode": "inherit"
+            },
+            "material": { "scope": "schema", "mode": "inherit" },
+            "wall_ring_beam": { "scope": "schema", "mode": "inherit" },
+            "wall_lintel_band": { "scope": "schema", "mode": "inherit" },
+            "wall_sill_band": { "scope": "schema", "mode": "inherit" }
+          },
+          "values": {},
+          "doors": [],
+          "windows": [],
+          "beams": [],
+          "lineage": {},
+          "repeatable": {},
+          "sides": [
+            {
+              "id": "acceptance-subject-50",
+              "sign": -1,
+              "roomId": null,
+              "overrides": {},
+              "values": {},
+              "properties": {
+                "finish": null,
+                "measured_thickness": null,
+                "wall_plaster": { "choice": [], "other": [] },
+                "wall_plaster_thickness": null
+              },
+              "provenance": {
+                "finish": { "scope": "schema", "mode": "inherit" },
+                "measured_thickness": { "scope": "schema", "mode": "inherit" },
+                "wall_plaster": { "scope": "schema", "mode": "inherit" },
+                "wall_plaster_thickness": { "scope": "schema", "mode": "inherit" }
+              },
+              "repeatable": {}
+            },
+            {
+              "id": "acceptance-subject-51",
+              "sign": 1,
+              "roomId": "acceptance-subject-35",
+              "overrides": {},
+              "values": {},
+              "properties": {
+                "finish": null,
+                "measured_thickness": null,
+                "wall_plaster": { "choice": [], "other": [] },
+                "wall_plaster_thickness": null
+              },
+              "provenance": {
+                "finish": { "scope": "schema", "mode": "inherit" },
+                "measured_thickness": { "scope": "schema", "mode": "inherit" },
+                "wall_plaster": { "scope": "schema", "mode": "inherit" },
+                "wall_plaster_thickness": { "scope": "schema", "mode": "inherit" }
+              },
+              "repeatable": {}
+            }
+          ],
+          "exposure": "exterior"
+        },
+        {
+          "id": "acceptance-subject-52",
           "autoLabel": "W6",
-          "referenceFaceId": "acceptance-subject-50",
+          "referenceFaceId": "acceptance-subject-76",
           "providerOverrides": {},
           "segments": [
             {
@@ -1021,15 +1099,24 @@
             }
           ],
           "overrides": {},
-          "properties": { "wall_height_m": 3, "wall_thickness_m": 0.2, "material": "Masonry" },
+          "properties": {
+            "wall_height": 3,
+            "wall_thickness": 0.2,
+            "material": "Masonry",
+            "wall_ring_beam": { "choice": [], "other": [] },
+            "wall_lintel_band": { "choice": [], "other": [] },
+            "wall_sill_band": { "choice": [], "other": [] }
+          },
           "provenance": {
-            "wall_height_m": {
-              "scope": "floor",
-              "ids": ["acceptance-subject-1"],
-              "providers": [],
+            "wall_height": {
+              "scope": "room",
+              "ids": ["acceptance-subject-35"],
+              "providers": [
+                { "id": "acceptance-subject-35", "field": "room_structural_clear_height" }
+              ],
               "mode": "inherit"
             },
-            "wall_thickness_m": {
+            "wall_thickness": {
               "scope": "floor",
               "ids": ["acceptance-subject-1"],
               "providers": [
@@ -1037,16 +1124,20 @@
               ],
               "mode": "inherit"
             },
-            "material": { "scope": "schema", "mode": "inherit" }
+            "material": { "scope": "schema", "mode": "inherit" },
+            "wall_ring_beam": { "scope": "schema", "mode": "inherit" },
+            "wall_lintel_band": { "scope": "schema", "mode": "inherit" },
+            "wall_sill_band": { "scope": "schema", "mode": "inherit" }
           },
           "values": {},
           "doors": [],
           "windows": [],
+          "beams": [],
           "lineage": {},
           "repeatable": {},
           "sides": [
             {
-              "id": "acceptance-subject-51",
+              "id": "acceptance-subject-54",
               "sign": -1,
               "roomId": null,
               "overrides": {},
@@ -1066,7 +1157,7 @@
               "repeatable": {}
             },
             {
-              "id": "acceptance-subject-52",
+              "id": "acceptance-subject-55",
               "sign": 1,
               "roomId": "acceptance-subject-35",
               "overrides": {},
@@ -1089,28 +1180,37 @@
           "exposure": "exterior"
         },
         {
-          "id": "acceptance-subject-54",
+          "id": "acceptance-subject-56",
           "autoLabel": "W7",
-          "referenceFaceId": "acceptance-subject-55",
+          "referenceFaceId": "acceptance-subject-78",
           "providerOverrides": {},
           "segments": [
             {
-              "id": "acceptance-subject-58",
+              "id": "acceptance-subject-57",
               "start": { "x": 8, "y": 6.3 },
               "end": { "x": 3, "y": 6.3 },
               "referenceOffset": 0.1
             }
           ],
           "overrides": {},
-          "properties": { "wall_height_m": 3, "wall_thickness_m": 0.2, "material": "Masonry" },
+          "properties": {
+            "wall_height": 3,
+            "wall_thickness": 0.2,
+            "material": "Masonry",
+            "wall_ring_beam": { "choice": [], "other": [] },
+            "wall_lintel_band": { "choice": [], "other": [] },
+            "wall_sill_band": { "choice": [], "other": [] }
+          },
           "provenance": {
-            "wall_height_m": {
-              "scope": "floor",
-              "ids": ["acceptance-subject-1"],
-              "providers": [],
+            "wall_height": {
+              "scope": "room",
+              "ids": ["acceptance-subject-35"],
+              "providers": [
+                { "id": "acceptance-subject-35", "field": "room_structural_clear_height" }
+              ],
               "mode": "inherit"
             },
-            "wall_thickness_m": {
+            "wall_thickness": {
               "scope": "floor",
               "ids": ["acceptance-subject-1"],
               "providers": [
@@ -1118,16 +1218,20 @@
               ],
               "mode": "inherit"
             },
-            "material": { "scope": "schema", "mode": "inherit" }
+            "material": { "scope": "schema", "mode": "inherit" },
+            "wall_ring_beam": { "scope": "schema", "mode": "inherit" },
+            "wall_lintel_band": { "scope": "schema", "mode": "inherit" },
+            "wall_sill_band": { "scope": "schema", "mode": "inherit" }
           },
           "values": {},
           "doors": [],
           "windows": [],
+          "beams": [],
           "lineage": {},
           "repeatable": {},
           "sides": [
             {
-              "id": "acceptance-subject-56",
+              "id": "acceptance-subject-58",
               "sign": -1,
               "roomId": null,
               "overrides": {},
@@ -1147,7 +1251,7 @@
               "repeatable": {}
             },
             {
-              "id": "acceptance-subject-57",
+              "id": "acceptance-subject-59",
               "sign": 1,
               "roomId": "acceptance-subject-35",
               "overrides": {},
@@ -1170,28 +1274,37 @@
           "exposure": "exterior"
         },
         {
-          "id": "acceptance-subject-59",
+          "id": "acceptance-subject-60",
           "autoLabel": "W8",
-          "referenceFaceId": "acceptance-subject-60",
+          "referenceFaceId": "acceptance-subject-80",
           "providerOverrides": {},
           "segments": [
             {
-              "id": "acceptance-subject-63",
+              "id": "acceptance-subject-61",
               "start": { "x": 2.9, "y": 6.2 },
               "end": { "x": 2.9, "y": 3.2 },
               "referenceOffset": 0.1
             }
           ],
           "overrides": {},
-          "properties": { "wall_height_m": 3, "wall_thickness_m": 0.2, "material": "Masonry" },
+          "properties": {
+            "wall_height": 3,
+            "wall_thickness": 0.2,
+            "material": "Masonry",
+            "wall_ring_beam": { "choice": [], "other": [] },
+            "wall_lintel_band": { "choice": [], "other": [] },
+            "wall_sill_band": { "choice": [], "other": [] }
+          },
           "provenance": {
-            "wall_height_m": {
-              "scope": "floor",
-              "ids": ["acceptance-subject-1"],
-              "providers": [],
+            "wall_height": {
+              "scope": "room",
+              "ids": ["acceptance-subject-35"],
+              "providers": [
+                { "id": "acceptance-subject-35", "field": "room_structural_clear_height" }
+              ],
               "mode": "inherit"
             },
-            "wall_thickness_m": {
+            "wall_thickness": {
               "scope": "floor",
               "ids": ["acceptance-subject-1"],
               "providers": [
@@ -1199,16 +1312,20 @@
               ],
               "mode": "inherit"
             },
-            "material": { "scope": "schema", "mode": "inherit" }
+            "material": { "scope": "schema", "mode": "inherit" },
+            "wall_ring_beam": { "scope": "schema", "mode": "inherit" },
+            "wall_lintel_band": { "scope": "schema", "mode": "inherit" },
+            "wall_sill_band": { "scope": "schema", "mode": "inherit" }
           },
           "values": {},
           "doors": [],
           "windows": [],
+          "beams": [],
           "lineage": {},
           "repeatable": {},
           "sides": [
             {
-              "id": "acceptance-subject-61",
+              "id": "acceptance-subject-62",
               "sign": -1,
               "roomId": null,
               "overrides": {},
@@ -1228,7 +1345,7 @@
               "repeatable": {}
             },
             {
-              "id": "acceptance-subject-62",
+              "id": "acceptance-subject-63",
               "sign": 1,
               "roomId": "acceptance-subject-35",
               "overrides": {},
