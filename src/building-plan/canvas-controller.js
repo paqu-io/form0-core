@@ -293,6 +293,11 @@ export class BuildingPlanCanvasController {
       return null;
     }
     this.busy = true;
+    try {
+      this.previewView = this.proposalView(proposal);
+    } catch {
+      this.previewView = null;
+    }
     this.emitUpdate();
     const before = this.session.getSnapshot();
     const observedRecord = JSON.stringify(this.readRecord());
@@ -396,6 +401,7 @@ export class BuildingPlanCanvasController {
     } finally {
       this.busy = false;
       this.pending = null;
+      this.previewView = null;
       this.emitUpdate();
     }
   }
@@ -443,19 +449,7 @@ export class BuildingPlanCanvasController {
     // threw lost the drop (web retest 2026-11-16). It reports instead and keeps the last preview.
     let previewView;
     try {
-      previewView = buildingPlanCanvasSnapshot({
-        meta: this.meta,
-        record: writeBuildingPlanPreviewRecord({
-          meta: this.meta,
-          record: this.record,
-          plan: proposal.snapshot,
-        }),
-        plan: proposal.snapshot,
-        gridSize: this.gridSize,
-        activeFloorIndex: this.activeFloorIndex,
-        freeWallBends: true,
-        floorBelow: this.snapshot?.floorBelow ?? null,
-      });
+      previewView = this.proposalView(proposal);
     } catch (error) {
       const issues = error.issues || [{ code: 'invalid_preview', message: error.message }];
       this.reportIssues(issues);
@@ -465,6 +459,22 @@ export class BuildingPlanCanvasController {
     this.reportIssues([]);
     this.emitUpdate();
     return proposal;
+  }
+  /** What `proposal` would draw: a drag's preview, and the edit while its host asks (G27). */
+  proposalView(proposal) {
+    return buildingPlanCanvasSnapshot({
+      meta: this.meta,
+      record: writeBuildingPlanPreviewRecord({
+        meta: this.meta,
+        record: this.record,
+        plan: proposal.snapshot,
+      }),
+      plan: proposal.snapshot,
+      gridSize: this.gridSize,
+      activeFloorIndex: this.activeFloorIndex,
+      freeWallBends: true,
+      floorBelow: this.snapshot?.floorBelow ?? null,
+    });
   }
   clearPreview({ clearIssues = false } = {}) {
     this.previewView = null;

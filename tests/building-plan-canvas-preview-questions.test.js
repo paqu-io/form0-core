@@ -221,3 +221,44 @@ test('a drop whose host write fails reports it instead of throwing', async () =>
   assert.equal(controller.isBusy(), false);
   controller.dispose();
 });
+
+test('while a managed drop asks, the canvas shows the drop; after Cancel, the room where it was (G27)', async () => {
+  // The hosts ask a drop's questions inside `writeRecord`, while the controller awaits it. The
+  // canvas drew the plan before the drop there, so the change was confirmed unseen.
+  const top = (controller, roomId) => {
+    const room = controller.getSnapshot().rooms.find((entry) => entry.id === roomId);
+    return Math.min(...room.vertices.map((point) => point.y)) / controller.gridSize;
+  };
+  for (const answer of ['apply', 'cancel']) {
+    const seen = [];
+    let canvas;
+    const { controller, editor, room, attached } = managedCanvas({
+      write: (_record, { operation }) =>
+        settleBuildingPlanQuestions(
+          editor,
+          editor.apply(operation, { scopeId: 'floor-screen' }),
+          (question) => {
+            seen.push(top(canvas, room.id));
+            const button = question.buttons.find((entry) =>
+              answer === 'cancel' ? entry.id === 'cancel' : entry.id !== 'cancel'
+            );
+            return { value: button.id };
+          }
+        ),
+    });
+    canvas = controller;
+    assert.equal(top(controller, room.id), 10);
+    assert.equal(controller.previewRoom(room.id, attached).status, 'ready');
+    const dropped = await controller.updateRoom(room.id, attached);
+    assert.ok(seen.length, `${answer}: the drop asks`);
+    assert.deepEqual(
+      [...new Set(seen)],
+      [3.2],
+      `${answer}: the canvas shows the drop while asking`
+    );
+    if (answer === 'apply') assert.ok(dropped);
+    assert.equal(top(controller, room.id), answer === 'apply' ? 3.2 : 10, answer);
+    assert.equal(controller.isBusy(), false);
+    controller.dispose();
+  }
+});
