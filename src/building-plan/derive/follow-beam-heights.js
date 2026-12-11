@@ -94,8 +94,8 @@ export function followBeamHeights(previous, floor) {
     const old = rooms.get(room.id);
     for (const beam of room.beams || []) {
       const was = (old?.beams || []).find((entry) => entry.id === beam.id);
-      const underside = was?.values?.beam_distance_from_floor;
-      if (!finite(underside) || beam.values?.beam_distance_from_floor !== underside) continue;
+      const underside = was?.values?.beam_underside;
+      if (!finite(underside) || beam.values?.beam_underside !== underside) continue;
       const pushed = pushedByTop(
         underside,
         beam.height,
@@ -106,7 +106,7 @@ export function followBeamHeights(previous, floor) {
           top: old.properties?.room_structural_clear_height,
         }
       );
-      if (finite(pushed)) beam.values = { ...beam.values, beam_distance_from_floor: clean(pushed) };
+      if (finite(pushed)) beam.values = { ...beam.values, beam_underside: clean(pushed) };
     }
   }
 }

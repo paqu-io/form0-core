@@ -126,7 +126,7 @@ test("a free wall from its row's side: its own length, its bands and window", ()
 test("walls of unknown height: drawn to the room's highest level + 0.5 m, no top, no ring beam", () => {
   const t = example();
   bands(t);
-  applied(t.floorValues({ floor_height: null }));
+  applied(t.floorValues({ floor_structural_clear_height: null }));
   const w4 = view(t, 'W4');
   assert.equal(w4.pieces[0].height, null);
   // The lintel band's top, 2.25, is the Bedroom's highest level.
@@ -147,7 +147,7 @@ test("walls of unknown height: drawn to the room's highest level + 0.5 m, no top
   assert.equal(view(t, 'W4').fit.height, 3.1);
   // At least 1 m: a room of its own with nothing on its walls.
   const bare = example();
-  applied(bare.floorValues({ floor_height: null }));
+  applied(bare.floorValues({ floor_structural_clear_height: null }));
   applied(
     bare.apply({
       type: 'create_room',
@@ -164,7 +164,7 @@ test('a problem is the overlap: the window and the lintel band; a band above its
   const t = example();
   window(t, 'W1', 0.5, 0.9, 1.2);
   applied(t.answer('lintel'));
-  applied(t.keep(t.floorValues({ floor_lintel_band_distance_from_floor: 1.9 })));
+  applied(t.keep(t.floorValues({ floor_lintel_band_underside: 1.9 })));
   const v = view(t, 'W1');
   const [problem] = t.problems();
   assert.equal(problem.code, 'opening_into_band');
@@ -183,7 +183,7 @@ test('a problem is the overlap: the window and the lintel band; a band above its
   const above = example();
   applied(above.answer('lintel'));
   applied(above.edit('W1', 'lintel', { underside: 2.5 }));
-  applied(above.floorValues({ floor_lintel_band_distance_from_floor: 3.4 }));
+  applied(above.floorValues({ floor_lintel_band_underside: 3.4 }));
   const w2 = view(above, 'W2');
   assert.deepEqual(
     w2.problems.map((p) => [p.code, p.from, p.to, p.bottom, p.top]),

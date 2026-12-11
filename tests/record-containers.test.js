@@ -64,7 +64,7 @@ const meta = expandBuildingPlanSchema(structuredClone(schema)).buildingPlanMeta[
 const plan = createBuildingPlanSession();
 const floorId = plan.apply({
   type: 'create_floor',
-  values: { floor_elevation: 0, floor_height: 3 },
+  values: { floor_elevation: 0, floor_structural_clear_height: 3 },
   defaults: { wall_height: 3 },
 }).created.id;
 plan.apply({ type: 'create_room', floorId, rectangle: { x: 0, y: 0, width: 4, height: 3 } });
@@ -106,7 +106,7 @@ for (const [label, run] of Object.entries(runs)) {
   assert.equal(snapshot.repeatable.items[0].repeatable.parts[0].values.part, null);
   const floor = snapshot.repeatable[meta.repeatablesByNodeKey.floors.preferredKey][0];
   const plaster =
-    meta.repeatablesByNodeKey.floors.fieldsByOriginalDataName.floor_interior_wall_plaster.dataName;
+    meta.repeatablesByNodeKey.floors.fieldsByOriginalDataName.floor_interior_plaster.dataName;
   assert.ok(Object.hasOwn(floor.values, plaster), `${label}: the floor's empty answer is kept`);
   assert.equal(floor.values[plaster], null);
 }

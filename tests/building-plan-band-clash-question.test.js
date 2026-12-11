@@ -20,12 +20,10 @@ const heights = (opening) => [opening.sillHeight ?? null, opening.height];
 function withLintel() {
   const t = example();
   applied(t.answer('lintel'));
-  applied(
-    t.floorValues({ floor_lintel_band_distance_from_floor: 2.1, floor_lintel_band_depth: 0.25 })
-  );
+  applied(t.floorValues({ floor_lintel_band_underside: 2.1, floor_lintel_band_depth: 0.25 }));
   return t;
 }
-const lowerLintel = (t, value) => t.floorValues({ floor_lintel_band_distance_from_floor: value });
+const lowerLintel = (t, value) => t.floorValues({ floor_lintel_band_underside: value });
 
 test('the floor lowering its lintel band into a door asks; Fit lowers the door, one Undo', () => {
   const t = withLintel();
@@ -93,8 +91,8 @@ test('a sill band raised into a window: Fit raises the sill, the head staying', 
   const t = example();
   applied(t.window('W1', 0.5, 0.9, 1.2, 'Window 1'));
   applied(t.answer('sill'));
-  applied(t.floorValues({ floor_sill_band_distance_from_floor: 0.7, floor_sill_band_depth: 0.2 }));
-  const result = t.floorValues({ floor_sill_band_distance_from_floor: 0.8 });
+  applied(t.floorValues({ floor_sill_band_underside: 0.7, floor_sill_band_depth: 0.2 }));
+  const result = t.floorValues({ floor_sill_band_underside: 0.8 });
   assert.equal(pending(result).message, 'This edit runs Sill band into 1 opening: Window 1 (W1).');
   applied(answer(t, result, 'fit'));
   assert.deepEqual(heights(window1(t)), [1, 1.1]);

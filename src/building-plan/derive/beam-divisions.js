@@ -11,7 +11,7 @@ import { SAME, along, lineFrame, pointAt } from './grid.js';
  * size, height and answers match; the one that belonged to the wall the Split divided survives.
  */
 
-const NAME = 'wall_beam_identifier';
+const NAME = 'wall_beam_label';
 
 /** A new part of a carried beam entry: `from`, `width` along its row's line. */
 export function beamPart(entry, from, width, createId) {

@@ -25,7 +25,7 @@ export function readWallBeam(io, meta, row) {
     length: field('wall_beam_length'),
     width: field('wall_beam_width'),
     depth: field('wall_beam_depth'),
-    underside: field('wall_beam_distance_from_floor'),
+    underside: field('wall_beam_underside'),
     values,
     overrides: io.readOverrides(meta, NODE, row, state),
     providerOverrides: io.readProviders(meta, NODE, row, state),
@@ -55,7 +55,7 @@ export function writeWallBeam(io, meta, row, beam, wall) {
     ['wall_beam_length', beam.length],
     ['wall_beam_width', beam.width],
     ['wall_beam_depth', beam.depth],
-    ['wall_beam_distance_from_floor', beam.underside],
+    ['wall_beam_underside', beam.underside],
     ['wall_beam_wall_reference', wall.id],
     [BAND_FIELD, bandValue(band)],
   ])

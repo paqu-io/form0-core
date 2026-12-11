@@ -796,7 +796,7 @@ export class BuildingPlanCanvasController {
     const prefix = collection === 'columns' ? 'column' : 'beam';
     const values = {
       ...(old.values || {}),
-      [`${prefix}_identifier`]: input.label ?? '',
+      [`${prefix}_label`]: input.label ?? '',
       [`${prefix}_width`]: input.width ?? 0.3,
       [`${prefix}_depth`]: input.height ?? 0.3,
       [`${prefix}_wall_segment_index`]: input.wallSegmentIndex ?? -1,

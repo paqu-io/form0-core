@@ -71,12 +71,12 @@ const plans = {
   },
   'the lintel band into the Shared door': (t) => {
     applied(t.answer('lintel'));
-    applied(t.keep(t.floorValues({ floor_lintel_band_distance_from_floor: 1.9 })));
+    applied(t.keep(t.floorValues({ floor_lintel_band_underside: 1.9 })));
   },
   'the lintel band above every wall but W1': (t) => {
     applied(t.answer('lintel'));
     applied(t.edit('W1', 'lintel', { underside: 2.5 }));
-    applied(t.floorValues({ floor_lintel_band_distance_from_floor: 3.4 }));
+    applied(t.floorValues({ floor_lintel_band_underside: 3.4 }));
   },
   'a free wall with bands': (t) => {
     bands(t);
@@ -157,7 +157,7 @@ const plans = {
   'unknown heights, bands and a free wall': (t) => {
     bands(t);
     freeWall(t);
-    applied(t.floorValues({ floor_height: null }));
+    applied(t.floorValues({ floor_structural_clear_height: null }));
     applied(t.edit('W1', 'lintel', { underside: 2.45 }));
   },
 };

@@ -72,13 +72,9 @@ test("the canvas tool: today's heights without bands; the lintel and sill bands'
 
   const t = example();
   applied(t.answer('lintel'));
-  applied(
-    t.floorValues({ floor_lintel_band_distance_from_floor: 2.2, floor_lintel_band_depth: 0.25 })
-  );
+  applied(t.floorValues({ floor_lintel_band_underside: 2.2, floor_lintel_band_depth: 0.25 }));
   applied(t.keep(t.answer('sill')));
-  applied(
-    t.keep(t.floorValues({ floor_sill_band_distance_from_floor: 0.75, floor_sill_band_depth: 0.2 }))
-  );
+  applied(t.keep(t.floorValues({ floor_sill_band_underside: 0.75, floor_sill_band_depth: 0.2 })));
   const c = canvas(t);
   // A door passes through the sill band: only its head moves.
   assert.deepEqual(await c.placed('door', 'W1', 0.1), [null, 2.2]);
@@ -88,7 +84,7 @@ test("the canvas tool: today's heights without bands; the lintel and sill bands'
 test("the wall's own band row, not the floor's; a wall answered No keeps today's", async () => {
   const t = example();
   applied(t.answer('lintel'));
-  applied(t.floorValues({ floor_lintel_band_distance_from_floor: 2.3 }));
+  applied(t.floorValues({ floor_lintel_band_underside: 2.3 }));
   applied(t.edit('W1', 'lintel', { underside: 2.6 }));
   applied(setWall(t, 'W4', 'wall_lintel_band', no));
   const c = canvas(t);
@@ -103,9 +99,7 @@ test('a sill band alone keeps the head; the ring beam caps a head on a low wall'
   const sill = example();
   applied(sill.keep(sill.answer('sill')));
   applied(
-    sill.keep(
-      sill.floorValues({ floor_sill_band_distance_from_floor: 0.9, floor_sill_band_depth: 0.2 })
-    )
+    sill.keep(sill.floorValues({ floor_sill_band_underside: 0.9, floor_sill_band_depth: 0.2 }))
   );
   const s = canvas(sill);
   assert.deepEqual(await s.placed('window', 'W1', 0.1), [1.1, 1]);
@@ -125,9 +119,7 @@ test('a sill band alone keeps the head; the ring beam caps a head on a low wall'
 test("bands that leave no height: today's heights, listed as a problem", async () => {
   const t = example();
   applied(t.keep(t.answer('sill')));
-  applied(
-    t.keep(t.floorValues({ floor_sill_band_distance_from_floor: 2, floor_sill_band_depth: 0.3 }))
-  );
+  applied(t.keep(t.floorValues({ floor_sill_band_underside: 2, floor_sill_band_depth: 0.3 })));
   const c = canvas(t);
   const id = await c.add('window', 'W1', 0.1);
   assert.deepEqual(heights(c.stored(id)), [0.9, 1.2]);
@@ -168,11 +160,9 @@ test('a typed height wins; moving an opening keeps its blank heights blank', asy
 test("the Add in a wall's Doors and Windows lists takes the same heights", () => {
   const t = example();
   applied(t.answer('lintel'));
-  applied(t.floorValues({ floor_lintel_band_distance_from_floor: 2.3 }));
+  applied(t.floorValues({ floor_lintel_band_underside: 2.3 }));
   applied(t.keep(t.answer('sill')));
-  applied(
-    t.keep(t.floorValues({ floor_sill_band_distance_from_floor: 0.8, floor_sill_band_depth: 0.2 }))
-  );
+  applied(t.keep(t.floorValues({ floor_sill_band_underside: 0.8, floor_sill_band_depth: 0.2 })));
   const meta = t.f.meta;
   const editor = createBuildingPlanEditor({
     meta,

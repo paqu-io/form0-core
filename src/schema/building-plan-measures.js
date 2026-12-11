@@ -7,11 +7,11 @@
  */
 export const BUILDING_PLAN_MEASURES = Object.freeze({
   floor_elevation: 'length',
-  floor_height: 'length',
+  floor_structural_clear_height: 'length',
   floor_interior_wall_thickness: 'thickness',
-  floor_interior_wall_plaster_thickness: 'thickness',
+  floor_interior_plaster_thickness: 'thickness',
   floor_exterior_wall_thickness: 'thickness',
-  floor_exterior_wall_plaster_thickness: 'thickness',
+  floor_exterior_plaster_thickness: 'thickness',
   room_elevation: 'length',
   room_structural_clear_height: 'length',
   wall_height: 'length',
@@ -23,7 +23,7 @@ export const BUILDING_PLAN_MEASURES = Object.freeze({
   door_offset: 'length',
   window_width: 'length',
   window_height: 'length',
-  window_distance_from_floor: 'length',
+  window_sill_height: 'length',
   window_offset: 'length',
   // A column's and a beam's cross-section in mm or in, like a wall's thickness (2026-11-20).
   column_width: 'thickness',
@@ -32,18 +32,18 @@ export const BUILDING_PLAN_MEASURES = Object.freeze({
   beam_width: 'thickness',
   beam_depth: 'thickness',
   beam_length: 'length',
-  beam_distance_from_floor: 'length',
+  beam_underside: 'length',
   // Wall beams (2026-11-24): along the wall and their height in m, the cross-section in mm.
   wall_beam_offset: 'length',
   wall_beam_length: 'length',
-  wall_beam_distance_from_floor: 'length',
+  wall_beam_underside: 'length',
   wall_beam_width: 'thickness',
   wall_beam_depth: 'thickness',
   // Ring beam and bands (2026-11-24): undersides in m, depths in mm, as wall beams.
   floor_ring_beam_depth: 'thickness',
-  floor_lintel_band_distance_from_floor: 'length',
+  floor_lintel_band_underside: 'length',
   floor_lintel_band_depth: 'thickness',
-  floor_sill_band_distance_from_floor: 'length',
+  floor_sill_band_underside: 'length',
   floor_sill_band_depth: 'thickness',
 });
 

@@ -84,8 +84,8 @@ export function canvasWallBeams({
         at(frame, low, -width / 2),
       ].map(pixels),
       axisPoints: [at(frame, low), at(frame, high)].map(pixels),
-      label: beam.values?.wall_beam_identifier || '',
-      displayLabel: beam.values?.wall_beam_identifier || nameOf(beam),
+      label: beam.values?.wall_beam_label || '',
+      displayLabel: beam.values?.wall_beam_label || nameOf(beam),
     });
   }
   return entries;

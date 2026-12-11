@@ -24,14 +24,12 @@ test('an opening reaching into a band is a problem; touching or clear of it is n
   const t = example();
   applied(t.answer('lintel'));
   applied(
-    t.keep(
-      t.floorValues({ floor_lintel_band_distance_from_floor: 1.9, floor_lintel_band_depth: 0.25 })
-    )
+    t.keep(t.floorValues({ floor_lintel_band_underside: 1.9, floor_lintel_band_depth: 0.25 }))
   );
   assert.deepEqual(t.listed(), ['W3.1 opening_into_band Shared door + Lintel band']);
   assert.equal(t.problems()[0].message, 'Shared door runs into Lintel band.');
   // Touching the door's head (2 m): fine.
-  applied(t.floorValues({ floor_lintel_band_distance_from_floor: 2 }));
+  applied(t.floorValues({ floor_lintel_band_underside: 2 }));
   assert.deepEqual(t.listed(), []);
   // A window up to 2.1 m: into the lintel band; a high window over it and a vent under the sill
   // band aren't.
@@ -39,14 +37,12 @@ test('an opening reaching into a band is a problem; touching or clear of it is n
   applied(t.window('W1', 2, 2.35, 0.5, 'High window'));
   applied(t.window('W1', 3.5, 0.2, 0.3, 'Vent'));
   assert.deepEqual(t.listed(), ['W1 opening_into_band Window 1 + Lintel band']);
-  applied(t.floorValues({ floor_lintel_band_distance_from_floor: 2.1 }));
+  applied(t.floorValues({ floor_lintel_band_underside: 2.1 }));
   // The sill band (its top at 0.9 m by default) touches the window's sill; raised to 1 m, it
   // reaches into it. The Shared door passes through it.
   applied(t.answer('sill'));
   assert.deepEqual(t.listed(), []);
-  applied(
-    t.keep(t.floorValues({ floor_sill_band_distance_from_floor: 0.8, floor_sill_band_depth: 0.2 }))
-  );
+  applied(t.keep(t.floorValues({ floor_sill_band_underside: 0.8, floor_sill_band_depth: 0.2 })));
   assert.deepEqual(t.listed(), ['W1 opening_into_band Window 1 + Sill band']);
 });
 
@@ -54,28 +50,26 @@ test('two bands overlapping in height are a problem, a sill band into the ring b
   const t = example();
   applied(t.answer('ring'));
   applied(t.answer('lintel'));
-  applied(
-    t.floorValues({ floor_lintel_band_distance_from_floor: 2.45, floor_lintel_band_depth: 0.25 })
-  );
+  applied(t.floorValues({ floor_lintel_band_underside: 2.45, floor_lintel_band_depth: 0.25 }));
   assert.deepEqual(t.listed(), []);
-  applied(t.floorValues({ floor_lintel_band_distance_from_floor: 2.6 }));
+  applied(t.floorValues({ floor_lintel_band_underside: 2.6 }));
   assert.deepEqual(t.listed(), everyWall(t, 'bands_overlap Lintel band + Ring beam'));
   assert.equal(t.problems()[0].message, 'Lintel band runs into Ring beam.');
 
   const s = example();
   applied(s.answer('ring'));
   applied(s.answer('sill'));
-  applied(s.floorValues({ floor_sill_band_distance_from_floor: 2.6, floor_sill_band_depth: 0.2 }));
+  applied(s.floorValues({ floor_sill_band_underside: 2.6, floor_sill_band_depth: 0.2 }));
   assert.deepEqual(s.listed(), everyWall(s, 'bands_overlap Sill band + Ring beam'));
 });
 
 test("a band beyond its wall: refused when typed on its row, a problem from the floor's values or a push", () => {
   const t = example();
   applied(t.answer('lintel'));
-  applied(t.floorValues({ floor_lintel_band_distance_from_floor: 3.4 }));
+  applied(t.floorValues({ floor_lintel_band_underside: 3.4 }));
   assert.deepEqual(t.listed(), everyWall(t, 'band_above_wall Lintel band'));
   assert.equal(t.problems()[0].message, 'Lintel band stands above its wall.');
-  applied(t.floorValues({ floor_lintel_band_distance_from_floor: 2.2 }));
+  applied(t.floorValues({ floor_lintel_band_underside: 2.2 }));
   assert.deepEqual(t.listed(), []);
 
   assert.equal(
@@ -126,7 +120,7 @@ function canvas(t) {
 test("the canvas snapshot lists the floor's problems with the rows that show them", () => {
   const t = example();
   applied(t.answer('lintel'));
-  applied(t.keep(t.floorValues({ floor_lintel_band_distance_from_floor: 1.9 })));
+  applied(t.keep(t.floorValues({ floor_lintel_band_underside: 1.9 })));
   const snapshot = canvas(t);
   assert.equal(snapshot.problems.length, 1);
   const [door] = snapshot.problems;
@@ -144,7 +138,7 @@ test("the canvas snapshot lists the floor's problems with the rows that show the
   );
 
   // A band of its own: selected and marked on the band.
-  applied(t.floorValues({ floor_lintel_band_distance_from_floor: 3.4 }));
+  applied(t.floorValues({ floor_lintel_band_underside: 3.4 }));
   const next = canvas(t);
   const w1 = t.wall('W1').id;
   const own = next.problems.find((problem) => problem.wallId === w1);
@@ -168,7 +162,7 @@ test('two bands overlapping: the lower one, named first, is selected', () => {
   const t = example();
   applied(t.answer('ring'));
   applied(t.answer('lintel'));
-  applied(t.keep(t.floorValues({ floor_lintel_band_distance_from_floor: 2.6 })));
+  applied(t.keep(t.floorValues({ floor_lintel_band_underside: 2.6 })));
   const snapshot = canvas(t);
   const w1 = t.wall('W1').id;
   const overlap = snapshot.problems.find(

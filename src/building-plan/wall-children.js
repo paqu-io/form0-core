@@ -32,7 +32,7 @@ export const WALL_CHILDREN = Object.freeze([
       ['window_width', 'width'],
       ['window_height', 'height'],
       ['window_offset', 'offset'],
-      ['window_distance_from_floor', 'sillHeight'],
+      ['window_sill_height', 'sillHeight'],
     ],
   },
   {
@@ -48,7 +48,7 @@ export const WALL_CHILDREN = Object.freeze([
       ['wall_beam_length', 'length'],
       ['wall_beam_width', 'width'],
       ['wall_beam_depth', 'depth'],
-      ['wall_beam_distance_from_floor', 'underside'],
+      ['wall_beam_underside', 'underside'],
     ],
   },
 ]);
@@ -76,7 +76,7 @@ export function spanOf(element) {
 /** A wall child's name as its row shows it (a door's label, a beam's ID). */
 export function labelOf(element) {
   const child = wallChildForType(element?.type);
-  const field = child?.type === 'beam' ? 'wall_beam_identifier' : `${element?.type}_label`;
+  const field = child?.type === 'beam' ? 'wall_beam_label' : `${element?.type}_label`;
   return element?.values?.[field] || child?.type || 'opening';
 }
 
@@ -86,7 +86,7 @@ export function labelOf(element) {
  */
 export function nameOf(element) {
   const type = wallChildForType(element?.type)?.type;
-  const label = element?.values?.[type === 'beam' ? 'wall_beam_identifier' : `${type}_label`];
+  const label = element?.values?.[type === 'beam' ? 'wall_beam_label' : `${type}_label`];
   // A band row goes by its band's name ("Lintel band", bands unit 2).
   const band = type === 'beam' && element?.values?.wall_beam_band?.choice?.[0]?.label;
   if (band) return label || band;

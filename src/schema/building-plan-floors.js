@@ -67,7 +67,7 @@ export const FLOOR_BAND_GROUP = Object.freeze({
   label: 'Ring beam and bands',
   fields: BAND_KINDS.flatMap(({ kind, floor }) => [
     floor,
-    ...(kind === 'ring' ? [] : [`${floor}_distance_from_floor`]),
+    ...(kind === 'ring' ? [] : [`${floor}_underside`]),
     `${floor}_depth`,
   ]),
 });
@@ -95,9 +95,7 @@ function bandFields() {
           { value: 'no', label: `No wall has a ${name}` },
         ],
       }),
-      ...(kind === 'ring'
-        ? []
-        : [number(`${floor}_distance_from_floor`, `${title} underside [m]`, present)]),
+      ...(kind === 'ring' ? [] : [number(`${floor}_underside`, `${title} underside [m]`, present)]),
       number(`${floor}_depth`, `${title} depth [mm]`, present),
     ];
   });
@@ -140,7 +138,7 @@ export function createFloorSystemFields() {
       description:
         "Measured from the finished floor of the building's ground floor. Ground floor is 0; levels above are positive and levels below are negative.",
     }),
-    number('floor_height', 'Structural clear height [m]', {
+    number('floor_structural_clear_height', 'Structural clear height [m]', {
       description_mode: 'subtext',
       required: false,
       required_conditions: ENCLOSED_LEVEL,
@@ -149,13 +147,13 @@ export function createFloorSystemFields() {
     }),
     ...['interior', 'exterior'].flatMap((surface) => {
       const title = surface === 'interior' ? 'Interior' : 'Exterior';
-      const status = `floor_${surface}_wall_plaster`;
+      const status = `floor_${surface}_plaster`;
       return [
         number(`floor_${surface}_wall_thickness`, `${title} predominant wall thickness [mm]`, {
           required: false,
           required_conditions: ENCLOSED_LEVEL,
         }),
-        choice(status, `Select a default status for ${surface} wall plaster`, plasterChoices, {
+        choice(status, `Default status of ${surface} plaster`, plasterChoices, {
           required: false,
           choices: plasterChoices.map(([value]) => ({
             value,
@@ -180,7 +178,7 @@ export function createFloorSystemFields() {
 /** Fixed semantic routing; system definitions never enter authored node_overrides. */
 export const FLOOR_SYSTEM_ROUTES = {
   floor_elevation: { property: 'room_elevation', inherit_to: 'rooms' },
-  floor_height: { property: 'room_structural_clear_height', inherit_to: 'rooms' },
+  floor_structural_clear_height: { property: 'room_structural_clear_height', inherit_to: 'rooms' },
   ...Object.fromEntries(
     ['interior', 'exterior'].flatMap((surface) => [
       [
@@ -193,7 +191,7 @@ export const FLOOR_SYSTEM_ROUTES = {
         },
       ],
       [
-        `floor_${surface}_wall_plaster`,
+        `floor_${surface}_plaster`,
         {
           property: 'wall_plaster',
           inherit_to: 'walls',
@@ -203,7 +201,7 @@ export const FLOOR_SYSTEM_ROUTES = {
         },
       ],
       [
-        `floor_${surface}_wall_plaster_thickness`,
+        `floor_${surface}_plaster_thickness`,
         {
           property: 'wall_plaster_thickness',
           inherit_to: 'walls',
@@ -211,7 +209,7 @@ export const FLOOR_SYSTEM_ROUTES = {
           on_split: 'copy',
           applies_to: {
             surface: surface === 'interior' ? 'room' : 'outside',
-            conditions: condition(`floor_${surface}_wall_plaster`, 'plastered'),
+            conditions: condition(`floor_${surface}_plaster`, 'plastered'),
           },
         },
       ],

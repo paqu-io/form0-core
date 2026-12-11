@@ -96,7 +96,7 @@ test("heights pushed: a lintel by the door's head, a top beam by the wall's top,
     t.apply({
       type: 'set_provider',
       nodeKey: 'floors',
-      fieldName: 'floor_height',
+      fieldName: 'floor_structural_clear_height',
       property: 'room_structural_clear_height',
       value,
     });
@@ -126,7 +126,7 @@ test("heights pushed: a lintel by the door's head, a top beam by the wall's top,
       values: {},
     })
   );
-  const roomBeam = () => t.floor().rooms[0].beams[0].values.beam_distance_from_floor;
+  const roomBeam = () => t.floor().rooms[0].beams[0].values.beam_underside;
   assert.equal(roomBeam(), 2.7);
   applied(floorHeight(3.4));
   assert.equal(roomBeam(), 2.7);

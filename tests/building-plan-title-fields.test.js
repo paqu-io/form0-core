@@ -53,8 +53,8 @@ test('every plan section titles its rows by its name field, the generic way', ()
     ['walls', 'wall_label'],
     ['doors', 'door_label'],
     ['windows', 'window_label'],
-    ['columns', 'column_identifier'],
-    ['beams', 'beam_identifier'],
+    ['columns', 'column_label'],
+    ['beams', 'beam_label'],
   ]) {
     const node = meta.repeatablesByNodeKey[nodeKey];
     const section = findRepeatable(schema.form.elements, node.key);

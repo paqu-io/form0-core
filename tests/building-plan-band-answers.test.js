@@ -71,10 +71,10 @@ test('the floor asks in a section of its own; walls and room walls answer Yes or
       'floor_ring_beam',
       'floor_ring_beam_depth',
       'floor_lintel_band',
-      'floor_lintel_band_distance_from_floor',
+      'floor_lintel_band_underside',
       'floor_lintel_band_depth',
       'floor_sill_band',
-      'floor_sill_band_distance_from_floor',
+      'floor_sill_band_underside',
       'floor_sill_band_depth',
     ]
   );
@@ -157,7 +157,7 @@ test('an inherited plaster status reads as the wall words it', () => {
     t.apply({
       type: 'set_provider',
       nodeKey: 'floors',
-      fieldName: 'floor_interior_wall_plaster',
+      fieldName: 'floor_interior_plaster',
       property: 'wall_plaster',
       value: t.answer('plastered', 'All the interior walls are plastered'),
     })
@@ -179,7 +179,7 @@ test('the band words are translated, with the measure in the label', async () =>
     'Hauteur du bandeau de linteau [mm]'
   );
   assert.equal(
-    fr.field(field('floors', 'floor_sill_band_distance_from_floor')).label,
+    fr.field(field('floors', 'floor_sill_band_underside')).label,
     "Sous-face du bandeau d'allège [m]"
   );
   const wall = fr.field(field('physical_walls', 'wall_ring_beam'));

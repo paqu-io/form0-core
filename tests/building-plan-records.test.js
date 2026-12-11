@@ -78,7 +78,7 @@ function fixture(custom = {}) {
   };
   const floorId = apply({
     type: 'create_floor',
-    values: { floor_elevation: 0, floor_height: 3 },
+    values: { floor_elevation: 0, floor_structural_clear_height: 3 },
   }).created.id;
   const a = apply({ type: 'create_room', floorId, rectangle: { x: 0, y: 0, width: 5, height: 3 } })
     .created.id;
@@ -765,7 +765,7 @@ test('physical requiredness produces one finding per wall that navigates to an o
     type: 'set_provider',
     floorId: f.floorId,
     nodeKey: 'floors',
-    fieldName: 'floor_height',
+    fieldName: 'floor_structural_clear_height',
     property: 'room_structural_clear_height',
     value: null,
   });

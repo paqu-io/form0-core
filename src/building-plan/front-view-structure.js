@@ -78,7 +78,7 @@ export function frontViewStructure(room, parts, drawnHeight) {
     columns.push({
       subjectId: column.id,
       faceId: found.faceId,
-      name: column.values?.column_identifier || `C#${index + 1}`,
+      name: column.values?.column_label || `C#${index + 1}`,
       ...found.stretch,
       bottom: 0,
       top: clean(height ?? drawnHeight(found.faceId)),
@@ -87,7 +87,7 @@ export function frontViewStructure(room, parts, drawnHeight) {
   }
   const roomBeams = [];
   for (const [index, beam] of (room.beams || []).entries()) {
-    const underside = heightOf(beam, 'beam_distance_from_floor');
+    const underside = heightOf(beam, 'beam_underside');
     if (!beam.start || !beam.end || !(beam.width > 0) || underside === null) continue;
     if (!finite(beam.height)) continue;
     const found = onStrip(parts, beamOutline(beam.start, beam.end, beam.width / 2, room.vertices));
@@ -97,7 +97,7 @@ export function frontViewStructure(room, parts, drawnHeight) {
     roomBeams.push({
       subjectId: beam.id,
       faceId: found.faceId,
-      name: beam.values?.beam_identifier || `B#${index + 1}`,
+      name: beam.values?.beam_label || `B#${index + 1}`,
       ...found.stretch,
       bottom: clean(underside),
       top: clean(underside + beam.height),
@@ -159,7 +159,7 @@ export function structureTops(room) {
     if (height !== null) tops.push(height);
   }
   for (const beam of room.beams || []) {
-    const underside = heightOf(beam, 'beam_distance_from_floor');
+    const underside = heightOf(beam, 'beam_underside');
     if (underside !== null && finite(beam.height)) tops.push(underside + beam.height);
   }
   return tops;

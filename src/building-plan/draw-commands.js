@@ -101,7 +101,7 @@ export function resolveBuildingPlanBeamCreation(plan, command) {
     collection: 'beams',
     element: { start, end, width, height: depth },
     values: {
-      beam_identifier: '',
+      beam_label: '',
       beam_wall_segment_index: -1,
       beam_start_ratio: 0,
       beam_end_ratio: 1,

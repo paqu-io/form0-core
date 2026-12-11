@@ -82,8 +82,8 @@ export function exportBuildingPlanGeometry(options) {
       id: floor.id,
       name: buildingPlanFloorTitle((key) => floor.values[key]),
       elevation: floor.values.floor_elevation ?? null,
-      clearHeight: floor.values.floor_height ?? null,
-      ...attributes(floor, 'floor_name', 'floor_elevation', 'floor_height'),
+      clearHeight: floor.values.floor_structural_clear_height ?? null,
+      ...attributes(floor, 'floor_name', 'floor_elevation', 'floor_structural_clear_height'),
       rooms: floor.rooms.map(exportRoom),
       walls: floor.walls.map(exportWall),
       wallJunctions: floor.wallJunctions,
@@ -137,29 +137,23 @@ function exportRoom(room) {
     }),
     columns: room.columns.map((column) => ({
       id: column.id,
-      name: answer(column, 'column_identifier'),
+      name: answer(column, 'column_label'),
       center: point(column.position),
       rotation: column.rotation ?? 0,
       width: column.width ?? null,
       depth: column.height ?? null,
       height: answer(column, 'column_height'),
-      ...attributes(column, 'column_identifier', 'column_width', 'column_depth', 'column_height'),
+      ...attributes(column, 'column_label', 'column_width', 'column_depth', 'column_height'),
     })),
     beams: room.beams.map((beam) => ({
       id: beam.id,
-      name: answer(beam, 'beam_identifier'),
+      name: answer(beam, 'beam_label'),
       start: point(beam.start),
       end: point(beam.end),
       width: beam.width ?? null,
       depth: beam.height ?? null,
-      underside: answer(beam, 'beam_distance_from_floor'),
-      ...attributes(
-        beam,
-        'beam_identifier',
-        'beam_width',
-        'beam_depth',
-        'beam_distance_from_floor'
-      ),
+      underside: answer(beam, 'beam_underside'),
+      ...attributes(beam, 'beam_label', 'beam_width', 'beam_depth', 'beam_underside'),
     })),
     objects: room.objects.map((object) => ({
       id: object.id,
@@ -210,7 +204,7 @@ function exportOpening(opening) {
       `${type}_offset`,
       `${type}_width`,
       `${type}_height`,
-      'window_distance_from_floor'
+      'window_sill_height'
     ),
   };
 }
@@ -219,7 +213,7 @@ function exportWallBeam(beam) {
   const { id, segmentId, offset, length, width, depth, underside } = beam;
   return {
     id,
-    name: answer(beam, 'wall_beam_identifier'),
+    name: answer(beam, 'wall_beam_label'),
     kind: choice(beam.values.wall_beam_band)?.value ?? null,
     segmentId,
     offset: offset ?? null,
@@ -229,13 +223,13 @@ function exportWallBeam(beam) {
     underside: underside ?? null,
     ...attributes(
       beam,
-      'wall_beam_identifier',
+      'wall_beam_label',
       'wall_beam_band',
       'wall_beam_offset',
       'wall_beam_length',
       'wall_beam_width',
       'wall_beam_depth',
-      'wall_beam_distance_from_floor'
+      'wall_beam_underside'
     ),
   };
 }

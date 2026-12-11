@@ -80,7 +80,7 @@ function bandKindField() {
 
 /** A room beam's height: its underside from the floor, filled when the beam is added. */
 export function createBeamHeightField() {
-  return number('beam_distance_from_floor', 'Underside from floor (m)', UNDERSIDE, { min: 0 });
+  return number('beam_underside', 'Underside from floor (m)', UNDERSIDE, { min: 0 });
 }
 
 /** The `wall_beams` node, a child of Wall. */
@@ -103,7 +103,7 @@ export function createWallBeamsNode() {
     canvas: null,
     mandatory_elements: [
       bandKindField(),
-      text('wall_beam_identifier', 'Beam ID', 'Identifier shown on the canvas.'),
+      text('wall_beam_label', 'Label', 'Identifier shown on the canvas.'),
       number(
         'wall_beam_offset',
         'Distance from wall start (m)',
@@ -111,16 +111,16 @@ export function createWallBeamsNode() {
         { min: 0, ...KEPT }
       ),
       number('wall_beam_length', 'Length (m)', 'Along the wall.', { min: 0, ...KEPT }),
-      number('wall_beam_distance_from_floor', 'Underside from floor (m)', UNDERSIDE, {
-        min: 0,
-        ...RING,
-      }),
       number(
         'wall_beam_width',
         'Width (m)',
         'Measured across the beam, in the direction of the wall thickness.'
       ),
       number('wall_beam_depth', 'Depth (m)', 'Vertical dimension of the beam.'),
+      number('wall_beam_underside', 'Underside from floor (m)', UNDERSIDE, {
+        min: 0,
+        ...RING,
+      }),
       text(
         'wall_beam_wall_reference',
         'Wall reference',

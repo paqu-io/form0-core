@@ -359,10 +359,9 @@ export function buildingPlanCanvasSnapshot({
                   ),
                 }
               : {}),
-            label: values[`${prefix}_identifier`] || '',
+            label: values[`${prefix}_label`] || '',
             displayLabel:
-              values[`${prefix}_identifier`] ||
-              `${collection === 'columns' ? 'C' : 'B'}#${index + 1}`,
+              values[`${prefix}_label`] || `${collection === 'columns' ? 'C' : 'B'}#${index + 1}`,
           });
         }
       }

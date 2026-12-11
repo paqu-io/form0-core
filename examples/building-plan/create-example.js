@@ -82,7 +82,7 @@ export function createBuildingPlanExample() {
     values: {
       floor_name: choice('ground_floor', 'Ground floor'),
       floor_elevation: 0,
-      floor_height: 3,
+      floor_structural_clear_height: 3,
       floor_interior_wall_thickness: 0.2,
       floor_exterior_wall_thickness: 0.2,
       floor_note: 'Keep this earlier floor answer',

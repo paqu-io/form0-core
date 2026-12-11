@@ -1575,8 +1575,8 @@ assert.ok(
   'Windows meta should expose window_end_ratio field mapping'
 );
 assert.ok(
-  windowsMeta?.fieldsByOriginalDataName?.window_distance_from_floor,
-  'Windows meta should expose window_distance_from_floor field mapping'
+  windowsMeta?.fieldsByOriginalDataName?.window_sill_height,
+  'Windows meta should expose window_sill_height field mapping'
 );
 
 console.log('✅ BuildingPlanSection expansion produced default hierarchy');

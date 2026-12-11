@@ -53,7 +53,7 @@ test('a free wall meeting W1 is drawn in W1’s Front, end on; not in W3.1’s',
 test('a free wall of unknown height is drawn to its wall’s drawn height; its canvas element', () => {
   const t = example();
   const free = withFreeWall(t, p(1, 0), p(1, 1.5));
-  applied(t.floorValues({ floor_height: null }));
+  applied(t.floorValues({ floor_structural_clear_height: null }));
   const [wall] = view(t, 'W1').freeWalls;
   assert.equal(wall.height, null);
   assert.equal(wall.top, view(t, 'W1').pieces[0].drawnHeight);

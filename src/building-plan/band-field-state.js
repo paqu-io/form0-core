@@ -16,7 +16,7 @@ const SPANS =
 const RING_TOP = "The ring beam's top is the wall's top: change its depth instead.";
 
 const FIELD_VALUES = Object.freeze({
-  wall_beam_distance_from_floor: 'underside',
+  wall_beam_underside: 'underside',
   wall_beam_depth: 'depth',
   wall_beam_width: 'width',
 });

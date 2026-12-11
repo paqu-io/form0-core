@@ -13,7 +13,7 @@ import { equalValue } from '../model.js';
 
 /** A band row's values by the field each is typed in. */
 const FIELDS = Object.freeze({
-  underside: 'wall_beam_distance_from_floor',
+  underside: 'wall_beam_underside',
   depth: 'wall_beam_depth',
   width: 'wall_beam_width',
 });

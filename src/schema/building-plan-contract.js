@@ -339,7 +339,9 @@ export function createBuildingPlanBlueprint(overrides = {}) {
       label: 'Distance from wall start (m)',
       min: 0,
     });
-    blueprint.nodes[node].mandatory_elements.push(field);
+    // Second, after the label (step 6, 2, unit 3): where it sits on its wall, then its size.
+    const fields = blueprint.nodes[node].mandatory_elements;
+    fields.splice(fields.findIndex((entry) => entry.data_name === `${prefix}_label`) + 1, 0, field);
     blueprint.nodes[node].fieldRoles[field.data_name] = { role: 'value', system: true };
   }
   const physical = clone(blueprint.nodes.walls);
@@ -481,7 +483,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
     });
   }
   const floorHeight = blueprint.nodes.floors.mandatory_elements.find(
-    (field) => field.data_name === 'floor_height'
+    (field) => field.data_name === 'floor_structural_clear_height'
   );
   for (const route of ROOM_SYSTEM_ROUTES)
     providers.push({
@@ -693,7 +695,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
       const field = clone(source);
       delete field.building_plan;
       field.data_name = property;
-      field.key = `bp_custom_${property}`;
+      field.key = `bp_${property}`;
       field.visible = true;
       field.visible_conditions = null;
       const managed = specification.providers.some((provider) => provider.system);
@@ -716,7 +718,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
         field.required = false;
         field.visible = false;
         field.required_conditions = field.visible_conditions = {
-          field_id: 'bp_custom_wall_plaster',
+          field_id: 'bp_wall_plaster',
           operator: 'equal_to',
           value: 'plastered',
         };
@@ -731,6 +733,9 @@ export function createBuildingPlanBlueprint(overrides = {}) {
         inherit: specification.inherit,
         on_split: specification.on_split || 'confirm',
         ...(managed ? { system: true } : {}),
+        // Core made this field to receive a provider's value (its key was `bp_custom_...` until
+        // step 6, 2, unit 3); the CLI's authoring tree protects it.
+        receiver: true,
       };
       if (nodeKey === 'walls') {
         for (const outside of scope === 'wall_face' ? [false, true] : [false]) {
@@ -741,7 +746,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
           }
           if (managed && property === 'wall_plaster_thickness' && outside) {
             projected.required_conditions = projected.visible_conditions = {
-              field_id: 'bp_custom_wall_plaster_outside',
+              field_id: 'bp_wall_plaster_outside',
               operator: 'equal_to',
               value: 'plastered',
             };
@@ -757,6 +762,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
             inherit: true,
             outside,
             ...(managed ? { system: true } : {}),
+            receiver: true,
           };
         }
       }

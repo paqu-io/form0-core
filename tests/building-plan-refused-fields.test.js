@@ -11,9 +11,7 @@ import { applied, example } from './helpers/building-plan-bands.js';
 function lintelRow() {
   const t = example();
   applied(t.answer('lintel'));
-  applied(
-    t.floorValues({ floor_lintel_band_distance_from_floor: 2.2, floor_lintel_band_depth: 0.25 })
-  );
+  applied(t.floorValues({ floor_lintel_band_underside: 2.2, floor_lintel_band_depth: 0.25 }));
   const meta = t.f.meta;
   const editor = createBuildingPlanEditor({
     meta,
@@ -60,37 +58,38 @@ function lintelRow() {
 
 test('a refused typed value names its field', () => {
   const t = lintelRow();
-  const result = t.complete({ wall_beam_distance_from_floor: 3.5 });
+  const result = t.complete({ wall_beam_underside: 3.5 });
   assert.equal(result.status, 'conflict');
   assert.deepEqual(t.refused(result), [
-    ['wall_beam_distance_from_floor', ['Lintel band would stand above its wall.']],
+    ['wall_beam_underside', ['Lintel band would stand above its wall.']],
   ]);
 });
 
 test('with other changed fields, only the refused one is named', () => {
   const t = lintelRow();
   // The width is fine; the underside, sent with it, is not.
-  const result = t.complete({ wall_beam_distance_from_floor: 3.5, wall_beam_width: 0.15 });
+  const result = t.complete({ wall_beam_underside: 3.5, wall_beam_width: 0.15 });
   assert.equal(result.status, 'conflict');
   assert.deepEqual(t.refused(result), [
-    ['wall_beam_distance_from_floor', ['Lintel band would stand above its wall.']],
+    ['wall_beam_underside', ['Lintel band would stand above its wall.']],
   ]);
 });
 
 test('refused only together, every changed field carries the refusal', () => {
   const t = lintelRow();
   // 2.7 with 25 cm and 2.2 with 35 cm fit a 3 m wall; 2.7 with 35 cm doesn't.
-  const result = t.complete({ wall_beam_distance_from_floor: 2.7, wall_beam_depth: 0.35 });
+  const result = t.complete({ wall_beam_underside: 2.7, wall_beam_depth: 0.35 });
   assert.equal(result.status, 'conflict');
+  // In the form's order: depth, then underside (step 6, 2, unit 3).
   assert.deepEqual(t.refused(result), [
-    ['wall_beam_distance_from_floor', ['Lintel band would stand above its wall.']],
     ['wall_beam_depth', ['Lintel band would stand above its wall.']],
+    ['wall_beam_underside', ['Lintel band would stand above its wall.']],
   ]);
 });
 
 test('an applied edit names none', () => {
   const t = lintelRow();
-  const result = t.complete({ wall_beam_distance_from_floor: 2.4 });
+  const result = t.complete({ wall_beam_underside: 2.4 });
   assert.equal(result.status, 'applied', JSON.stringify(result.issues));
   assert.equal(result.refusedFields, undefined);
 });

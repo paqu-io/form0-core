@@ -97,7 +97,7 @@ test('plan rows are titled by their own name; other rows have none', async () =>
   );
   assert.equal(title('rooms', { choice: [], other: [{ label: 'Room 2' }] }, 'room_name'), 'Room 2');
   assert.equal(title('walls', 'W3', 'wall_label'), 'W3');
-  assert.equal(title('columns', 'C1', 'column_identifier'), 'C1');
+  assert.equal(title('columns', 'C1', 'column_label'), 'C1');
   assert.equal(
     buildingPlanRowTitle({ metadata: [meta], repeatableKey: 'findings', row: {} }),
     null

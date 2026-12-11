@@ -14,7 +14,7 @@ import { nameOf } from './wall-children.js';
 
 const YES = Object.freeze({ choice: [{ value: 'yes', label: 'Yes' }], other: [] });
 const FIELDS = {
-  underside: 'wall_beam_distance_from_floor',
+  underside: 'wall_beam_underside',
   depth: 'wall_beam_depth',
   width: 'wall_beam_width',
 };

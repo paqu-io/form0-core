@@ -75,7 +75,7 @@ function bandSize(floor, wall, band, row) {
     const height = wall.properties?.wall_height;
     return { depth, width, underside: finite(height) ? clean(height - depth) : null };
   }
-  const typed = value('distance_from_floor');
+  const typed = value('underside');
   const inherited = finite(typed)
     ? typed
     : band.kind === 'lintel'

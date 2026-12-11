@@ -69,7 +69,7 @@ export function assignBuildingPlanDefaultNames(before, candidate, locale = 'en')
     name(windows, 'window_label', words.window, ' ');
     name(
       floor.rooms.flatMap((room) => room.columns),
-      'column_identifier',
+      'column_label',
       'C',
       '#'
     );
@@ -77,14 +77,14 @@ export function assignBuildingPlanDefaultNames(before, candidate, locale = 'en')
     const language = normalizeBuildingPlanLocale(locale);
     for (const beam of floor.walls.flatMap((w) => w.beams || [])) {
       const band = bandKind(bandOf(beam));
-      if (!band || !isEmpty(beam.values?.wall_beam_identifier)) continue;
+      if (!band || !isEmpty(beam.values?.wall_beam_label)) continue;
       const title = BAND_TEXTS[language]?.[band.title] || band.title;
-      beam.values = { ...beam.values, wall_beam_identifier: title };
+      beam.values = { ...beam.values, wall_beam_label: title };
     }
     // Room beams and wall beams share one numbering per floor (wall beams, 2026-11-24).
     name(
       [...floor.rooms.flatMap((room) => room.beams), ...floor.walls.flatMap((w) => w.beams || [])],
-      (beam) => (beam.type === 'beam' ? 'wall_beam_identifier' : 'beam_identifier'),
+      (beam) => (beam.type === 'beam' ? 'wall_beam_label' : 'beam_label'),
       'B',
       '#'
     );

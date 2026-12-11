@@ -47,7 +47,7 @@ const beams = (floor) =>
         const x = (station) =>
           round(segment.start.x + ((segment.end.x - segment.start.x) * station) / size);
         const ends = [x(entry.offset), x(entry.offset + entry.length)].sort((a, b) => a - b);
-        return `${wall.autoLabel} ${entry.values.wall_beam_identifier} ${ends.join('..')} @${entry.underside} ${entry.values.note ?? ''}`.trim();
+        return `${wall.autoLabel} ${entry.values.wall_beam_label} ${ends.join('..')} @${entry.underside} ${entry.values.note ?? ''}`.trim();
       })
     )
     .sort();
@@ -117,7 +117,7 @@ test('a free wall split through its beam divides it; Rejoin joins it', () => {
   applied(t.apply({ type: 'rejoin_cut', cutId: cut.created.id }));
   const after = t.floor().walls.flatMap((wall) => wall.beams || []);
   assert.deepEqual(
-    after.map((entry) => [entry.values.wall_beam_identifier, round(entry.length)]),
+    after.map((entry) => [entry.values.wall_beam_label, round(entry.length)]),
     [['B#1', 3]]
   );
 });

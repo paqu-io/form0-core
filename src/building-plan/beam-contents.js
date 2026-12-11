@@ -15,7 +15,7 @@ const textOf = (value) =>
     : (value?.other?.[0]?.label ?? value?.choice?.[0]?.label ?? null);
 
 /** A beam's name: its identifier, else its place in its room ("B#2"). */
-export const beamName = (beam, index) => textOf(beam.values?.beam_identifier) || `B#${index + 1}`;
+export const beamName = (beam, index) => textOf(beam.values?.beam_label) || `B#${index + 1}`;
 
 const fits = (beam, room) =>
   !beam.start ||

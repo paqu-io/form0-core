@@ -165,7 +165,7 @@ test('a record holding a beam out of its room still reads, and refuses no unrela
     end: { x: 4, y: 0 },
     width: 0.25,
     height: 0.4,
-    values: { beam_identifier: 'B#1' },
+    values: { beam_label: 'B#1' },
   });
   assert.deepEqual(validateBuildingPlanSnapshot(f.snapshot), []);
   const session = createBuildingPlanSession({

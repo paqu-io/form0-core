@@ -11,10 +11,10 @@ export const BUILDING_PLAN_TITLE_FIELDS = {
   face_doors: 'door_label',
   windows: 'window_label',
   face_windows: 'window_label',
-  wall_beams: 'wall_beam_identifier',
-  face_beams: 'wall_beam_identifier',
-  columns: 'column_identifier',
-  beams: 'beam_identifier',
+  wall_beams: 'wall_beam_label',
+  face_beams: 'wall_beam_label',
+  columns: 'column_label',
+  beams: 'beam_label',
   objects: 'object_name',
 };
 

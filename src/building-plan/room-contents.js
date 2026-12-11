@@ -22,7 +22,7 @@ const textOf = (value) =>
     : (value?.other?.[0]?.label ?? value?.choice?.[0]?.label ?? null);
 
 /** A column's name: its identifier, else its place in its room ("C#2"). */
-const columnName = (column, index) => textOf(column.values?.column_identifier) || `C#${index + 1}`;
+const columnName = (column, index) => textOf(column.values?.column_label) || `C#${index + 1}`;
 
 /** An opening's name: its label, else "the door" / "the window". */
 function openingName(floor, id) {

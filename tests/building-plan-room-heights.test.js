@@ -44,7 +44,7 @@ function plan(floorName = 'ground_floor', floorHeight = 3) {
     values: {
       floor_name: choice(floorName),
       floor_elevation: 0,
-      floor_height: floorHeight,
+      floor_structural_clear_height: floorHeight,
       floor_interior_wall_thickness: 0.2,
       floor_exterior_wall_thickness: 0.2,
     },

@@ -8,7 +8,7 @@ function floorWithRooms(locale, count = 2) {
   const session = createBuildingPlanSession({ locale });
   const floorId = session.apply({
     type: 'create_floor',
-    values: { floor_elevation: 0, floor_height: 3 },
+    values: { floor_elevation: 0, floor_structural_clear_height: 3 },
   }).created.id;
   for (let index = 0; index < count; index++)
     session.apply({
@@ -90,9 +90,9 @@ test('doors, windows, columns, beams and objects get their automatic names', () 
   );
   const [named] = floor.rooms;
   assert.deepEqual(
-    named.columns.map((column) => column.values.column_identifier),
+    named.columns.map((column) => column.values.column_label),
     ['C#1', 'C#2']
   );
-  assert.equal(named.beams[0].values.beam_identifier, 'B#1');
+  assert.equal(named.beams[0].values.beam_label, 'B#1');
   assert.equal(named.objects[0].values.object_name, 'Object 1');
 });

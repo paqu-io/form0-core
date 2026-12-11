@@ -61,7 +61,7 @@ const kindOf = (beam) => beam.values.wall_beam_band?.choice?.[0]?.value ?? null;
 /** A wall's beams: name, place along it, underside, depth, width. */
 const rows = (wall) =>
   (wall?.beams || []).map((beam) => [
-    beam.values.wall_beam_identifier,
+    beam.values.wall_beam_label,
     round(beam.offset),
     round(beam.length),
     beam.underside,
@@ -81,9 +81,7 @@ test("a Yes gives every wall one band row over its whole length, at the floor's 
       ],
     })
   );
-  applied(
-    t.floorValues({ floor_lintel_band_distance_from_floor: 2.2, floor_lintel_band_depth: 0.25 })
-  );
+  applied(t.floorValues({ floor_lintel_band_underside: 2.2, floor_lintel_band_depth: 0.25 }));
   applied(t.floorAnswer('lintel', yes));
   for (const wall of t.floor().walls) {
     const segment = wall.segments[0];
@@ -93,7 +91,7 @@ test("a Yes gives every wall one band row over its whole length, at the floor's 
     assert.deepEqual(rows(wall), [['Lintel band', 0, length, 2.2, 0.25, 0.2]], wall.autoLabel);
   }
   // The floor's values are the rows' (until unit 3); the ring beam's top is its wall's.
-  applied(t.floorValues({ floor_lintel_band_distance_from_floor: 2.3 }));
+  applied(t.floorValues({ floor_lintel_band_underside: 2.3 }));
   applied(t.floorValues({ floor_ring_beam_depth: 0.35 }));
   applied(t.floorAnswer('ring', yes));
   assert.deepEqual(rows(t.wall('W1')), [
@@ -177,7 +175,7 @@ test("a split's pieces each have their band row; Rejoin makes it one", () => {
 test("band rows are named in the editor's language and go through the record", () => {
   const t = example('it');
   applied(t.floorAnswer('lintel', yes));
-  assert.equal(t.wall('W1').beams[0].values.wall_beam_identifier, 'Fascia architravi');
+  assert.equal(t.wall('W1').beams[0].values.wall_beam_label, 'Fascia architravi');
   const record = writeBuildingPlanRecord({ meta: t.f.meta, plan: t.session.getSnapshot() });
   const back = createBuildingPlanRecordSession({ meta: t.f.meta, record }).getSnapshot();
   const w1 = back.floors[0].walls.find((wall) => wall.autoLabel === 'W1');

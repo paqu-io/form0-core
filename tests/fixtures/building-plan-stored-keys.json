@@ -4,10 +4,10 @@
     "data_name": "building_plan_wall_sides_aadcad91",
     "fields": {
       "bp_wall_side_model": ["~bp_wall_side_model_f855c5f0", "wall_side_model_f855c5f0"],
-      "bp_custom_wall_plaster": ["~bp_custom_wall_plaster_f8774358", "wall_plaster_f8774358"],
-      "bp_custom_wall_plaster_thickness": [
-        "~bp_custom_wall_plaster_thickness_32c6a955",
-        "wall_plaster_thickness_32c6a955"
+      "bp_wall_plaster": ["~bp_wall_plaster_ccc000a4", "wall_plaster_ccc000a4"],
+      "bp_wall_plaster_thickness": [
+        "~bp_wall_plaster_thickness_883aef41",
+        "wall_plaster_thickness_883aef41"
       ]
     }
   },
@@ -16,6 +16,7 @@
     "data_name": "wall_doors_1eb37d93",
     "fields": {
       "bp_door_label": ["~bp_door_label_99c791a3", "door_label_99c791a3"],
+      "bp_door_offset": ["~bp_door_offset_ed7a86e8", "door_offset_ed7a86e8"],
       "bp_door_width": ["~bp_door_width_aea2a28d", "door_width_aea2a28d"],
       "bp_door_height": ["~bp_door_height_e1047d64", "door_height_e1047d64"],
       "bp_door_segment_index": ["~bp_door_segment_index_2447e137", "door_segment_index_2447e137"],
@@ -25,8 +26,7 @@
         "~bp_door_wall_reference_7be9e1ed",
         "door_wall_reference_7be9e1ed"
       ],
-      "bp_doors_model": ["~bp_doors_model_cf60b06d", "doors_model_cf60b06d"],
-      "bp_door_offset": ["~bp_door_offset_ed7a86e8", "door_offset_ed7a86e8"]
+      "bp_doors_model": ["~bp_doors_model_cf60b06d", "doors_model_cf60b06d"]
     }
   },
   "windows": {
@@ -34,12 +34,10 @@
     "data_name": "wall_windows_d87b1a23",
     "fields": {
       "bp_window_label": ["~bp_window_label_66bb39f3", "window_label_66bb39f3"],
+      "bp_window_offset": ["~bp_window_offset_8b415f98", "window_offset_8b415f98"],
       "bp_window_width": ["~bp_window_width_a89e9dd", "window_width_a89e9dd"],
       "bp_window_height": ["~bp_window_height_967441b4", "window_height_967441b4"],
-      "bp_window_distance_from_floor": [
-        "~bp_window_distance_from_floor_5fce520c",
-        "window_distance_from_floor_5fce520c"
-      ],
+      "bp_window_sill_height": ["~bp_window_sill_height_45ce57c7", "window_sill_height_45ce57c7"],
       "bp_window_segment_index": [
         "~bp_window_segment_index_2d520b47",
         "window_segment_index_2d520b47"
@@ -50,8 +48,7 @@
         "~bp_window_wall_reference_40816b1d",
         "window_wall_reference_40816b1d"
       ],
-      "bp_windows_model": ["~bp_windows_model_6fd7793d", "windows_model_6fd7793d"],
-      "bp_window_offset": ["~bp_window_offset_8b415f98", "window_offset_8b415f98"]
+      "bp_windows_model": ["~bp_windows_model_6fd7793d", "windows_model_6fd7793d"]
     }
   },
   "wall_beams": {
@@ -59,18 +56,15 @@
     "data_name": "wall_beams_69695d",
     "fields": {
       "bp_wall_beam_band": ["~bp_wall_beam_band_6d42760c", "wall_beam_band_6d42760c"],
-      "bp_wall_beam_identifier": [
-        "~bp_wall_beam_identifier_f494a1b0",
-        "wall_beam_identifier_f494a1b0"
-      ],
+      "bp_wall_beam_label": ["~bp_wall_beam_label_9889b3b3", "wall_beam_label_9889b3b3"],
       "bp_wall_beam_offset": ["~bp_wall_beam_offset_201f5b58", "wall_beam_offset_201f5b58"],
       "bp_wall_beam_length": ["~bp_wall_beam_length_c7d13a53", "wall_beam_length_c7d13a53"],
-      "bp_wall_beam_distance_from_floor": [
-        "~bp_wall_beam_distance_from_floor_f87e00cc",
-        "wall_beam_distance_from_floor_f87e00cc"
-      ],
       "bp_wall_beam_width": ["~bp_wall_beam_width_4f492c9d", "wall_beam_width_4f492c9d"],
       "bp_wall_beam_depth": ["~bp_wall_beam_depth_4299e744", "wall_beam_depth_4299e744"],
+      "bp_wall_beam_underside": [
+        "~bp_wall_beam_underside_36228574",
+        "wall_beam_underside_36228574"
+      ],
       "bp_wall_beam_wall_reference": [
         "~bp_wall_beam_wall_reference_5a377cdd",
         "wall_beam_wall_reference_5a377cdd"
@@ -87,19 +81,16 @@
       "bp_wall_height": ["~bp_wall_height_496c1159", "wall_height_496c1159"],
       "bp_wall_thickness": ["~bp_wall_thickness_bf8dcd44", "wall_thickness_bf8dcd44"],
       "bp_wall_model": ["~bp_wall_model_9211d997", "wall_model_9211d997"],
-      "bp_custom_wall_ring_beam": ["~bp_custom_wall_ring_beam_c1cf43dc", "wall_ring_beam_c1cf43dc"],
-      "bp_custom_wall_lintel_band": [
-        "~bp_custom_wall_lintel_band_5550df46",
-        "wall_lintel_band_5550df46"
-      ],
-      "bp_custom_wall_sill_band": ["~bp_custom_wall_sill_band_cdbb7d8a", "wall_sill_band_cdbb7d8a"]
+      "bp_wall_ring_beam": ["~bp_wall_ring_beam_4aa52e42", "wall_ring_beam_4aa52e42"],
+      "bp_wall_lintel_band": ["~bp_wall_lintel_band_385742a8", "wall_lintel_band_385742a8"],
+      "bp_wall_sill_band": ["~bp_wall_sill_band_8504c0bc", "wall_sill_band_8504c0bc"]
     }
   },
   "columns": {
     "key": "~bp_columns_280675d0",
     "data_name": "room_columns_280675d0",
     "fields": {
-      "bp_column_identifier": ["~bp_column_identifier_e8b43d77", "column_identifier_e8b43d77"],
+      "bp_column_label": ["~bp_column_label_e87bfe82", "column_label_e87bfe82"],
       "bp_column_width": ["~bp_column_width_ec353920", "column_width_ec353920"],
       "bp_column_depth": ["~bp_column_depth_93df7dd9", "column_depth_93df7dd9"],
       "bp_column_height": ["~bp_column_height_96e09157", "column_height_96e09157"],
@@ -117,14 +108,11 @@
     "key": "~bp_beams_74f2f4a7",
     "data_name": "room_beams_74f2f4a7",
     "fields": {
-      "bp_beam_identifier": ["~bp_beam_identifier_af4eb861", "beam_identifier_af4eb861"],
+      "bp_beam_label": ["~bp_beam_label_a7529978", "beam_label_a7529978"],
+      "bp_beam_length": ["~bp_beam_length_b79df3d6", "beam_length_b79df3d6"],
       "bp_beam_width": ["~bp_beam_width_31409be", "beam_width_31409be"],
       "bp_beam_depth": ["~bp_beam_depth_de2292bb", "beam_depth_de2292bb"],
-      "bp_beam_length": ["~bp_beam_length_b79df3d6", "beam_length_b79df3d6"],
-      "bp_beam_distance_from_floor": [
-        "~bp_beam_distance_from_floor_5738f4c7",
-        "beam_distance_from_floor_5738f4c7"
-      ],
+      "bp_beam_underside": ["~bp_beam_underside_5040005f", "beam_underside_5040005f"],
       "bp_beam_start_u": ["~bp_beam_start_u_357bc29e", "beam_start_u_357bc29e"],
       "bp_beam_start_v": ["~bp_beam_start_v_347bc10b", "beam_start_v_347bc10b"],
       "bp_beam_end_u": ["~bp_beam_end_u_2c16b4ff", "beam_end_u_2c16b4ff"],
@@ -170,25 +158,22 @@
       "bp_wall_geometry": ["~bp_wall_geometry_cb8e85c0", "wall_geometry_cb8e85c0"],
       "bp_wall_height": ["~bp_wall_height_b653d76b", "wall_height_b653d76b"],
       "bp_wall_thickness": ["~bp_wall_thickness_238d6f82", "wall_thickness_238d6f82"],
-      "bp_custom_wall_plaster": ["~bp_custom_wall_plaster_aa047479", "wall_plaster_aa047479"],
-      "bp_custom_wall_plaster_outside": [
-        "~bp_custom_wall_plaster_outside_6d1caba5",
-        "wall_plaster_outside_6d1caba5"
+      "bp_wall_plaster": ["~bp_wall_plaster_d4fb6147", "wall_plaster_d4fb6147"],
+      "bp_wall_plaster_outside": [
+        "~bp_wall_plaster_outside_c0f3ba27",
+        "wall_plaster_outside_c0f3ba27"
       ],
-      "bp_custom_wall_plaster_thickness": [
-        "~bp_custom_wall_plaster_thickness_837d4c8c",
-        "wall_plaster_thickness_837d4c8c"
+      "bp_wall_plaster_thickness": [
+        "~bp_wall_plaster_thickness_da7ebbea",
+        "wall_plaster_thickness_da7ebbea"
       ],
-      "bp_custom_wall_plaster_thickness_outside": [
-        "~bp_custom_wall_plaster_thickness_outside_fb5e6758",
-        "wall_plaster_thickness_outside_fb5e6758"
+      "bp_wall_plaster_thickness_outside": [
+        "~bp_wall_plaster_thickness_outside_c5d98bea",
+        "wall_plaster_thickness_outside_c5d98bea"
       ],
-      "bp_custom_wall_ring_beam": ["~bp_custom_wall_ring_beam_e824af36", "wall_ring_beam_e824af36"],
-      "bp_custom_wall_lintel_band": [
-        "~bp_custom_wall_lintel_band_b7071e4",
-        "wall_lintel_band_b7071e4"
-      ],
-      "bp_custom_wall_sill_band": ["~bp_custom_wall_sill_band_cf3c5b60", "wall_sill_band_cf3c5b60"]
+      "bp_wall_ring_beam": ["~bp_wall_ring_beam_46faa728", "wall_ring_beam_46faa728"],
+      "bp_wall_lintel_band": ["~bp_wall_lintel_band_54dd0eaa", "wall_lintel_band_54dd0eaa"],
+      "bp_wall_sill_band": ["~bp_wall_sill_band_3681c6d6", "wall_sill_band_3681c6d6"]
     }
   },
   "rooms": {
@@ -198,10 +183,10 @@
       "bp_room_name": ["~bp_room_name_3a3e1993", "room_name_3a3e1993"],
       "bp_room_vertices": ["~bp_room_vertices_bf673f2f", "room_vertices_bf673f2f"],
       "bp_room_model": ["~bp_room_model_71a75e1d", "room_model_71a75e1d"],
-      "bp_custom_room_elevation": ["~bp_custom_room_elevation_e02ec53b", "room_elevation_e02ec53b"],
-      "bp_custom_room_structural_clear_height": [
-        "~bp_custom_room_structural_clear_height_84335479",
-        "room_structural_clear_height_84335479"
+      "bp_room_elevation": ["~bp_room_elevation_b6663a77", "room_elevation_b6663a77"],
+      "bp_room_structural_clear_height": [
+        "~bp_room_structural_clear_height_6b709cfd",
+        "room_structural_clear_height_6b709cfd"
       ]
     }
   },
@@ -216,30 +201,33 @@
         "floor_basement_number_396ea3d4"
       ],
       "bp_floor_elevation": ["~bp_floor_elevation_1f3d2c04", "floor_elevation_1f3d2c04"],
-      "bp_floor_height": ["~bp_floor_height_5153d002", "floor_height_5153d002"],
+      "bp_floor_structural_clear_height": [
+        "~bp_floor_structural_clear_height_43ac62a",
+        "floor_structural_clear_height_43ac62a"
+      ],
       "bp_floor_interior_wall_thickness": [
         "~bp_floor_interior_wall_thickness_81b9bb33",
         "floor_interior_wall_thickness_81b9bb33"
       ],
-      "bp_floor_interior_wall_plaster": [
-        "~bp_floor_interior_wall_plaster_b7d1d746",
-        "floor_interior_wall_plaster_b7d1d746"
+      "bp_floor_interior_plaster": [
+        "~bp_floor_interior_plaster_9aa624e1",
+        "floor_interior_plaster_9aa624e1"
       ],
-      "bp_floor_interior_wall_plaster_thickness": [
-        "~bp_floor_interior_wall_plaster_thickness_ca9ba83",
-        "floor_interior_wall_plaster_thickn_ca9ba83"
+      "bp_floor_interior_plaster_thickness": [
+        "~bp_floor_interior_plaster_thickness_3811964",
+        "floor_interior_plaster_thickness_3811964"
       ],
       "bp_floor_exterior_wall_thickness": [
         "~bp_floor_exterior_wall_thickness_add8384d",
         "floor_exterior_wall_thickness_add8384d"
       ],
-      "bp_floor_exterior_wall_plaster": [
-        "~bp_floor_exterior_wall_plaster_9938956c",
-        "floor_exterior_wall_plaster_9938956c"
+      "bp_floor_exterior_plaster": [
+        "~bp_floor_exterior_plaster_f865d74b",
+        "floor_exterior_plaster_f865d74b"
       ],
-      "bp_floor_exterior_wall_plaster_thickness": [
-        "~bp_floor_exterior_wall_plaster_thickness_ac24c519",
-        "floor_exterior_wall_plaster_thick_ac24c519"
+      "bp_floor_exterior_plaster_thickness": [
+        "~bp_floor_exterior_plaster_thickness_2c68cc5e",
+        "floor_exterior_plaster_thickness_2c68cc5e"
       ],
       "bp_floor_ring_beam": ["~bp_floor_ring_beam_8987c8eb", "floor_ring_beam_8987c8eb"],
       "bp_floor_ring_beam_depth": [
@@ -247,18 +235,18 @@
         "floor_ring_beam_depth_6094cc91"
       ],
       "bp_floor_lintel_band": ["~bp_floor_lintel_band_c14079d", "floor_lintel_band_c14079d"],
-      "bp_floor_lintel_band_distance_from_floor": [
-        "~bp_floor_lintel_band_distance_from_floor_cbc15c6b",
-        "floor_lintel_band_distance_from_f_cbc15c6b"
+      "bp_floor_lintel_band_underside": [
+        "~bp_floor_lintel_band_underside_dac7071b",
+        "floor_lintel_band_underside_dac7071b"
       ],
       "bp_floor_lintel_band_depth": [
         "~bp_floor_lintel_band_depth_a59fcd7f",
         "floor_lintel_band_depth_a59fcd7f"
       ],
       "bp_floor_sill_band": ["~bp_floor_sill_band_fa2e1c11", "floor_sill_band_fa2e1c11"],
-      "bp_floor_sill_band_distance_from_floor": [
-        "~bp_floor_sill_band_distance_from_floor_c775bbef",
-        "floor_sill_band_distance_from_flo_c775bbef"
+      "bp_floor_sill_band_underside": [
+        "~bp_floor_sill_band_underside_29512f77",
+        "floor_sill_band_underside_29512f77"
       ],
       "bp_floor_sill_band_depth": [
         "~bp_floor_sill_band_depth_90dca523",

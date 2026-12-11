@@ -65,7 +65,7 @@ test('over another column: refused, naming both', () => {
   const t = example();
   assert.equal(t.column(2, 1.5).status, 'applied');
   const first = t.room().columns[0];
-  assert.equal(first.values.column_identifier, 'C#1');
+  assert.equal(first.values.column_label, 'C#1');
   const result = t.column(2.2, 1.5);
   assert.deepEqual(codes(result), ['column_overlap']);
   assert.equal(result.issues[0].message, 'Column C#2 would overlap column C#1.');

@@ -148,7 +148,7 @@ test('system catalog retains names and dimensions in mandatory protected inline 
     }
   assert.ok(
     BUILDING_PLAN_BLUEPRINT.nodes.floors.mandatory_elements.some(
-      (field) => field.data_name === 'floor_height'
+      (field) => field.data_name === 'floor_structural_clear_height'
     )
   );
 });

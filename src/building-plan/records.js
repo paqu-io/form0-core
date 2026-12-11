@@ -242,7 +242,7 @@ export function readBuildingPlanRecord(options) {
             height: read(meta, collection, openingRow, `${prefix}_height`),
             sillHeight:
               collection === 'windows'
-                ? read(meta, collection, openingRow, 'window_distance_from_floor')
+                ? read(meta, collection, openingRow, 'window_sill_height')
                 : null,
             values: plainValues(meta, collection, openingRow),
             overrides: readOverrides(meta, collection, openingRow, state),
@@ -410,7 +410,7 @@ function writeOpening(meta, node, row, opening, wall) {
     [`${prefix}_wall_reference`, wall.id],
   ])
     write(meta, node, row, name, value);
-  if (node === 'windows') write(meta, node, row, 'window_distance_from_floor', opening.sillHeight);
+  if (node === 'windows') write(meta, node, row, 'window_sill_height', opening.sillHeight);
   const index = wall.segments.findIndex((segment) => segment.id === opening.segmentId);
   const segment = wall.segments[index];
   const size = segment ? distance(segment.start, segment.end) : 1;

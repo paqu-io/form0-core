@@ -53,12 +53,12 @@ function fixture() {
     values: {
       floor_name: choice('ground_floor'),
       floor_elevation: 0,
-      floor_height: 3,
+      floor_structural_clear_height: 3,
       floor_interior_wall_thickness: 0.2,
       floor_exterior_wall_thickness: 0.2,
-      floor_interior_wall_plaster: choice('plastered'),
-      floor_interior_wall_plaster_thickness: 0.015,
-      floor_exterior_wall_plaster: choice('not_plastered'),
+      floor_interior_plaster: choice('plastered'),
+      floor_interior_plaster_thickness: 0.015,
+      floor_exterior_plaster: choice('not_plastered'),
     },
   }).created.id;
   const roomId = apply({
@@ -101,7 +101,7 @@ test('floor system fields use protected conditional visibility, requiredness and
   for (const name of ['land_survey', 'roof']) {
     state = change('floor_name', choice(name));
     for (const field of [
-      'floor_height',
+      'floor_structural_clear_height',
       'floor_interior_wall_thickness',
       'floor_exterior_wall_thickness',
     ]) {
@@ -112,16 +112,16 @@ test('floor system fields use protected conditional visibility, requiredness and
   }
   state = change('floor_name', choice('ground_floor'));
   for (const name of [
-    'floor_height',
+    'floor_structural_clear_height',
     'floor_interior_wall_thickness',
     'floor_exterior_wall_thickness',
   ])
     assert.equal(state.required[fields[name].dataName], true);
-  state = change('floor_interior_wall_plaster', null);
-  assert.equal(state.visible[fields.floor_interior_wall_plaster_thickness.dataName], false);
-  state = change('floor_interior_wall_plaster', choice('plastered'));
-  assert.equal(state.required[fields.floor_interior_wall_plaster_thickness.dataName], true);
-  assert.equal(state.visible[fields.floor_interior_wall_plaster_thickness.dataName], true);
+  state = change('floor_interior_plaster', null);
+  assert.equal(state.visible[fields.floor_interior_plaster_thickness.dataName], false);
+  state = change('floor_interior_plaster', choice('plastered'));
+  assert.equal(state.required[fields.floor_interior_plaster_thickness.dataName], true);
+  assert.equal(state.visible[fields.floor_interior_plaster_thickness.dataName], true);
 });
 
 for (const angle of [0, 0.37])
@@ -335,9 +335,9 @@ test('plaster uses canonical room/outside context independently from physical ex
     }
   }
   const before = f.floor().rooms[0].vertices;
-  f.provide('floor_interior_wall_plaster_thickness', 'wall_plaster_thickness', 0.03);
+  f.provide('floor_interior_plaster_thickness', 'wall_plaster_thickness', 0.03);
   assert.deepEqual(f.floor().rooms[0].vertices, before);
-  f.provide('floor_interior_wall_plaster', 'wall_plaster', choice('not_plastered'));
+  f.provide('floor_interior_plaster', 'wall_plaster', choice('not_plastered'));
   assert.ok(
     f
       .floor()
@@ -384,7 +384,7 @@ test('SI/Imperial presentation converts declared measurements and leaves schemas
   );
   assert.equal(si.toDisplay(floor.floor_interior_wall_thickness.field, 0.3), 300);
   assert.equal(si.fromDisplay(floor.floor_interior_wall_thickness.field, 300), 0.3);
-  assert.equal(imperial.toDisplay(floor.floor_height.field, 0.3048), 1);
+  assert.equal(imperial.toDisplay(floor.floor_structural_clear_height.field, 0.3048), 1);
   assert.equal(imperial.fromDisplay(floor.floor_interior_wall_thickness.field, 1), 0.0254);
   assert.equal(si.toDisplay(floor.floor_upper_number.field, 3), 3);
   const shown = si.field(floor.floor_name.field);
@@ -410,7 +410,7 @@ test('measurement profile and generated optional system controls are validated',
   );
   const changed = structuredClone(f.expanded.schema);
   const field = changed.form.elements[0].elements[0].elements[0].elements.find((f) =>
-    f.data_name.startsWith('floor_interior_wall_plaster_')
+    f.data_name.startsWith('floor_interior_plaster_')
   );
   field.required = true;
   assert.throws(() => expandBuildingPlanSchema(changed), /protected/);
@@ -424,11 +424,10 @@ test('normalizing untouched optional choices does not create parent edits that b
   const nodes = f.meta.repeatablesByNodeKey;
   const floorRow = record.repeatable[nodes.floors.preferredKey][0];
   for (const surface of ['interior', 'exterior']) {
+    floorRow.values[nodes.floors.fieldsByOriginalDataName[`floor_${surface}_plaster`].dataName] =
+      null;
     floorRow.values[
-      nodes.floors.fieldsByOriginalDataName[`floor_${surface}_wall_plaster`].dataName
-    ] = null;
-    floorRow.values[
-      nodes.floors.fieldsByOriginalDataName[`floor_${surface}_wall_plaster_thickness`].dataName
+      nodes.floors.fieldsByOriginalDataName[`floor_${surface}_plaster_thickness`].dataName
     ] = null;
   }
   const editor = createBuildingPlanEditor({ meta: f.meta, record });
@@ -470,11 +469,11 @@ test('empty normalized choices do not become defaults unless explicit unknown in
     type: 'set_values',
     floorId: f.floorId,
     nodeKey: 'floors',
-    values: { floor_interior_wall_plaster: empty, floor_exterior_wall_plaster: empty },
+    values: { floor_interior_plaster: empty, floor_exterior_plaster: empty },
   });
   for (const side of f.floor().walls.flatMap((wall) => wall.sides))
     assert.equal(side.provenance.wall_plaster.scope, 'schema');
-  f.provide('floor_interior_wall_plaster', 'wall_plaster', empty);
+  f.provide('floor_interior_plaster', 'wall_plaster', empty);
   for (const side of f
     .floor()
     .walls.flatMap((wall) => wall.sides)

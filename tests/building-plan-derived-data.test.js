@@ -37,7 +37,7 @@ const column = {
   id: 'column-1',
   collection: 'columns',
   element: { position: { x: 1, y: 1 }, width: 0.3, height: 0.3, rotation: 0 },
-  values: { column_identifier: 'C1' },
+  values: { column_label: 'C1' },
 };
 
 test('values, custom rows and room elements run on the derived core, in batches too', () => {
@@ -102,7 +102,7 @@ test('a column is created, updated and removed', () => {
     });
   const { derived } = onDerived([
     (t) => t.apply({ ...column, roomId: t.floor().rooms[0].id }),
-    (t) => update(t, { position: { x: 2, y: 1.5 }, values: { column_identifier: 'C2' } }),
+    (t) => update(t, { position: { x: 2, y: 1.5 }, values: { column_label: 'C2' } }),
     (t) =>
       t.apply({
         type: 'remove_element',

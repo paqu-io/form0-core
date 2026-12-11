@@ -58,7 +58,7 @@ const beamPlaces = (floor) =>
             )
             .join(',');
         const ends = [at(beam.offset), at(beam.offset + beam.length)].sort();
-        return `${beam.values.wall_beam_identifier} ${ends.join('..')}`;
+        return `${beam.values.wall_beam_label} ${ends.join('..')}`;
       })
     )
     .sort();
@@ -69,16 +69,16 @@ test('the schema: beams under the physical wall, a copy in each room wall row', 
   assert.equal(nodes.face_beams.sourceNode, 'wall_beams');
   const names = (node) => nodes[node].fields.map((entry) => entry.originalDataName);
   for (const name of [
-    'wall_beam_identifier',
+    'wall_beam_label',
     'wall_beam_offset',
     'wall_beam_length',
-    'wall_beam_distance_from_floor',
+    'wall_beam_underside',
     'wall_beam_width',
     'wall_beam_depth',
     'wall_beam_wall_reference',
   ])
     assert.ok(names('wall_beams').includes(name) && names('face_beams').includes(name), name);
-  assert.ok(names('beams').includes('beam_distance_from_floor'));
+  assert.ok(names('beams').includes('beam_underside'));
   // Authors can add their own fields to wall beams (the role starter field).
   assert.doesNotThrow(() =>
     expandBuildingPlanSchema({
@@ -92,7 +92,7 @@ test('the schema: beams under the physical wall, a copy in each room wall row', 
                 extra_elements: [
                   {
                     ...nodes.wall_beams.fields.find(
-                      (entry) => entry.originalDataName === 'wall_beam_identifier'
+                      (entry) => entry.originalDataName === 'wall_beam_label'
                     ).field,
                     key: 'wall_beam_role_note',
                     data_name: 'wall_beam_role_note',
@@ -170,7 +170,7 @@ test('a beam added from a wall entry: the whole wall, as wide as it, 30 cm deep,
       width: beam.width,
       depth: beam.depth,
       underside: beam.underside,
-      name: beam.values.wall_beam_identifier,
+      name: beam.values.wall_beam_label,
     },
     { offset: 0, length: 2, width: 0.2, depth: 0.3, underside: 2.7, name: 'B#1' }
   );
@@ -187,11 +187,11 @@ test('a room beam: 15 by 30 cm from its list, its underside filled at the clear 
       values: {},
     })
   );
-  assert.equal(t.floor().rooms[0].beams[0].values.beam_distance_from_floor, 2.7);
+  assert.equal(t.floor().rooms[0].beams[0].values.beam_underside, 2.7);
   // A wall beam added next takes the next number on the floor.
   applied(addBeam(t, 'W1', 1, 2));
   assert.deepEqual(
-    t.floor().walls.flatMap((wall) => wall.beams.map((beam) => beam.values.wall_beam_identifier)),
+    t.floor().walls.flatMap((wall) => wall.beams.map((beam) => beam.values.wall_beam_label)),
     ['B#2']
   );
   // From the room's Beams list (core's editor), 15 by 30 cm as the canvas draws one.
@@ -214,10 +214,7 @@ test('a room beam: 15 by 30 cm from its list, its underside filled at the clear 
   });
   assert.equal(opened.status, 'opened', JSON.stringify(opened.issues));
   const [beam] = editor.getSnapshot().floors[0].rooms[0].beams;
-  assert.deepEqual(
-    [beam.width, beam.height, beam.values.beam_distance_from_floor],
-    [0.15, 0.3, 2.7]
-  );
+  assert.deepEqual([beam.width, beam.height, beam.values.beam_underside], [0.15, 0.3, 2.7]);
 });
 
 test('a wall beam is carried by every edit, in place', () => {

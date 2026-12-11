@@ -54,12 +54,10 @@ const size = (row) => [row.underside, row.depth, row.width, row.ownValues || []]
 
 test("a band row's own values stay when the floor's change; Reset returns the floor's", () => {
   const t = example();
-  applied(
-    t.floorValues({ floor_lintel_band_distance_from_floor: 2.2, floor_lintel_band_depth: 0.25 })
-  );
+  applied(t.floorValues({ floor_lintel_band_underside: 2.2, floor_lintel_band_depth: 0.25 }));
   applied(t.answer('lintel'));
   applied(t.edit('W1', 'lintel', { underside: 2.4, width: 0.15 }));
-  applied(t.floorValues({ floor_lintel_band_distance_from_floor: 2.3 }));
+  applied(t.floorValues({ floor_lintel_band_underside: 2.3 }));
   assert.deepEqual(size(t.band('W1', 'lintel')), [2.4, 0.25, 0.15, ['underside', 'width']]);
   assert.deepEqual(size(t.band('W2', 'lintel')), [2.3, 0.25, 0.2, []]);
   applied(t.edit('W1', 'lintel', { reset: ['underside'] }));
@@ -86,9 +84,7 @@ test("the ring beam's depth may be its own; its underside stays the wall's top l
 
 test('an opening rising into a lintel band pushes it up as its own height', () => {
   const t = example();
-  applied(
-    t.floorValues({ floor_lintel_band_distance_from_floor: 2.2, floor_lintel_band_depth: 0.2 })
-  );
+  applied(t.floorValues({ floor_lintel_band_underside: 2.2, floor_lintel_band_depth: 0.2 }));
   applied(t.answer('lintel'));
   const w1 = t.wall('W1').id;
   applied(
@@ -131,9 +127,7 @@ const rowAt = (record, path) =>
 
 test('the form shows where a band value comes from, and Reset returns it', async () => {
   const t = example();
-  applied(
-    t.floorValues({ floor_lintel_band_distance_from_floor: 2.2, floor_lintel_band_depth: 0.25 })
-  );
+  applied(t.floorValues({ floor_lintel_band_underside: 2.2, floor_lintel_band_depth: 0.25 }));
   applied(t.answer('lintel'));
   const meta = t.f.meta;
   const editor = createBuildingPlanEditor({
@@ -144,7 +138,7 @@ test('the form shows where a band value comes from, and Reset returns it', async
   const name = (field) => node.fieldsByOriginalDataName[field].dataName;
   const path = firstPath(editor.getRecord(), node.preferredKey);
   const source = (field) => editor.fieldState(path, name(field))?.source;
-  assert.deepEqual(source('wall_beam_distance_from_floor'), { scope: 'floor', mode: 'inherit' });
+  assert.deepEqual(source('wall_beam_underside'), { scope: 'floor', mode: 'inherit' });
   assert.deepEqual(source('wall_beam_width'), { scope: 'physical_wall', mode: 'inherit' });
   assert.equal(editor.fieldState(path, name('wall_beam_depth')).untagged, true);
   const save = async (change, reset = null) => {
@@ -166,12 +160,12 @@ test('the form shows where a band value comes from, and Reset returns it', async
     applied(result);
     assert.equal(editor.acceptRow(scopeId).status, 'accepted');
   };
-  await save({ [name('wall_beam_distance_from_floor')]: 2.35 });
-  assert.deepEqual(source('wall_beam_distance_from_floor'), { scope: 'floor', mode: 'override' });
-  assert.equal(rowAt(editor.getRecord(), path).values[name('wall_beam_distance_from_floor')], 2.35);
-  await save(null, 'wall_beam_distance_from_floor');
-  assert.deepEqual(source('wall_beam_distance_from_floor'), { scope: 'floor', mode: 'inherit' });
-  assert.equal(rowAt(editor.getRecord(), path).values[name('wall_beam_distance_from_floor')], 2.2);
+  await save({ [name('wall_beam_underside')]: 2.35 });
+  assert.deepEqual(source('wall_beam_underside'), { scope: 'floor', mode: 'override' });
+  assert.equal(rowAt(editor.getRecord(), path).values[name('wall_beam_underside')], 2.35);
+  await save(null, 'wall_beam_underside');
+  assert.deepEqual(source('wall_beam_underside'), { scope: 'floor', mode: 'inherit' });
+  assert.equal(rowAt(editor.getRecord(), path).values[name('wall_beam_underside')], 2.2);
 });
 
 test("a band row's read-only values say why, in the editor's language", () => {
@@ -211,7 +205,7 @@ test("a band row's read-only values say why, in the editor's language", () => {
   assert.equal(lintel('wall_beam_length').description, spans);
   assert.equal(lintel('wall_beam_offset').source, null);
   assert.equal(
-    ring('wall_beam_distance_from_floor').description,
+    ring('wall_beam_underside').description,
     "The ring beam's top is the wall's top: change its depth instead."
   );
   assert.equal(byHand('wall_beam_offset')?.description, undefined);

@@ -121,7 +121,7 @@ export function reconcileBuildingPlanProperties(
         door_height: 'height',
         window_width: 'width',
         window_height: 'height',
-        window_distance_from_floor: 'sillHeight',
+        window_sill_height: 'sillHeight',
         column_width: 'width',
         column_depth: 'height',
         beam_width: 'width',
