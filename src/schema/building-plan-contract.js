@@ -218,13 +218,10 @@ export function validateBuildingPlanBindings(overrides) {
         errors.push('System routing conditions must remain within the source context.');
       if (binding?.property && !validProperty(binding.property))
         errors.push('Choose a valid semantic property name.');
-      if (
-        !BUILDING_PLAN_BLUEPRINT.nodes[node].mandatory_elements.some(
-          (field) =>
-            field.data_name === name &&
-            !internalField(field) &&
-            !(node === 'objects' && name === 'object_category')
-        ) ||
+      if (!BUILDING_PLAN_BLUEPRINT.nodes[node].children.length)
+        errors.push('Only the system fields of floors, rooms and walls can be routed.');
+      else if (
+        !routableSystemField(node, name) ||
         !binding ||
         Object.keys(binding).some(
           (key) => !['inherit_to', 'property', 'applies_to'].includes(key)
@@ -282,6 +279,20 @@ function internalField(field) {
   );
 }
 
+/**
+ * Whether an author may route a system field (`system_bindings`, its value sent down to the
+ * elements inside): one of the blueprint's own visible fields, on a floor, room or wall (the
+ * elements with children). The validator and each field's binding (`routable`, which the CLI's
+ * authoring tree reads) use this one rule (step 6, 2, 2026-12-11).
+ */
+function routableSystemField(node, dataName) {
+  const source = BUILDING_PLAN_BLUEPRINT.nodes[node];
+  return (
+    source.children.length > 0 &&
+    source.mandatory_elements.some((field) => field.data_name === dataName && !internalField(field))
+  );
+}
+
 /** Compiler-owned structure; authors supply only custom content and binding references. */
 export function createBuildingPlanBlueprint(overrides = {}) {
   const errors = validateBuildingPlanBindings(overrides);
@@ -315,6 +326,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
               ? 'derived'
               : 'value',
         system: true,
+        ...(routableSystemField(name, field.data_name) ? { routable: true } : {}),
       };
     }
   }
@@ -394,12 +406,14 @@ export function createBuildingPlanBlueprint(overrides = {}) {
         : WALL_PROPERTIES.has(property)
           ? 'property'
           : 'value';
+    const routable = routableSystemField('walls', property) ? { routable: true } : {};
     physical.fieldRoles[property] = {
       role,
       scope: 'physical_wall',
       property,
       inherit: WALL_PROPERTIES.has(property),
       system: true,
+      ...routable,
     };
     face.mandatory_elements.push(clone(field));
     face.fieldRoles[property] = {
@@ -411,6 +425,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
       storageRole: role,
       inherit: WALL_PROPERTIES.has(property),
       system: true,
+      ...routable,
     };
     if (WALL_PROPERTIES.has(property))
       blueprint.properties[property] = {
@@ -733,9 +748,6 @@ export function createBuildingPlanBlueprint(overrides = {}) {
         inherit: specification.inherit,
         on_split: specification.on_split || 'confirm',
         ...(managed ? { system: true } : {}),
-        // Core made this field to receive a provider's value (its key was `bp_custom_...` until
-        // step 6, 2, unit 3); the CLI's authoring tree protects it.
-        receiver: true,
       };
       if (nodeKey === 'walls') {
         for (const outside of scope === 'wall_face' ? [false, true] : [false]) {
@@ -762,7 +774,6 @@ export function createBuildingPlanBlueprint(overrides = {}) {
             inherit: true,
             outside,
             ...(managed ? { system: true } : {}),
-            receiver: true,
           };
         }
       }

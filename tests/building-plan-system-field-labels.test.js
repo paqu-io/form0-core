@@ -84,31 +84,6 @@ test("every system field's key is bp_ and its data name", () => {
   assert.deepEqual(other, []);
 });
 
-test("the fields core makes to receive a floor's or room's value are marked receivers", () => {
-  // Their keys said so (`bp_custom_...`) until unit 3; the CLI's authoring tree protects them.
-  const receivers = [];
-  for (const entry of meta.repeatables)
-    for (const field of entry.fields)
-      if (field.binding?.receiver === true)
-        receivers.push(`${entry.nodeKey}.${field.originalDataName}`);
-  assert.deepEqual(receivers.sort(), [
-    'physical_walls.wall_lintel_band',
-    'physical_walls.wall_ring_beam',
-    'physical_walls.wall_sill_band',
-    'rooms.room_elevation',
-    'rooms.room_structural_clear_height',
-    'wall_sides.wall_plaster',
-    'wall_sides.wall_plaster_thickness',
-    'walls.wall_lintel_band',
-    'walls.wall_plaster',
-    'walls.wall_plaster_outside',
-    'walls.wall_plaster_thickness',
-    'walls.wall_plaster_thickness_outside',
-    'walls.wall_ring_beam',
-    'walls.wall_sill_band',
-  ]);
-});
-
 test('the new labels in Italian, French and Spanish', () => {
   const words = {
     it: ['Etichetta', 'Altezza davanzale', 'Stato predefinito dell’intonaco interno'],
