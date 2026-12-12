@@ -1,5 +1,6 @@
 import { BUILDING_PLAN_BLUEPRINT } from './building-plan-blueprint.js';
 import { addBuildingPlanReferenceFields } from './building-plan-reference-fields.js';
+import { addBuildingPlanMeasureFields } from './building-plan-measure-fields.js';
 import {
   addBuildingPlanWallAxisFields,
   isBuildingPlanPositionField,
@@ -886,6 +887,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
   }
   addBuildingPlanReferenceFields(blueprint);
   addBuildingPlanWallAxisFields(blueprint);
+  addBuildingPlanMeasureFields(blueprint);
   for (const [name, source] of [
     ['face_doors', 'doors'],
     ['face_windows', 'windows'],

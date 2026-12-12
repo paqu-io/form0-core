@@ -79,7 +79,8 @@
       "bp_wall_start_x": ["~bp_wall_start_x_65e5eecd", "wall_start_x_65e5eecd"],
       "bp_wall_start_y": ["~bp_wall_start_y_64e5ed3a", "wall_start_y_64e5ed3a"],
       "bp_wall_end_x": ["~bp_wall_end_x_ef071c10", "wall_end_x_ef071c10"],
-      "bp_wall_end_y": ["~bp_wall_end_y_f0071da3", "wall_end_y_f0071da3"]
+      "bp_wall_end_y": ["~bp_wall_end_y_f0071da3", "wall_end_y_f0071da3"],
+      "bp_wall_length": ["~bp_wall_length_e435c67e", "wall_length_e435c67e"]
     }
   },
   "columns": {
@@ -145,6 +146,7 @@
     "fields": {
       "bp_wall_face_model": ["~bp_wall_face_model_1a8f5f47", "wall_face_model_1a8f5f47"],
       "bp_wall_label": ["~bp_wall_label_422670ce", "wall_label_422670ce"],
+      "bp_wall_face_length": ["~bp_wall_face_length_ff54f5ae", "wall_face_length_ff54f5ae"],
       "bp_wall_geometry": ["~bp_wall_geometry_cb8e85c0", "wall_geometry_cb8e85c0"],
       "bp_wall_height": ["~bp_wall_height_b653d76b", "wall_height_b653d76b"],
       "bp_wall_thickness": ["~bp_wall_thickness_238d6f82", "wall_thickness_238d6f82"],
@@ -183,6 +185,8 @@
         "~bp_room_structural_clear_height_6b709cfd",
         "room_structural_clear_height_6b709cfd"
       ],
+      "bp_room_area": ["~bp_room_area_34945fc9", "room_area_34945fc9"],
+      "bp_room_perimeter": ["~bp_room_perimeter_d04ceddb", "room_perimeter_d04ceddb"],
       "bp_room_id": ["~bp_room_id_529860cd", "room_id_529860cd"]
     }
   },

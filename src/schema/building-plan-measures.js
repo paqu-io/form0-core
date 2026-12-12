@@ -1,9 +1,9 @@
 /**
- * What each BuildingPlan system dimension measures. Values are always stored in metres; the
- * presentation shows a length in m or ft and a thickness in mm or in, by the form's
- * `measurement_system`, and puts that unit in the field's label. Every numeric system field a
- * person reads or types is listed here or in BUILDING_PLAN_UNITLESS_FIELDS
- * (tests/building-plan-measures.test.js checks it).
+ * What each BuildingPlan system dimension measures. Values are always stored in metres (an area
+ * in square metres); the presentation shows a length in m or ft, a thickness in mm or in and an
+ * area in m² or ft², by the form's `measurement_system`, and puts that unit in the field's label.
+ * Every numeric system field a person reads or types is listed here or in
+ * BUILDING_PLAN_UNITLESS_FIELDS (tests/building-plan-measures.test.js checks it).
  */
 export const BUILDING_PLAN_MEASURES = Object.freeze({
   floor_elevation: 'length',
@@ -14,6 +14,11 @@ export const BUILDING_PLAN_MEASURES = Object.freeze({
   floor_exterior_plaster_thickness: 'thickness',
   room_elevation: 'length',
   room_structural_clear_height: 'length',
+  // Measures core writes (step 6, 2, unit 6): a room's area in m² or ft², its lengths in m or ft.
+  room_area: 'area',
+  room_perimeter: 'length',
+  wall_face_length: 'length',
+  wall_length: 'length',
   wall_height: 'length',
   wall_thickness: 'thickness',
   wall_plaster_thickness: 'thickness',

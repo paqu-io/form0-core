@@ -441,9 +441,12 @@ export function getBuildingPlanFieldState(meta, record, plan, path, dataName, lo
   if (!binding) return null;
   const band = bandFieldState(plan, selected, field, locale);
   if (band) return band;
+  // Written by core, so not shown: its model, geometry and hidden references. A reference it
+  // shows (step 6, 2, unit 6: a room's area) is displayed, read-only.
   const managed =
-    ['storage', 'geometry', 'derived', 'reference'].includes(binding.role) ||
-    ['storage', 'geometry', 'derived', 'reference'].includes(binding.storageRole);
+    ['storage', 'geometry', 'derived'].includes(binding.role) ||
+    ['storage', 'geometry', 'derived'].includes(binding.storageRole) ||
+    ([binding.role, binding.storageRole].includes('reference') && field.field?.visible === false);
   const floor = plan.floors.find((entry) => entry.id === selected.floorId);
   const room = floor.rooms.find((entry) => entry.id === selected.roomId);
   const property = binding.property;

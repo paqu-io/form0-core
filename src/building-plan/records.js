@@ -15,6 +15,7 @@ import { faceSeesSegmentReversed, offsetSeenFrom } from './opening-sides.js';
 import { WALL_CHILDREN, wallChildForNode } from './wall-children.js';
 import { readWallBeam, refreshWallBeamBand, writeWallBeam } from './wall-beam-records.js';
 import { buildingPlanWallLabel, writeBuildingPlanReferences } from './record-references.js';
+import { buildingPlanRoomMeasures, buildingPlanWallAxisLength } from './record-measures.js';
 
 const metadataFor = (options) => {
   if (options.meta) return options.meta;
@@ -525,6 +526,8 @@ function writeRecord(options, refuses = () => true) {
             `wall_${end}_${coordinate}`,
             axis[end]?.[coordinate] ?? null
           );
+      // Its axis length (unit 6, 2026-12-12).
+      write(meta, 'physical_walls', target, 'wall_length', buildingPlanWallAxisLength(wall));
       writeModel(meta, 'physical_walls', target, {
         ...intent(wall),
         autoLabel: wall.autoLabel,
@@ -574,12 +577,17 @@ function writeRecord(options, refuses = () => true) {
         'room_vertices',
         JSON.stringify({ version: 2, unit: 'meters', vertices: room.vertices })
       );
+      // Its area and perimeter, its wall rows' lengths (unit 6, 2026-12-12).
+      const measures = buildingPlanRoomMeasures(floor, room);
+      write(meta, 'rooms', target, 'room_area', measures.area);
+      write(meta, 'rooms', target, 'room_perimeter', measures.perimeter);
       const oldFaces = previousBySubject(meta, 'walls', target);
       target.repeatable[keyFor(meta, 'walls')] = room.faces.map((face) => {
         const entry = makeRow(oldFaces.get(face.id), createRowId);
         writePlain(meta, 'walls', entry, face.values);
         writeProperties(meta, 'walls', entry, face);
         references('walls', entry, { wall: wallsById.get(face.wallId) || null });
+        write(meta, 'walls', entry, 'wall_face_length', measures.faces.get(face.id) ?? null);
         writeModel(meta, 'walls', entry, {
           id: face.id,
           wallId: face.wallId,

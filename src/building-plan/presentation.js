@@ -52,6 +52,8 @@ const TRANSLATIONS = {
     Height: 'Hauteur',
     Thickness: 'Épaisseur',
     Length: 'Longueur',
+    Area: 'Surface',
+    Perimeter: 'Périmètre',
     Width: 'Largeur',
     Depth: 'Profondeur',
     'Measured across the beam, in the direction of the wall thickness.':
@@ -77,6 +79,9 @@ const TRANSLATIONS = {
     'Identifier displayed on the canvas pin.': 'Identifiant affiché sur le repère du plan.',
     'Identifier linking to the canvas segment.': 'Identifiant du segment sur le plan.',
     'Automatically calculated from endpoints.': 'Calculée automatiquement à partir des extrémités.',
+    'Inside the walls; columns not subtracted.': 'À l’intérieur des murs ; poteaux non déduits.',
+    'Along the inside of the walls.': 'Le long de la face intérieure des murs.',
+    "Along this room's side.": 'Du côté de cette pièce.',
     'Label shown on the canvas when selecting a wall.':
       'Repère affiché sur le plan à la sélection du mur.',
   },
@@ -124,6 +129,8 @@ const TRANSLATIONS = {
     Height: 'Altezza',
     Thickness: 'Spessore',
     Length: 'Lunghezza',
+    Area: 'Superficie',
+    Perimeter: 'Perimetro',
     Width: 'Larghezza',
     Depth: 'Profondità',
     'Measured across the beam, in the direction of the wall thickness.':
@@ -150,6 +157,10 @@ const TRANSLATIONS = {
       'Identificativo mostrato sul segnaposto della pianta.',
     'Identifier linking to the canvas segment.': 'Identificativo del segmento sulla pianta.',
     'Automatically calculated from endpoints.': 'Calcolata automaticamente dagli estremi.',
+    'Inside the walls; columns not subtracted.':
+      'All’interno delle pareti; pilastri non sottratti.',
+    'Along the inside of the walls.': 'Lungo il lato interno delle pareti.',
+    "Along this room's side.": 'Dal lato di questo locale.',
     'Label shown on the canvas when selecting a wall.':
       'Etichetta mostrata sulla pianta selezionando una parete.',
   },
@@ -197,6 +208,8 @@ const TRANSLATIONS = {
     Height: 'Altura',
     Thickness: 'Espesor',
     Length: 'Longitud',
+    Area: 'Superficie',
+    Perimeter: 'Perímetro',
     Width: 'Anchura',
     Depth: 'Profundidad',
     'Measured across the beam, in the direction of the wall thickness.':
@@ -223,6 +236,9 @@ const TRANSLATIONS = {
     'Identifier linking to the canvas segment.': 'Identificador del segmento en el plano.',
     'Automatically calculated from endpoints.':
       'Calculada automáticamente a partir de los extremos.',
+    'Inside the walls; columns not subtracted.': 'Dentro de los muros; pilares no descontados.',
+    'Along the inside of the walls.': 'A lo largo de la cara interior de los muros.',
+    "Along this room's side.": 'Por el lado de esta habitación.',
     'Label shown on the canvas when selecting a wall.':
       'Etiqueta mostrada en el plano al seleccionar un muro.',
   },
@@ -260,15 +276,22 @@ export function createBuildingPlanPresentation({
   }
   const t = (text) => TRANSLATIONS[language]?.[text] || BAND_TEXTS[language]?.[text] || text;
   const managed = (field) => entries.get(field.data_name) || entries.get(field.key);
+  // An area in m² or ft² (step 6, 2, unit 6: a room's area).
+  const UNITS = {
+    si: { length: 'm', thickness: 'mm', area: 'm²' },
+    imperial: { length: 'ft', thickness: 'in', area: 'ft²' },
+  };
   const unitFor = (kind = 'length') =>
-    measurementSystem === 'imperial'
-      ? kind === 'thickness'
-        ? 'in'
-        : 'ft'
-      : kind === 'thickness'
-        ? 'mm'
-        : 'm';
-  const factorFor = (kind) => ({ m: 1, mm: 1000, ft: 1 / 0.3048, in: 1 / 0.0254 })[unitFor(kind)];
+    UNITS[measurementSystem][kind] || UNITS[measurementSystem].length;
+  const FACTORS = {
+    m: 1,
+    mm: 1000,
+    'm²': 1,
+    ft: 1 / 0.3048,
+    in: 1 / 0.0254,
+    'ft²': 1 / 0.3048 ** 2,
+  };
+  const factorFor = (kind) => FACTORS[unitFor(kind)];
   const kindFor = (field) => {
     const entry = managed(field);
     if (!entry || field.type !== 'NumericField') return null;
@@ -280,9 +303,9 @@ export function createBuildingPlanPresentation({
       : value;
   // Shown as the canvas shows lengths (2026-11-24: a beam following a wall read 5.71405): metres
   // to the millimetre (4c-3; it was the centimetre, which hid a typed 0.905), millimetres whole,
-  // feet to the hundredth, inches to the tenth. Stored values keep their precision; a field only
-  // writes what is typed (`fromDisplay`).
-  const DECIMALS = { m: 3, mm: 0, ft: 2, in: 1 };
+  // feet to the hundredth, inches to the tenth; areas to the hundredth of a m², the tenth of a
+  // ft². Stored values keep their precision; a field only writes what is typed (`fromDisplay`).
+  const DECIMALS = { m: 3, mm: 0, ft: 2, in: 1, 'm²': 2, 'ft²': 1 };
   const toDisplay = (field, value) => {
     const kind = kindFor(field);
     if (!kind) return value;
@@ -312,7 +335,7 @@ export function createBuildingPlanPresentation({
     const systemSection = field.type === 'Section' && /^~bp_.*_system_/.test(field.key || '');
     if (!entry && !systemSection) return field;
     const kind = kindFor(field);
-    const label = field.label?.replace(/\s*[[(](?:m|mm)[\])]$/, '') || '';
+    const label = field.label?.replace(/\s*[[(](?:m|mm|m²)[\])]$/, '') || '';
     return {
       ...field,
       label: kind ? `${t(label)} [${unitFor(kind)}]` : t(field.label),
