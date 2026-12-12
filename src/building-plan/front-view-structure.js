@@ -2,6 +2,7 @@ import { beamOutline } from './beam-body.js';
 import { cleanLength as clean, dot, subtract } from './geometry.js';
 import { alongStrip } from './front-view-strip.js';
 import { freeWallSegmentBodies } from './free-wall-body.js';
+import { buildingPlanShortLabel } from './short-labels.js';
 
 /**
  * The columns and room beams a wall row's front view (A1) draws (decided 2026-11-26): its room's,
@@ -70,7 +71,7 @@ const heightOf = (element, name) => {
  */
 export function frontViewStructure(room, parts, drawnHeight) {
   const columns = [];
-  for (const [index, column] of (room.columns || []).entries()) {
+  for (const column of room.columns || []) {
     if (!column.position || !(column.width > 0) || !(column.height > 0)) continue;
     const found = onStrip(parts, columnCorners(column));
     if (!found) continue;
@@ -78,7 +79,7 @@ export function frontViewStructure(room, parts, drawnHeight) {
     columns.push({
       subjectId: column.id,
       faceId: found.faceId,
-      name: column.values?.column_label || `C#${index + 1}`,
+      name: buildingPlanShortLabel('column', column.values?.column_label),
       ...found.stretch,
       bottom: 0,
       top: clean(height ?? drawnHeight(found.faceId)),
@@ -86,7 +87,7 @@ export function frontViewStructure(room, parts, drawnHeight) {
     });
   }
   const roomBeams = [];
-  for (const [index, beam] of (room.beams || []).entries()) {
+  for (const beam of room.beams || []) {
     const underside = heightOf(beam, 'beam_underside');
     if (!beam.start || !beam.end || !(beam.width > 0) || underside === null) continue;
     if (!finite(beam.height)) continue;
@@ -97,7 +98,7 @@ export function frontViewStructure(room, parts, drawnHeight) {
     roomBeams.push({
       subjectId: beam.id,
       faceId: found.faceId,
-      name: beam.values?.beam_label || `B#${index + 1}`,
+      name: buildingPlanShortLabel('beam', beam.values?.beam_label),
       ...found.stretch,
       bottom: clean(underside),
       top: clean(underside + beam.height),

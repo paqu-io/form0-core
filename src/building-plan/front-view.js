@@ -1,6 +1,7 @@
 import { bandOf } from './band-rows.js';
 import { buildingPlanRoomSides } from './room-sides.js';
 import { nameOf } from './wall-children.js';
+import { buildingPlanShortLabel } from './short-labels.js';
 import { at, cleanLength as clean, polygonArea, segmentFrame } from './geometry.js';
 import { alongStrip, freeParts, sideParts } from './front-view-strip.js';
 import { frontViewProblems } from './front-view-problems.js';
@@ -162,7 +163,8 @@ function elementsOf(rows, parts, walls) {
             subjectId: opening.id,
             faceId: face.id,
             kind,
-            name: nameOf(opening),
+            // The canvas's short names (3b, 2026-12-11).
+            name: buildingPlanShortLabel(kind, opening.values?.[`${kind}_label`]),
             ...span(opening.offset, opening.offset + opening.width),
             bottom: clean(sill),
             top: clean(sill + opening.height),
@@ -182,7 +184,9 @@ function elementsOf(rows, parts, walls) {
           subjectId: beam.id,
           faceId: face.id,
           band: bandOf(beam),
-          name: nameOf(beam),
+          name: bandOf(beam)
+            ? nameOf(beam)
+            : buildingPlanShortLabel('beam', beam.values?.wall_beam_label),
           from: known ? Math.min(known.from, stretch.from) : stretch.from,
           to: known ? Math.max(known.to, stretch.to) : stretch.to,
           bottom: clean(beam.underside),

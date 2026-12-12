@@ -90,7 +90,7 @@ test('a beam on a shared wall: both rooms list it, counted from their own ends, 
   const [room2] = c.beamsOf(c.faceOf('W3.1', 1));
   assert.equal(bedroom.band, null);
   assert.equal(bedroom.displayLabel, room2.displayLabel);
-  assert.match(bedroom.displayLabel, /^B#\d+$/);
+  assert.match(bedroom.displayLabel, /^B\d+$/); // B#n stored, Bn on the canvas (3b)
   assert.deepEqual([bedroom.startRatio, bedroom.endRatio].map(round), [0.175, 0.775]);
   assert.deepEqual([room2.startRatio, room2.endRatio].map(round), [0.225, 0.825]);
   assert.deepEqual(outline(bedroom), outline(room2));

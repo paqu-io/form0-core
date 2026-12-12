@@ -9,6 +9,7 @@ import { buildingPlanColumnLengths } from './column-lengths.js';
 import { buildingPlanRoomLinearLengths } from './linear-lengths.js';
 import { freeWallBendCorners, freeWallCutPoints, newFreeWallWidth } from './free-wall-lines.js';
 import { buildingPlanFloorTitle } from './row-title.js';
+import { buildingPlanShortLabel } from './short-labels.js';
 import { buildingPlanFloorsByLevel } from './floor-order.js';
 import { buildingPlanFloorBelow } from './floor-below.js';
 import { buildingPlanProblems, problemRowPaths } from './plan-problems.js';
@@ -172,7 +173,8 @@ export function buildingPlanCanvasSnapshot({
           height: bounds.height * gridSize,
         },
         color: COLORS[roomIndex % COLORS.length],
-        displayLabel: label(room.values.room_name, `R#${roomIndex + 1}`),
+        // Its full name; nothing when emptied (3b, 2026-12-11).
+        displayLabel: label(room.values.room_name, ''),
         // A new free wall's thickness here (metres), for snapping it while it is drawn (4a-3b).
         freeWallWidth: newFreeWallWidth(floor, room.id, meta.properties),
         // Its sides corner to corner, with their rows and openings, for its lengths (step 2, 2c).
@@ -224,7 +226,10 @@ export function buildingPlanCanvasSnapshot({
           windows: [],
           wallBeams: [],
           label: physical.values.wall_label || '',
-          displayLabel: physical.values.wall_label || physical.autoLabel || `W#${faceIndex + 1}`,
+          displayLabel: buildingPlanShortLabel(
+            'wall',
+            physical.values.wall_label || physical.autoLabel
+          ),
           thickness: physical.properties.wall_thickness,
           height: physical.properties.wall_height,
           plaster: facePlaster(physical, face),
@@ -269,7 +274,11 @@ export function buildingPlanCanvasSnapshot({
               wallReference: physical.id,
               physical: output.physicalOpenings.find((item) => item.id === opening.id),
               label: opening.values[collection === 'doors' ? 'door_label' : 'window_label'] || '',
-              displayLabel: `${collection === 'doors' ? 'D' : 'W'}#${projectedIndex + 1}`,
+              // Its own short name (3b, 2026-12-11; before, its place on this face: D#1, W#1).
+              displayLabel: buildingPlanShortLabel(
+                collection === 'doors' ? 'door' : 'window',
+                opening.values[collection === 'doors' ? 'door_label' : 'window_label']
+              ),
             };
             output[collection].push(entry);
             wall[collection].push(entry.id);
@@ -360,8 +369,10 @@ export function buildingPlanCanvasSnapshot({
                 }
               : {}),
             label: values[`${prefix}_label`] || '',
-            displayLabel:
-              values[`${prefix}_label`] || `${collection === 'columns' ? 'C' : 'B'}#${index + 1}`,
+            displayLabel: buildingPlanShortLabel(
+              collection === 'columns' ? 'column' : 'beam',
+              values[`${prefix}_label`]
+            ),
           });
         }
       }

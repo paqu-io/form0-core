@@ -10,6 +10,21 @@ const WORDS = {
   es: { room: 'Habitación', door: 'Puerta', window: 'Ventana', object: 'Objeto' },
 };
 
+/**
+ * The number of an automatic name ("Door 3", "Porta 3": 3) of a room, door, window or object, in
+ * any of the editor's languages; null for another label.
+ * @param {'room' | 'door' | 'window' | 'object'} kind
+ * @param {string} label
+ * @returns {number | null}
+ */
+export function automaticNameNumber(kind, label) {
+  for (const words of Object.values(WORDS)) {
+    const match = new RegExp(`^${escape(words[kind] || '')} (\\d+)$`).exec(label);
+    if (words[kind] && match) return Number(match[1]);
+  }
+  return null;
+}
+
 const textOf = (value) =>
   typeof value === 'string'
     ? value

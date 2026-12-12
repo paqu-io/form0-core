@@ -160,9 +160,9 @@ function badgeFits(vertices, point, width, height) {
  * @param {Array<{x: number, y: number}>} vertices The room's outline.
  * @param {{width?: number, height?: number}} [badge] The badge's size at full scale, in the
  *   outline's units; without it the scale is 1.
- * @returns {{x: number, y: number, scale: number} | null} The badge's centre, and the largest of
- *   1, 0.85, 0.7, 0.55 and 0.4 at which it fits inside the room with a small margin (0.4 when
- *   none does).
+ * @returns {{x: number, y: number, scale: number, fits: boolean} | null} The badge's centre, and
+ *   the largest of 1, 0.85, 0.7, 0.55 and 0.4 at which it fits inside the room with a small
+ *   margin (0.4 when none does, and `fits` false).
  */
 export function buildingPlanLabelPlacement(vertices, { width = 0, height = 0 } = {}) {
   if (!Array.isArray(vertices) || vertices.length < 3) return null;
@@ -178,5 +178,45 @@ export function buildingPlanLabelPlacement(vertices, { width = 0, height = 0 } =
     if (fit !== -1 && (index === -1 || fit < index)) [chosen, index] = [candidate, fit];
     if (index === 0) break;
   }
-  return { x: chosen.x, y: chosen.y, scale: index === -1 ? SCALES.at(-1) : SCALES[index] };
+  return {
+    x: chosen.x,
+    y: chosen.y,
+    scale: index === -1 ? SCALES.at(-1) : SCALES[index],
+    fits: index !== -1,
+  };
+}
+
+/** The smallest a room's name shrinks before it is cut instead (3b hand test, 2026-12-11). */
+const LEAST_UNCUT = 0.7;
+
+/**
+ * A room's name as the canvas shows it (3b, decided 2026-12-11): in full, shrunk as far as 0.7;
+ * below that cut with "…" to the longest start that fits at 0.7 or larger. Only when not even one
+ * letter fits at 0.7 does it shrink further, in full, or cut to one letter at 0.4.
+ *
+ * @param {Array<{x: number, y: number}>} vertices The room's outline.
+ * @param {string} text The room's name.
+ * @param {(text: string) => {width: number, height: number}} badgeOf A badge's size at full
+ *   scale for a text, in the outline's units.
+ * @returns {{text: string, x: number, y: number, scale: number, fits: boolean} | null}
+ */
+export function buildingPlanFittedLabel(vertices, text, badgeOf) {
+  const place = (value) => {
+    const placement = buildingPlanLabelPlacement(vertices, badgeOf(value));
+    return placement && { ...placement, text: value };
+  };
+  const large = (placement) => placement.fits && placement.scale >= LEAST_UNCUT;
+  const full = place(text);
+  if (!full || large(full)) return full;
+  const letters = [...text];
+  const cut = (count) => `${letters.slice(0, count).join('').trimEnd()}…`;
+  let best = null;
+  // The longest start that fits at 0.7 or larger, by halving.
+  for (let low = 1, high = letters.length - 1; low <= high; ) {
+    const middle = Math.floor((low + high) / 2);
+    const tried = place(cut(middle));
+    if (large(tried)) [best, low] = [tried, middle + 1];
+    else high = middle - 1;
+  }
+  return best || (full.fits ? full : place(cut(1)));
 }

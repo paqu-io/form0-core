@@ -216,19 +216,19 @@ test("the room's columns and beams against the side, not those standing free", (
   assert.deepEqual(
     w1.columns.map((c) => [c.name, c.from, c.to, c.bottom, c.top, c.height, c.faceId]),
     [
-      ['C#1', 0.85, 1.15, 0, 3, 3, faceOf(t, 'W1')],
-      ['C#2', 3.8, 4.2, 0, 3, 3, faceOf(t, 'W1')],
+      ['C1', 0.85, 1.15, 0, 3, 3, faceOf(t, 'W1')],
+      ['C2', 3.8, 4.2, 0, 3, 3, faceOf(t, 'W1')],
     ]
   );
   const beamsOf = (v) => v.roomBeams.map((b) => [b.name, b.from, b.to, b.bottom, b.top, b.endOn]);
-  assert.deepEqual(beamsOf(w1), [['B#1', 2.4, 2.6, 2.7, 3, true]]);
+  assert.deepEqual(beamsOf(w1), [['B1', 2.4, 2.6, 2.7, 3, true]]);
   // W4 seen from inside: its left end at y 3. The beam along it, side on.
   const w4 = view(t, 'W4');
-  assert.deepEqual(beamsOf(w4), [['B#2', 0.5, 2.5, 2.75, 3, false]]);
+  assert.deepEqual(beamsOf(w4), [['B2', 0.5, 2.5, 2.75, 3, false]]);
   assert.deepEqual(w4.columns, []);
   // The bottom side from the Bedroom: W3.1 (x 5..3) then W3; the beam's other end on W3.
   const w3 = view(t, 'W3.1');
-  assert.deepEqual(beamsOf(w3), [['B#1', 2.4, 2.6, 2.7, 3, true]]);
+  assert.deepEqual(beamsOf(w3), [['B1', 2.4, 2.6, 2.7, 3, true]]);
   assert.equal(w3.roomBeams[0].faceId, faceOf(t, 'W3'));
   assert.deepEqual(w3.columns, []);
   assert.deepEqual(w1.fit, { length: 5, height: 3 });

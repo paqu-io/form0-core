@@ -2,6 +2,7 @@ import { at, segmentFrame } from './geometry.js';
 import { buildingPlanSegmentThickness } from './model.js';
 import { bandOf } from './band-rows.js';
 import { nameOf } from './wall-children.js';
+import { buildingPlanShortLabel } from './short-labels.js';
 
 /**
  * Wall beams and bands on the canvas (D1a, decided 2026-11-25): per room face, as doors and
@@ -85,7 +86,10 @@ export function canvasWallBeams({
       ].map(pixels),
       axisPoints: [at(frame, low), at(frame, high)].map(pixels),
       label: beam.values?.wall_beam_label || '',
-      displayLabel: beam.values?.wall_beam_label || nameOf(beam),
+      // A band by its kind's words, a beam by its short name (3b, 2026-12-11).
+      displayLabel: bandOf(beam)
+        ? beam.values?.wall_beam_label || nameOf(beam)
+        : buildingPlanShortLabel('beam', beam.values?.wall_beam_label),
     });
   }
   return entries;
