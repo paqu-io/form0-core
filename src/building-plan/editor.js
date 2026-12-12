@@ -1,5 +1,6 @@
 import { isFieldValueEmpty } from '../engine/submission-validation.js';
 import { refusedFields } from './refused-fields.js';
+import { stillTyping } from './row-typing.js';
 import { validateFieldValue } from '../schema/field-value-registry.js';
 import { normalizeFieldValue } from '../utilities/field-value-normalization.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
@@ -440,7 +441,7 @@ export function createBuildingPlanEditor(options) {
       if (
         !finishAll &&
         !fieldName &&
-        changed.some((field) => ['TextField', 'NumericField'].includes(field.type))
+        changed.some((field) => stillTyping(field, row, editor.initialRow))
       )
         return { status: 'draft', issues: [], record: session.getRecord() };
       if (
