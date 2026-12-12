@@ -1530,8 +1530,8 @@ assert.ok(wallsMeta, 'Building plan meta should expose walls node');
 const columnsMeta = buildingPlanMeta[0]?.repeatablesByNodeKey?.columns;
 assert.ok(columnsMeta, 'Building plan meta should expose columns node');
 assert.ok(
-  columnsMeta?.fieldsByOriginalDataName?.column_center_u,
-  'Columns meta should expose column_center_u field mapping'
+  columnsMeta?.fieldsByOriginalDataName?.column_center_x,
+  'Columns meta should expose column_center_x field mapping'
 );
 assert.ok(
   columnsMeta?.fieldsByOriginalDataName?.column_width,
@@ -1541,8 +1541,8 @@ assert.ok(
 const beamsMeta = buildingPlanMeta[0]?.repeatablesByNodeKey?.beams;
 assert.ok(beamsMeta, 'Building plan meta should expose beams node');
 assert.ok(
-  beamsMeta?.fieldsByOriginalDataName?.beam_start_u,
-  'Beams meta should expose beam_start_u field mapping'
+  beamsMeta?.fieldsByOriginalDataName?.beam_start_x,
+  'Beams meta should expose beam_start_x field mapping'
 );
 assert.ok(
   beamsMeta?.fieldsByOriginalDataName?.beam_length,

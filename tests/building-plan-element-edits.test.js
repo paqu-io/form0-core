@@ -127,8 +127,8 @@ test("a column's width or depth typed in its entry: it keeps its place", async (
   assert.equal(column.width, 0.5);
   assert.equal(column.height, 0.4);
   const row = rowAt(editor.getRecord(), path);
-  assert.equal(row.values[field('columns', 'column_center_u')], 0.4);
-  assert.equal(row.values[field('columns', 'column_center_v')], 0.375);
+  assert.equal(row.values[field('columns', 'column_center_x')], 2);
+  assert.equal(row.values[field('columns', 'column_center_y')], 1.5);
 });
 
 test("a beam's width typed in its entry: it keeps its ends", async () => {

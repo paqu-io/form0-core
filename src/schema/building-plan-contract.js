@@ -1,6 +1,10 @@
 import { BUILDING_PLAN_BLUEPRINT } from './building-plan-blueprint.js';
 import { addBuildingPlanReferenceFields } from './building-plan-reference-fields.js';
 import {
+  addBuildingPlanWallAxisFields,
+  isBuildingPlanPositionField,
+} from './building-plan-position-fields.js';
+import {
   BAND_CHOICES,
   BAND_KINDS,
   ENCLOSED_LEVEL,
@@ -276,7 +280,7 @@ function internalField(field) {
     field.data_name === 'wall_geometry' ||
     field.data_name === 'room_vertices' ||
     field.data_name === 'wall_beam_band' ||
-    /_(?:u|v)$/.test(field.data_name)
+    isBuildingPlanPositionField(field.data_name)
   );
 }
 
@@ -321,7 +325,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
       node.fieldRoles[field.data_name] = {
         role: field.data_name.endsWith('_model')
           ? 'storage'
-          : field.data_name === 'room_vertices' || /_(?:u|v)$/.test(field.data_name)
+          : field.data_name === 'room_vertices' || isBuildingPlanPositionField(field.data_name)
             ? 'geometry'
             : internal
               ? // The band kind is saved, still rebuilt from the model (unit 4, 2026-12-12).
@@ -881,6 +885,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
     }
   }
   addBuildingPlanReferenceFields(blueprint);
+  addBuildingPlanWallAxisFields(blueprint);
   for (const [name, source] of [
     ['face_doors', 'doors'],
     ['face_windows', 'windows'],

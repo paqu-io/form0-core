@@ -75,7 +75,11 @@
       "bp_wall_ring_beam": ["~bp_wall_ring_beam_4aa52e42", "wall_ring_beam_4aa52e42"],
       "bp_wall_lintel_band": ["~bp_wall_lintel_band_385742a8", "wall_lintel_band_385742a8"],
       "bp_wall_sill_band": ["~bp_wall_sill_band_8504c0bc", "wall_sill_band_8504c0bc"],
-      "bp_wall_id": ["~bp_wall_id_fb7752f7", "wall_id_fb7752f7"]
+      "bp_wall_id": ["~bp_wall_id_fb7752f7", "wall_id_fb7752f7"],
+      "bp_wall_start_x": ["~bp_wall_start_x_65e5eecd", "wall_start_x_65e5eecd"],
+      "bp_wall_start_y": ["~bp_wall_start_y_64e5ed3a", "wall_start_y_64e5ed3a"],
+      "bp_wall_end_x": ["~bp_wall_end_x_ef071c10", "wall_end_x_ef071c10"],
+      "bp_wall_end_y": ["~bp_wall_end_y_f0071da3", "wall_end_y_f0071da3"]
     }
   },
   "columns": {
@@ -86,8 +90,8 @@
       "bp_column_width": ["~bp_column_width_ec353920", "column_width_ec353920"],
       "bp_column_depth": ["~bp_column_depth_93df7dd9", "column_depth_93df7dd9"],
       "bp_column_height": ["~bp_column_height_96e09157", "column_height_96e09157"],
-      "bp_column_center_u": ["~bp_column_center_u_4e7ae3d9", "column_center_u_4e7ae3d9"],
-      "bp_column_center_v": ["~bp_column_center_v_4b7adf20", "column_center_v_4b7adf20"],
+      "bp_column_center_x": ["~bp_column_center_x_597af52a", "column_center_x_597af52a"],
+      "bp_column_center_y": ["~bp_column_center_y_5a7af6bd", "column_center_y_5a7af6bd"],
       "bp_columns_model": ["~bp_columns_model_807c282", "columns_model_807c282"],
       "bp_column_id": ["~bp_column_id_c701b3a9", "column_id_c701b3a9"]
     }
@@ -101,10 +105,10 @@
       "bp_beam_width": ["~bp_beam_width_31409be", "beam_width_31409be"],
       "bp_beam_depth": ["~bp_beam_depth_de2292bb", "beam_depth_de2292bb"],
       "bp_beam_underside": ["~bp_beam_underside_5040005f", "beam_underside_5040005f"],
-      "bp_beam_start_u": ["~bp_beam_start_u_357bc29e", "beam_start_u_357bc29e"],
-      "bp_beam_start_v": ["~bp_beam_start_v_347bc10b", "beam_start_v_347bc10b"],
-      "bp_beam_end_u": ["~bp_beam_end_u_2c16b4ff", "beam_end_u_2c16b4ff"],
-      "bp_beam_end_v": ["~bp_beam_end_v_2d16b692", "beam_end_v_2d16b692"],
+      "bp_beam_start_x": ["~bp_beam_start_x_327bbde5", "beam_start_x_327bbde5"],
+      "bp_beam_start_y": ["~bp_beam_start_y_317bbc52", "beam_start_y_317bbc52"],
+      "bp_beam_end_x": ["~bp_beam_end_x_2f16b9b8", "beam_end_x_2f16b9b8"],
+      "bp_beam_end_y": ["~bp_beam_end_y_3016bb4b", "beam_end_y_3016bb4b"],
       "bp_beams_model": ["~bp_beams_model_8b99a500", "beams_model_8b99a500"],
       "bp_beam_id": ["~bp_beam_id_6c0971cf", "beam_id_6c0971cf"]
     }
@@ -114,6 +118,8 @@
     "data_name": "room_objects_2979f03f",
     "fields": {
       "bp_object_name": ["~bp_object_name_6ec89105", "object_name_6ec89105"],
+      "bp_object_x": ["~bp_object_x_391e557a", "object_x_391e557a"],
+      "bp_object_y": ["~bp_object_y_3a1e570d", "object_y_3a1e570d"],
       "bp_objects_model": ["~bp_objects_model_fd42e04c", "objects_model_fd42e04c"],
       "bp_object_id": ["~bp_object_id_69b2a3b", "object_id_69b2a3b"]
     }

@@ -671,8 +671,8 @@ test('uncaptured structural coordinates stay uncaptured through record round tri
   const column =
     record.repeatable[nodes.floors.preferredKey][0].repeatable[nodes.rooms.preferredKey][0]
       .repeatable[nodes.columns.preferredKey][0];
-  const u = nodes.columns.fieldsByOriginalDataName.column_center_u.dataName;
-  const v = nodes.columns.fieldsByOriginalDataName.column_center_v.dataName;
+  const u = nodes.columns.fieldsByOriginalDataName.column_center_x.dataName;
+  const v = nodes.columns.fieldsByOriginalDataName.column_center_y.dataName;
   column.values[u] = null;
   const session = createBuildingPlanRecordSession({ meta: f.meta, record });
   const floorRow = record.repeatable[nodes.floors.preferredKey][0];

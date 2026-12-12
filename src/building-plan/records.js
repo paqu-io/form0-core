@@ -10,7 +10,7 @@ import {
   reconcileBuildingPlanProperties,
   validateBuildingPlanSnapshot,
 } from './model.js';
-import { at, distance, project, segmentFrame, roomBounds } from './geometry.js';
+import { at, distance, project, segmentFrame } from './geometry.js';
 import { faceSeesSegmentReversed, offsetSeenFrom } from './opening-sides.js';
 import { WALL_CHILDREN, wallChildForNode } from './wall-children.js';
 import { readWallBeam, refreshWallBeamBand, writeWallBeam } from './wall-beam-records.js';
@@ -301,28 +301,28 @@ export function readBuildingPlanRecord(options) {
           delete element.overrideProperties;
           delete element.providerProperties;
           delete element.defaultProperties;
-          const bounds = roomBounds(room);
-          const location = (uName, vName) => {
-            const u = read(meta, collection, elementRow, uName),
-              v = read(meta, collection, elementRow, vName);
-            if (u == null || v == null) {
+          // Places in floor metres (unit 5, 2026-12-12).
+          const location = (xName, yName) => {
+            const x = read(meta, collection, elementRow, xName),
+              y = read(meta, collection, elementRow, yName);
+            if (x == null || y == null) {
               // Preserve a partially captured coordinate without inventing the other axis.
-              if (u != null) element.values[uName] = copy(u);
-              if (v != null) element.values[vName] = copy(v);
+              if (x != null) element.values[xName] = copy(x);
+              if (y != null) element.values[yName] = copy(y);
               return null;
             }
-            return { x: bounds.x + u * bounds.width, y: bounds.y + v * bounds.height };
+            return { x, y };
           };
           if (collection === 'columns') {
-            element.position = location('column_center_u', 'column_center_v');
+            element.position = location('column_center_x', 'column_center_y');
             element.width = read(meta, collection, elementRow, 'column_width');
             element.height = read(meta, collection, elementRow, 'column_depth');
           } else if (collection === 'beams') {
-            element.start = location('beam_start_u', 'beam_start_v');
-            element.end = location('beam_end_u', 'beam_end_v');
+            element.start = location('beam_start_x', 'beam_start_y');
+            element.end = location('beam_end_x', 'beam_end_y');
             element.width = read(meta, collection, elementRow, 'beam_width');
             element.height = read(meta, collection, elementRow, 'beam_depth');
-          }
+          } else element.position = location('object_x', 'object_y');
         }
     }
   }
@@ -514,6 +514,17 @@ function writeRecord(options, refuses = () => true) {
         'wall_geometry',
         JSON.stringify({ version: 2, unit: 'meters', segments: wall.segments })
       );
+      // Its axis ends, a plain copy of its geometry (unit 5, 2026-12-12; one span per wall).
+      const axis = { start: wall.segments[0]?.start, end: wall.segments.at(-1)?.end };
+      for (const end of ['start', 'end'])
+        for (const coordinate of ['x', 'y'])
+          write(
+            meta,
+            'physical_walls',
+            target,
+            `wall_${end}_${coordinate}`,
+            axis[end]?.[coordinate] ?? null
+          );
       writeModel(meta, 'physical_walls', target, {
         ...intent(wall),
         autoLabel: wall.autoLabel,
@@ -587,38 +598,34 @@ function writeRecord(options, refuses = () => true) {
         const previous = previousBySubject(meta, collection, target);
         target.repeatable[keyFor(meta, collection)] = room[collection].map((element) => {
           const entry = makeRow(previous.get(element.id), createRowId);
-          const bounds = roomBounds(room);
           const presented = { ...element.values };
+          // Places in floor metres (unit 5, 2026-12-12); a partly captured one stays as it was.
+          const place = (point, xName, yName) => ({
+            [xName]: point ? point.x : (element.values?.[xName] ?? null),
+            [yName]: point ? point.y : (element.values?.[yName] ?? null),
+          });
           if (collection === 'columns')
-            Object.assign(presented, {
-              column_center_u: element.position
-                ? (element.position.x - bounds.x) / bounds.width
-                : (element.values?.column_center_u ?? null),
-              column_center_v: element.position
-                ? (element.position.y - bounds.y) / bounds.height
-                : (element.values?.column_center_v ?? null),
-              column_width: element.width,
-              column_depth: element.height,
-            });
+            Object.assign(
+              presented,
+              place(element.position, 'column_center_x', 'column_center_y'),
+              {
+                column_width: element.width,
+                column_depth: element.height,
+              }
+            );
           else if (collection === 'beams')
-            Object.assign(presented, {
-              beam_start_u: element.start
-                ? (element.start.x - bounds.x) / bounds.width
-                : (element.values?.beam_start_u ?? null),
-              beam_start_v: element.start
-                ? (element.start.y - bounds.y) / bounds.height
-                : (element.values?.beam_start_v ?? null),
-              beam_end_u: element.end
-                ? (element.end.x - bounds.x) / bounds.width
-                : (element.values?.beam_end_u ?? null),
-              beam_end_v: element.end
-                ? (element.end.y - bounds.y) / bounds.height
-                : (element.values?.beam_end_v ?? null),
-              beam_width: element.width,
-              beam_depth: element.height,
-              beam_length:
-                element.start && element.end ? distance(element.start, element.end) : null,
-            });
+            Object.assign(
+              presented,
+              place(element.start, 'beam_start_x', 'beam_start_y'),
+              place(element.end, 'beam_end_x', 'beam_end_y'),
+              {
+                beam_width: element.width,
+                beam_depth: element.height,
+                beam_length:
+                  element.start && element.end ? distance(element.start, element.end) : null,
+              }
+            );
+          else Object.assign(presented, place(element.position, 'object_x', 'object_y'));
           writePlain(meta, collection, entry, presented);
           writeProperties(meta, collection, entry, element);
           writeCustom(meta, collection, entry, element);
@@ -632,9 +639,11 @@ function writeRecord(options, refuses = () => true) {
               write(meta, collection, entry, name, value);
           const { values, repeatable, properties, provenance, overrides, ...state } = element;
           Object.assign(state, intent(element));
-          if (collection !== 'objects')
-            for (const attribute of ['position', 'start', 'end', 'width', 'height', 'length'])
-              delete state[attribute];
+          // An object's size stays in its model; its place is in its fields.
+          for (const attribute of collection === 'objects'
+            ? ['position']
+            : ['position', 'start', 'end', 'width', 'height', 'length'])
+            delete state[attribute];
           writeModel(meta, collection, entry, state);
           return entry;
         });

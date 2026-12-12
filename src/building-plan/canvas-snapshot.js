@@ -322,20 +322,13 @@ export function buildingPlanCanvasSnapshot({
             width: item.width ?? values[`${prefix}_width`] ?? 0.3,
             height: item.height ?? values[`${prefix}_depth`] ?? 0.3,
             vertical: values.column_height ?? 3,
-            centerU: item.position
-              ? (item.position.x - bounds.x) / bounds.width
-              : (values.column_center_u ?? 0.5),
-            centerV: item.position
-              ? (item.position.y - bounds.y) / bounds.height
-              : (values.column_center_v ?? 0.5),
-            startU: item.start
-              ? (item.start.x - bounds.x) / bounds.width
-              : (values.beam_start_u ?? 0.25),
-            startV: item.start
-              ? (item.start.y - bounds.y) / bounds.height
-              : (values.beam_start_v ?? 0.5),
-            endU: item.end ? (item.end.x - bounds.x) / bounds.width : (values.beam_end_u ?? 0.75),
-            endV: item.end ? (item.end.y - bounds.y) / bounds.height : (values.beam_end_v ?? 0.5),
+            // The canvases' fractions of the room's box (the record keeps metres, unit 5).
+            centerU: item.position ? (item.position.x - bounds.x) / bounds.width : 0.5,
+            centerV: item.position ? (item.position.y - bounds.y) / bounds.height : 0.5,
+            startU: item.start ? (item.start.x - bounds.x) / bounds.width : 0.25,
+            startV: item.start ? (item.start.y - bounds.y) / bounds.height : 0.5,
+            endU: item.end ? (item.end.x - bounds.x) / bounds.width : 0.75,
+            endV: item.end ? (item.end.y - bounds.y) / bounds.height : 0.5,
             length: item.start && item.end ? distance(item.start, item.end) : values.beam_length,
             // A beam's outline, its ends cut along the faces they stop on (3a-3, B6).
             ...(collection === 'beams'

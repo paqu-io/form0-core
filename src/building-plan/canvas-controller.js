@@ -801,31 +801,31 @@ export class BuildingPlanCanvasController {
       [`${prefix}_depth`]: input.height ?? 0.3,
     };
     let shape;
+    // The canvas places elements in fractions of the room's box; the record keeps floor metres
+    // (unit 5, 2026-12-12).
     if (collection === 'columns') {
+      const position = point(input.centerU ?? 0.5, input.centerV ?? 0.5);
       Object.assign(values, {
-        column_center_u: input.centerU ?? 0.5,
-        column_center_v: input.centerV ?? 0.5,
+        column_center_x: position.x,
+        column_center_y: position.y,
         column_height: input.vertical ?? 3,
       });
       shape = {
-        position: point(values.column_center_u, values.column_center_v),
+        position,
         width: values.column_width,
         height: values.column_depth,
         rotation: input.rotation ?? 0,
       };
     } else {
+      const start = point(input.startU ?? 0.25, input.startV ?? 0.5);
+      const end = point(input.endU ?? 0.75, input.endV ?? 0.5);
       Object.assign(values, {
-        beam_start_u: input.startU ?? 0.25,
-        beam_start_v: input.startV ?? 0.5,
-        beam_end_u: input.endU ?? 0.75,
-        beam_end_v: input.endV ?? 0.5,
+        beam_start_x: start.x,
+        beam_start_y: start.y,
+        beam_end_x: end.x,
+        beam_end_y: end.y,
       });
-      shape = {
-        start: point(values.beam_start_u, values.beam_start_v),
-        end: point(values.beam_end_u, values.beam_end_v),
-        width: values.beam_width,
-        height: values.beam_depth,
-      };
+      shape = { start, end, width: values.beam_width, height: values.beam_depth };
       values.beam_length = distance(shape.start, shape.end);
       if (!id)
         return {

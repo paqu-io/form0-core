@@ -3,7 +3,6 @@ import { normalizeFieldValue } from '../utilities/field-value-normalization.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
 import { createBuildingPlanSession } from './session.js';
 import { copyBuildingPlanData as copy, equalValue, findFace, findRoom, own } from './model.js';
-import { roomBounds } from './geometry.js';
 import { wallSide } from './wall-sides.js';
 import { storedOpeningEdit } from './opening-sides.js';
 import { wallChildForNode } from './wall-children.js';
@@ -196,28 +195,24 @@ export function buildingPlanOperationsForRow({
     const room = findRoom(floor, roomId);
     const element = room[node.nodeKey].find((entry) => entry.id === model.id);
     const values = { ...element.values, ...plain };
-    const bounds = roomBounds(room);
     const shape = { ...element, values };
     // The position fields are geometry, not plain values: an edit without them (a typed width)
-    // keeps the element where it is.
-    const point = (uName, vName, current) =>
-      values[uName] == null || values[vName] == null
+    // keeps the element where it is. In floor metres (unit 5, 2026-12-12).
+    const point = (xName, yName, current) =>
+      values[xName] == null || values[yName] == null
         ? (current ?? null)
-        : {
-            x: bounds.x + values[uName] * bounds.width,
-            y: bounds.y + values[vName] * bounds.height,
-          };
+        : { x: values[xName], y: values[yName] };
     if (node.nodeKey === 'columns') {
-      shape.position = point('column_center_u', 'column_center_v', element.position);
+      shape.position = point('column_center_x', 'column_center_y', element.position);
       shape.width = values.column_width;
       shape.height = values.column_depth;
       shape.rotation = values.column_rotation_deg ?? 0;
     } else if (node.nodeKey === 'beams') {
-      shape.start = point('beam_start_u', 'beam_start_v', element.start);
-      shape.end = point('beam_end_u', 'beam_end_v', element.end);
+      shape.start = point('beam_start_x', 'beam_start_y', element.start);
+      shape.end = point('beam_end_x', 'beam_end_y', element.end);
       shape.width = values.beam_width;
       shape.height = values.beam_depth;
-    }
+    } else shape.position = point('object_x', 'object_y', element.position);
     commands.push({
       type: 'update_element',
       floorId,
