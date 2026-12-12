@@ -19,14 +19,10 @@
       "bp_door_offset": ["~bp_door_offset_ed7a86e8", "door_offset_ed7a86e8"],
       "bp_door_width": ["~bp_door_width_aea2a28d", "door_width_aea2a28d"],
       "bp_door_height": ["~bp_door_height_e1047d64", "door_height_e1047d64"],
-      "bp_door_segment_index": ["~bp_door_segment_index_2447e137", "door_segment_index_2447e137"],
-      "bp_door_start_ratio": ["~bp_door_start_ratio_92f5b0a1", "door_start_ratio_92f5b0a1"],
-      "bp_door_end_ratio": ["~bp_door_end_ratio_f288f164", "door_end_ratio_f288f164"],
-      "bp_door_wall_reference": [
-        "~bp_door_wall_reference_7be9e1ed",
-        "door_wall_reference_7be9e1ed"
-      ],
-      "bp_doors_model": ["~bp_doors_model_cf60b06d", "doors_model_cf60b06d"]
+      "bp_doors_model": ["~bp_doors_model_cf60b06d", "doors_model_cf60b06d"],
+      "bp_door_id": ["~bp_door_id_43e7d506", "door_id_43e7d506"],
+      "bp_door_wall_id": ["~bp_door_wall_id_51ee490d", "door_wall_id_51ee490d"],
+      "bp_door_wall_label": ["~bp_door_wall_label_7279d76e", "door_wall_label_7279d76e"]
     }
   },
   "windows": {
@@ -38,17 +34,10 @@
       "bp_window_width": ["~bp_window_width_a89e9dd", "window_width_a89e9dd"],
       "bp_window_height": ["~bp_window_height_967441b4", "window_height_967441b4"],
       "bp_window_sill_height": ["~bp_window_sill_height_45ce57c7", "window_sill_height_45ce57c7"],
-      "bp_window_segment_index": [
-        "~bp_window_segment_index_2d520b47",
-        "window_segment_index_2d520b47"
-      ],
-      "bp_window_start_ratio": ["~bp_window_start_ratio_bfda8ed1", "window_start_ratio_bfda8ed1"],
-      "bp_window_end_ratio": ["~bp_window_end_ratio_fcd97214", "window_end_ratio_fcd97214"],
-      "bp_window_wall_reference": [
-        "~bp_window_wall_reference_40816b1d",
-        "window_wall_reference_40816b1d"
-      ],
-      "bp_windows_model": ["~bp_windows_model_6fd7793d", "windows_model_6fd7793d"]
+      "bp_windows_model": ["~bp_windows_model_6fd7793d", "windows_model_6fd7793d"],
+      "bp_window_id": ["~bp_window_id_bf99b6", "window_id_bf99b6"],
+      "bp_window_wall_id": ["~bp_window_wall_id_c8a62e1d", "window_wall_id_c8a62e1d"],
+      "bp_window_wall_label": ["~bp_window_wall_label_66e72dde", "window_wall_label_66e72dde"]
     }
   },
   "wall_beams": {
@@ -65,11 +54,13 @@
         "~bp_wall_beam_underside_36228574",
         "wall_beam_underside_36228574"
       ],
-      "bp_wall_beam_wall_reference": [
-        "~bp_wall_beam_wall_reference_5a377cdd",
-        "wall_beam_wall_reference_5a377cdd"
-      ],
-      "bp_wall_beams_model": ["~bp_wall_beams_model_5af1b5fd", "wall_beams_model_5af1b5fd"]
+      "bp_wall_beams_model": ["~bp_wall_beams_model_5af1b5fd", "wall_beams_model_5af1b5fd"],
+      "bp_wall_beam_id": ["~bp_wall_beam_id_7f398876", "wall_beam_id_7f398876"],
+      "bp_wall_beam_wall_id": ["~bp_wall_beam_wall_id_a52ba3dd", "wall_beam_wall_id_a52ba3dd"],
+      "bp_wall_beam_wall_label": [
+        "~bp_wall_beam_wall_label_7f79a19e",
+        "wall_beam_wall_label_7f79a19e"
+      ]
     }
   },
   "physical_walls": {
@@ -83,7 +74,8 @@
       "bp_wall_model": ["~bp_wall_model_9211d997", "wall_model_9211d997"],
       "bp_wall_ring_beam": ["~bp_wall_ring_beam_4aa52e42", "wall_ring_beam_4aa52e42"],
       "bp_wall_lintel_band": ["~bp_wall_lintel_band_385742a8", "wall_lintel_band_385742a8"],
-      "bp_wall_sill_band": ["~bp_wall_sill_band_8504c0bc", "wall_sill_band_8504c0bc"]
+      "bp_wall_sill_band": ["~bp_wall_sill_band_8504c0bc", "wall_sill_band_8504c0bc"],
+      "bp_wall_id": ["~bp_wall_id_fb7752f7", "wall_id_fb7752f7"]
     }
   },
   "columns": {
@@ -96,12 +88,8 @@
       "bp_column_height": ["~bp_column_height_96e09157", "column_height_96e09157"],
       "bp_column_center_u": ["~bp_column_center_u_4e7ae3d9", "column_center_u_4e7ae3d9"],
       "bp_column_center_v": ["~bp_column_center_v_4b7adf20", "column_center_v_4b7adf20"],
-      "bp_column_wall_segment_index": [
-        "~bp_column_wall_segment_index_defbe159",
-        "column_wall_segment_index_defbe159"
-      ],
-      "bp_column_wall_ratio": ["~bp_column_wall_ratio_79cfaccc", "column_wall_ratio_79cfaccc"],
-      "bp_columns_model": ["~bp_columns_model_807c282", "columns_model_807c282"]
+      "bp_columns_model": ["~bp_columns_model_807c282", "columns_model_807c282"],
+      "bp_column_id": ["~bp_column_id_c701b3a9", "column_id_c701b3a9"]
     }
   },
   "beams": {
@@ -117,13 +105,8 @@
       "bp_beam_start_v": ["~bp_beam_start_v_347bc10b", "beam_start_v_347bc10b"],
       "bp_beam_end_u": ["~bp_beam_end_u_2c16b4ff", "beam_end_u_2c16b4ff"],
       "bp_beam_end_v": ["~bp_beam_end_v_2d16b692", "beam_end_v_2d16b692"],
-      "bp_beam_wall_segment_index": [
-        "~bp_beam_wall_segment_index_7733bfd3",
-        "beam_wall_segment_index_7733bfd3"
-      ],
-      "bp_beam_start_ratio": ["~bp_beam_start_ratio_96d709fa", "beam_start_ratio_96d709fa"],
-      "bp_beam_end_ratio": ["~bp_beam_end_ratio_bf9f0563", "beam_end_ratio_bf9f0563"],
-      "bp_beams_model": ["~bp_beams_model_8b99a500", "beams_model_8b99a500"]
+      "bp_beams_model": ["~bp_beams_model_8b99a500", "beams_model_8b99a500"],
+      "bp_beam_id": ["~bp_beam_id_6c0971cf", "beam_id_6c0971cf"]
     }
   },
   "objects": {
@@ -131,7 +114,8 @@
     "data_name": "room_objects_2979f03f",
     "fields": {
       "bp_object_name": ["~bp_object_name_6ec89105", "object_name_6ec89105"],
-      "bp_objects_model": ["~bp_objects_model_fd42e04c", "objects_model_fd42e04c"]
+      "bp_objects_model": ["~bp_objects_model_fd42e04c", "objects_model_fd42e04c"],
+      "bp_object_id": ["~bp_object_id_69b2a3b", "object_id_69b2a3b"]
     }
   },
   "face_doors": {
@@ -173,7 +157,12 @@
       ],
       "bp_wall_ring_beam": ["~bp_wall_ring_beam_46faa728", "wall_ring_beam_46faa728"],
       "bp_wall_lintel_band": ["~bp_wall_lintel_band_54dd0eaa", "wall_lintel_band_54dd0eaa"],
-      "bp_wall_sill_band": ["~bp_wall_sill_band_3681c6d6", "wall_sill_band_3681c6d6"]
+      "bp_wall_sill_band": ["~bp_wall_sill_band_3681c6d6", "wall_sill_band_3681c6d6"],
+      "bp_wall_face_wall_id": ["~bp_wall_face_wall_id_f6ca32a", "wall_face_wall_id_f6ca32a"],
+      "bp_wall_face_wall_label": [
+        "~bp_wall_face_wall_label_c10e3edf",
+        "wall_face_wall_label_c10e3edf"
+      ]
     }
   },
   "rooms": {
@@ -187,7 +176,8 @@
       "bp_room_structural_clear_height": [
         "~bp_room_structural_clear_height_6b709cfd",
         "room_structural_clear_height_6b709cfd"
-      ]
+      ],
+      "bp_room_id": ["~bp_room_id_529860cd", "room_id_529860cd"]
     }
   },
   "floors": {
@@ -252,7 +242,8 @@
         "~bp_floor_sill_band_depth_90dca523",
         "floor_sill_band_depth_90dca523"
       ],
-      "bp_floor_model": ["~bp_floor_model_c6eb641a", "floor_model_c6eb641a"]
+      "bp_floor_model": ["~bp_floor_model_c6eb641a", "floor_model_c6eb641a"],
+      "bp_floor_id": ["~bp_floor_id_94e946a0", "floor_id_94e946a0"]
     }
   }
 }

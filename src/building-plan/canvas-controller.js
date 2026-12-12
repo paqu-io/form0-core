@@ -799,7 +799,6 @@ export class BuildingPlanCanvasController {
       [`${prefix}_label`]: input.label ?? '',
       [`${prefix}_width`]: input.width ?? 0.3,
       [`${prefix}_depth`]: input.height ?? 0.3,
-      [`${prefix}_wall_segment_index`]: input.wallSegmentIndex ?? -1,
     };
     let shape;
     if (collection === 'columns') {
@@ -807,7 +806,6 @@ export class BuildingPlanCanvasController {
         column_center_u: input.centerU ?? 0.5,
         column_center_v: input.centerV ?? 0.5,
         column_height: input.vertical ?? 3,
-        column_wall_ratio: input.wallRatio ?? 0,
       });
       shape = {
         position: point(values.column_center_u, values.column_center_v),
@@ -821,8 +819,6 @@ export class BuildingPlanCanvasController {
         beam_start_v: input.startV ?? 0.5,
         beam_end_u: input.endU ?? 0.75,
         beam_end_v: input.endV ?? 0.5,
-        beam_start_ratio: input.startRatio ?? 0,
-        beam_end_ratio: input.endRatio ?? 1,
       });
       shape = {
         start: point(values.beam_start_u, values.beam_start_v),

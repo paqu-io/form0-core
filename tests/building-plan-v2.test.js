@@ -132,8 +132,8 @@ test('system catalog retains names and dimensions in mandatory protected inline 
     for (const entry of node.fields) {
       if (
         entry.binding?.system &&
-        !['storage', 'geometry', 'derived'].includes(entry.binding.role) &&
-        !['storage', 'geometry', 'derived'].includes(entry.binding.storageRole) &&
+        !['storage', 'geometry', 'derived', 'reference'].includes(entry.binding.role) &&
+        !['storage', 'geometry', 'derived', 'reference'].includes(entry.binding.storageRole) &&
         !['floors', 'rooms'].includes(node.nodeKey) &&
         !entry.originalDataName.startsWith('wall_plaster') &&
         // A wall's ring beam and bands are optional, as its plaster (bands 1, 2026-11-24).

@@ -121,12 +121,6 @@ export function createWallBeamsNode() {
         min: 0,
         ...RING,
       }),
-      text(
-        'wall_beam_wall_reference',
-        'Wall reference',
-        'Automatically populated with the parent wall identifier.',
-        { read_only: true }
-      ),
     ],
     extra_elements: [],
     children: [],

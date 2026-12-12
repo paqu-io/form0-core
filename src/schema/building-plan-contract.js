@@ -1,4 +1,5 @@
 import { BUILDING_PLAN_BLUEPRINT } from './building-plan-blueprint.js';
+import { addBuildingPlanReferenceFields } from './building-plan-reference-fields.js';
 import {
   BAND_CHOICES,
   BAND_KINDS,
@@ -275,7 +276,7 @@ function internalField(field) {
     field.data_name === 'wall_geometry' ||
     field.data_name === 'room_vertices' ||
     field.data_name === 'wall_beam_band' ||
-    /_(?:u|v|ratio|segment_index|wall_reference)$/.test(field.data_name)
+    /_(?:u|v)$/.test(field.data_name)
   );
 }
 
@@ -323,7 +324,10 @@ export function createBuildingPlanBlueprint(overrides = {}) {
           : field.data_name === 'room_vertices' || /_(?:u|v)$/.test(field.data_name)
             ? 'geometry'
             : internal
-              ? 'derived'
+              ? // The band kind is saved, still rebuilt from the model (unit 4, 2026-12-12).
+                field.data_name === 'wall_beam_band'
+                ? 'reference'
+                : 'derived'
               : 'value',
         system: true,
         ...(routableSystemField(name, field.data_name) ? { routable: true } : {}),
@@ -876,6 +880,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
       }
     }
   }
+  addBuildingPlanReferenceFields(blueprint);
   for (const [name, source] of [
     ['face_doors', 'doors'],
     ['face_windows', 'windows'],

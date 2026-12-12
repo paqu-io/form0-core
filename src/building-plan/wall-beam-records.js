@@ -13,8 +13,8 @@ export function readWallBeam(io, meta, row) {
   const state = io.modelOf(meta, NODE, row);
   const field = (name) => io.read(meta, NODE, row, name);
   const values = io.plainValues(meta, NODE, row);
-  // The band kind is the model's (step 6, 2026-12-10): its hidden field is derived, so a submitted
-  // record leaves it out.
+  // The band kind is the model's (step 6, 2026-12-10): its hidden field is saved (a reference,
+  // 2026-12-12) but never read back.
   const band = bandValue(state.band);
   if (band) values[BAND_FIELD] = band;
   return {
@@ -37,7 +37,7 @@ export function readWallBeam(io, meta, row) {
 }
 
 /** The model's beam into its row (its answers first, then its place and size over them). */
-export function writeWallBeam(io, meta, row, beam, wall) {
+export function writeWallBeam(io, meta, row, beam) {
   const band = bandOf(beam);
   io.writePlain(meta, NODE, row, beam.values);
   io.writeProperties(meta, NODE, row, beam);
@@ -56,7 +56,6 @@ export function writeWallBeam(io, meta, row, beam, wall) {
     ['wall_beam_width', beam.width],
     ['wall_beam_depth', beam.depth],
     ['wall_beam_underside', beam.underside],
-    ['wall_beam_wall_reference', wall.id],
     [BAND_FIELD, bandValue(band)],
   ])
     io.write(meta, NODE, row, name, value ?? null);

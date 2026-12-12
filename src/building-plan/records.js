@@ -14,6 +14,7 @@ import { at, distance, project, segmentFrame, roomBounds } from './geometry.js';
 import { faceSeesSegmentReversed, offsetSeenFrom } from './opening-sides.js';
 import { WALL_CHILDREN, wallChildForNode } from './wall-children.js';
 import { readWallBeam, refreshWallBeamBand, writeWallBeam } from './wall-beam-records.js';
+import { buildingPlanWallLabel, writeBuildingPlanReferences } from './record-references.js';
 
 const metadataFor = (options) => {
   if (options.meta) return options.meta;
@@ -392,7 +393,7 @@ function writeProperties(meta, node, row, subject) {
     row.values[entry.dataName] = copy(subject.properties?.[entry.binding.property] ?? null);
 }
 
-function writeOpening(meta, node, row, opening, wall) {
+function writeOpening(meta, node, row, opening) {
   const prefix = node === 'doors' ? 'door' : 'window';
   writePlain(meta, node, row, opening.values);
   writeProperties(meta, node, row, opening);
@@ -407,19 +408,9 @@ function writeOpening(meta, node, row, opening, wall) {
     [`${prefix}_width`, opening.width],
     [`${prefix}_height`, opening.height],
     [`${prefix}_offset`, opening.offset],
-    [`${prefix}_wall_reference`, wall.id],
   ])
     write(meta, node, row, name, value);
   if (node === 'windows') write(meta, node, row, 'window_sill_height', opening.sillHeight);
-  const index = wall.segments.findIndex((segment) => segment.id === opening.segmentId);
-  const segment = wall.segments[index];
-  const size = segment ? distance(segment.start, segment.end) : 1;
-  for (const [name, value] of [
-    [`${prefix}_segment_index`, index],
-    [`${prefix}_start_ratio`, opening.offset / size],
-    [`${prefix}_end_ratio`, (opening.offset + opening.width) / size],
-  ])
-    write(meta, node, row, name, value);
 }
 
 /** Row accessors for the wall beam rows (`wall-beam-records.js`). */
@@ -483,6 +474,15 @@ function writeRecord(options, refuses = () => true) {
       defaultProperties: Object.keys(floor.defaults),
       defaultValues: copy(floor.defaults),
     });
+    const references = (node, entry, values) =>
+      writeBuildingPlanReferences(write, meta, node, entry, values);
+    references('floors', row, { id: floor.id });
+    const wallsById = new Map(
+      floor.walls.map((wall, index) => [
+        wall.id,
+        { id: wall.id, label: buildingPlanWallLabel(wall, index) },
+      ])
+    );
     const oldWalls = previousBySubject(meta, 'physical_walls', row);
     row.repeatable[keyFor(meta, 'physical_walls')] = floor.walls.map((wall, index) => {
       const target = makeRow(oldWalls.get(wall.id), createRowId);
@@ -492,6 +492,7 @@ function writeRecord(options, refuses = () => true) {
       });
       writeProperties(meta, 'physical_walls', target, wall);
       writeCustom(meta, 'physical_walls', target, wall);
+      references('physical_walls', target, { id: wall.id });
       const oldSides = previousBySubject(meta, 'wall_sides', target);
       target.repeatable[keyFor(meta, 'wall_sides')] = wall.sides.map((side) => {
         const entry = makeRow(oldSides.get(side.id), createRowId);
@@ -526,14 +527,16 @@ function writeRecord(options, refuses = () => true) {
         const previous = previousBySubject(meta, collection, target);
         target.repeatable[keyFor(meta, collection)] = wall[collection].map((opening) => {
           const entry = makeRow(previous.get(opening.id), createRowId);
-          writeOpening(meta, collection, entry, opening, wall);
+          writeOpening(meta, collection, entry, opening);
+          references(collection, entry, { id: opening.id, wall: wallsById.get(wall.id) });
           return entry;
         });
       }
       const previousBeams = previousBySubject(meta, 'wall_beams', target);
       target.repeatable[keyFor(meta, 'wall_beams')] = (wall.beams || []).map((beam) => {
         const entry = makeRow(previousBeams.get(beam.id), createRowId);
-        writeWallBeam(ROW_IO, meta, entry, beam, wall);
+        writeWallBeam(ROW_IO, meta, entry, beam);
+        references('wall_beams', entry, { id: beam.id, wall: wallsById.get(wall.id) });
         return entry;
       });
       return target;
@@ -545,6 +548,7 @@ function writeRecord(options, refuses = () => true) {
       writeProperties(meta, 'rooms', target, room);
       writeCustom(meta, 'rooms', target, room);
       writeDefaults(meta, 'rooms', target, room, floor);
+      references('rooms', target, { id: room.id });
       writeModel(meta, 'rooms', target, {
         ...intent(room),
         id: room.id,
@@ -564,6 +568,7 @@ function writeRecord(options, refuses = () => true) {
         const entry = makeRow(oldFaces.get(face.id), createRowId);
         writePlain(meta, 'walls', entry, face.values);
         writeProperties(meta, 'walls', entry, face);
+        references('walls', entry, { wall: wallsById.get(face.wallId) || null });
         writeModel(meta, 'walls', entry, {
           id: face.id,
           wallId: face.wallId,
@@ -617,6 +622,7 @@ function writeRecord(options, refuses = () => true) {
           writePlain(meta, collection, entry, presented);
           writeProperties(meta, collection, entry, element);
           writeCustom(meta, collection, entry, element);
+          references(collection, entry, { id: element.id });
           for (const [name, value] of Object.entries(presented))
             if (
               ['derived', 'geometry'].includes(

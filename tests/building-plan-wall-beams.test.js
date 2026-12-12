@@ -75,7 +75,8 @@ test('the schema: beams under the physical wall, a copy in each room wall row', 
     'wall_beam_underside',
     'wall_beam_width',
     'wall_beam_depth',
-    'wall_beam_wall_reference',
+    'wall_beam_wall_id',
+    'wall_beam_wall_label',
   ])
     assert.ok(names('wall_beams').includes(name) && names('face_beams').includes(name), name);
   assert.ok(names('beams').includes('beam_underside'));

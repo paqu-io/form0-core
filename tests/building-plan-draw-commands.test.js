@@ -141,12 +141,12 @@ test("the canvas's createBeam sends create_beam; checkBeam gives the end and the
     endV: 0.5,
     width: 0.15,
     height: 0.3,
-    wallSegmentIndex: -1,
   });
   assert.deepEqual(sent, ['create_beam']);
   const beam = beamsOf(controller).at(-1);
   assert.deepEqual(beam.start, { x: 1, y: 1.5 });
   assert.deepEqual(beam.end, { x: 4, y: 1.5 });
-  assert.equal(beam.values.beam_wall_segment_index, -1);
+  // Unit 4 of step 6, 2: no wall values in a beam's answers; core keeps where it is.
+  assert.ok(!Object.keys(beam.values).some((name) => /_ratio$|_segment_index$/.test(name)));
   controller.dispose();
 });

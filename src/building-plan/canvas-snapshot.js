@@ -336,10 +336,6 @@ export function buildingPlanCanvasSnapshot({
               : (values.beam_start_v ?? 0.5),
             endU: item.end ? (item.end.x - bounds.x) / bounds.width : (values.beam_end_u ?? 0.75),
             endV: item.end ? (item.end.y - bounds.y) / bounds.height : (values.beam_end_v ?? 0.5),
-            wallSegmentIndex: values[`${prefix}_wall_segment_index`] ?? -1,
-            wallRatio: values.column_wall_ratio ?? 0,
-            startRatio: values.beam_start_ratio ?? 0,
-            endRatio: values.beam_end_ratio ?? 1,
             length: item.start && item.end ? distance(item.start, item.end) : values.beam_length,
             // A beam's outline, its ends cut along the faces they stop on (3a-3, B6).
             ...(collection === 'beams'
