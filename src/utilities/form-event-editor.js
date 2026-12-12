@@ -5,6 +5,7 @@ import { getAllEventTypes } from '../engine/event-registry.js';
 import { DEFAULT_SECURITY_CONFIG } from '../security/config.js';
 import { validateExpression } from '../security/validation.js';
 import { flattenFields } from './field-helpers.js';
+import { analyzeEventCodeNames } from './form-event-names.js';
 
 const COMMON_GLOBAL_FUNCTIONS = new Set([
   'Math',
@@ -393,6 +394,11 @@ export function analyzeFormEventCode({ code, schema, securityConfig = DEFAULT_SE
   );
   const knownFieldNames = new Set(knownFields.map((field) => field.data_name));
   const knownFieldByName = new Map(knownFields.map((field) => [field.data_name, field]));
+  // A plan's fields by the names the author writes (2026-12-12).
+  const eventNames = analyzeEventCodeNames(normalizedCode, form);
+  for (const name of eventNames.known.fields) knownFieldNames.add(name);
+  for (const [name, field] of eventNames.fieldsByName)
+    if (!knownFieldByName.has(name)) knownFieldByName.set(name, field);
 
   if (normalizedCode.trim().length > 0) {
     try {
@@ -536,6 +542,23 @@ export function analyzeFormEventCode({ code, schema, securityConfig = DEFAULT_SE
       );
     }
   }
+
+  for (const issue of [
+    ...eventNames.issues.filter((entry) => entry.via !== '$'),
+    ...eventNames.clashes.map((clash) => ({ ...clash, code: 'ambiguous_event_name' })),
+  ])
+    addIssue(
+      issues,
+      issueKeys,
+      createIssue({
+        code: issue.code === 'unknown_name' ? 'unknown_event_target' : issue.code,
+        severity: 'error',
+        message: issue.message,
+        symbol: issue.name,
+        index: issue.start,
+        length: issue.end - issue.start,
+      })
+    );
 
   for (const comparison of extractDirectScalarComparisonMatches(normalizedCode)) {
     const fieldType = knownFieldByName.get(comparison.fieldName)?.type;

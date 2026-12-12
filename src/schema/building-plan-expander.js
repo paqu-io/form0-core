@@ -7,6 +7,8 @@ import {
   scopeBuildingPlanExpression,
 } from './building-plan-expressions.js';
 import { BUILDING_PLAN_TITLE_FIELDS } from '../building-plan/row-title.js';
+import { scopeBuildingPlanEvents } from './building-plan-event-names.js';
+import { eventFormNames } from '../engine/event-code-names.js';
 
 const DATA_NAME_MAX_LENGTH = 42;
 
@@ -520,6 +522,18 @@ export function expandBuildingPlanSchema(schema) {
   const elements = Array.isArray(form.elements)
     ? form.elements.map((element) => expandElement(element, buildingPlanMeta))
     : [];
+  // The author's plan names in the events code, translated as for calculations (2026-12-12).
+  const events =
+    buildingPlanMeta.length && typeof form.events?.code === 'string'
+      ? {
+          ...form.events,
+          code: scopeBuildingPlanEvents(
+            form.events.code,
+            buildingPlanMeta,
+            eventFormNames({ ...form, elements }, { plans: false })
+          ),
+        }
+      : form.events;
 
   return {
     schema: {
@@ -527,6 +541,7 @@ export function expandBuildingPlanSchema(schema) {
       form: {
         ...form,
         elements,
+        ...(events === undefined ? {} : { events }),
       },
     },
     buildingPlanMeta,

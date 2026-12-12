@@ -1,0 +1,135 @@
+import { listEventCodeNames } from '../engine/event-code-names.js';
+
+// Authors' events in plan entries (step 6, 2, decided 2026-12-12, option A): core translates the
+// names an author writes in the form's events code to the plan's internal ones, as it does for
+// calculations and conditions. Physical walls and their sides, and the doors, windows and wall
+// beams kept on them, never open in an entry: people edit the copies a room's wall shows, so the
+// names `doors`, `windows`, `wall_beams` and their fields mean those copies.
+const INTERNAL_ROLES = new Set(['physical_walls', 'wall_sides']);
+// Fields core writes and never reads back from an entry (`completeRow`).
+const WRITTEN_ROLES = new Set(['storage', 'geometry', 'derived', 'reference']);
+
+const add = (map, name, entry) => {
+  if (!name) return;
+  if (!map.has(name)) map.set(name, []);
+  map.get(name).push(entry);
+};
+
+/**
+ * The names events can use in a form's plans: each element (`rooms`, `walls`, `doors`…) and
+ * every field in the elements people open, system and the author's own, by the data name the
+ * author wrote; the applicability flags are left out.
+ * @param {Object[]} metas The plans' metadata, as the expander makes it.
+ * @returns {{fields: Map<string, Object[]>, repeatables: Map<string, Object[]>, written: Map<string, string>}}
+ *   `written`: each field the plan writes, by its internal name, with its author name.
+ */
+export function buildingPlanEventNames(metas) {
+  const fields = new Map();
+  const repeatables = new Map();
+  const written = new Map();
+  for (const meta of metas || []) {
+    const internal = new Set(
+      meta.repeatables.filter((node) => INTERNAL_ROLES.has(node.role)).map((node) => node.dataName)
+    );
+    for (const node of meta.repeatables) {
+      const element = node.role === 'projection' ? node.sourceNode : node.nodeKey;
+      const opened = !node.path.some((part) => internal.has(part));
+      const depth = node.path.length;
+      if (opened)
+        add(repeatables, element, { dataName: node.dataName, element, plan: meta.dataName, depth });
+      const visit = (entries) => {
+        for (const entry of entries || []) {
+          if (entry.binding?.applicabilityFor) continue;
+          const isWritten =
+            WRITTEN_ROLES.has(entry.binding?.role) || WRITTEN_ROLES.has(entry.binding?.storageRole);
+          if (isWritten) written.set(entry.dataName, entry.originalDataName);
+          if (opened) {
+            const where = { element, plan: meta.dataName, depth, field: entry.field };
+            add(fields, entry.originalDataName, { ...where, dataName: entry.dataName, isWritten });
+            if (entry.type === 'RepeatableSection')
+              add(repeatables, entry.originalDataName, { ...where, dataName: entry.dataName });
+          }
+          visit(entry.children);
+        }
+      };
+      visit(node.fields);
+    }
+  }
+  return { fields, repeatables, written };
+}
+
+function clashMessage(name, kind, entries, outside, planCount) {
+  // From the top of the plan down (the metadata lists an element after the ones inside it).
+  const found = [...entries].sort((a, b) => a.depth - b.depth);
+  const plan = (entry) =>
+    planCount > 1 ? `${entry.element} in the plan "${entry.plan}"` : `the plan's ${entry.element}`;
+  const where =
+    kind === 'fields'
+      ? found.map((entry) => `of ${plan(entry)}`)
+      : found.map((entry) =>
+          entry.field ? `a repeatable section of ${plan(entry)}` : plan(entry)
+        );
+  if (outside)
+    where.push(
+      kind === 'fields' ? 'of the form outside the plan' : 'a repeatable section outside the plan'
+    );
+  const unique = [...new Set(where)];
+  const places = unique.length === 1 ? `${unique[0]} twice` : unique.join(' and ');
+  return kind === 'fields'
+    ? `Form events use "${name}", which is a field ${places}. A name used in events must belong to one field of the form.`
+    : `Form events use "${name}", which names ${places}. A name used in events must belong to one repeatable section of the form.`;
+}
+
+/**
+ * Each name the events code uses that names more than one thing in the form: two plan elements'
+ * fields, a plan's and the form's own, or the same element in two plans.
+ * @returns {Array<{name: string, start: number, end: number, message: string}>}
+ */
+export function findBuildingPlanEventClashes(
+  code,
+  metas,
+  outside,
+  table = buildingPlanEventNames(metas)
+) {
+  const clashes = new Map();
+  for (const entry of listEventCodeNames(code) || []) {
+    const kind = entry.kind === 'repeatable' ? 'repeatables' : 'fields';
+    const found = table[kind].get(entry.name) || [];
+    const elsewhere = outside[kind].has(entry.name);
+    if (!found.length || (found.length === 1 && !elsewhere)) continue;
+    const id = `${kind}:${entry.name}`;
+    if (!clashes.has(id))
+      clashes.set(id, {
+        name: entry.name,
+        start: entry.start,
+        end: entry.end,
+        message: clashMessage(entry.name, kind, found, elsewhere, (metas || []).length),
+      });
+  }
+  return [...clashes.values()];
+}
+
+/**
+ * The events code with the author's plan names replaced by the internal ones. A name built while
+ * the code runs isn't translated; an internal name stays as written.
+ * @param {string} code
+ * @param {Object[]} metas
+ * @param {{fields: Set<string>, repeatables: Set<string>}} outside The form's names outside its plans.
+ * @throws {TypeError} When a name the events use names more than one thing.
+ */
+export function scopeBuildingPlanEvents(code, metas, outside) {
+  const listed = listEventCodeNames(code);
+  if (!listed?.length) return code;
+  const table = buildingPlanEventNames(metas);
+  const clashes = findBuildingPlanEventClashes(code, metas, outside, table);
+  if (clashes.length) throw new TypeError(clashes.map((clash) => clash.message).join('\n'));
+  let result = code;
+  for (const entry of [...listed].reverse()) {
+    const [found] =
+      table[entry.kind === 'repeatable' ? 'repeatables' : 'fields'].get(entry.name) || [];
+    if (!found) continue;
+    const text = entry.shorthand ? `${entry.name}: $${found.dataName}` : found.dataName;
+    result = result.slice(0, entry.start) + text + result.slice(entry.end);
+  }
+  return result;
+}

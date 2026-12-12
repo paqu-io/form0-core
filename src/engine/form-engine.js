@@ -18,6 +18,8 @@ import { FIELD_SPECS } from '../schema/field-specs.js';
 import { ContextResolver } from './context-resolver.js';
 import { WarningSystem } from './warning-system.js';
 import { expandBuildingPlanSchema } from '../schema/building-plan-expander.js';
+import { buildingPlanEventNames } from '../schema/building-plan-event-names.js';
+import { reportEventCodeNames } from './event-code-names.js';
 import { buildCalculationDependencyPlan } from '../utilities/calculation-dependencies.js';
 import { createCalculationDiagnostics } from './calculation-diagnostics.js';
 import { formatLocalDate } from '../utilities/date-utils.js';
@@ -147,6 +149,13 @@ export function createFormEngine({
       {}
     );
     eventManager.initializeEventCode(form.events.code, eventContext);
+    // Once per form: an entry's engine would repeat it.
+    if (!eventScope.instancePath?.length)
+      reportEventCodeNames({
+        form,
+        written: buildingPlanEventNames(buildingPlanMeta).written,
+        warningSystem: sharedWarningSystem,
+      });
   }
 
   function buildEventContext(values, helpers, eventMeta) {
