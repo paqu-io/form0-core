@@ -94,6 +94,7 @@ export {
   refreshBuildingPlanProjections,
   getBuildingPlanRecordMetadata,
 } from './building-plan/records.js';
+export { findNewerBuildingPlanVersion } from './building-plan/record-versions.js';
 export { exportBuildingPlan, exportBuildingPlanGeometry } from './building-plan/export.js';
 export {
   getBuildingPlanMetadata,

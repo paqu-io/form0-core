@@ -126,7 +126,15 @@ export class BuildingPlanCanvasController {
       this.record = copy(record);
       this.refresh();
     } catch (error) {
-      this.reportIssues(error.issues || [{ code: 'invalid_record', message: error.message }]);
+      this.reportIssues(
+        error.issues || [
+          {
+            code: error.code || 'invalid_record',
+            message: error.message,
+            ...(error.context ? { context: error.context } : {}),
+          },
+        ]
+      );
     }
   }
   refresh(plan = this.session.getSnapshot(), record = this.record) {

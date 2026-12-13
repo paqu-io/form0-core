@@ -36,6 +36,7 @@ export {
   writeBuildingPlanRecord,
   refreshBuildingPlanProjections,
 } from './records.js';
+export { findNewerBuildingPlanVersion } from './record-versions.js';
 export {
   createBuildingPlanRecordSession,
   buildingPlanOperationsForRow,

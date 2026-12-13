@@ -16,6 +16,7 @@ import { WALL_CHILDREN, wallChildForNode } from './wall-children.js';
 import { readWallBeam, refreshWallBeamBand, writeWallBeam } from './wall-beam-records.js';
 import { buildingPlanWallLabel, writeBuildingPlanReferences } from './record-references.js';
 import { buildingPlanRoomMeasures, buildingPlanWallAxisLength } from './record-measures.js';
+import { refuseNewerBuildingPlan } from './record-versions.js';
 
 const metadataFor = (options) => {
   if (options.meta) return options.meta;
@@ -54,6 +55,7 @@ function decode(value, name) {
   } catch {
     throw new TypeError(`Invalid BuildingPlan ${name} JSON.`);
   }
+  refuseNewerBuildingPlan(result);
   if (!result || result.version !== 2 || typeof result.id !== 'string')
     throw new TypeError(
       `BuildingPlan ${name} requires a versioned model identity. Existing development payloads are not migrated.`
@@ -68,6 +70,7 @@ function geometry(value, name) {
   } catch {
     throw new TypeError(`Invalid BuildingPlan ${name} geometry JSON.`);
   }
+  refuseNewerBuildingPlan(result);
   if (!result || result.version !== 2 || result.unit !== 'meters')
     throw new TypeError(`BuildingPlan ${name} requires versioned metric geometry.`);
   return result;
