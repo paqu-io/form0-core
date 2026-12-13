@@ -8,6 +8,8 @@ import { listEventCodeNames } from '../engine/event-code-names.js';
 const INTERNAL_ROLES = new Set(['physical_walls', 'wall_sides']);
 // Fields core writes and never reads back from an entry (`completeRow`).
 const WRITTEN_ROLES = new Set(['storage', 'geometry', 'derived', 'reference']);
+// The plan's JSON besides the models (`*_model`, role `storage`): what an author never reads.
+const PLAN_JSON = new Set(['room_vertices', 'wall_geometry']);
 
 const add = (map, name, entry) => {
   if (!name) return;
@@ -19,6 +21,10 @@ const add = (map, name, entry) => {
  * The names events can use in a form's plans: each element (`rooms`, `walls`, `doors`…) and
  * every field in the elements people open, system and the author's own, by the data name the
  * author wrote; the applicability flags are left out.
+ *
+ * Each field also has its `parentPath`, the lists it sits in by the names events use (the plan's
+ * elements, then the author's own lists inside them, as `ContextResolver` gives a field outside a
+ * plan), and `isJson` for the plan's JSON (`*_model`, `room_vertices`, `wall_geometry`).
  * @param {Object[]} metas The plans' metadata, as the expander makes it.
  * @returns {{fields: Map<string, Object[]>, repeatables: Map<string, Object[]>, written: Map<string, string>}}
  *   `written`: each field the plan writes, by its internal name, with its author name.
@@ -31,13 +37,17 @@ export function buildingPlanEventNames(metas) {
     const internal = new Set(
       meta.repeatables.filter((node) => INTERNAL_ROLES.has(node.role)).map((node) => node.dataName)
     );
+    const elementOf = (node) => (node.role === 'projection' ? node.sourceNode : node.nodeKey);
+    const elements = new Map(meta.repeatables.map((node) => [node.dataName, elementOf(node)]));
     for (const node of meta.repeatables) {
-      const element = node.role === 'projection' ? node.sourceNode : node.nodeKey;
+      const element = elementOf(node);
       const opened = !node.path.some((part) => internal.has(part));
       const depth = node.path.length;
+      // The path starts at the plan's own section, which no list path names.
+      const elementPath = node.path.slice(1).map((part) => elements.get(part));
       if (opened)
         add(repeatables, element, { dataName: node.dataName, element, plan: meta.dataName, depth });
-      const visit = (entries) => {
+      const visit = (entries, parentPath) => {
         for (const entry of entries || []) {
           if (entry.binding?.applicabilityFor) continue;
           const isWritten =
@@ -45,14 +55,29 @@ export function buildingPlanEventNames(metas) {
           if (isWritten) written.set(entry.dataName, entry.originalDataName);
           if (opened) {
             const where = { element, plan: meta.dataName, depth, field: entry.field };
-            add(fields, entry.originalDataName, { ...where, dataName: entry.dataName, isWritten });
+            const isJson =
+              entry.binding?.role === 'storage' ||
+              entry.binding?.storageRole === 'storage' ||
+              (Boolean(entry.binding?.system) && PLAN_JSON.has(entry.originalDataName));
+            add(fields, entry.originalDataName, {
+              ...where,
+              dataName: entry.dataName,
+              isWritten,
+              isJson,
+              parentPath,
+            });
             if (entry.type === 'RepeatableSection')
               add(repeatables, entry.originalDataName, { ...where, dataName: entry.dataName });
           }
-          visit(entry.children);
+          visit(
+            entry.children,
+            entry.type === 'RepeatableSection'
+              ? [...parentPath, entry.originalDataName]
+              : parentPath
+          );
         }
       };
-      visit(node.fields);
+      visit(node.fields, elementPath);
     }
   }
   return { fields, repeatables, written };

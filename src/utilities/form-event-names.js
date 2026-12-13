@@ -45,3 +45,32 @@ export function analyzeEventCodeNames(code, form) {
     ),
   };
 }
+
+/**
+ * For the event reference list (2026-12-13): the fields of a form's plans that events can name, by
+ * the names the author writes. Left out: the plan's JSON, and a name that belongs to more than one
+ * field (two plan fields, or a plan field and one outside the plan), which events refuse.
+ * @param {Object} form The form, its plans as authored or already expanded.
+ * @returns {{name: string, field: Object, parentPath: string[], plan: string, element: string, written: boolean}[]}
+ */
+export function buildingPlanEventReferences(form) {
+  let expanded;
+  try {
+    expanded = expandBuildingPlanSchema({ form: { ...form, events: null } });
+  } catch {
+    // The schema's own validation reports a plan that doesn't expand.
+    return [];
+  }
+  const outside = eventFormNames(expanded.schema.form, { plans: false }).fields;
+  const { fields } = buildingPlanEventNames(expanded.buildingPlanMeta);
+  return [...fields]
+    .filter(([name, entries]) => entries.length === 1 && !entries[0].isJson && !outside.has(name))
+    .map(([name, [entry]]) => ({
+      name,
+      field: entry.field,
+      parentPath: entry.parentPath,
+      plan: entry.plan,
+      element: entry.element,
+      written: entry.isWritten,
+    }));
+}

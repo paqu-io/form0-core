@@ -4,8 +4,8 @@ import { ContextResolver } from '../engine/context-resolver.js';
 import { getAllEventTypes } from '../engine/event-registry.js';
 import { DEFAULT_SECURITY_CONFIG } from '../security/config.js';
 import { validateExpression } from '../security/validation.js';
-import { flattenFields } from './field-helpers.js';
-import { analyzeEventCodeNames } from './form-event-names.js';
+import { flattenFields, isContainerField } from './field-helpers.js';
+import { analyzeEventCodeNames, buildingPlanEventReferences } from './form-event-names.js';
 
 const COMMON_GLOBAL_FUNCTIONS = new Set([
   'Math',
@@ -255,12 +255,14 @@ function cloneCatalogDefinition(definition) {
   };
 }
 
-function toFormEventReferenceDefinition(field, resolver) {
+function toFormEventReferenceDefinition(field, dataName, parentPath) {
+  // A plan's field keeps the author's name: its expanded key is internal.
+  const key = dataName === field.data_name && typeof field.key === 'string' ? field.key : dataName;
   return {
-    key: typeof field.key === 'string' ? field.key : field.data_name,
-    reference: `$${field.data_name}`,
-    dataName: field.data_name,
-    label: typeof field.label === 'string' ? field.label : field.data_name,
+    key,
+    reference: `$${dataName}`,
+    dataName,
+    label: typeof field.label === 'string' ? field.label : dataName,
     type: typeof field.type === 'string' ? field.type : 'UnknownField',
     description: typeof field.description === 'string' ? field.description : null,
     displayStyle:
@@ -269,7 +271,7 @@ function toFormEventReferenceDefinition(field, resolver) {
         : typeof field.display === 'string'
           ? field.display
           : null,
-    parentPath: resolver.getFieldInfo(field.data_name)?.parentPath || [],
+    parentPath: [...parentPath],
   };
 }
 
@@ -328,6 +330,9 @@ function createSchemaFilteredSecurityConfig(securityConfig) {
  * @property {string | null} description
  * @property {string | null} displayStyle
  * @property {string[]} parentPath
+ * @property {{plan: string, element: string, written: boolean}} [buildingPlan] A field of a
+ *   building plan: the plan's data name, the element it belongs to, and whether the plan writes it
+ *   (SETVALUE refuses those).
  *
  * @typedef {Object} FormEventCodeIssue
  * @property {string} code
@@ -358,11 +363,34 @@ export function getFormEventReferenceCatalog({ schema }) {
   const form = normalizeFormSchema(schema);
   const resolver = new ContextResolver(form);
 
-  return flattenFields(form.elements)
+  const own = fieldsOutsidePlans(form.elements)
     .filter((field) => field && typeof field === 'object')
     .filter((field) => field.data_name)
     .filter((field) => !STRUCTURAL_FIELD_TYPES.has(field.type))
-    .map((field) => toFormEventReferenceDefinition(field, resolver));
+    .map((field) =>
+      toFormEventReferenceDefinition(
+        field,
+        field.data_name,
+        resolver.getFieldInfo(field.data_name)?.parentPath || []
+      )
+    );
+  // A plan's fields by the names events use (2026-12-13): its expansion has them, not the schema.
+  const plans = buildingPlanEventReferences(form)
+    .filter((entry) => !STRUCTURAL_FIELD_TYPES.has(entry.field?.type))
+    .map((entry) => ({
+      ...toFormEventReferenceDefinition(entry.field, entry.name, entry.parentPath),
+      buildingPlan: { plan: entry.plan, element: entry.element, written: entry.written },
+    }));
+  return [...own, ...plans];
+}
+
+/** As `flattenFields`, without what an already expanded plan holds under its internal names. */
+function fieldsOutsidePlans(elements) {
+  return (Array.isArray(elements) ? elements : []).flatMap((element) =>
+    isContainerField(element) && element.type !== 'BuildingPlanSection'
+      ? [element, ...fieldsOutsidePlans(element.elements)]
+      : [element]
+  );
 }
 
 /**
