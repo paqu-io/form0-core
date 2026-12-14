@@ -56,11 +56,19 @@ export function remapRoomSpans(primary, room, provenance, lengths, createId) {
       if (high - low <= SAME) continue;
       const whole = low <= from + SAME && high >= to - SAME;
       const ratio = part.ratio ?? 1;
+      // The stretch it gained by following a lengthened end (`lengthened-rows.js` reads it).
+      const followed = [
+        [low, Math.min(high, 0)],
+        [Math.max(low, length), high],
+      ]
+        .filter(([x, y]) => y - x > SAME)
+        .map(([x, y]) => [(x - from) * ratio, (y - from) * ratio]);
       found.push({
         part,
         old: low,
         from: (low - from) * ratio,
         to: whole && anchor.to == null ? null : (high - from) * ratio,
+        ...(followed.length ? { followed } : {}),
       });
     }
     const keeper =
@@ -73,6 +81,7 @@ export function remapRoomSpans(primary, room, provenance, lengths, createId) {
         edgeId: entry.part.id,
         from: entry.from,
         to: entry.to,
+        ...(entry.followed ? { followed: entry.followed } : {}),
         ...(own
           ? {}
           : {

@@ -46,9 +46,11 @@ export function resizeFace(primary, operation, options) {
     prepared
   );
   const rest = operation.distance + back;
-  if (Math.abs(rest) <= SAME) return returned;
+  // `returned`: the rows the return lengthens follow it (`lengthened-rows.js`).
+  if (Math.abs(rest) <= SAME) return { ...returned, returned: true };
   const widened = resizeOnce(primary, { ...operation, distance: rest }, options);
   return {
+    returned: true,
     result: {},
     preferredRoomIds: returned.preferredRoomIds.filter((id) =>
       widened.preferredRoomIds.includes(id)

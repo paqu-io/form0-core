@@ -149,17 +149,18 @@ export function moveCorner(primary, operation, { createId, specifications }) {
 /** Anchors and openings on the corner room's edges after its runs turned. */
 function respanRoom(primary, room, lengths) {
   for (const anchor of primary.anchors) {
-    if (anchor.roomId !== room.id || anchor.to == null) continue;
+    if (anchor.roomId !== room.id) continue;
     const [length, next, startFixed, endFixed] = lengths.get(anchor.edgeId);
-    [anchor.from, anchor.to] = respan(
-      anchor.from,
-      anchor.to,
-      length,
-      next,
-      startFixed,
-      endFixed,
-      true
-    );
+    const ends = [anchor.from, anchor.to ?? length, length, next, startFixed, endFixed];
+    const [from, to] = respan(...ends, true);
+    // The stretch it gained by following an end that moved away (`lengthened-rows.js`).
+    const [plainFrom, plainTo] = respan(...ends);
+    const followed = [
+      [from, plainFrom],
+      [plainTo, to],
+    ].filter(([x, y]) => y - x > SAME);
+    if (followed.length) anchor.followed = followed;
+    if (anchor.to != null) [anchor.from, anchor.to] = [from, to];
   }
   const first = new Map();
   for (const anchor of primary.anchors)

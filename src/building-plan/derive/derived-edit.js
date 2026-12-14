@@ -31,6 +31,7 @@ import {
 import { writeBackBuildingPlanFloor } from './write-back.js';
 import { followAttached } from './follow-attached.js';
 import { heldBeamRefusal, holdWallBeamEnds, releaseWallBeamEnds } from './wall-beam-ends.js';
+import { stopLengthenedRows } from './lengthened-rows.js';
 import { followBeamHeights } from './follow-beam-heights.js';
 import { keepBandRows } from '../band-rows.js';
 import { wallBeamPlacementIssues } from '../wall-beam-placement.js';
@@ -139,6 +140,8 @@ export function applyDerivedOperation(
     throw heldBeamRefusal(error, held);
   }
   const { result, preferredRoomIds } = applied;
+  // A row whose edge the edit lengthened stops where another room's wall was (option b).
+  stopLengthenedRows(before, primary, specifications, createId, Boolean(applied.returned));
   const short = releaseWallBeamEnds(primary, held);
   const written = followAndWrite(
     snapshot,

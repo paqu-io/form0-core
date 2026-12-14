@@ -193,7 +193,8 @@ function askJoinChoice(context, piece, survivor, members) {
 /** A wall the user deliberately separated (Separate wall) never joins its neighbour again. */
 const separated = (subject) => Boolean(subject.lineage?.explicitPhysicalSeparation);
 const SUBJECT_KEYS = ['overrides', 'providerOverrides', 'values', 'repeatable'];
-const sameAnswers = (a, b) => SUBJECT_KEYS.every((key) => equalValue(a[key] || {}, b[key] || {}));
+export const sameAnswers = (a, b) =>
+  SUBJECT_KEYS.every((key) => equalValue(a[key] || {}, b[key] || {}));
 
 /** Where two pieces meet on every room line they face, with no explicit cut there. */
 function touching(context, p, q) {

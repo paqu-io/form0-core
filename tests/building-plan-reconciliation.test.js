@@ -478,19 +478,35 @@ for (const conflicting of [false, true])
     const before = domain.getSnapshot();
     const operation = { type: 'resize_face', floorId: f.floorId, faceId: south.id, distance: 0.3 };
     const result = domain.apply(operation);
-    if (conflicting) {
-      assert.equal(result.status, 'conflict');
-      assert.ok(result.issues.some((issue) => issue.code === 'conflicting_wall_records'));
-      assert.deepEqual(domain.getSnapshot(), before);
-      return;
-    }
-    // Nothing is copied or inherited anew here, so nothing is asked (G5, accepted at the switch).
-    assert.equal(result.status, 'applied', JSON.stringify(result.issues));
-    const rows = domain
-      .getSnapshot()
-      .floors[0].walls.flatMap((wall) => wall.repeatable?.inspection || []);
-    assert.ok(
-      rows.some((retained) => retained.id === row.id && retained.values.note === row.values.note)
+    // Option b (the answer sweep, 2026-12-14): the shared wall holds a record W8 does not, so its
+    // row stops where W8 was and W8 continues there between A and B (W8.2, now interior). Nothing
+    // merges, so nothing conflicts; the thickness W8.2 inherits anew is asked (`ask`), and with
+    // records on W8 the split confirms copying them to the piece.
+    assert.equal(result.status, 'pending', JSON.stringify(result.issues));
+    assert.deepEqual(domain.getSnapshot(), before);
+    const { requestId, message, buttons } = result.uiOperations[0].params;
+    assert.match(message, /W8\.2 \(part of W8\) is now an interior wall/);
+    assert.equal(/copies explicit custom answers and records/.test(message), conflicting);
+    assert.equal(domain.resolveUIRequest(requestId, { value: buttons[0].id }).status, 'applied');
+    const records = Object.fromEntries(
+      domain
+        .getSnapshot()
+        .floors[0].walls.filter((wall) => wall.repeatable?.inspection?.length)
+        .map((wall) => [
+          wall.autoLabel,
+          wall.repeatable.inspection.map((entry) => entry.values.note),
+        ])
+    );
+    // Each record stays on its own wall: the shared wall's is not spread over W8's stretch.
+    assert.deepEqual(
+      records,
+      conflicting
+        ? {
+            W8: ['A different accepted survey'],
+            'W8.1': ['Retain this accepted survey'],
+            'W8.2': ['A different accepted survey'],
+          }
+        : { 'W8.1': ['Retain this accepted survey'] }
     );
     assert.equal(domain.undo().status, 'undone');
     assert.deepEqual(domain.getSnapshot(), before);
