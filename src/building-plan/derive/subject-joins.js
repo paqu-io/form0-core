@@ -37,10 +37,22 @@ export function pieceAnchors(context, piece) {
   return found;
 }
 
-/** Canonical direction of a subject, read from its reference row in the primary geometry. */
+/**
+ * Canonical direction of a subject, read from its reference row in the primary geometry. Without
+ * that row (its room removed, or moved off the wall), another row gives it through the side it
+ * was on: a row's room lies on side +1 of the row's own direction, so a row on side -1 runs the
+ * other way. Without either, a removed reference room handed its side to the other room (the
+ * survey's W7, 2026-12-14).
+ */
 export function subjectTangent(context, subject) {
   const anchor = context.anchorByFace.get(subject.referenceFaceId);
-  return anchor ? rowTangent(context.rooms, anchor) : null;
+  if (anchor) return rowTangent(context.rooms, anchor);
+  for (const other of context.anchorsBySubject?.get(subject.id) || []) {
+    const sign = subject.sides?.find((side) => side.id === other.sideId)?.sign;
+    const tangent = sign && rowTangent(context.rooms, other);
+    if (tangent) return { x: tangent.x * sign, y: tangent.y * sign };
+  }
+  return null;
 }
 
 /**

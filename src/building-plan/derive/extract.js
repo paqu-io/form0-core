@@ -45,6 +45,8 @@ export function extractBuildingPlanPrimary(floor) {
         subjectId: face.wallId,
         faceId: face.id,
         roomId: room.id,
+        // The wall side the row was on: orients the wall when its reference row is gone.
+        sideId: face.sideId ?? null,
         ...(face.lineage ? { lineage: copy(face.lineage) } : {}),
       };
       if (face.bindings?.length)
