@@ -3,6 +3,7 @@ import { copyBuildingPlanData as copy, equalValue } from '../model.js';
 import { SAME } from './grid.js';
 import { subjectTangent } from './subject-joins.js';
 import { sameCapAnswers } from './caps.js';
+import { previousSideRoom } from './side-resets.js';
 import { nameOf } from '../wall-children.js';
 import { divideBeamsOnPieces } from './beam-divisions.js';
 
@@ -193,10 +194,10 @@ export function retireSubjects(context) {
         (key) => Object.keys(owner[key] || {}).length
       )
     );
-    const survivor = hasAnswers
-      ? capSource(context, subject, live) || retirementSurvivor(context, subject, live)
-      : null;
-    if (hasRows || (hasAnswers && !survivor))
+    // A cap's verdict leaves out a side that left its room (`sameCapAnswers`), its rows too.
+    const capped = hasRows || hasAnswers ? capSource(context, subject, live) : null;
+    const survivor = capped || (hasAnswers ? retirementSurvivor(context, subject, live) : null);
+    if ((hasRows && !capped) || (hasAnswers && !survivor))
       refuse(
         'wall_retirement_conflict',
         `${wallName(subject)} has answers or records of its own that this edit would remove. Reset or remove them in its entry first.`,
@@ -215,7 +216,11 @@ export const wallName = (subject) => subject.values?.wall_label || subject.autoL
 function capSource(context, subject, live) {
   const cap = context.caps.find((entry) => entry.subjectId === subject.id);
   const source = cap && context.subjects.get(context.resolve(cap.piece.subjectId));
-  return source && live.has(source.id) && sameCapAnswers(subject, source) ? source : null;
+  const facing = {
+    roomId: cap?.roomId,
+    roomOf: (owner, side) => previousSideRoom(context, owner, side),
+  };
+  return source && live.has(source.id) && sameCapAnswers(subject, source, facing) ? source : null;
 }
 
 function retirementSurvivor(context, subject, live) {

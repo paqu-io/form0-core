@@ -18,19 +18,36 @@ const hasAnswers = (owner) => ANSWER_KEYS.some((key) => Object.keys(answers(owne
 
 /**
  * A stretch's subject loses nothing when it becomes a cap of `source`: it has no answers or
- * records, or the same answers as the source (sides matched by their answers, not their signs).
- * Thickness and height answers do not count (F4′): a cap has neither of its own.
+ * records, or the same answers as the source. Thickness and height answers do not count (F4′): a
+ * cap has neither of its own.
+ *
+ * `facing`, when given: `{roomId, roomOf(owner, side)}`, the cap's room and the room a side faced
+ * before the edit (null for the outside, undefined when unknown). A side that faced another room
+ * does not count: it starts from its defaults anyway (`side-resets.js`). The stretch's side towards
+ * the room is compared with the source's side towards it, the other with the other. Without it,
+ * or when the source's sides' rooms are unknown, sides are matched by their answers alone.
  */
-export function sameCapAnswers(subject, source) {
+export function sameCapAnswers(subject, source, facing) {
   if (!subject) return true;
-  const owners = [subject, ...(subject.sides || [])];
+  const roomOf = (owner, side) => (facing ? facing.roomOf(owner, side) : undefined);
+  const leaves = (side) => {
+    const room = roomOf(subject, side);
+    return room != null && room !== facing.roomId;
+  };
+  const sides = (subject.sides || []).filter((side) => !leaves(side));
+  const owners = [subject, ...sides];
   if (owners.some(hasRows)) return false;
   if (!owners.some(hasAnswers)) return true;
   const same = (a, b) => ANSWER_KEYS.every((key) => equalValue(answers(a, key), answers(b, key)));
   if (!same(subject, source)) return false;
-  return (subject.sides || [])
-    .filter(hasAnswers)
-    .every((side) => (source?.sides || []).some((other) => same(side, other)));
+  const others = source?.sides || [];
+  const towards = (owner, side) => roomOf(owner, side) === facing.roomId;
+  const paired = Boolean(facing) && others.some((other) => towards(source, other));
+  const counterparts = (side) =>
+    !paired || roomOf(subject, side) === undefined
+      ? others
+      : others.filter((other) => towards(source, other) === towards(subject, side));
+  return sides.filter(hasAnswers).every((side) => counterparts(side).some((o) => same(side, o)));
 }
 
 /** The piece's band: from its room face outward by its width. */
@@ -65,8 +82,8 @@ function hostsOpening(primary, piece, line) {
  * whole line, is a cap when its own wall material lies wholly inside the other walls' material: it
  * has no row and its source supplies the material. Coverage ignores openings (an opening is a hole
  * in a wall, not a missing wall). A remainder stays a wall when it hosts an opening, ends at an
- * explicit cut inside its line, or carries answers that differ from its source's. A whole room line,
- * such as a jog, is always a wall.
+ * explicit cut inside its line, or carries answers that differ from its source's (`sameCapAnswers`:
+ * a side that left its room does not count). A whole room line, such as a jog, is always a wall.
  *
  * A band's part inside its own room's clear space is no wall's material: at an oblique concave
  * corner the band's square end crosses into the room (on a square plan it never does).
@@ -170,7 +187,11 @@ export function separateCaps(primary, pieces, lines) {
       if (!source) continue;
       open.delete(candidate);
       const own = primary.subjects.get(piece.subjectId);
-      if (own && !sameCapAnswers(own, primary.subjects.get(source.subjectId))) continue;
+      const facing = {
+        roomId: line.roomId,
+        roomOf: (_, side) => primary.previousSideRooms?.get(side.id),
+      };
+      if (own && !sameCapAnswers(own, primary.subjects.get(source.subjectId), facing)) continue;
       capped.set(piece, source);
       changed = true;
       caps.push({

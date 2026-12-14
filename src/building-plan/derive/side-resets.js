@@ -11,11 +11,12 @@
  *   side starts. The whole wall's answers stay.
  *
  * Runs after divisions (a copy's side is judged by its source's side of the same sign) and
- * before joins, so a cleared side never conflicts when its piece joins another wall.
+ * before joins, so a cleared side never conflicts when its piece joins another wall. A stretch
+ * that becomes a cap is judged the same way (`sameCapAnswers`): such a side never keeps it a wall.
  */
 
 /** The room a side faced before the edit: a room ID, null for the outside, undefined unknown. */
-function previousRoom(context, subject, side) {
+export function previousSideRoom(context, subject, side) {
   const rooms = context.primary.previousSideRooms;
   if (!rooms) return undefined;
   if (rooms.has(side.id)) return rooms.get(side.id);
@@ -54,7 +55,7 @@ export function resetMovedSides(context) {
       if (!subject || seen.has(subject.id)) continue;
       seen.add(subject.id);
       for (const side of subject.sides || []) {
-        const before = previousRoom(context, subject, side);
+        const before = previousSideRoom(context, subject, side);
         if (before === undefined || before === null || piece.roomIds.includes(before)) continue;
         clearSide(side);
         const source = sourceSide(context, subject, side);
