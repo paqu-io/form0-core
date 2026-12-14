@@ -239,8 +239,12 @@ export function createBuildingPlanSession({
 
   function transferRequirements(prepared) {
     const affected = [];
-    for (const { source, floorId } of prepared.divisions || []) {
-      for (const subject of [source, ...(source.sides || [])]) {
+    for (const { source, floorId, copiedSideIds } of prepared.divisions || []) {
+      // A side every copy cleared (it faces another room or the outside) copies nothing.
+      const sides = (source.sides || []).filter(
+        (side) => !copiedSideIds || copiedSideIds.includes(side.id)
+      );
+      for (const subject of [source, ...sides]) {
         const scope = subject === source ? 'physical_wall' : 'wall_face';
         const explicit = Object.keys(subject.overrides || {}).filter((property) => {
           const spec = Object.values(specifications).find(

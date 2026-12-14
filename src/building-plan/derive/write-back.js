@@ -18,6 +18,7 @@ import {
 import { divideSubjects, retireSubjects } from './subject-divisions.js';
 import { dividePartitionSubjects } from './partition-divisions.js';
 import { releaseSharedChoices } from './shared-choices.js';
+import { copiedSideIds, resetMovedSides } from './side-resets.js';
 import { placeRoomStations } from './room-stations.js';
 import { divideCuts } from './cut-divisions.js';
 import { assembleRows, capOf } from './stored-rows.js';
@@ -127,7 +128,8 @@ function createContext(primary, derived, createId, preferredRoomIds) {
  * @param {() => string} [options.createId] New identities (deterministic IDs come with commands).
  * @param {string[]} [options.preferredRoomIds] Rooms whose wall survives a join (the command's
  *   choice); otherwise the lower label survives.
- * @returns {{floor: Object, divisions: Array<{source: Object, walls: Array<Object>}>,
+ * @returns {{floor: Object, divisions: Array<{source: Object, walls: Array<Object>,
+ *   copiedSideIds: string[]}>,
  *   joins: Array<{survivorId: string, absorbedId: string}>, retired: string[], created: string[],
  *   issues: Array<Object>}} Refusals throw an error with `issues`, as the current engine does.
  */
@@ -142,6 +144,7 @@ export function writeBackBuildingPlanFloor(primary, derived, options = {}) {
   divideSubjects(context);
   dividePartitionSubjects(context);
   releaseSharedChoices(context, specifications);
+  resetMovedSides(context);
   joinPieceSubjects(context);
   // An explicit contact width (kept on attach) is an answer on that physical piece.
   for (const piece of context.pieces)
@@ -196,6 +199,8 @@ export function writeBackBuildingPlanFloor(primary, derived, options = {}) {
       walls: [...new Set(subjectIds.map((id) => context.resolve(id)))]
         .map((id) => byId.get(id))
         .filter(Boolean),
+      // The source's sides whose answers a copy kept: a side every copy cleared is not asked about.
+      copiedSideIds: copiedSideIds(context, source, subjectIds),
     }))
     .filter((division) => division.walls.length > 1);
   return {

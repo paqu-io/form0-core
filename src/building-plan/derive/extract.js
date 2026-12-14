@@ -84,5 +84,12 @@ export function extractBuildingPlanPrimary(floor) {
         [...new Set((wall.sides || []).map((side) => side.roomId).filter(Boolean))].sort(),
       ])
     ),
+    // The room each side faced before the edit (null: the outside): a side's own answers follow
+    // its room (`side-resets.js`).
+    previousSideRooms: new Map(
+      (floor.walls || []).flatMap((wall) =>
+        (wall.sides || []).map((side) => [side.id, side.roomId ?? null])
+      )
+    ),
   };
 }
