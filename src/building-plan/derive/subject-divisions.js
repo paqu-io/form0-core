@@ -1,7 +1,8 @@
 import { renewBuildingPlanRowIdentities } from '../custom-rows.js';
 import { copyBuildingPlanData as copy, equalValue } from '../model.js';
 import { SAME } from './grid.js';
-import { subjectTangent } from './subject-joins.js';
+import { pieceAnchors, subjectTangent } from './subject-joins.js';
+import { rowTangent } from './frames.js';
 import { sameCapAnswers } from './caps.js';
 import { previousSideRoom } from './side-resets.js';
 import { nameOf } from '../wall-children.js';
@@ -97,10 +98,32 @@ export const divisionLineage = (source) => ({
 });
 
 /**
- * A new subject copying the source's answers, side answers (new side IDs) and custom rows (new
- * row IDs), with the source's orientation basis. Its reference row is chosen by the write-back.
+ * A copy's orientation basis on `piece`, read from the rooms: the copy's row of the room the
+ * source's side +1 faced runs along it, a row of the room its side -1 faced the other way. The
+ * source's own direction, inherited across an angle (a new jog), left its sides to rounding (the
+ * answer sweep, 2026-12-14). Null when no room tells (a partition, no such row on the piece).
  */
-export function subjectCopy(context, source) {
+function pieceBasis(context, source, piece) {
+  const faced = (source.sides || []).map((side) => ({
+    side,
+    roomId: previousSideRoom(context, source, side),
+  }));
+  if (faced[0]?.roomId && faced[0].roomId === faced[1]?.roomId) return null;
+  const rows = pieceAnchors(context, piece).filter((anchor) => anchor.subjectId === source.id);
+  for (const { side, roomId } of faced) {
+    const row = roomId && rows.find((anchor) => anchor.roomId === roomId);
+    const tangent = row && rowTangent(context.rooms, context.anchorByFace.get(row.faceId) || row);
+    if (tangent) return side.sign > 0 ? tangent : { x: -tangent.x, y: -tangent.y };
+  }
+  return null;
+}
+
+/**
+ * A new subject copying the source's answers, side answers (new side IDs) and custom rows (new
+ * row IDs). Its orientation basis is read from the rooms on its `piece` when they tell (see
+ * `pieceBasis`), else the source's. Its reference row is chosen by the write-back.
+ */
+export function subjectCopy(context, source, piece = null) {
   const target = { ...copy(source), id: context.createId() };
   delete target.autoLabel;
   target.segmentId = context.createId();
@@ -110,7 +133,8 @@ export function subjectCopy(context, source) {
   for (const side of target.sides) renewBuildingPlanRowIdentities(side, context.createId);
   context.subjects.set(target.id, target);
   context.children.set(target.id, source.id);
-  if (context.basis.has(source.id)) context.basis.set(target.id, context.basis.get(source.id));
+  const basis = (piece && pieceBasis(context, source, piece)) || context.basis.get(source.id);
+  if (basis) context.basis.set(target.id, basis);
   return target;
 }
 
@@ -151,7 +175,7 @@ export function divideSubjects(context) {
     for (const piece of [...pieces].sort((a, b) => station(a) - station(b))) {
       const onPiece = (opening) => placed.get(opening.id) === piece;
       let target = subject;
-      if (piece !== kept) target = subjectCopy(context, source);
+      if (piece !== kept) target = subjectCopy(context, source, piece);
       target.lineage = { ...source.lineage, ...division };
       delete target.lineage.thicknessProfile;
       target.openings = (piece === kept ? subject : source).openings.filter(onPiece);
