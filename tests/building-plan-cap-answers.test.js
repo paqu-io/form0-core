@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sameCapAnswers } from '../src/building-plan/derive/caps.js';
+import { createBuildingPlanSession, expandBuildingPlanSchema } from '../src/index.js';
+import { createBuildingPlanSnapshot } from '../src/building-plan/model.js';
 import { derivedSession, plastered, room } from './helpers/derived-session.js';
 
 // A stretch of a room's line left wholly inside other walls is a cap (F4, C2): no wall of its own,
@@ -158,4 +160,67 @@ test("a cap's answer test leaves out a side that left its room, its records too"
   const paint = { overrides: { finish: 'paint' } };
   assert.equal(sameCapAnswers(stretch(paint, {}), source, facing), false);
   assert.equal(sameCapAnswers(stretch(paint, {}), source), true, 'without rooms: any side');
+});
+
+test('a wall buried in a corner is said to lie inside other walls, not a wall far away', () => {
+  // The answer sweep (2026-12-14, op 476): no single wall's material covers the 0.1 m wall
+  // between A's bump and B, so none is named (it said "inside W1", A's far bottom wall).
+  const meta = expandBuildingPlanSchema({
+    form: { elements: [{ type: 'BuildingPlanSection', key: 'plan', data_name: 'plan' }] },
+  }).buildingPlanMeta[0];
+  let n = 0;
+  const session = createBuildingPlanSession({
+    snapshot: createBuildingPlanSnapshot(),
+    properties: meta.properties,
+    createId: () => `corner-${++n}`,
+    editingPolicy: { inheritedChangePolicy: 'apply', copyCustomAnswersAutomatically: true },
+  });
+  const floorId = session.apply({
+    type: 'create_floor',
+    values: { floor_exterior_wall_thickness: 0.5, floor_interior_wall_thickness: 0.5 },
+  }).created.id;
+  const create = (points) =>
+    session.apply({
+      floorId,
+      type: 'create_room',
+      vertices: points.map(([x, y]) => ({ x, y })),
+    }).created.id;
+  const a = create([
+    [0, 0],
+    [5, 0],
+    [5, 3],
+    [2.5, 3],
+    [2.5, 3.6],
+    [0, 3.6],
+  ]);
+  const b = create([
+    [3, 3.5],
+    [5.5, 3.5],
+    [5.5, 3.2],
+    [8, 3.2],
+    [8, 6.2],
+    [3, 6.2],
+    [3, 3.6],
+  ]);
+  const floor = () => session.getSnapshot().floors[0];
+  const segment = (wallId) => floor().walls.find((wall) => wall.id === wallId).segments[0];
+  const short = floor().walls.find(({ segments: [{ start, end }] }) => {
+    return Math.abs(start.x - end.x) < 1e-9 && Math.abs(start.x - 2.75) < 0.01;
+  });
+  const faceOf = (roomId, wallId) =>
+    room(floor(), roomId).faces.find((face) => face.wallId === wallId).id;
+  session.apply({
+    floorId,
+    type: 'set_property',
+    faceId: faceOf(b, short.id),
+    property: 'wall_plaster_thickness',
+    value: 0.02,
+  });
+  const top = room(floor(), a).faces.find((face) => {
+    const { start, end } = segment(face.wallId);
+    return Math.abs(start.y - end.y) < 1e-9 && start.y > 3.6;
+  });
+  const result = session.apply({ floorId, type: 'resize_face', faceId: top.id, distance: -0.1 });
+  assert.equal(result.status, 'pending');
+  assert.equal(result.uiOperations[0].params.title, `${short.autoLabel} inside other walls`);
 });

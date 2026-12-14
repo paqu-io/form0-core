@@ -200,6 +200,8 @@ export function separateCaps(primary, pieces, lines) {
     pieces
       .filter((other) => other !== piece && other.subjectId && !isCovered(other))
       .map((other) => ({ other, area: overlap(other, band) }))
+      // None when no wall's own material overlaps it (a corner's material): "other walls".
+      .filter((entry) => entry.area > SAME * SAME)
       .sort((a, b) => b.area - a.area)[0]?.other.subjectId ?? null;
   // The first pass takes the walls next to it on its line (each stretch on its own); later passes
   // the source of a cap next to it, as the caps stood when the pass began, until none changes.
