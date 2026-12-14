@@ -194,6 +194,9 @@ function buildRepeatableTree(
             childOwner
           );
           entry.children = childOwner.fields;
+          // Its title names its fields as the author wrote them (2026-12-13).
+          if (cloned.title_field)
+            cloned.title_field = planTitleField(cloned.title_field, null, childOwner);
         } else
           cloned.elements = compileFields(
             field.elements,

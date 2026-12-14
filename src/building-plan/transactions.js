@@ -98,8 +98,10 @@ export function buildingPlanOperationsForRow({
   const wallId =
     node.nodeKey === 'physical_walls' ? model.id : node.nodeKey === 'walls' ? model.wallId : null;
   for (const field of node.fields) {
-    // Display only (a note an author may add): nothing to write; normalising it would refuse.
-    if (['LabelField', 'TitleField'].includes(field.type)) continue;
+    // Display only (a note an author may add), the engine's (a calculated value) or the row's
+    // children (a list's rows, 2026-12-13): nothing to write; normalising it would refuse.
+    if (['LabelField', 'TitleField', 'CalculatedField', 'RepeatableSection'].includes(field.type))
+      continue;
     const binding = field.binding;
     const property = binding?.property;
     const reset =
@@ -131,7 +133,6 @@ export function buildingPlanOperationsForRow({
       binding.storageRole !== 'value'
     )
       continue;
-    if (['CalculatedField', 'RepeatableSection'].includes(field.type)) continue;
     if (field.field.read_only === true || target.row.read_only?.[field.dataName] === true) {
       const error = new TypeError('This BuildingPlan field is read-only.');
       error.issues = [
@@ -481,7 +482,8 @@ export function getBuildingPlanFieldState(meta, record, plan, path, dataName, lo
           mode: own(subject?.providerOverrides, field.originalDataName) ? 'override' : 'inherit',
         }
       : subject?.provenance?.[property];
-  const hidden = binding.system && binding.role === 'provider' && !ownProperty;
+  // A provider (a floor default) is set where it is, core's own or an author's (2026-12-13).
+  const hidden = binding.role === 'provider' && !ownProperty;
   return {
     managed,
     dataName,

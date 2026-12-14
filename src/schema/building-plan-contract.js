@@ -622,6 +622,13 @@ export function createBuildingPlanBlueprint(overrides = {}) {
       if (outside) {
         result.data_name = sourceName;
         result.key = `${field.key}_outside`;
+        // Its conditions read the outside side too, as the plaster thickness's do (2026-12-13).
+        for (const attribute of [
+          'visible_conditions',
+          'required_conditions',
+          'read_only_conditions',
+        ])
+          if (attribute in result) result[attribute] = readOutside(result[attribute]);
       }
       if (field.type === 'RepeatableSection') {
         // Ordinary child records are owned by their canonical wall/side; projections share row IDs.
@@ -685,6 +692,26 @@ export function createBuildingPlanBlueprint(overrides = {}) {
       on_split: config.on_split || 'confirm',
     };
   });
+  // The per-side fields: each has an outside copy, so a condition on one in a copy names its copy.
+  const sideNames = new Set();
+  walk(wallExtras, (field, inList, inheritedScope) => {
+    // A list's own fields stay inside it, under their names.
+    if (field.type === 'Section' || inList) return;
+    const scope = WALL_PROPERTIES.has(field.building_plan?.property)
+      ? 'physical_wall'
+      : field.building_plan?.scope || inheritedScope || 'wall_face';
+    if (scope !== 'wall_face') return;
+    for (const name of [field.key, field.data_name]) if (name) sideNames.add(name);
+  });
+  const readOutside = (condition) => {
+    if (Array.isArray(condition)) return condition.map(readOutside);
+    if (!condition || typeof condition !== 'object') return condition;
+    const result = Object.fromEntries(
+      Object.entries(condition).map(([key, value]) => [key, readOutside(value)])
+    );
+    if (sideNames.has(condition.field_id)) result.field_id = `${condition.field_id}_outside`;
+    return result;
+  };
   physical.extra_elements = routeTree(wallExtras, 'physical_walls', 'physical_wall');
   sides.extra_elements = routeTree(wallExtras, 'wall_sides', 'wall_face');
   face.extra_elements = [

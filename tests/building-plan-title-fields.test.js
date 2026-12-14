@@ -136,3 +136,83 @@ test('a floor named Upper or Basement floor carries its number in the plan title
     null
   );
 });
+
+test("an author's list inside a plan element keeps its title, mapped to the expanded keys", () => {
+  // The survey template's room observations (2026-12-13): a RepeatableSection the author adds to
+  // rooms names its title fields by the names written in the schema, as anywhere else.
+  const text = (name) => ({
+    type: 'TextField',
+    key: name,
+    data_name: name,
+    label: name,
+    display: 'default',
+    description: null,
+    description_mode: null,
+    required: false,
+    required_conditions: null,
+    visible: true,
+    visible_conditions: null,
+    read_only: false,
+    read_only_conditions: null,
+    default_value: null,
+    pattern: null,
+    pattern_description: null,
+    supporting_image: false,
+    supporting_image_path: null,
+    supporting_image_display: null,
+  });
+  const checks = {
+    type: 'RepeatableSection',
+    key: 'checks',
+    data_name: 'checks',
+    label: 'Checks',
+    display: 'drilldown',
+    description: null,
+    description_mode: null,
+    visible: true,
+    visible_conditions: null,
+    location_enabled: false,
+    location_required: false,
+    title_field: {
+      type: 'TitleField',
+      key: '@title',
+      data_name: 'title',
+      label: 'Record title',
+      display: 'default',
+      enabled: true,
+      visible: true,
+      visible_conditions: null,
+      read_only: true,
+      read_only_conditions: null,
+      elements: ['check_text'],
+    },
+    elements: [text('check_text')],
+  };
+  const schema = {
+    form: {
+      name: 'Titles',
+      elements: [
+        {
+          type: 'BuildingPlanSection',
+          key: 'plan',
+          data_name: 'plan',
+          label: 'Plan',
+          description: null,
+          description_mode: null,
+          visible: true,
+          visible_conditions: null,
+          read_only: false,
+          read_only_conditions: null,
+          node_overrides: { rooms: { extra_elements: [checks] } },
+        },
+      ],
+    },
+  };
+  const result = expandBuildingPlanSchema(schema);
+  const rooms = result.buildingPlanMeta[0].repeatablesByNodeKey.rooms;
+  const list = rooms.fieldsByOriginalDataName.checks;
+  const child = list.children.find((entry) => entry.originalDataName === 'check_text');
+  assert.deepEqual(list.field.title_field.elements, [child.key]);
+  assert.doesNotThrow(() => validateSchema(result.schema.form));
+  assert.doesNotThrow(() => validateSchema(schema.form));
+});
