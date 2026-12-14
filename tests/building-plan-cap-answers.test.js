@@ -36,6 +36,14 @@ function survey() {
       return Math.abs(start.x - end.x) < 1e-9 && start.x > 4;
     });
   const resize = (distance) => f.apply({ type: 'resize_face', faceId: right().id, distance });
+  // The narrowing back, its result as it comes (a question when it buries a wall, point 2).
+  const narrow = () =>
+    f.session.apply({
+      floorId: f.floorId,
+      type: 'resize_face',
+      faceId: right().id,
+      distance: -0.5,
+    });
   resize(0.5);
   const minX = (wall) => Math.min(wall.segments[0].start.x, wall.segments[0].end.x);
   const strip = facing(f.roomA, bathroom).find((wall) => minX(wall) > 5.05);
@@ -44,7 +52,7 @@ function survey() {
   const onTop = ({ segments: [{ start, end }] }) =>
     start.y === end.y && Math.abs(start.y - 3) < 0.2;
   const pastCorner = () => facing(bathroom).filter((wall) => onTop(wall) && minX(wall) > 4.99);
-  return { ...f, kitchen, bathroom, kb, strip, answer, resize, pastCorner };
+  return { ...f, kitchen, bathroom, kb, strip, answer, resize, narrow, pastCorner };
 }
 
 const sideOf = (wall, roomId) => wall.sides.find((side) => side.roomId === roomId);
@@ -70,13 +78,56 @@ test('a strip under a widened wall end is no wall when only the side that left i
 
 test("a strip's own answer is compared with its neighbour's side towards the same room", () => {
   // The Bathroom's side of W7.1 0.015: the same as the Kitchen's side of W7, not the Bathroom's.
-  // Sides matched by answers alone made it a cap and dropped the Bathroom's 0.015.
+  // Sides matched by answers alone made it a cap and dropped the Bathroom's 0.015 silently; now
+  // the narrowing asks first (point 2).
   const f = survey();
   f.answer(f.bathroom, f.strip, 0.015);
-  f.resize(-0.5);
-  const kept = f.pastCorner().find((wall) => wall.id !== f.kb.id);
-  assert.ok(kept, 'the strip stays a wall');
-  assert.equal(sideOf(kept, f.bathroom).overrides.wall_plaster_thickness, 0.015);
+  assert.equal(f.narrow().status, 'pending');
+});
+
+test('an edit that buries a wall with answers of its own asks first, the canvas showing it gone', () => {
+  // Point 2 (2026-12-14): W7.1, the Bathroom's 0.015 on it, under W2's widened end.
+  const f = survey();
+  f.answer(f.bathroom, f.strip, 0.015);
+  const asked = f.narrow();
+  assert.equal(asked.status, 'pending');
+  const question = asked.uiOperations[0].params;
+  assert.equal(question.title, 'W7.1 inside W2');
+  assert.equal(
+    question.message,
+    "After this edit, W7.1 lies inside W2 and is no longer a wall of its own. Its own answers go with it: Plaster thickness on Room 4's side: 15 mm."
+  );
+  assert.deepEqual(
+    question.buttons.map(({ id, label }) => [id, label]),
+    [
+      ['remove-buried', 'W7.1 removed, with its 15 mm'],
+      ['cancel', 'Keep the previous layout'],
+    ]
+  );
+  // The plan behind the question is the one before the edit.
+  assert.ok(f.floor().walls.some((wall) => wall.id === f.strip.id));
+
+  const removed = f.session.resolveUIRequest(question.requestId, { value: 'remove-buried' });
+  assert.equal(removed.status, 'applied', JSON.stringify(removed.issues));
+  assert.deepEqual(f.session.validate(), []);
+  assert.deepEqual(
+    f.pastCorner().map((wall) => wall.id),
+    [f.kb.id]
+  );
+});
+
+test('a buried wall question kept: the previous layout, its answers on it', () => {
+  const f = survey();
+  f.answer(f.bathroom, f.strip, 0.015);
+  const before = f.session.getSnapshot();
+  const asked = f.narrow();
+  const kept = f.session.resolveUIRequest(asked.uiOperations[0].params.requestId, {
+    value: 'cancel',
+  });
+  assert.equal(kept.status, 'unchanged');
+  assert.deepEqual(f.session.getSnapshot(), before);
+  const strip = f.floor().walls.find((wall) => wall.id === f.strip.id);
+  assert.equal(sideOf(strip, f.bathroom).overrides.wall_plaster_thickness, 0.015);
 });
 
 test("a cap's answer test leaves out a side that left its room, its records too", () => {

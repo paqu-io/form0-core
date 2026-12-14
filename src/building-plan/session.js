@@ -18,6 +18,7 @@ import { createEntryPlans } from './entry-plans.js';
 import { assignBuildingPlanDefaultNames } from './default-names.js';
 import { sharedValueQuestion } from './shared-value-question.js';
 import { reviewQuestion } from './review-question.js';
+import { buriedWallsQuestion } from './buried-walls-question.js';
 import { nextBandQuestion } from './band-questions.js';
 import {
   applySharedValueChoice,
@@ -162,6 +163,7 @@ export function createBuildingPlanSession({
         operation = resolveBuildingPlanBeamCreation(current, operation);
       operation = buildingPlanEditContext(current, copy(operation), editingPolicy);
       let divisions = [],
+        buried = [],
         defaultConflicts = [],
         derivedIssues = [];
       // One engine (the switch, S1): the derived core; a floor created or removed, and an empty
@@ -183,6 +185,7 @@ export function createBuildingPlanSession({
             entryStates: scopeId == null ? null : entryPlans.of(scopes.get(scopeId)),
           });
           divisions = applied.divisions;
+          buried = applied.buried || [];
           derivedIssues = applied.issues;
           return applied.result;
         },
@@ -228,6 +231,7 @@ export function createBuildingPlanSession({
         opening,
         result,
         divisions,
+        buried,
         defaultConflicts,
         generation: pendingGeneration,
       });
@@ -374,6 +378,30 @@ export function createBuildingPlanSession({
     if (!prepared || prepared.revision !== revision || !scopeExists(prepared.scopeId))
       return stale();
     if (prepared.generation !== pendingGeneration) return stale();
+    // Walls the edit buried inside other walls go with their own answers (point 2, 2026-12-14):
+    // asked first, since it decides whether the edit happens; the canvas shows them gone.
+    if (prepared.buried?.length && !prepared.buriedAccepted) {
+      if (decision !== 'remove-buried') {
+        const question = questions.create(
+          {
+            ...buriedWallsQuestion(prepared.buried, {
+              candidate: prepared.candidate,
+              specifications,
+            }),
+            context: { revision, scopeId: prepared.scopeId },
+          },
+          (reply) => ({ proposal, reply }),
+          () =>
+            !readOnly &&
+            revision === prepared.revision &&
+            prepared.generation === pendingGeneration &&
+            scopeExists(prepared.scopeId)
+        );
+        return response('pending', [], { snapshot: getSnapshot(), uiOperations: [question] });
+      }
+      prepared.buriedAccepted = true;
+      decision = null;
+    }
     // Values walls give differently: one question per wall summarising them (2026-11-16).
     const [choice] = groupSharedValueChoices(prepared.defaultConflicts || [], prepared.candidate);
     if (choice) {

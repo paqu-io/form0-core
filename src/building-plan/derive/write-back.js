@@ -129,7 +129,8 @@ function createContext(primary, derived, createId, preferredRoomIds) {
  * @param {string[]} [options.preferredRoomIds] Rooms whose wall survives a join (the command's
  *   choice); otherwise the lower label survives.
  * @returns {{floor: Object, divisions: Array<{source: Object, walls: Array<Object>,
- *   copiedSideIds: string[]}>,
+ *   copiedSideIds: string[]}>, buried: Array<{wallId: string, label: string|null, roomId: string,
+ *   coveringId: string|null, lost: Array<Object>}>,
  *   joins: Array<{survivorId: string, absorbedId: string}>, retired: string[], created: string[],
  *   issues: Array<Object>}} Refusals throw an error with `issues`, as the current engine does.
  */
@@ -203,9 +204,21 @@ export function writeBackBuildingPlanFloor(primary, derived, options = {}) {
       copiedSideIds: copiedSideIds(context, source, subjectIds),
     }))
     .filter((division) => division.walls.length > 1);
+  // Stretches the edit buried inside other walls, with the answers they lose (point 2).
+  const buried = [];
+  for (const cap of context.caps)
+    if (cap.lost && !buried.some((entry) => entry.wallId === cap.subjectId))
+      buried.push({
+        wallId: cap.subjectId,
+        label: cap.label,
+        roomId: cap.roomId,
+        coveringId: cap.coveringId ? context.resolve(cap.coveringId) : null,
+        lost: cap.lost,
+      });
   return {
     floor,
     divisions,
+    buried,
     joins: context.joins,
     retired: context.retired,
     created: context.created.filter((id) => written.has(id)),

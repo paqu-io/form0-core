@@ -216,6 +216,8 @@ export const wallName = (subject) => subject.values?.wall_label || subject.autoL
 function capSource(context, subject, live) {
   const cap = context.caps.find((entry) => entry.subjectId === subject.id);
   const source = cap && context.subjects.get(context.resolve(cap.piece.subjectId));
+  // A stretch the edit buried retires with its answers; the session asks first (point 2).
+  if (cap?.lost) return source && live.has(source.id) ? source : null;
   const facing = {
     roomId: cap?.roomId,
     roomOf: (owner, side) => previousSideRoom(context, owner, side),

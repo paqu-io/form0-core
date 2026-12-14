@@ -1,4 +1,4 @@
-import { equalValue } from '../model.js';
+import { copyBuildingPlanData as copy, equalValue } from '../model.js';
 import { buildingPlanMaterialCovered, triangles } from '../footprints.js';
 import { SAME, pointAt } from './grid.js';
 import { pieceMaterial } from './material.js';
@@ -48,6 +48,46 @@ export function sameCapAnswers(subject, source, facing) {
       ? others
       : others.filter((other) => towards(source, other) === towards(subject, side));
   return sides.filter(hasAnswers).every((side) => counterparts(side).some((o) => same(side, o)));
+}
+
+/** A side of `subject` faced a room other than the cap's (`facing`): the edit buried a wall. */
+const leftAnotherRoom = (subject, facing) =>
+  (subject?.sides || []).some((side) => {
+    const room = facing.roomOf(subject, side);
+    return room != null && room !== facing.roomId;
+  });
+
+/**
+ * What a buried stretch loses as a cap (point 2): its whole wall's answers and its sides' answers
+ * that differ from the source's (the side towards the room against the source's side towards it),
+ * and its records. A side that left its room is not listed: it starts from its defaults anyway.
+ *
+ * @returns {Array<{scope: 'wall'|'side', roomId?: string|null, property?: string,
+ *   value?: *, collection?: string, count?: number}>}
+ */
+export function lostCapAnswers(subject, source, facing) {
+  const lost = [];
+  const list = (owner, other, where) => {
+    for (const key of ANSWER_KEYS)
+      for (const [property, value] of Object.entries(answers(owner, key))) {
+        if (other && equalValue(answers(other, key)[property], value)) continue;
+        if (!lost.some((entry) => entry.property === property && entry.roomId === where.roomId))
+          lost.push({ ...where, property, value: copy(value) });
+      }
+    for (const [collection, rows] of Object.entries(owner.repeatable || {}))
+      if (rows?.length) lost.push({ ...where, collection, count: rows.length });
+  };
+  list(subject, source, { scope: 'wall' });
+  const towards = (owner, side) => facing.roomOf(owner, side) === facing.roomId;
+  for (const side of subject.sides || []) {
+    const room = facing.roomOf(subject, side);
+    if (room != null && room !== facing.roomId) continue;
+    const twin = (source?.sides || []).find(
+      (other) => towards(source, other) === towards(subject, side)
+    );
+    list(side, twin, { scope: 'side', roomId: room ?? null });
+  }
+  return lost;
 }
 
 /** The piece's band: from its room face outward by its width. */
@@ -155,6 +195,12 @@ export function separateCaps(primary, pieces, lines) {
       )
     );
   const isCovered = (other) => candidates.some((entry) => entry.piece === other && entry.covered);
+  // The wall whose material covers most of a band: the one a buried stretch now lies inside.
+  const covering = (piece, band) =>
+    pieces
+      .filter((other) => other !== piece && other.subjectId && !isCovered(other))
+      .map((other) => ({ other, area: overlap(other, band) }))
+      .sort((a, b) => b.area - a.area)[0]?.other.subjectId ?? null;
   // The first pass takes the walls next to it on its line (each stretch on its own); later passes
   // the source of a cap next to it, as the caps stood when the pass began, until none changes.
   const open = new Set(candidates.filter((candidate) => candidate.covered));
@@ -187,11 +233,19 @@ export function separateCaps(primary, pieces, lines) {
       if (!source) continue;
       open.delete(candidate);
       const own = primary.subjects.get(piece.subjectId);
+      const sourceSubject = primary.subjects.get(source.subjectId);
       const facing = {
         roomId: line.roomId,
         roomOf: (_, side) => primary.previousSideRooms?.get(side.id),
       };
-      if (own && !sameCapAnswers(own, primary.subjects.get(source.subjectId), facing)) continue;
+      let lost = null;
+      if (own && !sameCapAnswers(own, sourceSubject, facing)) {
+        // Point 2 (2026-12-14): a stretch this edit buried (another room faced it) is a cap all
+        // the same, and the session asks before its own answers go. One already outside before
+        // the edit stays a wall (C2).
+        if (!leftAnotherRoom(own, facing)) continue;
+        lost = lostCapAnswers(own, sourceSubject, facing);
+      }
       capped.set(piece, source);
       changed = true;
       caps.push({
@@ -202,6 +256,11 @@ export function separateCaps(primary, pieces, lines) {
         source,
         sourceId: source.subjectId,
         subjectId: piece.subjectId,
+        ...(lost && {
+          lost,
+          label: own.values?.wall_label || own.autoLabel || null,
+          coveringId: covering(piece, band),
+        }),
       });
     }
   }

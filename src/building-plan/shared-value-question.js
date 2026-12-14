@@ -29,7 +29,7 @@ const nameText = (value) =>
     : (value?.other?.[0]?.label ?? value?.choice?.[0]?.label ?? value?.choice?.[0]?.value);
 
 /** Who gave a candidate value: a room's or floor's name, else its position. */
-function sourceName(snapshot, id) {
+export function sourceName(snapshot, id) {
   for (const floor of snapshot.floors) {
     if (floor.id === id)
       return buildingPlanFloorTitle((name) => floor.values?.[name]) || 'the floor';
