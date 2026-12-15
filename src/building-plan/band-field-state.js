@@ -5,7 +5,7 @@ import { BAND_TEXTS } from './presentation-band-texts.js';
 
 /**
  * Where a band row's underside, depth and width come from, as the form shows it (bands unit 3,
- * 2026-11-24): "Floor default" or "This wall" while inherited, Reset once set on the row, as
+ * 2026-11-24): "Floor default" or "Wall default" while inherited, Reset once set on the row, as
  * plaster. A value the row can't set says why in its description, in the editor's language (asked
  * at the unit 3 hand test): its distance and length (a band spans its whole wall), the ring beam's
  * underside (its wall's top). A beam added by hand shows neither.
@@ -41,6 +41,7 @@ function keptState(field, selected, row, text, locale) {
     opposite: false,
     applicable: true,
     sharedWith: [],
+    freeWall: false,
   };
 }
 
@@ -80,5 +81,6 @@ export function bandFieldState(plan, selected, field, locale = 'en') {
     opposite: false,
     applicable: true,
     sharedWith: [],
+    freeWall: false,
   };
 }

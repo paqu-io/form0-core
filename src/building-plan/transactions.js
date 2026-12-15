@@ -500,5 +500,7 @@ export function getBuildingPlanFieldState(meta, record, plan, path, dataName, lo
     applicable: binding.outside ? Boolean(subject) : true,
     // A whole-wall field of a wall other rooms share: those rooms, named (2026-11-23).
     sharedWith: physical && wall ? sharedWallRooms(floor, wall, selected.roomId) : [],
+    // A free wall's row: both its sides face its room (G35, 2026-12-15).
+    freeWall: Array.isArray(selected.model?.freePath),
   };
 }

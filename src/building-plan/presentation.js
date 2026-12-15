@@ -1,5 +1,7 @@
 import { BUILDING_PLAN_MEASURES } from '../schema/building-plan-measures.js';
+import { createFieldTagPresentation } from './field-tag.js';
 import { BAND_TEXTS } from './presentation-band-texts.js';
+import { TAG_TEXTS } from './presentation-tag-texts.js';
 import {
   buildingPlanLengthStep,
   formatBuildingPlanLength,
@@ -274,7 +276,11 @@ export function createBuildingPlanPresentation({
         )
           entries.set(entry.dataName, entry);
   }
-  const t = (text) => TRANSLATIONS[language]?.[text] || BAND_TEXTS[language]?.[text] || text;
+  const t = (text) =>
+    TRANSLATIONS[language]?.[text] ||
+    BAND_TEXTS[language]?.[text] ||
+    TAG_TEXTS[language]?.[text] ||
+    text;
   const managed = (field) => entries.get(field.data_name) || entries.get(field.key);
   // An area in m² or ft² (step 6, 2, unit 6: a room's area).
   const UNITS = {
@@ -360,6 +366,8 @@ export function createBuildingPlanPresentation({
     formatLength: (metres, options = {}) =>
       formatBuildingPlanLength(metres, { measurementSystem, locale, ...options }),
     lengthStep: buildingPlanLengthStep(measurementSystem),
+    // A field's tag, source and Shared wall note (G35, `field-tag.js`).
+    ...createFieldTagPresentation(t),
     t,
   };
 }
