@@ -139,7 +139,7 @@ test('changing the floor thickness after a jog uses the same reconciliation as a
     assert.ok(Math.abs(polygonArea(room.vertices) - 15) < 1e-6);
 });
 
-test('automatic return cleanup preserves distinct answers by rejecting their retirement', () => {
+test('automatic return cleanup asks before distinct answers go (queue item 1)', () => {
   const f = fixture();
   f.move(f.sharedFaceId, -0.3);
   const floor = f.domain.getSnapshot().floors[0];
@@ -162,7 +162,12 @@ test('automatic return cleanup preserves distinct answers by rejecting their ret
     faceId: f.sharedFaceId,
     distance: 0.3,
   });
-  assert.equal(result.status, 'conflict');
+  // It refused until queue item 1 (2026-12-15); kept, the plan is as before.
+  assert.equal(result.status, 'pending', JSON.stringify(result.issues));
+  const question = result.uiOperations[0].params;
+  assert.equal(question.title, `${returning.autoLabel} no longer in the plan`);
+  const kept = f.domain.resolveUIRequest(question.requestId, { value: 'cancel' });
+  assert.equal(kept.status, 'unchanged');
   assert.deepEqual(f.domain.getSnapshot(), before);
 });
 

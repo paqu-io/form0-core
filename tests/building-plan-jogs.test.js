@@ -160,7 +160,7 @@ for (const preserveWallGrouping of [false, true])
     const existing = new Set(f.snapshot.floors[0].walls.map((entry) => entry.id));
     const plan = f.move(0.6);
     // The return the drag made at the shared stretch's open end (W3.2); a height is its own
-    // answer, so closing the jog refuses (G7).
+    // answer, so closing the jog asks first (G7; it refused until queue item 1, 2026-12-15).
     const wall = plan.floors[0].walls.find(
       (entry) =>
         !existing.has(entry.id) &&
@@ -185,7 +185,10 @@ for (const preserveWallGrouping of [false, true])
       faceId: f.faceA,
       distance: -0.6,
     });
-    assert.equal(result.status, 'conflict');
-    assert.match(result.issues[0].message, /answers|overrides|smaller/i);
+    assert.equal(result.status, 'pending', JSON.stringify(result.issues));
+    const question = result.uiOperations[0].params;
+    assert.equal(question.title, `${wall.autoLabel} no longer in the plan`);
+    const kept = f.session.resolveUIRequest(question.requestId, { value: 'cancel' });
+    assert.equal(kept.status, 'unchanged');
     assert.deepEqual(f.session.getSnapshot(), before);
   });

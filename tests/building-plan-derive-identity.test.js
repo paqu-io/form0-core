@@ -239,7 +239,7 @@ test('automatic divisions join their neighbours again and stations follow the pi
   assert.equal(moved.floor.rooms[0].vertices.length, roomA.vertices.length);
 });
 
-test('a wall without pieces retires only when nothing would be lost', () => {
+test('a wall without pieces retires; with answers of its own it is reported to ask first', () => {
   const w1 = byLabel(floor, 'W1');
   const drop = (primary) => {
     primary.anchors = primary.anchors.filter((anchor) => anchor.subjectId !== w1.id);
@@ -247,14 +247,31 @@ test('a wall without pieces retires only when nothing would be lost', () => {
   const retired = writeBack(floor, specifications, { edit: drop });
   assert.deepEqual(retired.retired, [w1.id]);
   assert.equal(retired.created.length, 1, 'The bare edge gets a new wall.');
-  const answered = () =>
-    writeBack(floor, specifications, {
-      edit(primary) {
-        drop(primary);
-        primary.subjects.get(w1.id).values.material = 'Brick';
+  assert.deepEqual(retired.removedWalls, []);
+  // Queue item 1 (2026-12-15): it refused; now the session asks with what goes.
+  const answered = writeBack(floor, specifications, {
+    edit(primary) {
+      drop(primary);
+      primary.subjects.get(w1.id).values.material = 'Brick';
+    },
+  });
+  assert.deepEqual(answered.retired, [w1.id]);
+  assert.deepEqual(
+    answered.removedWalls.map(({ wallId, reason, label, lost }) => ({
+      wallId,
+      reason,
+      label,
+      lost,
+    })),
+    [
+      {
+        wallId: w1.id,
+        reason: 'gone',
+        label: 'W1',
+        lost: [{ scope: 'wall', property: 'material', value: 'Brick' }],
       },
-    });
-  assert.equal(refusal(answered), 'wall_retirement_conflict');
+    ]
+  );
 });
 
 test('a new room without anchors gets new walls, rows and the next labels', () => {

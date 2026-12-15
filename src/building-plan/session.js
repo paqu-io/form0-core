@@ -18,7 +18,7 @@ import { createEntryPlans } from './entry-plans.js';
 import { assignBuildingPlanDefaultNames } from './default-names.js';
 import { sharedValueQuestion } from './shared-value-question.js';
 import { reviewQuestion } from './review-question.js';
-import { buriedWallsQuestion } from './buried-walls-question.js';
+import { removedWallsQuestion } from './removed-walls-question.js';
 import { nextBandQuestion } from './band-questions.js';
 import {
   applySharedValueChoice,
@@ -163,7 +163,7 @@ export function createBuildingPlanSession({
         operation = resolveBuildingPlanBeamCreation(current, operation);
       operation = buildingPlanEditContext(current, copy(operation), editingPolicy);
       let divisions = [],
-        buried = [],
+        removedWalls = [],
         defaultConflicts = [],
         derivedIssues = [];
       // One engine (the switch, S1): the derived core; a floor created or removed, and an empty
@@ -185,7 +185,7 @@ export function createBuildingPlanSession({
             entryStates: scopeId == null ? null : entryPlans.of(scopes.get(scopeId)),
           });
           divisions = applied.divisions;
-          buried = applied.buried || [];
+          removedWalls = applied.removedWalls || [];
           derivedIssues = applied.issues;
           return applied.result;
         },
@@ -231,7 +231,7 @@ export function createBuildingPlanSession({
         opening,
         result,
         divisions,
-        buried,
+        removedWalls,
         defaultConflicts,
         generation: pendingGeneration,
       });
@@ -378,13 +378,14 @@ export function createBuildingPlanSession({
     if (!prepared || prepared.revision !== revision || !scopeExists(prepared.scopeId))
       return stale();
     if (prepared.generation !== pendingGeneration) return stale();
-    // Walls the edit buried inside other walls go with their own answers (point 2, 2026-12-14):
-    // asked first, since it decides whether the edit happens; the canvas shows them gone.
-    if (prepared.buried?.length && !prepared.buriedAccepted) {
-      if (decision !== 'remove-buried') {
+    // Walls the edit removes go with their own answers (point 2, 2026-12-14, buried inside other
+    // walls; queue item 1, 2026-12-15, on no room's edge): asked first, since it decides whether
+    // the edit happens; the canvas shows them gone.
+    if (prepared.removedWalls?.length && !prepared.removalAccepted) {
+      if (decision !== 'remove-walls') {
         const question = questions.create(
           {
-            ...buriedWallsQuestion(prepared.buried, {
+            ...removedWallsQuestion(prepared.removedWalls, {
               candidate: prepared.candidate,
               specifications,
             }),
@@ -399,7 +400,7 @@ export function createBuildingPlanSession({
         );
         return response('pending', [], { snapshot: getSnapshot(), uiOperations: [question] });
       }
-      prepared.buriedAccepted = true;
+      prepared.removalAccepted = true;
       decision = null;
     }
     // Values walls give differently: one question per wall summarising them (2026-11-16).

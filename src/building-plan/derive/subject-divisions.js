@@ -3,7 +3,7 @@ import { copyBuildingPlanData as copy, equalValue } from '../model.js';
 import { SAME } from './grid.js';
 import { pieceAnchors, subjectTangent } from './subject-joins.js';
 import { rowTangent } from './frames.js';
-import { sameCapAnswers } from './caps.js';
+import { heldWallAnswers, sameCapAnswers } from './caps.js';
 import { previousSideRoom } from './side-resets.js';
 import { nameOf } from '../wall-children.js';
 import { divideBeamsOnPieces } from './beam-divisions.js';
@@ -187,12 +187,14 @@ export function divideSubjects(context) {
 }
 
 /**
- * A subject left without a piece retires only when nothing would be lost: no openings, no
+ * A subject left without a piece retires silently when nothing would be lost: no openings, no
  * custom rows, and either no answers or a compatible survivor of the same split root. An
  * automatic piece's thickness does not count (contacts and widening write it, F3 and F7); its
- * height does, as the derived core never writes one (G7: a closed jog's return kept its own
- * height only by refusing). A jog the Split spans is an automatic piece too, though it touches
- * the cut (G12: a thicker Split piece's notch closes on a reset). Otherwise the edit is refused.
+ * height does, as the derived core never writes one (G7: a closed jog's return keeps its own
+ * height). A jog the Split spans is an automatic piece too, though it touches the cut (G12: a
+ * thicker Split piece's notch closes on a reset). Otherwise it retires with what it holds listed
+ * in `context.removed`, and the session asks first (queue item 1, 2026-12-15; it refused before,
+ * as it still does with `context.refuseRemoved`). Openings refuse: they have their own review.
  */
 export function retireSubjects(context) {
   const live = new Set(
@@ -221,12 +223,20 @@ export function retireSubjects(context) {
     // A cap's verdict leaves out a side that left its room (`sameCapAnswers`), its rows too.
     const capped = hasRows || hasAnswers ? capSource(context, subject, live) : null;
     const survivor = capped || (hasAnswers ? retirementSurvivor(context, subject, live) : null);
-    if ((hasRows && !capped) || (hasAnswers && !survivor))
-      refuse(
-        'wall_retirement_conflict',
-        `${wallName(subject)} has answers or records of its own that this edit would remove. Reset or remove them in its entry first.`,
-        { subject: { type: 'wall', id: subject.id } }
-      );
+    if ((hasRows && !capped) || (hasAnswers && !survivor)) {
+      if (context.refuseRemoved)
+        refuse(
+          'wall_retirement_conflict',
+          `${wallName(subject)} has answers or records of its own that this edit would remove. Reset or remove them in its entry first.`,
+          { subject: { type: 'wall', id: subject.id } }
+        );
+      const held = heldWallAnswers(subject, (side) => previousSideRoom(context, subject, side));
+      // A survivor keeps its answers: only its records go.
+      context.removed.push({
+        subject,
+        lost: survivor ? held.filter((entry) => entry.collection) : held,
+      });
+    }
     context.subjects.delete(subject.id);
     if (survivor) context.alias.set(subject.id, survivor.id);
     context.retired.push(subject.id);

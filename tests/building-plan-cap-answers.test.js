@@ -102,14 +102,14 @@ test('an edit that buries a wall with answers of its own asks first, the canvas 
   assert.deepEqual(
     question.buttons.map(({ id, label }) => [id, label]),
     [
-      ['remove-buried', 'W7.1 removed, with its 15 mm'],
+      ['remove-walls', 'W7.1 removed, with its 15 mm'],
       ['cancel', 'Keep the previous layout'],
     ]
   );
   // The plan behind the question is the one before the edit.
   assert.ok(f.floor().walls.some((wall) => wall.id === f.strip.id));
 
-  const removed = f.session.resolveUIRequest(question.requestId, { value: 'remove-buried' });
+  const removed = f.session.resolveUIRequest(question.requestId, { value: 'remove-walls' });
   assert.equal(removed.status, 'applied', JSON.stringify(removed.issues));
   assert.deepEqual(f.session.validate(), []);
   assert.deepEqual(
@@ -130,6 +130,42 @@ test('a buried wall question kept: the previous layout, its answers on it', () =
   assert.deepEqual(f.session.getSnapshot(), before);
   const strip = f.floor().walls.find((wall) => wall.id === f.strip.id);
   assert.equal(sideOf(strip, f.bathroom).overrides.wall_plaster_thickness, 0.015);
+});
+
+test('an edit that buries one wall and removes another asks once about both', () => {
+  // Queue item 1 (2026-12-15): A's top cut at x = 5 before the narrowing, its last 0.5 m W1.1 with
+  // Room 1's 20 mm. Narrowing back buries W7.1 under W2 and leaves W1.1 on no room's edge.
+  const f = survey();
+  f.answer(f.bathroom, f.strip, 0.015);
+  const top = room(f.floor(), f.roomA).faces.find((face) => {
+    const { start, end } = f.floor().walls.find((wall) => wall.id === face.wallId).segments[0];
+    return Math.abs(start.y - end.y) < 1e-9 && start.y < 0;
+  });
+  f.apply({ type: 'split_face', faceId: top.id, edgeId: top.edgeIds[0], offset: 5 });
+  const piece = f.floor().walls.find((wall) => wall.autoLabel === 'W1.1');
+  assert.ok(piece.sides.some((side) => side.roomId === f.roomA));
+  const faceId = room(f.floor(), f.roomA).faces.find((face) => face.wallId === piece.id).id;
+  f.apply({ type: 'set_property', faceId, property: 'wall_plaster_thickness', value: 0.02 });
+  const asked = f.narrow();
+  assert.equal(asked.status, 'pending', JSON.stringify(asked.issues));
+  const question = asked.uiOperations[0].params;
+  assert.equal(question.title, 'Walls removed by this edit');
+  assert.equal(
+    question.message,
+    "After this edit, W7.1 lies inside W2 and W1.1 is no longer part of the plan. Their own answers go with them: W7.1, Plaster thickness on Room 4's side: 15 mm; W1.1, Plaster thickness on Room 1's side: 20 mm."
+  );
+  assert.deepEqual(
+    question.buttons.map(({ id, label }) => [id, label]),
+    [
+      ['remove-walls', 'W7.1 and W1.1 removed, with their answers'],
+      ['cancel', 'Keep the previous layout'],
+    ]
+  );
+  const removed = f.session.resolveUIRequest(question.requestId, { value: 'remove-walls' });
+  assert.equal(removed.status, 'applied', JSON.stringify(removed.issues));
+  assert.deepEqual(f.session.validate(), []);
+  const ids = f.floor().walls.map((wall) => wall.id);
+  assert.ok(!ids.includes(piece.id) && !ids.includes(f.strip.id));
 });
 
 test("a cap's answer test leaves out a side that left its room, its records too", () => {

@@ -77,7 +77,7 @@ function writeFloor(snapshot, floor, primary, options) {
   snapshot.floors[snapshot.floors.indexOf(floor)] = written.floor;
   return {
     divisions: written.divisions.map((division) => ({ ...division, floorId: floor.id })),
-    buried: written.buried.map((entry) => ({ ...entry, floorId: floor.id })),
+    removedWalls: written.removedWalls.map((entry) => ({ ...entry, floorId: floor.id })),
     issues: written.issues,
   };
 }
@@ -111,7 +111,7 @@ function followAndWrite(snapshot, floor, before, primary, options, operation) {
  * `entryStates`: the plans the editor the edit runs in went through, earliest first, each
  * `{plan, kind}` (`entry-plans.js`; none outside an editor).
  *
- * @returns {{result: Object, divisions: Array<Object>, buried: Array<Object>,
+ * @returns {{result: Object, divisions: Array<Object>, removedWalls: Array<Object>,
  *   issues: Array<Object>}}
  */
 export function applyDerivedOperation(
@@ -168,7 +168,7 @@ function applyDataOperation(snapshot, operation, options) {
   const { context, created, floors } = applyDataEdits(snapshot, operation, options);
   const carved = [];
   const divisions = [];
-  const buried = [];
+  const removedWalls = [];
   const issues = [];
   for (const { floor, before, original, primary } of floors) {
     const held = holdWallBeamEnds(primary);
@@ -191,7 +191,7 @@ function applyDataOperation(snapshot, operation, options) {
       operation
     );
     divisions.push(...written.divisions);
-    buried.push(...written.buried);
+    removedWalls.push(...written.removedWalls);
     issues.push(...written.issues);
     const edited = snapshot.floors.find((entry) => entry.id === floor.id);
     keepBandRows(edited, options.createId);
@@ -206,7 +206,7 @@ function applyDataOperation(snapshot, operation, options) {
   // A thickness change lists the rooms it carved (I5).
   if (operation.type === 'batch' || PROPERTY_OPERATIONS.includes(operation.type))
     result.carvedRoomIds = carved;
-  return { result, divisions, buried, issues };
+  return { result, divisions, removedWalls, issues };
 }
 
 /**
@@ -227,7 +227,14 @@ export function rederiveFloor(snapshot, floorId, options, change = null) {
     const context = thicknessContext(change.current, change.operation, editingPolicy);
     moved = changeThickness(primary, before, floorContext(context, floorId), options);
   }
-  const writeOptions = { createId, specifications, preferredRoomIds: moved.preferredRoomIds };
+  // A wall the decision would newly remove with its own answers refuses, as before queue item 1:
+  // the question about removed walls comes before the decisions.
+  const writeOptions = {
+    createId,
+    specifications,
+    preferredRoomIds: moved.preferredRoomIds,
+    refuseRemoved: true,
+  };
   const written = before
     ? followAndWrite(snapshot, floor, before, primary, writeOptions, change.operation)
     : writeFloor(snapshot, floor, primary, writeOptions);

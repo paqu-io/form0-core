@@ -197,7 +197,7 @@ test('reversal collapsing a deliberately cut tail retires the cut with it (I3)',
 });
 
 for (const content of ['material', 'rows'])
-  test(`automatic contraction preserves distinct custom ${content}`, () => {
+  test(`automatic contraction asks before removing distinct custom ${content}`, () => {
     const f = fixture('exterior');
     f.move(4, 'preserve');
     const wall = outsideTail(f);
@@ -231,11 +231,12 @@ for (const content of ['material', 'rows'])
       faceId: face.id,
       distance: -4,
     });
-    assert.equal(result.status, 'conflict');
-    assert.ok(
-      result.issues.some((issue) => issue.code === 'wall_retirement_conflict'),
-      JSON.stringify(result.issues)
-    );
+    // Queue item 1 (2026-12-15): it refused; now it asks, and kept, the plan is as before.
+    assert.equal(result.status, 'pending', JSON.stringify(result.issues));
+    const question = result.uiOperations[0].params;
+    assert.equal(question.title, `${wall.autoLabel} no longer in the plan`);
+    const kept = session.resolveUIRequest(question.requestId, { value: 'cancel' });
+    assert.equal(kept.status, 'unchanged');
     assert.deepEqual(session.getSnapshot(), before);
   });
 

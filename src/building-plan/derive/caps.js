@@ -90,6 +90,29 @@ export function lostCapAnswers(subject, source, facing) {
   return lost;
 }
 
+/**
+ * What a wall left with no piece loses (queue item 1, 2026-12-15): all it holds, as no other wall
+ * stands for it. The whole wall's answers (its thickness and height included) and records, then
+ * each side's, worded by the room the side faced (`roomOf(side)`: a room ID, null outside).
+ *
+ * @returns {Array<{scope: 'wall'|'side', roomId?: string|null, property?: string,
+ *   value?: *, collection?: string, count?: number}>}
+ */
+export function heldWallAnswers(subject, roomOf) {
+  const lost = [];
+  const list = (owner, where) => {
+    for (const key of ANSWER_KEYS)
+      for (const [property, value] of Object.entries(owner?.[key] || {}))
+        lost.push({ ...where, property, value: copy(value) });
+    for (const [collection, rows] of Object.entries(owner?.repeatable || {}))
+      if (rows?.length) lost.push({ ...where, collection, count: rows.length });
+  };
+  list(subject, { scope: 'wall' });
+  for (const side of subject.sides || [])
+    list(side, { scope: 'side', roomId: roomOf(side) ?? null });
+  return lost;
+}
+
 /** The piece's band: from its room face outward by its width. */
 function bandOf(line, from, to, width) {
   const out = line.outward * width;

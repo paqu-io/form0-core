@@ -1,7 +1,8 @@
 /**
- * G7 (switch triage): a jog's return that disappears when the jog closes keeps what is its own by
- * refusing (I3 b), a height as a note. Its thickness is not its own: contacts and widening write
- * it (F3, F7).
+ * G7 (switch triage): a jog's return that disappears when the jog closes keeps what is its own, a
+ * height as a note. Its thickness is not its own: contacts and widening write it (F3, F7). It
+ * refused (I3 b) until queue item 1 (2026-12-15): now the edit asks first, the return removed with
+ * its answers or the previous layout, as a buried wall does.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -50,34 +51,55 @@ const holds = (wall, kind, value) =>
 
 const ANSWERS = { height: 2.6, note: 'Its own answer' };
 
+/**
+ * The edit asks about the wall it removes (queue item 1): kept, the plan is as before; asked
+ * again and removed, the edit applies without the wall.
+ */
+function asksToRemove(session, edit, label, wallId) {
+  const before = session.getSnapshot();
+  const asked = edit();
+  assert.equal(asked.status, 'pending', JSON.stringify(asked.issues));
+  const question = asked.uiOperations[0].params;
+  assert.equal(question.title, `${label} no longer in the plan`);
+  assert.deepEqual(
+    question.buttons.map((button) => button.id),
+    ['remove-walls', 'cancel']
+  );
+  assert.equal(
+    session.resolveUIRequest(question.requestId, { value: 'cancel' }).status,
+    'unchanged'
+  );
+  assert.deepEqual(session.getSnapshot(), before);
+  const again = edit().uiOperations[0].params;
+  const removed = session.resolveUIRequest(again.requestId, { value: 'remove-walls' });
+  assert.equal(removed.status, 'applied', JSON.stringify(removed.issues));
+  assert.deepEqual(session.validate(), []);
+  const walls = session.getSnapshot().floors[0].walls;
+  assert.equal(
+    walls.find((entry) => entry.id === wallId),
+    undefined
+  );
+}
+
 for (const sharedWallDrag of ['widen', 'move_wall'])
   for (const label of ['W2.1', 'W3.2'])
     for (const kind of ['height', 'note'])
-      test(`closing the jog keeps a return's own ${kind} (${sharedWallDrag}, ${label})`, () => {
+      test(`closing the jog asks before a return's own ${kind} goes (${sharedWallDrag}, ${label})`, () => {
         const t = example(sharedWallDrag);
         assert.equal(t.drag(0.6).status, 'applied');
         const id = t.wall(label).id;
         assert.equal(t.answer(label, kind, ANSWERS[kind]).status, 'applied');
-        const before = t.session.getSnapshot();
-        const result = t.drag(-0.6);
         if (sharedWallDrag === 'widen' && label === 'W2.1') {
           // Widening keeps Room 2 notched (F7): the return stays, with its answer.
-          assert.equal(result.status, 'applied');
+          assert.equal(t.drag(-0.6).status, 'applied');
           const kept = t.session.getSnapshot().floors[0].walls.find((entry) => entry.id === id);
           assert.ok(holds(kept, kind, ANSWERS[kind]));
           return;
         }
-        assert.equal(result.status, 'conflict');
-        assert.equal(result.issues[0].code, 'wall_retirement_conflict');
-        // G6: the message names the wall and the way out.
-        assert.equal(
-          result.issues[0].message,
-          `${label} has answers or records of its own that this edit would remove. Reset or remove them in its entry first.`
-        );
-        assert.deepEqual(t.session.getSnapshot(), before);
+        asksToRemove(t.session, () => t.drag(-0.6), label, id);
       });
 
-test('a height copied with the jog (F1) retires with it; changed on its wall, it refuses', () => {
+test('a height copied with the jog (F1) retires with it; changed on its wall, it asks', () => {
   const copied = example('move_wall');
   assert.equal(copied.answer('W3', 'height', 2.6).status, 'applied');
   assert.equal(copied.drag(0.6).status, 'applied');
@@ -91,15 +113,14 @@ test('a height copied with the jog (F1) retires with it; changed on its wall, it
   changed.drag(0.6);
   assert.equal(changed.answer('W3', 'height', 2.8).status, 'applied');
   assert.ok(holds(changed.wall('W3.2'), 'height', 2.6));
-  const result = changed.drag(-0.6);
-  assert.equal(result.status, 'conflict');
-  assert.equal(result.issues[0].code, 'wall_retirement_conflict');
+  asksToRemove(changed.session, () => changed.drag(-0.6), 'W3.2', changed.wall('W3.2').id);
 });
 
 /**
  * A provider answer is the return's own too (v2:971's rule, rewritten at S2 on the derived
  * engine): an explicit unknown (null) on W3.2, on the wall or on one of its sides, against W3's
- * answer refuses to retire; the same answer retires with the return.
+ * answer asks before it retires (it refused until queue item 1); the same answer retires with the
+ * return.
  */
 function providerAnswers(scope, onReturn, onWall) {
   const f = createBuildingPlanExample();
@@ -128,13 +149,9 @@ function providerAnswers(scope, onReturn, onWall) {
 }
 
 for (const scope of ['physical_wall', 'wall_face'])
-  test(`closing the jog keeps a return's explicit unknown provider answer (${scope})`, () => {
+  test(`closing the jog asks before a return's explicit unknown provider answer goes (${scope})`, () => {
     const differ = providerAnswers(scope, null, 'A');
-    const before = differ.session.getSnapshot();
-    const result = differ.back();
-    assert.equal(result.status, 'conflict');
-    assert.equal(result.issues[0].code, 'wall_retirement_conflict');
-    assert.deepEqual(differ.session.getSnapshot(), before);
+    asksToRemove(differ.session, differ.back, 'W3.2', differ.returnId);
 
     const same = providerAnswers(scope, 'A', 'A');
     assert.equal(same.back().status, 'applied');

@@ -116,13 +116,18 @@ test("a step's copied finish closes with it while its wall keeps the finish", ()
   assert.deepEqual(t.outlines(), split);
 });
 
-test("once its wall's finish changes, closing the step refuses (as G7's heights)", () => {
+test("once its wall's finish changes, closing the step asks (as G7's heights)", () => {
   const t = fixture();
   const faceId = finished(t);
   t.apply({ type: 'set_property', faceId, property: 'finish', value: 'paper' });
   const before = t.session.getSnapshot();
   const result = t.run(thickness(t.f.faceB, t.rooms()[1].id, { reset: true }));
-  assert.equal(result.status, 'conflict');
-  assert.equal(result.issues[0].code, 'wall_retirement_conflict');
+  // Queue item 1 (2026-12-15): it refused; now it asks, and kept, the plan is as before.
+  assert.equal(result.status, 'pending', JSON.stringify(result.issues));
+  const question = result.uiOperations[0].params;
+  assert.match(question.title, / no longer in the plan$/);
+  assert.match(question.message, /: painted\.$/);
+  const kept = t.session.resolveUIRequest(question.requestId, { value: 'cancel' });
+  assert.equal(kept.status, 'unchanged');
   assert.deepEqual(t.session.getSnapshot(), before);
 });

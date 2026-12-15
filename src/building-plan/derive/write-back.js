@@ -54,7 +54,7 @@ function firstBy(entries, key) {
   return map;
 }
 
-function createContext(primary, derived, createId, preferredRoomIds) {
+function createContext(primary, derived, createId, preferredRoomIds, refuseRemoved) {
   const boundary = derived.pieces.filter((piece) => !piece.partition);
   const pieces = boundary.map((piece) => ({
     ...piece,
@@ -103,6 +103,9 @@ function createContext(primary, derived, createId, preferredRoomIds) {
     joins: [],
     divisions: [],
     retired: [],
+    // Walls retired with answers or records of their own (queue item 1), and whether to refuse.
+    removed: [],
+    refuseRemoved,
     created: [],
     issues: [],
   };
@@ -128,9 +131,11 @@ function createContext(primary, derived, createId, preferredRoomIds) {
  * @param {() => string} [options.createId] New identities (deterministic IDs come with commands).
  * @param {string[]} [options.preferredRoomIds] Rooms whose wall survives a join (the command's
  *   choice); otherwise the lower label survives.
+ * @param {boolean} [options.refuseRemoved] Refuse, instead of listing, a wall the edit leaves on
+ *   no room's edge with answers or records of its own (a re-derive after a decision).
  * @returns {{floor: Object, divisions: Array<{source: Object, walls: Array<Object>,
- *   copiedSideIds: string[]}>, buried: Array<{wallId: string, label: string|null, roomId: string,
- *   coveringId: string|null, lost: Array<Object>}>,
+ *   copiedSideIds: string[]}>, removedWalls: Array<{wallId: string, reason: 'inside'|'gone',
+ *   label: string|null, roomId: string|null, coveringId: string|null, lost: Array<Object>}>,
  *   joins: Array<{survivorId: string, absorbedId: string}>, retired: string[], created: string[],
  *   issues: Array<Object>}} Refusals throw an error with `issues`, as the current engine does.
  */
@@ -139,8 +144,9 @@ export function writeBackBuildingPlanFloor(primary, derived, options = {}) {
     specifications = BUILDING_PLAN_PROPERTIES,
     createId = generateUuidV7,
     preferredRoomIds = [],
+    refuseRemoved = false,
   } = options;
-  const context = createContext(primary, derived, createId, preferredRoomIds);
+  const context = createContext(primary, derived, createId, preferredRoomIds, refuseRemoved);
   collectPieceSubjects(context);
   divideSubjects(context);
   dividePartitionSubjects(context);
@@ -204,21 +210,32 @@ export function writeBackBuildingPlanFloor(primary, derived, options = {}) {
       copiedSideIds: copiedSideIds(context, source, subjectIds),
     }))
     .filter((division) => division.walls.length > 1);
-  // Stretches the edit buried inside other walls, with the answers they lose (point 2).
-  const buried = [];
+  // Walls the edit removes with answers or records of their own, the session asks first: those
+  // buried inside other walls (point 2), then those left on no room's edge (queue item 1).
+  const removedWalls = [];
   for (const cap of context.caps)
-    if (cap.lost && !buried.some((entry) => entry.wallId === cap.subjectId))
-      buried.push({
+    if (cap.lost && !removedWalls.some((entry) => entry.wallId === cap.subjectId))
+      removedWalls.push({
         wallId: cap.subjectId,
+        reason: 'inside',
         label: cap.label,
         roomId: cap.roomId,
         coveringId: cap.coveringId ? context.resolve(cap.coveringId) : null,
         lost: cap.lost,
       });
+  for (const { subject, lost } of context.removed)
+    removedWalls.push({
+      wallId: subject.id,
+      reason: 'gone',
+      label: subject.values?.wall_label || subject.autoLabel || null,
+      roomId: null,
+      coveringId: null,
+      lost,
+    });
   return {
     floor,
     divisions,
-    buried,
+    removedWalls,
     joins: context.joins,
     retired: context.retired,
     created: context.created.filter((id) => written.has(id)),
