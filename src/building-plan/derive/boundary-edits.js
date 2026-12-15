@@ -31,8 +31,9 @@ export function lineVertexIds(room, line) {
  *   placed at `station` (the moved line ends there, the continuation's first vertex slides along
  *   its line), or removed when `station` is null (the moved line joins the continuation).
  * - `bend` at `station` to `point`: a turned stretch ends where it crosses the line beyond; the
- *   vertex at the station moves to that point, no jog. With no station the line's end vertex
- *   stays where the turn carries it (the moved line lies on the adjoining line).
+ *   vertex at the station moves to that point, no jog. With no station (the moved line lies on
+ *   the adjoining line) the line's end vertex goes to `point`, or stays where the turn carries
+ *   it.
  *
  * An end's `follow` (face drags): the contact's end at the stretch's end goes that much further
  * along the line, with the other room's corner (G4b). A jog's `direction`: a return along

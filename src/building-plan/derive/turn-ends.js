@@ -1,4 +1,4 @@
-import { SAME, lineFrame, offset, pointAt } from './grid.js';
+import { SAME, along, lineFrame, offset, pointAt } from './grid.js';
 
 /** Intersection of the lines through p (direction u) and q (direction v), or null if parallel. */
 function intersect(p, u, q, v) {
@@ -9,11 +9,28 @@ function intersect(p, u, q, v) {
 }
 
 /**
+ * The point a turn leaves where it is (the corner room's fixed end), or null for a map that only
+ * slides the line.
+ */
+function pivotOf(map) {
+  const o = map({ x: 0, y: 0 });
+  const [ex, ey] = [map({ x: 1, y: 0 }), map({ x: 0, y: 1 })];
+  // map(p) = A p + o; the pivot solves (I - A) p = o.
+  const [a, b, c, d] = [1 - (ex.x - o.x), -(ey.x - o.x), -(ex.y - o.y), 1 - (ey.y - o.y)];
+  const det = a * d - b * c;
+  if (Math.abs(det) <= 1e-12) return null;
+  return { x: (o.x * d - b * o.y) / det, y: (a * o.y - c * o.x) / det };
+}
+
+/**
  * Decision D (pivot bend): a stretch turned by a corner drag turns about a point next to the
  * corner room's fixed end. Where the room's line goes on past such an end, the line bends where
  * the moved line crosses the old one, if that lies within the wall's width of the end (a square
  * jog there would be a sliver). Where the line already bent there and the moved line now lies on
- * the line beyond, the end becomes a point of one straight line again.
+ * the line beyond, the end becomes a point of one straight line again: across from the pivot, if
+ * the turn carries it within the wall's width of there, where the bend's station was before it
+ * bent. The turn alone would leave it a mitre's length past (the wall's width times the angle),
+ * and a row ending there would make a sliver of wall (finding 3, 2026-12-15).
  *
  * @param {Object} run A run of `editRuns` with its prepared ends.
  * @param {boolean} atEnd The run's end (else its start).
@@ -28,7 +45,13 @@ export function planTurnedEnd(run, atEnd) {
   if (situation.kind === 'slide') {
     const { start, end } = situation.adjoining.frame;
     const straight = Math.abs(offset(moved, start)) <= SAME && Math.abs(offset(moved, end)) <= SAME;
-    return straight ? { type: 'bend', station: null } : null;
+    if (!straight) return null;
+    const pivot = pivotOf(map);
+    const carried = map(pointAt(line.frame, atEnd ? run.to : run.from));
+    const across = pivot && pointAt(moved, along(moved, pivot));
+    const near =
+      across && Math.hypot(across.x - carried.x, across.y - carried.y) <= (run.width ?? 0) + SAME;
+    return near ? { type: 'bend', station: null, point: across } : { type: 'bend', station: null };
   }
   if (situation.kind !== 'straight') return null;
   const station = atEnd ? run.to : run.from;
