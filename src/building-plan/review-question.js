@@ -26,6 +26,8 @@ function describe(inherited, { candidate, current, specifications }) {
           ? wallLabel(current, change.floorId, change.fromWallId)
           : null;
       walls.set(change.wallId, {
+        id: change.wallId,
+        label,
         name: from && from !== label ? `${label} (part of ${from})` : label,
         plain: !from || from === label,
         becomes: change.exposureChanged ? wall?.exposure : null,
@@ -93,6 +95,8 @@ export function reviewQuestion({
     transfers.length ? `${label}${label.includes(',') ? ',' : ''} and copy answers` : label;
   const value = walls[0]?.values[0];
   return {
+    // The walls whose values change, as the message labels them, for the canvas (G34).
+    named: walls.map(({ id, label }) => ({ kind: 'wall', id, label, state: 'kept' })),
     title: 'Review wall changes',
     message: [
       inherited.length === 1 ? oneChange(walls[0]) : '',

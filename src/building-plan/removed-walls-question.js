@@ -53,6 +53,7 @@ const fate = ({ reason, name, covering }) =>
 /**
  * The question for the walls an edit removes (`removedWalls`: the write-back's, with `floorId`),
  * worded from what the canvas shows: the edit done, the walls gone. Buttons name each result.
+ * `named`: each wall removed, then the wall it lies inside, kept, for the canvas to show (G34).
  */
 export function removedWallsQuestion(removed, { candidate, specifications }) {
   const walls = removed.map((entry) => ({
@@ -62,6 +63,17 @@ export function removedWallsQuestion(removed, { candidate, specifications }) {
     lost: entry.lost,
     text: entry.lost.map((lost) => lostText(lost, candidate, specifications)),
   }));
+  const named = removed.flatMap((entry, index) => [
+    { kind: 'wall', id: entry.wallId, label: walls[index].name, state: 'removed' },
+    ...(entry.reason === 'inside' && walls[index].covering
+      ? [{ kind: 'wall', id: entry.coveringId, label: walls[index].covering, state: 'kept' }]
+      : []),
+  ]);
+  const question = removedWallsText(walls);
+  return { ...question, named };
+}
+
+function removedWallsText(walls) {
   const keep = { id: 'cancel', label: 'Keep the previous layout' };
   if (walls.length === 1) {
     const [wall] = walls;

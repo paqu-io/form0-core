@@ -36,15 +36,22 @@ export function normalizeMessageBoxOptions(options) {
   };
 }
 
-/** One-shot questions. Callbacks and context remain private to their owner. */
+/**
+ * One-shot questions. Callbacks and context remain private to their owner. An owner's `focus`
+ * (a building plan question's marks, G34) reaches the host as a copy; authored MESSAGEBOX calls
+ * pass none.
+ */
 export function createUIRequestRegistry({ createId = generateUuidV7 } = {}) {
   const requests = new Map();
   return {
     create(options, continuation, isCurrent = () => true) {
       if (typeof continuation !== 'function')
         throw new TypeError('A UI response handler is required.');
-      const normalized = normalizeMessageBoxOptions(options);
+      const owned = options && typeof options === 'object' && !Array.isArray(options);
+      const { focus, ...rest } = owned ? options : {};
+      const normalized = normalizeMessageBoxOptions(owned ? rest : options);
       const { context, ...presentation } = normalized;
+      if (focus) presentation.focus = copy(focus);
       const requestId = createId();
       if (typeof requestId !== 'string' || !requestId || requests.has(requestId))
         throw new TypeError('UI request identities must be nonempty and unique.');

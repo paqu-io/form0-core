@@ -102,6 +102,13 @@ export function bandClashQuestion(clashes) {
   const stuck = groups.filter((group) => !fitToBands(group.opening, group.bands)).map(named);
   const count = groups.length === 1 ? '1 opening' : `${groups.length} openings`;
   return {
+    // The openings the message names, for the canvas (G34).
+    named: groups.slice(0, SHOWN).map(({ opening }) => ({
+      kind: opening.type === 'window' ? 'window' : 'door',
+      id: opening.id,
+      label: nameOf(opening),
+      state: 'kept',
+    })),
     title: 'Openings in the way',
     message: [
       `This edit runs ${listed(bands)} into ${count}: ${listed(openings)}.`,

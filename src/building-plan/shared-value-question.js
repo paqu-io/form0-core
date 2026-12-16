@@ -93,6 +93,14 @@ function wallName(snapshot, id, typed = true) {
   return null;
 }
 
+/** The wall `id` names: itself, or the wall one of its sides is on. */
+function wallId(snapshot, id) {
+  for (const floor of snapshot.floors)
+    for (const wall of floor.walls)
+      if (wall.id === id || (wall.sides || []).some((side) => side.id === id)) return wall.id;
+  return id;
+}
+
 const listed = (names) =>
   names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
@@ -165,8 +173,13 @@ export function sharedValueQuestion(choice, snapshot, specifications) {
     ? listed(names)
     : `${wall ? `Wall ${wall}` : 'This wall'} is shared by ${listed([...new Set(rooms)])}, which`;
   const cancel = { id: 'cancel', label: rejoin ? 'Cancel rejoin' : 'Cancel edit' };
+  // The wall the values are for, for the canvas (G34).
+  const named = wall
+    ? [{ kind: 'wall', id: wallId(snapshot, choice.subjectId), label: wall, state: 'kept' }]
+    : [];
   if (choice.entries.length === 1)
     return {
+      named,
       title: rejoin ? 'Rejoin: choose one value' : 'Shared wall: choose one value',
       message: rejoin
         ? `${subject} have different values for ${fields[0]}. Choose the one the rejoined wall keeps; you can still change it on the wall later.`
@@ -186,6 +199,7 @@ export function sharedValueQuestion(choice, snapshot, specifications) {
     )
     .join('; ');
   return {
+    named,
     title: rejoin
       ? 'Rejoin: choose which values to keep'
       : 'Shared wall: choose whose values apply',

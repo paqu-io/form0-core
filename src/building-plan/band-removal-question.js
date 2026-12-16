@@ -63,6 +63,13 @@ export function bandRemovalQuestion(removed) {
   const who = ({ wall, row }) => `${wall.values?.wall_label || wall.autoLabel}'s ${nameOf(row)}`;
   const one = removed.length === 1;
   return {
+    // The walls whose band goes, for the canvas (G34).
+    named: removed.map(({ wall }) => ({
+      kind: 'wall',
+      id: wall.id,
+      label: wall.values?.wall_label || wall.autoLabel,
+      state: 'kept',
+    })),
     title: 'Bands with values of their own',
     message: one
       ? `${who(removed[0])} has values of its own (${ownValuesText(removed[0].row)}). Remove it?`

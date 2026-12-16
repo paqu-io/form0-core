@@ -25,6 +25,7 @@ import { frontViewWithRefs } from './front-view-refs.js';
 import { buildingPlanColumnCornerPlacement } from './column-resize.js';
 import { buildingPlanDrawnEnd } from './draw-commands.js';
 import { buildingPlanCanvasSnapshot } from './canvas-snapshot.js';
+import { openingCutQuestion } from './opening-cut-question.js';
 
 // The canvas's read-only projection moved to `canvas-snapshot.js`; hosts import it from here.
 export { buildingPlanCanvasSnapshot };
@@ -37,6 +38,8 @@ const PREVIEW_SCOPE_ID = 'canvas-preview';
  * No DOM, framework, lifecycle event, or record persistence belongs in this controller.
  * `floorId`: the floor to show (an entry's own floor; `showFloor` changes it), else the first.
  * `measurementSystem`: the step drags land on (`setMeasurementSystem` changes it).
+ * `confirmOpeningRemoval(question)`: asks a door cut, core's question (G34: title, message,
+ * buttons, focus); true removes the openings.
  */
 export class BuildingPlanCanvasController {
   constructor({
@@ -90,6 +93,8 @@ export class BuildingPlanCanvasController {
     this.pinnedFaceIds = new Set();
     this.disposed = false;
     this.busy = false;
+    // The marks of the question open on this canvas (G34), in the view's units.
+    this.question = null;
     this.syncFromState();
   }
   /**
@@ -191,6 +196,8 @@ export class BuildingPlanCanvasController {
       guides: this.interaction?.getGuides() || [],
       // What a drag lands on when nothing pulls it, in metres (4c).
       lengthStep: this.lengthStep,
+      // What the open question names (G34): drawn over the plan, the selection set aside.
+      question: this.question,
     });
     for (const wall of view.walls) wall.pinned = this.pinnedFaceIds.has(wall.id);
     return view;
@@ -202,6 +209,28 @@ export class BuildingPlanCanvasController {
   }
   emitUpdate() {
     for (const listener of this.listeners) listener(this.getSnapshot());
+  }
+  /**
+   * Shows what a plan question names on this canvas while it is open (G34): the marks of the floor
+   * shown, in the view's units. The host asks; `clearQuestion` when it is answered.
+   * @param {{ marks?: Array<object> } | null | undefined} focus a question's `focus`
+   */
+  showQuestion(focus) {
+    const scale = (point) => ({ x: point.x * this.gridSize, y: point.y * this.gridSize });
+    const marks = (focus?.marks || [])
+      .filter((mark) => mark.floorId === this.floorId)
+      .map((mark) => ({
+        ...copy(mark),
+        polygons: mark.polygons.map((polygon) => polygon.map(scale)),
+        tag: { at: scale(mark.tag.at), normal: { ...mark.tag.normal } },
+      }));
+    this.question = { marks };
+    this.emitUpdate();
+  }
+  clearQuestion() {
+    if (!this.question) return;
+    this.question = null;
+    this.emitUpdate();
   }
   /** The plan's units (`si` or `imperial`): the step drags land on (4c). */
   setMeasurementSystem(measurementSystem) {
@@ -272,20 +301,48 @@ export class BuildingPlanCanvasController {
       (issue) => issue.code === 'opening_cut_requires_confirmation'
     );
     if (cut) {
+      // Asked with the edit done, the openings gone (G34), as every plan question.
+      const removing = this.session.preview(
+        { ...operation, removeOpeningIds: cut.openingIds },
+        { scopeId: this.previewScopeId() }
+      );
+      if (removing.status !== 'ready') {
+        this.reportIssues(removing.issues);
+        this.emitUpdate();
+        return null;
+      }
+      const question = openingCutQuestion({
+        cut,
+        current: this.session.getSnapshot(),
+        candidate: removing.snapshot,
+      });
       const before = JSON.stringify(this.readRecord());
       this.busy = true;
-      this.emitUpdate();
+      // A question, no refusal: what a drag's preview reported of the cut goes.
+      this.reportIssues([]);
+      try {
+        this.previewView = this.proposalView(removing);
+      } catch {
+        this.previewView = null;
+      }
+      this.showQuestion(question.focus);
       let confirmed;
       try {
-        confirmed = await this.confirmOpeningRemoval(copy(cut));
+        confirmed = await this.confirmOpeningRemoval(copy(question));
       } finally {
         this.busy = false;
+        this.question = null;
         this.emitUpdate();
       }
-      if (this.disposed || !this.canEdit() || JSON.stringify(this.readRecord()) !== before)
-        return null;
-      if (!confirmed) {
-        this.reportIssues(proposal.issues);
+      if (
+        this.disposed ||
+        !this.canEdit() ||
+        JSON.stringify(this.readRecord()) !== before ||
+        !confirmed
+      ) {
+        // Kept, the previous layout is no refusal.
+        this.previewView = null;
+        if (!this.disposed) this.emitUpdate();
         return null;
       }
       operation = {

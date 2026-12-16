@@ -19,6 +19,7 @@ import { assignBuildingPlanDefaultNames } from './default-names.js';
 import { sharedValueQuestion } from './shared-value-question.js';
 import { reviewQuestion } from './review-question.js';
 import { removedWallsQuestion } from './removed-walls-question.js';
+import { buildingPlanQuestionFocus } from './question-focus.js';
 import { nextBandQuestion } from './band-questions.js';
 import {
   applySharedValueChoice,
@@ -372,6 +373,19 @@ export function createBuildingPlanSession({
     }
   }
 
+  // A question with what it names for the canvas (G34): kept from the plan after the edit,
+  // removed from the plan before it.
+  const withFocus = ({ named = [], ...question }, prepared) => ({
+    ...question,
+    focus: buildingPlanQuestionFocus({
+      current,
+      candidate: prepared.candidate,
+      named,
+      floorId: prepared.operation ? operationFloorIds(prepared.operation)[0] : null,
+    }),
+    context: { revision, scopeId: prepared.scopeId },
+  });
+
   function commit(proposal, decision = null) {
     if (readOnly) return locked();
     const prepared = proposals.get(proposal);
@@ -384,13 +398,13 @@ export function createBuildingPlanSession({
     if (prepared.removedWalls?.length && !prepared.removalAccepted) {
       if (decision !== 'remove-walls') {
         const question = questions.create(
-          {
-            ...removedWallsQuestion(prepared.removedWalls, {
+          withFocus(
+            removedWallsQuestion(prepared.removedWalls, {
               candidate: prepared.candidate,
               specifications,
             }),
-            context: { revision, scopeId: prepared.scopeId },
-          },
+            prepared
+          ),
           (reply) => ({ proposal, reply }),
           () =>
             !readOnly &&
@@ -419,10 +433,7 @@ export function createBuildingPlanSession({
         decision = null;
       } else {
         const question = questions.create(
-          {
-            ...sharedValueQuestion(choice, prepared.candidate, specifications),
-            context: { revision, scopeId: prepared.scopeId },
-          },
+          withFocus(sharedValueQuestion(choice, prepared.candidate, specifications), prepared),
           (reply) => ({ proposal, reply }),
           () =>
             !readOnly &&
@@ -443,8 +454,8 @@ export function createBuildingPlanSession({
       (transfers.length || (editingPolicy.inheritedChangePolicy === 'ask' && inherited.length))
     ) {
       const question = questions.create(
-        {
-          ...reviewQuestion({
+        withFocus(
+          reviewQuestion({
             inherited,
             transfers,
             candidate: prepared.candidate,
@@ -452,8 +463,8 @@ export function createBuildingPlanSession({
             specifications,
             reseats: reseatsDerivedRoom(prepared.operation),
           }),
-          context: { revision, scopeId: prepared.scopeId },
-        },
+          prepared
+        ),
         (reply) => ({ proposal, reply }),
         () =>
           !readOnly &&
@@ -493,7 +504,7 @@ export function createBuildingPlanSession({
     const band = nextBandQuestion(prepared, current, decision);
     if (band.question) {
       const question = questions.create(
-        { ...band.question, context: { revision, scopeId: prepared.scopeId } },
+        withFocus(band.question, prepared),
         (reply) => ({ proposal, reply }),
         () =>
           !readOnly &&

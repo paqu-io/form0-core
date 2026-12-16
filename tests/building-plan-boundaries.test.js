@@ -191,9 +191,10 @@ for (const confirmed of [false, true])
         writes++;
         record = next;
       },
-      confirmOpeningRemoval: (issue) => {
+      // G34: a core question, its marks naming the door.
+      confirmOpeningRemoval: (question) => {
         prompts++;
-        assert.equal(issue.openingIds.length, 1);
+        assert.equal(question.focus.marks.filter((mark) => mark.kind === 'door').length, 1);
         return confirmed;
       },
     });
