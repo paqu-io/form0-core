@@ -1,6 +1,7 @@
 import { cleanPoint, polygonIssue } from '../geometry.js';
 import { SAME } from './grid.js';
 import { nameOf } from '../wall-children.js';
+import { isHeldWhole, keepHeldWhole } from './wall-beam-ends.js';
 
 const refuse = (code, message, details = {}) => {
   throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
@@ -58,6 +59,11 @@ export function scaleRoom(primary, room, old, rectangle) {
       if (anchor?.roomId !== room.id) continue;
       const edge = room.edges.find((entry) => entry.id === anchor.edgeId);
       const length = lengths.get(edge.id) * ratio.get(edge.id);
+      // A beam held over its whole row stays over it, however much shorter (G36).
+      if (isHeldWhole(opening)) {
+        keepHeldWhole(opening, anchor.from, anchor.to ?? length);
+        continue;
+      }
       const start = openingStart(room, before, edge, opening, lengths.get(edge.id), length);
       if (start < -SAME || start + opening.width > length + SAME)
         // Named, so the session offers its removal, as for a face drag (G6).

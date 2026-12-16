@@ -1,5 +1,5 @@
 import { BUILDING_PLAN_MEASURES } from '../schema/building-plan-measures.js';
-import { bandKind, bandOf } from './band-rows.js';
+import { BAND_VALUE_FIELDS, bandKind, bandOf } from './band-rows.js';
 import { copyBuildingPlanData as copy, own } from './model.js';
 import { nameOf } from './wall-children.js';
 
@@ -13,11 +13,6 @@ import { nameOf } from './wall-children.js';
  */
 
 const YES = Object.freeze({ choice: [{ value: 'yes', label: 'Yes' }], other: [] });
-const FIELDS = {
-  underside: 'wall_beam_underside',
-  depth: 'wall_beam_depth',
-  width: 'wall_beam_width',
-};
 
 const answerOf = (wall, band) => wall?.properties?.[band.wall]?.choice?.[0]?.value ?? null;
 
@@ -50,7 +45,7 @@ function ownValuesText(row) {
     .map((key) => {
       const value = row[key];
       const shown =
-        BUILDING_PLAN_MEASURES[FIELDS[key]] === 'thickness'
+        BUILDING_PLAN_MEASURES[BAND_VALUE_FIELDS[key]] === 'thickness'
           ? `${Math.round(value * 1000)} mm`
           : `${Number(value.toFixed(2))} m`;
       return `${key} ${shown}`;

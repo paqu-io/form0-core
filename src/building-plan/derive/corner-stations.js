@@ -2,6 +2,7 @@ import { cleanPoint } from '../geometry.js';
 import { SAME, along, lineFrame, offset } from './grid.js';
 import { deriveBuildingPlanPieces } from './pieces.js';
 import { nameOf } from '../wall-children.js';
+import { isHeld } from './wall-beam-ends.js';
 
 const refuse = (code, message, details = {}) => {
   throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
@@ -24,9 +25,12 @@ export function removeStation(primary, room, vertexId, dropEdgeId) {
   const dropped = primary.anchors.filter(
     (anchor) => anchor.roomId === room.id && anchor.edgeId === dropEdgeId
   );
-  const crossing = [...primary.subjects.values()]
+  const onDropped = [...primary.subjects.values()]
     .flatMap((subject) => subject.openings || [])
-    .find((opening) => dropped.some((anchor) => anchor.faceId === opening.faceId));
+    .filter((opening) => dropped.some((anchor) => anchor.faceId === opening.faceId));
+  // A held wall beam goes with its row: its release finds where (G36).
+  const crossing = onDropped.find((opening) => !isHeld(opening));
+  for (const opening of onDropped) if (isHeld(opening)) opening.rowGone = true;
   if (crossing)
     // Named, so the session offers its removal, as for a face drag (G23).
     refuse(

@@ -1,5 +1,6 @@
 import { buildingPlanFootprints } from './footprints.js';
-import { buildingPlanQuestionFocus } from './question-focus.js';
+import { beamStretch, buildingPlanQuestionFocus } from './question-focus.js';
+import { nameOf } from './wall-children.js';
 
 /**
  * The door cut as a core question (G34, decided 2026-12-15): an edit that would cut a door or
@@ -45,23 +46,27 @@ function overlaps(wall, a, b) {
 function cutOpenings(cut, current, candidate) {
   const listed = [];
   for (const { id, type, label } of cut.openings || []) {
+    const children = (wall) => [...wall.doors, ...wall.windows, ...(wall.beams || [])];
     const holder = current.floors
       .flatMap((floor) => floor.walls.map((wall) => ({ floor, wall })))
-      .find(({ wall }) => [...wall.doors, ...wall.windows].some((entry) => entry.id === id));
+      .find(({ wall }) => children(wall).some((entry) => entry.id === id));
     if (!holder) continue;
-    const print = buildingPlanFootprints(holder.floor, 1).physicalOpenings.find(
-      (entry) => entry.id === id
-    );
+    // A beam added by hand asks as a door (G36): "Beam B#1", over its stretch of the wall.
+    const beam = type === 'beam' && children(holder.wall).find((entry) => entry.id === id);
+    const ends = beam
+      ? beamStretch(holder.wall, beam)?.ends
+      : buildingPlanFootprints(holder.floor, 1).physicalOpenings.find((entry) => entry.id === id)
+          ?.points;
     const after = findWall(candidate, holder.wall.id);
     const fate = !after
       ? 'gone'
-      : print && !overlaps(after.wall, print.points[0], print.points[1])
+      : ends && !overlaps(after.wall, ends[0], ends[1])
         ? 'beyond'
         : 'across';
     listed.push({
       id,
-      kind: type === 'window' ? 'window' : 'door',
-      name: label,
+      kind: beam ? 'beam' : type === 'window' ? 'window' : 'door',
+      name: beam ? nameOf(beam) : label,
       wallId: holder.wall.id,
       wall: labelOf(after?.wall || holder.wall),
       fate,

@@ -15,8 +15,12 @@ function wallLabel(snapshot, floorId, wallId) {
   return wall ? wall.values?.wall_label || wall.autoLabel || null : null;
 }
 
-/** "Surface finish on Bathroom's side: Wallpaper", "2 records in Observations". */
+/**
+ * "Surface finish on Bathroom's side: Wallpaper", "2 records in Observations", "Lintel band
+ * underside: 2.6 m" (a band row's own value, G36).
+ */
 function lostText(entry, snapshot, specifications) {
+  if (entry.band) return `${entry.band} ${entry.key}: ${formatValue(entry.value, entry.property)}`;
   const where =
     entry.scope === 'wall'
       ? ''

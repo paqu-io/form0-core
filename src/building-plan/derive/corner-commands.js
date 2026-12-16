@@ -6,6 +6,7 @@ import { editRuns, prepareEnds } from './run-edits.js';
 import { cornerNeighbourRuns } from './corner-neighbours.js';
 import { dropPassedStations, snapStations } from './corner-stations.js';
 import { nameOf } from '../wall-children.js';
+import { isHeldWhole, keepHeldWhole } from './wall-beam-ends.js';
 
 const refuse = (code, message, details = {}) => {
   throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
@@ -170,6 +171,11 @@ function respanRoom(primary, room, lengths) {
       const anchor = first.get(opening.faceId);
       if (anchor?.roomId !== room.id) continue;
       const [length, next, startFixed, endFixed] = lengths.get(anchor.edgeId);
+      // A beam held over its whole row stays over it, however much shorter (G36).
+      if (isHeldWhole(opening)) {
+        keepHeldWhole(opening, anchor.from, anchor.to ?? next);
+        continue;
+      }
       const [from, to] = respan(
         opening.from,
         opening.from + opening.width,

@@ -7,9 +7,10 @@ import { buildingPlanSegmentThickness } from './model.js';
  * wall or opening as the question writes it, kept by the edit (drawn blue, its outline from the
  * plan after the edit) or removed (dashed red, its outline from the plan before it). Outlines are
  * the material the canvas draws (`buildingPlanFootprints`), in metres; a label sits at `tag.at`,
- * on the outline's edge away from the rooms where there is one, `tag.normal` pointing outwards.
+ * on the outline's edge away from the rooms where there is one, `tag.normal` pointing outwards (an
+ * element named with its wall: on the wall's other edge).
  *
- * @typedef {{ kind: 'wall' | 'door' | 'window', id: string, label: string,
+ * @typedef {{ kind: 'wall' | 'door' | 'window' | 'beam', id: string, label: string,
  *   state: 'kept' | 'removed' }} NamedElement
  * @typedef {NamedElement & { floorId: string, polygons: Array<Array<{ x: number, y: number }>>,
  *   tag: { at: { x: number, y: number }, normal: { x: number, y: number } } }} QuestionMark
@@ -22,12 +23,37 @@ function locate(plan, { kind, id }) {
   for (const floor of plan?.floors || [])
     for (const wall of floor.walls) {
       if (kind === 'wall' && wall.id === id) return { floor, wall };
-      const opening = (kind === 'door' ? wall.doors : kind === 'window' ? wall.windows : [])?.find(
-        (entry) => entry.id === id
-      );
+      const list = { door: wall.doors, window: wall.windows, beam: wall.beams }[kind] || [];
+      const opening = list.find((entry) => entry.id === id);
       if (opening) return { floor, wall, opening };
     }
   return null;
+}
+
+/**
+ * A wall beam over its wall (G36: a beam added by hand asks as a door): its ends on the wall's
+ * axis, its middle, and the wall's band between its ends.
+ */
+export function beamStretch(wall, beam) {
+  const segment = wall.segments.find((entry) => entry.id === beam.segmentId) || wall.segments[0];
+  const dx = segment ? segment.end.x - segment.start.x : 0;
+  const dy = segment ? segment.end.y - segment.start.y : 0;
+  const length = Math.hypot(dx, dy);
+  if (!length) return null;
+  const direction = { x: dx / length, y: dy / length };
+  const at = (station, side = 0) => ({
+    x: segment.start.x + direction.x * station - direction.y * side,
+    y: segment.start.y + direction.y * station + direction.x * side,
+  });
+  const [from, to] = [beam.offset, beam.offset + beam.length];
+  const half = (buildingPlanSegmentThickness(wall, segment) ?? 0) / 2;
+  return {
+    segment,
+    direction,
+    ends: [at(from), at(to)],
+    middle: at((from + to) / 2),
+    polygon: [at(from, half), at(to, half), at(to, -half), at(from, -half)],
+  };
 }
 
 /** The point `along` metres down the wall's segments, the segment's direction there. */
@@ -56,8 +82,11 @@ const wallLength = (wall) =>
     0
   );
 
-/** The label's place on the face at `point`: away from the floor's rooms where one side has none. */
-function tagAt(floor, wall, segment, point, direction) {
+/**
+ * The label's place on the face at `point`: away from the floor's rooms where one side has none;
+ * `other`, on the other face (an element named with its wall, whose label takes the first, G36).
+ */
+function tagAt(floor, wall, segment, point, direction, other = false) {
   const half = buildingPlanSegmentThickness(wall, segment) / 2;
   const inRoom = (normal) => {
     const probe = {
@@ -68,7 +97,8 @@ function tagAt(floor, wall, segment, point, direction) {
   };
   const left = { x: -direction.y, y: direction.x };
   const right = { x: direction.y, y: -direction.x };
-  const normal = inRoom(left) && !inRoom(right) ? right : left;
+  const first = inRoom(left) && !inRoom(right) ? right : left;
+  const normal = other ? { x: -first.x, y: -first.y } : first;
   return { at: { x: point.x + normal.x * half, y: point.y + normal.y * half }, normal };
 }
 
@@ -89,12 +119,33 @@ export function buildingPlanQuestionFocus({ current, candidate, named = [], floo
   };
   const marks = [];
   const seen = new Set();
+  // A door, window or beam named with its wall labels the wall's other face: a beam over the whole
+  // wall, or a door at its middle, would otherwise take the same place (G36, 2026-12-16).
+  const walls = new Set(named.filter((element) => element.kind === 'wall').map(({ id }) => id));
   for (const element of named) {
     if (seen.has(`${element.kind}:${element.id}`)) continue;
     seen.add(`${element.kind}:${element.id}`);
     const found = locate(element.state === 'removed' ? current : candidate, element);
     if (!found) continue;
     const { floor, wall, opening } = found;
+    if (opening && element.kind === 'beam') {
+      const stretch = beamStretch(wall, opening);
+      if (!stretch) continue;
+      marks.push({
+        ...element,
+        floorId: floor.id,
+        polygons: [stretch.polygon],
+        tag: tagAt(
+          floor,
+          wall,
+          stretch.segment,
+          stretch.middle,
+          stretch.direction,
+          walls.has(wall.id)
+        ),
+      });
+      continue;
+    }
     const prints = printsOf(floor);
     if (opening) {
       const print = prints.physicalOpenings.find((entry) => entry.id === opening.id);
@@ -111,7 +162,8 @@ export function buildingPlanQuestionFocus({ current, candidate, named = [], floo
           wall,
           segment,
           { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-          { x: (b.x - a.x) / length, y: (b.y - a.y) / length }
+          { x: (b.x - a.x) / length, y: (b.y - a.y) / length },
+          walls.has(wall.id)
         ),
       });
       continue;

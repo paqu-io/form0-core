@@ -7,6 +7,7 @@ import { heldWallAnswers, sameCapAnswers } from './caps.js';
 import { previousSideRoom } from './side-resets.js';
 import { nameOf } from '../wall-children.js';
 import { divideBeamsOnPieces } from './beam-divisions.js';
+import { bandOf, heldBandValues } from '../band-rows.js';
 
 const refuse = (code, message, details = {}) => {
   throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
@@ -194,7 +195,8 @@ export function divideSubjects(context) {
  * height). A jog the Split spans is an automatic piece too, though it touches the cut (G12: a
  * thicker Split piece's notch closes on a reset). Otherwise it retires with what it holds listed
  * in `context.removed`, and the session asks first (queue item 1, 2026-12-15; it refused before,
- * as it still does with `context.refuseRemoved`). Openings refuse: they have their own review.
+ * as it still does with `context.refuseRemoved`). Openings refuse: they have their own review. Its
+ * bands go with it, their rows' own values listed as its own answers (G36, 2026-12-16).
  */
 export function retireSubjects(context) {
   const live = new Set(
@@ -202,13 +204,14 @@ export function retireSubjects(context) {
   );
   for (const subject of [...context.subjects.values()]) {
     if (live.has(subject.id)) continue;
-    if (subject.openings.length)
+    const openings = subject.openings.filter((opening) => !bandOf(opening));
+    if (openings.length)
       refuse(
         'opening_crosses_edit_boundary',
-        `${nameOf(subject.openings[0])} occupies the automatic wall portion removed by this edit.`,
+        `${nameOf(openings[0])} occupies the automatic wall portion removed by this edit.`,
         {
-          subject: { type: subject.openings[0].type, id: subject.openings[0].id },
-          openingIds: subject.openings.map((opening) => opening.id),
+          subject: { type: openings[0].type, id: openings[0].id },
+          openingIds: openings.map((opening) => opening.id),
         }
       );
     const owners = [subject, ...(subject.sides || [])];
@@ -223,18 +226,22 @@ export function retireSubjects(context) {
     // A cap's verdict leaves out a side that left its room (`sameCapAnswers`), its rows too.
     const capped = hasRows || hasAnswers ? capSource(context, subject, live) : null;
     const survivor = capped || (hasAnswers ? retirementSurvivor(context, subject, live) : null);
-    if ((hasRows && !capped) || (hasAnswers && !survivor)) {
+    const answersLost = (hasRows && !capped) || (hasAnswers && !survivor);
+    const bands = heldBandValues(subject);
+    if (answersLost || bands.length) {
       if (context.refuseRemoved)
         refuse(
           'wall_retirement_conflict',
           `${wallName(subject)} has answers or records of its own that this edit would remove. Reset or remove them in its entry first.`,
           { subject: { type: 'wall', id: subject.id } }
         );
-      const held = heldWallAnswers(subject, (side) => previousSideRoom(context, subject, side));
+      const held = answersLost
+        ? heldWallAnswers(subject, (side) => previousSideRoom(context, subject, side))
+        : [];
       // A survivor keeps its answers: only its records go.
       context.removed.push({
         subject,
-        lost: survivor ? held.filter((entry) => entry.collection) : held,
+        lost: [...(survivor ? held.filter((entry) => entry.collection) : held), ...bands],
       });
     }
     context.subjects.delete(subject.id);

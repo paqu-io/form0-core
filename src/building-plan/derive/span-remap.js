@@ -1,6 +1,7 @@
 import { copyBuildingPlanData as copy } from '../model.js';
 import { SAME } from './grid.js';
 import { nameOf } from '../wall-children.js';
+import { isHeld, isHeldWhole, keepHeldWhole } from './wall-beam-ends.js';
 
 const refuse = (code, message, subject) => {
   throw Object.assign(new Error(message), {
@@ -108,7 +109,23 @@ export function remapRoomSpans(primary, room, provenance, lengths, createId) {
 
 const span = (entry) => (entry.to ?? Infinity) - entry.from;
 
-/** Openings on a remapped row: re-anchored to the part that holds them, same place on it. */
+/**
+ * A beam held over its whole row that no part holds whole (G36): on the part holding most of it,
+ * trimmed to that part.
+ */
+function keepWholeOnPart(opening, parts, start, end) {
+  const low = (part) => Math.max(start, part.window[0], part.oldFrom);
+  const overlap = (part) => Math.min(end, part.window[1]) - low(part);
+  const best = parts.reduce((kept, part) => (overlap(part) > overlap(kept) ? part : kept));
+  opening.faceId = best.faceId;
+  const from = low(best) - best.window[0];
+  keepHeldWhole(opening, from, from + overlap(best));
+}
+
+/**
+ * Openings on a remapped row: re-anchored to the part that holds them, same place on it. A held
+ * wall beam whose row is gone, and one over its whole row cut by the edit, aren't refused (G36).
+ */
 function remapOpenings(primary, room, remapped) {
   const first = new Map();
   for (const anchor of primary.anchors)
@@ -118,13 +135,21 @@ function remapOpenings(primary, room, remapped) {
       const anchor = first.get(opening.faceId);
       if (!anchor || anchor.roomId !== room.id) continue;
       const [start, end] = [opening.from, opening.from + opening.width];
-      const holder = (remapped.get(anchor) || []).find(
+      const parts = (remapped.get(anchor) || []).filter((entry) => entry.window);
+      const holder = parts.find(
         (entry) =>
-          entry.window &&
           entry.window[0] - SAME <= start &&
           end <= entry.window[1] + SAME &&
           entry.oldFrom - SAME <= start
       );
+      if (!holder && isHeld(opening) && !parts.length) {
+        opening.rowGone = true;
+        continue;
+      }
+      if (!holder && isHeldWhole(opening)) {
+        keepWholeOnPart(opening, parts, start, end);
+        continue;
+      }
       if (!holder)
         refuse(
           'opening_crosses_edit_boundary',

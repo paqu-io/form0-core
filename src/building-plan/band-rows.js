@@ -31,6 +31,34 @@ export const BAND_OWN_VALUES = Object.freeze({
   width: 'physical_wall',
 });
 
+/** The wall beam field of each value a band row may set itself. */
+export const BAND_VALUE_FIELDS = Object.freeze({
+  underside: 'wall_beam_underside',
+  depth: 'wall_beam_depth',
+  width: 'wall_beam_width',
+});
+
+/**
+ * A retiring wall's band rows' own values, as the removed wall's question lists them (G36,
+ * 2026-12-16: a band goes with its wall; what its row set itself is the wall's own answer).
+ * `subject`: the wall as the derived core carries it, a beam's width as `crossWidth`.
+ * @returns {Array<{ scope: 'wall', band: string, key: string, property: string, value: number }>}
+ */
+export function heldBandValues(subject) {
+  return (subject.openings || []).flatMap((entry) => {
+    const band = bandKind(bandOf(entry));
+    return band
+      ? (entry.ownValues || []).map((key) => ({
+          scope: 'wall',
+          band: band.title,
+          key,
+          property: BAND_VALUE_FIELDS[key],
+          value: key === 'width' ? entry.crossWidth : entry[key],
+        }))
+      : [];
+  });
+}
+
 /** Whether a band row sets this value itself. */
 export function ownsValue(row, key) {
   return Array.isArray(row?.ownValues) && row.ownValues.includes(key);

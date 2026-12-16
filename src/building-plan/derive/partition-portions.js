@@ -3,6 +3,8 @@ import { equalValue } from '../model.js';
 import { SAME, lineFrame } from './grid.js';
 import { resolutionFloor, resolveWallThickness } from './thickness.js';
 import { nameOf } from '../wall-children.js';
+import { bandOf } from '../band-rows.js';
+import { isHeld } from './wall-beam-ends.js';
 
 const refuse = (code, message, details = {}) => {
   throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
@@ -33,10 +35,14 @@ function checkedDelta(partition, operation) {
   return delta;
 }
 
-/** A return that would close: it goes, unless it hosts an opening or has answers of its own. */
+/**
+ * A return that would close: it goes, unless it hosts an opening or has answers of its own. Its
+ * bands go with it; a beam added by hand on it asks as a door (G36).
+ */
 function closeReturn(primary, entry, neighbour) {
   const subject = primary.subjects.get(entry.subjectId);
-  const openings = (subject?.openings || []).filter((o) => o.faceId === entry.faceId);
+  const openings = (subject?.openings || []).filter((o) => o.faceId === entry.faceId && !bandOf(o));
+  for (const opening of openings) if (isHeld(opening)) opening.rowGone = true;
   if (openings.length)
     refuse(
       'opening_crosses_edit_boundary',
