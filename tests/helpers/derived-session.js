@@ -6,13 +6,16 @@ import { createBuildingPlanSnapshot } from '../../src/building-plan/model.js';
  * A session on the derived core with one floor (exterior/interior thickness) and room A at
  * (0, 0), 5 by 3. `nodeOverrides`: the plan section's, for an author's fields (e.g.
  * `{ walls: { extra_elements: [...] } }`). Answers are copied on a split without asking unless
- * `editingPolicy` says otherwise.
+ * `editingPolicy` says otherwise. `locale` and `measurementSystem`: the session's, for its
+ * questions and default names (G33).
  */
 export function derivedSession({
   exterior = 0.2,
   interior = 0.2,
   nodeOverrides,
   editingPolicy,
+  locale,
+  measurementSystem,
 } = {}) {
   const meta = expandBuildingPlanSchema({
     form: {
@@ -36,6 +39,8 @@ export function derivedSession({
       copyCustomAnswersAutomatically: true,
       ...editingPolicy,
     },
+    ...(locale ? { locale } : {}),
+    ...(measurementSystem ? { measurementSystem } : {}),
   });
   const apply = (operation, options) => {
     const result = session.apply({ floorId, ...operation }, options);

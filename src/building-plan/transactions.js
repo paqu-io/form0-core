@@ -319,6 +319,7 @@ export function createBuildingPlanRecordSession({
   readOnly = false,
   editingPolicy = {},
   locale = 'en',
+  measurementSystem = 'si',
 }) {
   const meta = getBuildingPlanRecordMetadata({ meta: suppliedMeta, schema, sectionKey });
   let source = copy(record || { values: {}, repeatable: {} });
@@ -330,6 +331,7 @@ export function createBuildingPlanRecordSession({
     readOnly,
     editingPolicy,
     locale,
+    measurementSystem,
   });
   source = writeBuildingPlanRecord({
     meta,

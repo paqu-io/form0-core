@@ -38,6 +38,8 @@ const PREVIEW_SCOPE_ID = 'canvas-preview';
  * No DOM, framework, lifecycle event, or record persistence belongs in this controller.
  * `floorId`: the floor to show (an entry's own floor; `showFloor` changes it), else the first.
  * `measurementSystem`: the step drags land on (`setMeasurementSystem` changes it).
+ * `locale`: the language of the door question (`setLocale` changes it, G33). The controller's own
+ * session takes both, as they are when it starts, for the questions it asks.
  * `confirmOpeningRemoval(question)`: asks a door cut, core's question (G34: title, message,
  * buttons, focus); true removes the openings.
  */
@@ -57,6 +59,7 @@ export class BuildingPlanCanvasController {
     presentQuestion,
     floorId = null,
     measurementSystem = 'si',
+    locale = 'en',
   }) {
     Object.assign(this, {
       meta,
@@ -85,6 +88,7 @@ export class BuildingPlanCanvasController {
     });
     this.gridSize = 20;
     this.setMeasurementSystem(measurementSystem);
+    this.setLocale(locale);
     this.activeFloorIndex = 0;
     // The floor shown, by id, so it stays shown when floors are added or reordered: an entry's own
     // floor (`floorId`, a host's scope), else the one its tabs chose; none, the first.
@@ -121,6 +125,8 @@ export class BuildingPlanCanvasController {
           properties: this.meta.properties,
           createId: this.createId,
           editingPolicy: this.editingPolicy,
+          locale: this.locale,
+          measurementSystem: this.measurementSystem,
         });
         if (this.managedTransactions) this.session.beginScope({ id: PREVIEW_SCOPE_ID });
       } else {
@@ -234,7 +240,12 @@ export class BuildingPlanCanvasController {
   }
   /** The plan's units (`si` or `imperial`): the step drags land on (4c). */
   setMeasurementSystem(measurementSystem) {
+    this.measurementSystem = measurementSystem;
     this.lengthStep = buildingPlanLengthStep(measurementSystem);
+  }
+  /** The plan's language: the door question's words (G33). */
+  setLocale(locale) {
+    this.locale = locale;
   }
   setGridSize(size) {
     if (Number.isFinite(size) && size > 0) {
@@ -315,6 +326,7 @@ export class BuildingPlanCanvasController {
         cut,
         current: this.session.getSnapshot(),
         candidate: removing.snapshot,
+        locale: this.locale,
       });
       const before = JSON.stringify(this.readRecord());
       this.busy = true;

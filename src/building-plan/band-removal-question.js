@@ -1,7 +1,6 @@
-import { BUILDING_PLAN_MEASURES } from '../schema/building-plan-measures.js';
 import { BAND_VALUE_FIELDS, bandKind, bandOf } from './band-rows.js';
 import { copyBuildingPlanData as copy, own } from './model.js';
-import { nameOf } from './wall-children.js';
+import { buildingPlanQuestionWords } from './question-words.js';
 
 /**
  * A No that removes band rows with values of their own asks first (bands unit 4c, decided
@@ -39,44 +38,60 @@ export function removedOwnBands(before, after, operation) {
   return removed;
 }
 
-/** "underside 2.6 m, width 150 mm": the values a row set itself. */
-function ownValuesText(row) {
+/** "underside 2.6 m, width 150 mm": the values a row set itself, as their fields show them. */
+function ownValuesText(row, words) {
+  const { say } = words;
   return row.ownValues
     .map((key) => {
-      const value = row[key];
-      const shown =
-        BUILDING_PLAN_MEASURES[BAND_VALUE_FIELDS[key]] === 'thickness'
-          ? `${Math.round(value * 1000)} mm`
-          : `${Number(value.toFixed(2))} m`;
-      return `${key} ${shown}`;
+      const value = words.value(row[key], BAND_VALUE_FIELDS[key]);
+      if (key === 'underside') return say('underside {value}', { value });
+      if (key === 'depth') return say('depth {value}', { value });
+      return say('width {value}', { value });
     })
     .join(', ');
 }
 
-/** The question's title, message and buttons. */
-export function bandRemovalQuestion(removed) {
-  const who = ({ wall, row }) => `${wall.values?.wall_label || wall.autoLabel}'s ${nameOf(row)}`;
+/**
+ * The question's title, message and buttons, in the plan's language and units (G33,
+ * `options`: `{ locale, measurementSystem }`).
+ */
+export function bandRemovalQuestion(removed, options = {}) {
+  const words = buildingPlanQuestionWords(options);
+  const { say } = words;
+  const labelOf = (wall) => wall.values?.wall_label || wall.autoLabel;
+  const who = ({ wall, row }) =>
+    say("{wall}'s {band}", { wall: labelOf(wall), band: words.opening(row) });
   const one = removed.length === 1;
   return {
     // The walls whose band goes, for the canvas (G34).
     named: removed.map(({ wall }) => ({
       kind: 'wall',
       id: wall.id,
-      label: wall.values?.wall_label || wall.autoLabel,
+      label: labelOf(wall),
       state: 'kept',
     })),
-    title: 'Bands with values of their own',
+    title: say('Bands with values of their own'),
     message: one
-      ? `${who(removed[0])} has values of its own (${ownValuesText(removed[0].row)}). Remove it?`
-      : `These bands have values of their own: ${removed
-          .map((entry) => `${who(entry)} (${ownValuesText(entry.row)})`)
-          .join('; ')}. Remove them?`,
+      ? say('{band} has values of its own ({values}). Remove it?', {
+          band: who(removed[0]),
+          values: ownValuesText(removed[0].row, words),
+        })
+      : say('These bands have values of their own: {list}. Remove them?', {
+          list: words.series(
+            removed.map((entry) => `${who(entry)} (${ownValuesText(entry.row, words)})`)
+          ),
+        }),
     buttons: [
-      { id: 'remove', label: one ? 'Remove it' : 'Remove them' },
+      { id: 'remove', label: one ? say('Remove it') : say('Remove them') },
       ...(removed.every((entry) => entry.inherited)
-        ? [{ id: 'keep-bands', label: one ? "Keep this wall's band" : "Keep those walls' bands" }]
+        ? [
+            {
+              id: 'keep-bands',
+              label: one ? say("Keep this wall's band") : say("Keep those walls' bands"),
+            },
+          ]
         : []),
-      { id: 'cancel', label: 'Cancel' },
+      { id: 'cancel', label: say('Cancel') },
     ],
   };
 }

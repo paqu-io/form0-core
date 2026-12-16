@@ -76,7 +76,10 @@ export function parseBuildingPlanLength(text, { measurementSystem = 'si', locale
     .replace(/\s+/g, ' ');
   const metres = imperial ? imperialMetres(typed) : metricMetres(typed, METRIC);
   if (!Number.isFinite(metres) || metres < 0)
-    return { error: 'not_a_length', example: imperial ? `12' 6"` : `4${decimalSign(locale)}20` };
+    return {
+      error: 'not_a_length',
+      example: imperial ? `12' 6"` : `4${buildingPlanDecimalSign(locale)}20`,
+    };
   return { value: roundBuildingPlanLength(metres, measurementSystem) };
 }
 
@@ -171,7 +174,12 @@ function imperialMetres(text) {
   return match ? length(Number(match[1]), 0) : NaN;
 }
 
-function decimalSign(locale) {
+/**
+ * The locale's decimal sign, as the canvas writes lengths: a comma in French, Italian and Spanish.
+ * @param {string} [locale]
+ * @returns {string}
+ */
+export function buildingPlanDecimalSign(locale = 'en') {
   try {
     return (
       new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')

@@ -7,8 +7,12 @@ import { createBuildingPlanExample } from '../../examples/building-plan/create-e
 
 const yes = { choice: [{ value: 'yes', label: 'y' }], other: [] };
 
-/** @param {object} [editingPolicy] the session's, for edits that would ask (a wall dragged) */
-export function example(editingPolicy) {
+/**
+ * @param {object} [editingPolicy] the session's, for edits that would ask (a wall dragged)
+ * @param {{ locale?: string, measurementSystem?: string }} [options] the session's language and
+ *   units, for its questions and default names (G33)
+ */
+export function example(editingPolicy, options = {}) {
   const f = createBuildingPlanExample();
   let serial = 0;
   const session = createBuildingPlanSession({
@@ -16,6 +20,7 @@ export function example(editingPolicy) {
     properties: f.meta.properties,
     createId: () => `c-${++serial}`,
     ...(editingPolicy ? { editingPolicy } : {}),
+    ...options,
   });
   const floor = () => session.getSnapshot().floors[0];
   const apply = (operation) => session.apply({ floorId: f.floorId, ...operation });

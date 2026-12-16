@@ -1,6 +1,6 @@
 import { buildingPlanFootprints } from './footprints.js';
 import { beamStretch, buildingPlanQuestionFocus } from './question-focus.js';
-import { nameOf } from './wall-children.js';
+import { buildingPlanQuestionWords } from './question-words.js';
 
 /**
  * The door cut as a core question (G34, decided 2026-12-15): an edit that would cut a door or
@@ -12,12 +12,6 @@ import { nameOf } from './wall-children.js';
  */
 
 const EPSILON = 1e-6;
-
-/** "a and b", "a, b and c". */
-const andList = (items) =>
-  items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0];
-
-const labelOf = (wall) => wall.values?.wall_label || wall.autoLabel || 'A wall';
 
 function findWall(plan, id) {
   for (const floor of plan?.floors || []) {
@@ -43,16 +37,18 @@ function overlaps(wall, a, b) {
 }
 
 /** Each cut opening with its wall's label and what happens to it, in name order. */
-function cutOpenings(cut, current, candidate) {
+function cutOpenings(cut, current, candidate, words) {
+  const labelOf = (wall) => wall.values?.wall_label || wall.autoLabel || words.say('A wall');
   const listed = [];
-  for (const { id, type, label } of cut.openings || []) {
+  for (const { id, type } of cut.openings || []) {
     const children = (wall) => [...wall.doors, ...wall.windows, ...(wall.beams || [])];
     const holder = current.floors
       .flatMap((floor) => floor.walls.map((wall) => ({ floor, wall })))
       .find(({ wall }) => children(wall).some((entry) => entry.id === id));
     if (!holder) continue;
+    const element = children(holder.wall).find((entry) => entry.id === id);
     // A beam added by hand asks as a door (G36): "Beam B#1", over its stretch of the wall.
-    const beam = type === 'beam' && children(holder.wall).find((entry) => entry.id === id);
+    const beam = type === 'beam' && element;
     const ends = beam
       ? beamStretch(holder.wall, beam)?.ends
       : buildingPlanFootprints(holder.floor, 1).physicalOpenings.find((entry) => entry.id === id)
@@ -66,7 +62,7 @@ function cutOpenings(cut, current, candidate) {
     listed.push({
       id,
       kind: beam ? 'beam' : type === 'window' ? 'window' : 'door',
-      name: beam ? nameOf(beam) : label,
+      name: words.opening(element),
       wallId: holder.wall.id,
       wall: labelOf(after?.wall || holder.wall),
       fate,
@@ -76,21 +72,51 @@ function cutOpenings(cut, current, candidate) {
 }
 
 /** One clause for the openings of one wall: "W7 ends before Door 1". */
-function clause({ fate, wall }, names, several) {
-  if (fate === 'beyond') return `${wall} ends before ${andList(names)}`;
-  if (fate === 'gone') return `${wall} is no longer part of the plan`;
-  return `${andList(names)} no longer ${several ? 'fit' : 'fits'} on ${wall}`;
+function clause({ fate, wall }, names, { say, list }) {
+  if (fate === 'beyond') return say('{wall} ends before {names}', { wall, names: list(names) });
+  if (fate === 'gone') return say('{name} is no longer part of the plan', { name: wall });
+  return names.length > 1
+    ? say('{names} no longer fit on {wall}', { names: list(names), wall })
+    : say('{name} no longer fits on {wall}', { name: names[0], wall });
+}
+
+/** The message: one opening, its wall's fate and the opening's; several, a clause per wall. */
+function cutMessage(openings, groups, words) {
+  const { say, list } = words;
+  if (openings.length > 1)
+    return say('After this edit, {clauses}, so {names} are no longer part of the plan.', {
+      clauses: list(groups.map((group) => clause(group, group.names, words))),
+      names: list(openings.map((opening) => opening.name)),
+    });
+  const [{ fate, wall, name }] = openings;
+  if (fate === 'gone')
+    return say('After this edit, {wall} is no longer part of the plan, and {name} with it.', {
+      wall,
+      name,
+    });
+  if (fate === 'beyond')
+    return say(
+      'After this edit, {wall} ends before {name}, so {name} is no longer part of the plan.',
+      { wall, name }
+    );
+  return say(
+    'After this edit, {name} no longer fits on {wall}, so {name} is no longer part of the plan.',
+    { name, wall }
+  );
 }
 
 /**
  * The question for a cut (`cut`: the issue, with `openings`), worded from the plans before
- * (`current`) and after the edit with the openings removed (`candidate`); `focus` names the
- * openings (removed) and their walls (kept, or removed with them) for the canvas.
+ * (`current`) and after the edit with the openings removed (`candidate`), in the plan's language
+ * (`locale`, G33); `focus` names the openings (removed) and their walls (kept, or removed with
+ * them) for the canvas.
  * @returns {{ title: string, message: string, buttons: Array<{ id: string, label: string }>,
  *   focus: ReturnType<typeof buildingPlanQuestionFocus>, openingIds: string[] }}
  */
-export function openingCutQuestion({ cut, current, candidate }) {
-  const openings = cutOpenings(cut, current, candidate);
+export function openingCutQuestion({ cut, current, candidate, locale }) {
+  const words = buildingPlanQuestionWords({ locale });
+  const { say, list } = words;
+  const openings = cutOpenings(cut, current, candidate, words);
   const names = openings.map((opening) => opening.name);
   const byWall = new Map();
   for (const opening of openings) {
@@ -99,17 +125,6 @@ export function openingCutQuestion({ cut, current, candidate }) {
     byWall.get(key).names.push(opening.name);
   }
   const groups = [...byWall.values()];
-  let message;
-  if (openings.length === 1) {
-    const [{ fate, wall, name }] = openings;
-    message =
-      fate === 'gone'
-        ? `After this edit, ${wall} is no longer part of the plan, and ${name} with it.`
-        : `After this edit, ${clause(openings[0], [name], false)}, so ${name} is no longer part of the plan.`;
-  } else {
-    const clauses = groups.map((group) => clause(group, group.names, group.names.length > 1));
-    message = `After this edit, ${andList(clauses)}, so ${andList(names)} are no longer part of the plan.`;
-  }
   const named = [
     ...openings.map(({ kind, id, name }) => ({ kind, id, label: name, state: 'removed' })),
     ...groups.map(({ wallId, wall, fate }) => ({
@@ -119,15 +134,20 @@ export function openingCutQuestion({ cut, current, candidate }) {
       state: fate === 'gone' ? 'removed' : 'kept',
     })),
   ];
+  const one = openings.length === 1;
   return {
-    title:
-      openings.length === 1
-        ? `${names[0]} no longer in the plan`
-        : 'Openings no longer in the plan',
-    message,
+    title: one
+      ? say('{name} no longer in the plan', { name: names[0] })
+      : say('Openings no longer in the plan'),
+    message: cutMessage(openings, groups, words),
     buttons: [
-      { id: 'remove-openings', label: `${andList(names)} removed` },
-      { id: 'cancel', label: 'Keep the previous layout' },
+      {
+        id: 'remove-openings',
+        label: one
+          ? say('{name} removed', { name: names[0] })
+          : say('{names} removed', { names: list(names) }),
+      },
+      { id: 'cancel', label: say('Keep the previous layout') },
     ],
     focus: buildingPlanQuestionFocus({ current, candidate, named }),
     openingIds: [...(cut.openingIds || [])],

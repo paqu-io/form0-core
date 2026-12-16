@@ -89,7 +89,10 @@ function validate(snapshot) {
 /**
  * Own immutable candidate operations, accepted history, and nested editor scopes.
  * Hosts own rendering, form lifecycle events, and actual record persistence.
- * @param {{snapshot?: Object, properties?: Object, createId?: () => string, readOnly?: boolean, editingPolicy?: {inheritedChangePolicy?: 'ask'|'apply', copyCustomAnswersAutomatically?: boolean, snapping?: boolean, edgeAutoPan?: boolean, thicknessAnchor?: 'room_face'|'midline', sharedWallDrag?: 'widen'|'move_wall'}}} [options]
+ * `locale` names what an edit adds ("Pièce 2") and words its questions; `measurementSystem` ('si'
+ * or 'imperial', the form's `measurement_system`) writes the questions' values as the fields show
+ * them (G33).
+ * @param {{snapshot?: Object, properties?: Object, createId?: () => string, readOnly?: boolean, editingPolicy?: {inheritedChangePolicy?: 'ask'|'apply', copyCustomAnswersAutomatically?: boolean, snapping?: boolean, edgeAutoPan?: boolean, thicknessAnchor?: 'room_face'|'midline', sharedWallDrag?: 'widen'|'move_wall'}, locale?: string, measurementSystem?: 'si'|'imperial'}} [options]
  * @returns {Object} Portable building-plan session.
  */
 export function createBuildingPlanSession({
@@ -99,7 +102,12 @@ export function createBuildingPlanSession({
   readOnly = false,
   editingPolicy = {},
   locale = 'en',
+  measurementSystem = 'si',
 } = {}) {
+  if (!['si', 'imperial'].includes(measurementSystem))
+    throw new TypeError('measurement_system must be si or imperial');
+  // The questions' language and units (G33).
+  const speech = { locale, measurementSystem };
   editingPolicy = normalizeBuildingPlanEditingPolicy(editingPolicy);
   const specifications = copy({ ...BUILDING_PLAN_PROPERTIES, ...properties });
   let current = copy(snapshot);
@@ -402,6 +410,7 @@ export function createBuildingPlanSession({
             removedWallsQuestion(prepared.removedWalls, {
               candidate: prepared.candidate,
               specifications,
+              ...speech,
             }),
             prepared
           ),
@@ -433,7 +442,10 @@ export function createBuildingPlanSession({
         decision = null;
       } else {
         const question = questions.create(
-          withFocus(sharedValueQuestion(choice, prepared.candidate, specifications), prepared),
+          withFocus(
+            sharedValueQuestion(choice, prepared.candidate, specifications, speech),
+            prepared
+          ),
           (reply) => ({ proposal, reply }),
           () =>
             !readOnly &&
@@ -462,6 +474,7 @@ export function createBuildingPlanSession({
             current,
             specifications,
             reseats: reseatsDerivedRoom(prepared.operation),
+            ...speech,
           }),
           prepared
         ),
@@ -501,7 +514,7 @@ export function createBuildingPlanSession({
       if (prepared.defaultConflicts.length) return commit(proposal);
     }
     // Bands (4b, 4c): own values removed by a No, bands run into openings; answered in place.
-    const band = nextBandQuestion(prepared, current, decision);
+    const band = nextBandQuestion(prepared, current, decision, speech);
     if (band.question) {
       const question = questions.create(
         withFocus(band.question, prepared),

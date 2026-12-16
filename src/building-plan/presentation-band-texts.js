@@ -1,6 +1,7 @@
 /**
  * The ring beam and bands' words (bands 1, 2026-11-24), merged into the plan's translations by
- * `presentation.js`. Keys are the English labels without their unit.
+ * `presentation.js`. Keys are the English labels without their unit. Each band's underside, depth
+ * and width are named by the plan's questions (G33).
  */
 export const BAND_TEXTS = Object.freeze({
   fr: {
@@ -19,6 +20,10 @@ export const BAND_TEXTS = Object.freeze({
     'Lintel band depth': 'Hauteur du bandeau de linteau',
     'Sill band underside': "Sous-face du bandeau d'allège",
     'Sill band depth': "Hauteur du bandeau d'allège",
+    'Ring beam underside': 'Sous-face du chaînage',
+    'Ring beam width': 'Largeur du chaînage',
+    'Lintel band width': 'Largeur du bandeau de linteau',
+    'Sill band width': "Largeur du bandeau d'allège",
     Yes: 'Oui',
     No: 'Non',
     'Spans the whole wall. For part of it, set it to No on the wall and add the beam yourself.':
@@ -42,6 +47,10 @@ export const BAND_TEXTS = Object.freeze({
     'Lintel band depth': 'Altezza della fascia architravi',
     'Sill band underside': 'Intradosso della fascia davanzali',
     'Sill band depth': 'Altezza della fascia davanzali',
+    'Ring beam underside': 'Intradosso del cordolo',
+    'Ring beam width': 'Larghezza del cordolo',
+    'Lintel band width': 'Larghezza della fascia architravi',
+    'Sill band width': 'Larghezza della fascia davanzali',
     Yes: 'Sì',
     No: 'No',
     'Spans the whole wall. For part of it, set it to No on the wall and add the beam yourself.':
@@ -65,6 +74,10 @@ export const BAND_TEXTS = Object.freeze({
     'Lintel band depth': 'Canto de la banda de dinteles',
     'Sill band underside': 'Cara inferior de la banda de alféizares',
     'Sill band depth': 'Canto de la banda de alféizares',
+    'Ring beam underside': 'Cara inferior del zuncho perimetral',
+    'Ring beam width': 'Anchura del zuncho perimetral',
+    'Lintel band width': 'Anchura de la banda de dinteles',
+    'Sill band width': 'Anchura de la banda de alféizares',
     Yes: 'Sí',
     No: 'No',
     'Spans the whole wall. For part of it, set it to No on the wall and add the beam yourself.':

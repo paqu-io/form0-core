@@ -10,10 +10,12 @@ import { bandRemovalQuestion, keepOwnBands, removedOwnBands } from './band-remov
  * @param {object} prepared the session's prepared edit (its candidate changed in place)
  * @param {object} before the plan before the edit
  * @param {string | null} decision the reply to the question asked last, if it was one of these
+ * @param {{ locale?: string, measurementSystem?: string }} [options] the plan's language and
+ *   units, for the questions' words (G33)
  * @returns {{ question: object | null, changed: boolean }} the next question to ask, and whether
  *   an answer changed the candidate
  */
-export function nextBandQuestion(prepared, before, decision) {
+export function nextBandQuestion(prepared, before, decision, options = {}) {
   let changed = false;
   if (decision === 'remove' || decision === 'keep-bands') prepared.bandRemoval = decision;
   if (decision === 'fit' || decision === 'keep') prepared.bandAnswer = decision;
@@ -21,7 +23,7 @@ export function nextBandQuestion(prepared, before, decision) {
   if (!prepared.bandRemovalDone) {
     const removed = removedOwnBands(before, prepared.candidate, prepared.operation);
     if (removed.length && !prepared.bandRemoval)
-      return { question: bandRemovalQuestion(removed), changed };
+      return { question: bandRemovalQuestion(removed, options), changed };
     if (removed.length && prepared.bandRemoval === 'keep-bands') {
       keepOwnBands(removed);
       changed = true;
@@ -31,7 +33,7 @@ export function nextBandQuestion(prepared, before, decision) {
 
   const clashes = prepared.bandAnswer === 'keep' ? [] : newBandClashes(before, prepared.candidate);
   if (clashes.length && !prepared.bandAnswer)
-    return { question: bandClashQuestion(clashes), changed };
+    return { question: bandClashQuestion(clashes, options), changed };
   if (clashes.length && prepared.bandAnswer === 'fit') {
     fitOpenings(clashes);
     changed = true;

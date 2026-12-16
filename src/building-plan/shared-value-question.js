@@ -1,49 +1,10 @@
-import { BUILDING_PLAN_MEASURES } from '../schema/building-plan-measures.js';
-import { buildingPlanFloorTitle } from './row-title.js';
 import { bandEntryLabel } from './derive/band-join-values.js';
-
-export const plainLabel = (field) => (field?.label || '').replace(/\s*[[(](?:m|mm)[\])]$/, '');
-const round = (value, digits) => Number(value.toFixed(digits));
-
-/** A value as a person reads it: metres and millimetres for dimensions, labels for choices. */
-export function formatValue(value, property) {
-  if (value == null || value === '') return 'empty';
-  if (typeof value === 'number') {
-    const measure = BUILDING_PLAN_MEASURES[property];
-    if (measure === 'thickness') return `${round(value * 1000, 0)} mm`;
-    if (measure === 'length') return `${round(value, 3)} m`;
-    return String(value);
-  }
-  if (typeof value === 'object') {
-    const labels = [...(value.choice || value.choices || []), ...(value.other || [])].map(
-      (entry) => entry.label ?? entry.value
-    );
-    return labels.length ? labels.join(', ') : 'empty';
-  }
-  return String(value);
-}
+import { buildingPlanQuestionWords } from './question-words.js';
 
 const nameText = (value) =>
   typeof value === 'string'
     ? value
     : (value?.other?.[0]?.label ?? value?.choice?.[0]?.label ?? value?.choice?.[0]?.value);
-
-/** Who gave a candidate value: a room's or floor's name, else its position. */
-export function sourceName(snapshot, id) {
-  for (const floor of snapshot.floors) {
-    if (floor.id === id)
-      return buildingPlanFloorTitle((name) => floor.values?.[name]) || 'the floor';
-    const index = floor.rooms.findIndex((room) => room.id === id);
-    if (index >= 0) return nameText(floor.rooms[index].values?.room_name) || `Room ${index + 1}`;
-    for (const wall of floor.walls)
-      for (const side of wall.sides || [])
-        if (side.id === id) {
-          const room = floor.rooms.find((entry) => entry.id === side.roomId);
-          return room ? nameText(room.values?.room_name) || 'a room' : 'the outside';
-        }
-  }
-  return 'another source';
-}
 
 /** A room's position on its floor (1-based), for telling rooms with the same name apart. */
 function roomNumber(snapshot, id) {
@@ -101,27 +62,21 @@ function wallId(snapshot, id) {
   return id;
 }
 
-const listed = (names) =>
-  names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-
-export function specificationFor(specifications, key) {
-  const entries = Object.values(specifications).filter((entry) => entry.property === key);
-  return entries.find((entry) => entry.nodeKey === 'walls') || entries[0];
-}
-
 /** What a difference is about, as a person reads it: the field, and the side for a surface. */
-function entryLabel(entry, choice, snapshot, specifications) {
-  if (entry.kind === 'band') return bandEntryLabel(entry);
-  const field =
-    plainLabel(specificationFor(specifications, entry.key)?.field) ||
-    (entry.key === 'wall_label' ? 'Wall label' : entry.key);
+function entryLabel(entry, choice, snapshot, specifications, words) {
+  if (entry.kind === 'band') return words.t(bandEntryLabel(entry));
+  const field = words.field(
+    specifications,
+    entry.key,
+    entry.key === 'wall_label' ? 'Wall label' : entry.key
+  );
   if (entry.kind !== 'side') return field;
   let roomId = null;
   for (const floor of snapshot.floors)
     for (const wall of floor.walls)
       if (wall.id === choice.subjectId)
         roomId = wall.sides.find((side) => side.id === entry.sideId)?.roomId ?? null;
-  return roomId ? `${field} on ${sourceName(snapshot, roomId)}'s side` : `${field} on the outside`;
+  return words.onSide(field, snapshot, roomId);
 }
 
 /**
@@ -129,19 +84,21 @@ function entryLabel(entry, choice, snapshot, specifications) {
  * for a rejoin. `rooms` are the room names alone; `names` add the wall when one room gives two
  * sets of values (two of its walls join one).
  */
-function optionNames(choice, snapshot) {
+function optionNames(choice, snapshot, words) {
   if (choice.origin === 'rejoin') {
-    const names = choice.options.map((option, index) => option.label || `portion ${index + 1}`);
+    const names = choice.options.map(
+      (option, index) => option.label || words.say('portion {number}', { number: index + 1 })
+    );
     return { names, rooms: names };
   }
-  const base = choice.options.map((option) => sourceName(snapshot, option.id));
+  const base = choice.options.map((option) => words.source(snapshot, option.id));
   const rooms = base.map((name, index) => {
     const { id } = choice.options[index];
     const clash = choice.options.some(
       (other, at) => at !== index && base[at] === name && other.id !== id
     );
     const number = clash ? roomNumber(snapshot, id) : null;
-    return number ? `${name} (room ${number})` : name;
+    return number ? words.say('{name} (room {number})', { name, number }) : name;
   });
   const names = rooms.map((name, index) => {
     const { id, label } = choice.options[index];
@@ -156,58 +113,78 @@ function optionNames(choice, snapshot) {
  * `shared-value-choices.js`), in words a person reads: which wall, which rooms or portions, the
  * fields' labels and the values with units. One difference keeps the wording decided on
  * 2026-11-16; several are summarised in one question with one choice of whose values apply, and
- * a mixed result is edited on the wall afterwards. English for now, as every BuildingPlan question
- * (translating them is a recorded follow-up).
+ * a mixed result is edited on the wall afterwards. In the plan's language and units (G33,
+ * `options`: `{ locale, measurementSystem }`).
  */
-export function sharedValueQuestion(choice, snapshot, specifications) {
-  const { names, rooms } = optionNames(choice, snapshot);
-  const fields = choice.entries.map((entry) => entryLabel(entry, choice, snapshot, specifications));
+export function sharedValueQuestion(choice, snapshot, specifications, options = {}) {
+  const words = buildingPlanQuestionWords(options);
+  const { say, list } = words;
+  const { names, rooms } = optionNames(choice, snapshot, words);
+  const fields = choice.entries.map((entry) =>
+    entryLabel(entry, choice, snapshot, specifications, words)
+  );
   const format = (index, at) =>
-    formatValue(choice.options[index].values[at], choice.entries[at].key);
+    words.value(choice.options[index].values[at], choice.entries[at].key);
   const rejoin = choice.origin === 'rejoin';
   const labelChosen = choice.entries.some(
     (entry) => entry.kind === 'answer' && entry.key === 'wall_label'
   );
   const wall = wallName(snapshot, choice.subjectId, !labelChosen);
-  const subject = rejoin
-    ? listed(names)
-    : `${wall ? `Wall ${wall}` : 'This wall'} is shared by ${listed([...new Set(rooms)])}, which`;
-  const cancel = { id: 'cancel', label: rejoin ? 'Cancel rejoin' : 'Cancel edit' };
+  const subject = wall ? say('Wall {label}', { label: wall }) : say('This wall');
+  const sharedBy = list([...new Set(rooms)]);
+  const cancel = { id: 'cancel', label: rejoin ? say('Cancel rejoin') : say('Cancel edit') };
   // The wall the values are for, for the canvas (G34).
   const named = wall
     ? [{ kind: 'wall', id: wallId(snapshot, choice.subjectId), label: wall, state: 'kept' }]
     : [];
-  if (choice.entries.length === 1)
+  if (choice.entries.length === 1) {
+    const field = fields[0];
     return {
       named,
-      title: rejoin ? 'Rejoin: choose one value' : 'Shared wall: choose one value',
+      title: rejoin ? say('Rejoin: choose one value') : say('Shared wall: choose one value'),
       message: rejoin
-        ? `${subject} have different values for ${fields[0]}. Choose the one the rejoined wall keeps; you can still change it on the wall later.`
-        : `${subject} give different values for ${fields[0]}. Choose the one that applies to this wall; you can still change it on the wall later.`,
+        ? say(
+            '{names} have different values for {field}. Choose the one the rejoined wall keeps; you can still change it on the wall later.',
+            { names: list(names), field }
+          )
+        : say(
+            '{subject} is shared by {rooms}, which give different values for {field}. Choose the one that applies to this wall; you can still change it on the wall later.',
+            { subject, rooms: sharedBy, field }
+          ),
       buttons: [
         ...names.map((name, index) => ({
           id: `candidate:${index}`,
-          label: `${name}: ${format(index, 0)}`,
+          label: words.labelled(name, format(index, 0)),
         })),
         cancel,
       ],
     };
-  const differences = fields
-    .map(
+  }
+  const differences = words.series(
+    fields.map(
       (field, at) =>
         `${field} (${names.map((name, index) => `${name} ${format(index, at)}`).join(', ')})`
     )
-    .join('; ');
+  );
   return {
     named,
     title: rejoin
-      ? 'Rejoin: choose which values to keep'
-      : 'Shared wall: choose whose values apply',
+      ? say('Rejoin: choose which values to keep')
+      : say('Shared wall: choose whose values apply'),
     message: rejoin
-      ? `${subject} have different values: ${differences}. Choose which values the rejoined wall keeps; you can still change each one on the wall later.`
-      : `${subject} give different values: ${differences}. Choose whose values apply to this wall; you can still change each one on the wall later.`,
+      ? say(
+          '{names} have different values: {differences}. Choose which values the rejoined wall keeps; you can still change each one on the wall later.',
+          { names: list(names), differences }
+        )
+      : say(
+          '{subject} is shared by {rooms}, which give different values: {differences}. Choose whose values apply to this wall; you can still change each one on the wall later.',
+          { subject, rooms: sharedBy, differences }
+        ),
     buttons: [
-      ...names.map((name, index) => ({ id: `candidate:${index}`, label: `${name}'s values` })),
+      ...names.map((name, index) => ({
+        id: `candidate:${index}`,
+        label: say("{name}'s values", { name }),
+      })),
       cancel,
     ],
   };

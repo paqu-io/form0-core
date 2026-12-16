@@ -1,4 +1,4 @@
-import { formatValue, plainLabel, sourceName, specificationFor } from './shared-value-question.js';
+import { buildingPlanQuestionWords } from './question-words.js';
 
 /**
  * Walls an edit removes with answers or records of their own: a stretch buried inside other walls
@@ -19,110 +19,138 @@ function wallLabel(snapshot, floorId, wallId) {
  * "Surface finish on Bathroom's side: Wallpaper", "2 records in Observations", "Lintel band
  * underside: 2.6 m" (a band row's own value, G36).
  */
-function lostText(entry, snapshot, specifications) {
-  if (entry.band) return `${entry.band} ${entry.key}: ${formatValue(entry.value, entry.property)}`;
-  const where =
-    entry.scope === 'wall'
-      ? ''
-      : entry.roomId
-        ? ` on ${sourceName(snapshot, entry.roomId)}'s side`
-        : ' on the outside';
+function lostText(entry, snapshot, specifications, words) {
+  const { say } = words;
+  if (entry.band)
+    return words.labelled(
+      words.t(`${entry.band} ${entry.key}`),
+      words.value(entry.value, entry.property)
+    );
+  const where = (field) =>
+    entry.scope === 'wall' ? field : words.onSide(field, snapshot, entry.roomId ?? null);
   if (entry.collection) {
-    const field =
-      plainLabel(specificationFor(specifications, entry.collection)?.field) || entry.collection;
-    return `${entry.count} ${entry.count === 1 ? 'record' : 'records'} in ${field}${where}`;
+    const field = where(words.field(specifications, entry.collection));
+    return entry.count === 1
+      ? say('1 record in {field}', { field })
+      : say('{count} records in {field}', { count: entry.count, field });
   }
-  const field =
-    plainLabel(specificationFor(specifications, entry.property)?.field) || entry.property;
-  return `${field}${where}: ${formatValue(entry.value, entry.property)}`;
+  return words.labelled(
+    where(words.field(specifications, entry.property)),
+    words.value(entry.value, entry.property)
+  );
 }
 
-/** What the first button names: the one value or the records, else "its answers". */
-function lostShort([entry, ...rest]) {
-  if (rest.length || !entry) return 'its answers';
-  if (entry.collection) return `its ${entry.count === 1 ? 'record' : `${entry.count} records`}`;
-  return `its ${formatValue(entry.value, entry.property)}`;
+/** The first button, naming what goes: the one value or the records, else "its answers". */
+function removedOne({ name, lost: [entry, ...rest] }, words) {
+  const { say } = words;
+  if (rest.length || !entry) return say('{name} removed, with its answers', { name });
+  if (!entry.collection)
+    return say('{name} removed, with its {value}', {
+      name,
+      value: words.value(entry.value, entry.property),
+    });
+  return entry.count === 1
+    ? say('{name} removed, with its record', { name })
+    : say('{name} removed, with its {count} records', { name, count: entry.count });
 }
-
-/** "a and b", "a, b and c". */
-const andList = (items) =>
-  items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0];
 
 /** What happens to a wall: "W7.1 lies inside W2", "W3 is no longer part of the plan". */
-const fate = ({ reason, name, covering }) =>
+const fate = ({ reason, name, covering }, { say }) =>
   reason === 'gone'
-    ? `${name} is no longer part of the plan`
-    : `${name} lies inside ${covering || 'other walls'}`;
+    ? say('{name} is no longer part of the plan', { name })
+    : say('{name} lies inside {covering}', { name, covering });
 
 /**
  * The question for the walls an edit removes (`removedWalls`: the write-back's, with `floorId`),
  * worded from what the canvas shows: the edit done, the walls gone. Buttons name each result.
  * `named`: each wall removed, then the wall it lies inside, kept, for the canvas to show (G34).
+ * In the plan's language and units (G33): `locale`, `measurementSystem`.
  */
-export function removedWallsQuestion(removed, { candidate, specifications }) {
-  const walls = removed.map((entry) => ({
-    reason: entry.reason,
-    name: entry.label || 'A wall',
-    covering: (entry.coveringId && wallLabel(candidate, entry.floorId, entry.coveringId)) || null,
-    lost: entry.lost,
-    text: entry.lost.map((lost) => lostText(lost, candidate, specifications)),
-  }));
+export function removedWallsQuestion(
+  removed,
+  { candidate, specifications, locale, measurementSystem }
+) {
+  const words = buildingPlanQuestionWords({ locale, measurementSystem });
+  const walls = removed.map((entry) => {
+    const covering = entry.coveringId && wallLabel(candidate, entry.floorId, entry.coveringId);
+    return {
+      reason: entry.reason,
+      name: entry.label || words.say('A wall'),
+      label: covering || null,
+      covering: covering || words.say('other walls'),
+      lost: entry.lost,
+      text: entry.lost.map((lost) => lostText(lost, candidate, specifications, words)),
+    };
+  });
   const named = removed.flatMap((entry, index) => [
     { kind: 'wall', id: entry.wallId, label: walls[index].name, state: 'removed' },
-    ...(entry.reason === 'inside' && walls[index].covering
-      ? [{ kind: 'wall', id: entry.coveringId, label: walls[index].covering, state: 'kept' }]
+    ...(entry.reason === 'inside' && walls[index].label
+      ? [{ kind: 'wall', id: entry.coveringId, label: walls[index].label, state: 'kept' }]
       : []),
   ]);
-  const question = removedWallsText(walls);
-  return { ...question, named };
+  return { ...removedWallsText(walls, words), named };
 }
 
-function removedWallsText(walls) {
-  const keep = { id: 'cancel', label: 'Keep the previous layout' };
+function removedWallsText(walls, words) {
+  const { say } = words;
+  const keep = { id: 'cancel', label: say('Keep the previous layout') };
   if (walls.length === 1) {
     const [wall] = walls;
-    const { name, lost, text } = wall;
-    const buttons = [
-      { id: 'remove-walls', label: `${name} removed, with ${lostShort(lost)}` },
-      keep,
-    ];
+    const { name, covering } = wall;
+    const answers = words.series(wall.text);
+    const buttons = [{ id: 'remove-walls', label: removedOne(wall, words) }, keep];
     if (wall.reason === 'gone')
       return {
-        title: `${name} no longer in the plan`,
-        message: `After this edit, ${fate(wall)}. Its own answers go with it: ${text.join('; ')}.`,
+        title: say('{name} no longer in the plan', { name }),
+        message: say(
+          'After this edit, {name} is no longer part of the plan. Its own answers go with it: {answers}.',
+          { name, answers }
+        ),
         buttons,
       };
-    const inside = wall.covering || 'other walls';
     return {
-      title: `${name} inside ${inside}`,
-      message: `After this edit, ${fate(wall)} and is no longer a wall of its own. Its own answers go with it: ${text.join('; ')}.`,
+      title: say('{name} inside {covering}', { name, covering }),
+      message: say(
+        'After this edit, {name} lies inside {covering} and is no longer a wall of its own. Its own answers go with it: {answers}.',
+        { name, covering, answers }
+      ),
       buttons,
     };
   }
-  const listed = walls.map(({ name, text }) => `${name}, ${text.join(', ')}`).join('; ');
-  const answers = `Their own answers go with them: ${listed}.`;
+  const list = words.series(walls.map(({ name, text }) => `${name}, ${text.join(', ')}`));
   const buttons = [
     {
       id: 'remove-walls',
-      label: `${andList(walls.map((wall) => wall.name))} removed, with their answers`,
+      label: say('{names} removed, with their answers', {
+        names: words.list(walls.map((wall) => wall.name)),
+      }),
     },
     keep,
   ];
   if (walls.every((wall) => wall.reason === 'gone'))
     return {
-      title: 'Walls no longer in the plan',
-      message: `After this edit, these walls are no longer part of the plan. ${answers}`,
+      title: say('Walls no longer in the plan'),
+      message: say(
+        'After this edit, these walls are no longer part of the plan. Their own answers go with them: {list}.',
+        { list }
+      ),
       buttons,
     };
   if (walls.every((wall) => wall.reason !== 'gone'))
     return {
-      title: 'Walls inside other walls',
-      message: `After this edit, these walls lie inside other walls and are no longer walls of their own. ${answers}`,
+      title: say('Walls inside other walls'),
+      message: say(
+        'After this edit, these walls lie inside other walls and are no longer walls of their own. Their own answers go with them: {list}.',
+        { list }
+      ),
       buttons,
     };
   return {
-    title: 'Walls removed by this edit',
-    message: `After this edit, ${andList(walls.map(fate))}. ${answers}`,
+    title: say('Walls removed by this edit'),
+    message: say('After this edit, {fates}. Their own answers go with them: {list}.', {
+      fates: words.list(walls.map((wall) => fate(wall, words))),
+      list,
+    }),
     buttons,
   };
 }

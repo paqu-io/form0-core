@@ -25,7 +25,9 @@ const keyOf = (part) => part.repeatableKey || part.key;
 
 /**
  * Connect normal nested row lifetimes to one floor transaction. Hosts continue to own their
- * engines, validation, lifecycle events, and Save/Cancel controls.
+ * engines, validation, lifecycle events, and Save/Cancel controls. `locale` and
+ * `measurementSystem` (the form's `measurement_system`) are the session's: the plan's questions
+ * are worded in them (G33).
  */
 export function createBuildingPlanEditor(options) {
   const createId = options.createId || generateUuidV7;

@@ -1,7 +1,9 @@
 import { BUILDING_PLAN_MEASURES } from '../schema/building-plan-measures.js';
 import { createFieldTagPresentation } from './field-tag.js';
+import { buildingPlanDisplayUnit, convertBuildingPlanValue } from './display-units.js';
 import { BAND_TEXTS } from './presentation-band-texts.js';
 import { TAG_TEXTS } from './presentation-tag-texts.js';
+import { QUESTION_TEXTS } from './question-texts.js';
 import {
   buildingPlanLengthStep,
   formatBuildingPlanLength,
@@ -251,6 +253,22 @@ export function normalizeBuildingPlanLocale(locale = 'en') {
   return ['en', 'fr', 'it', 'es'].includes(language) ? language : 'en';
 }
 
+/**
+ * The plan's words in a language: field labels, band and tag texts, and the questions' sentences
+ * (G33), each keyed by its English; English, or a text none of them knows, as it is.
+ * @param {string} [locale]
+ * @returns {(text: string) => string}
+ */
+export function buildingPlanTranslator(locale = 'en') {
+  const language = normalizeBuildingPlanLocale(locale);
+  return (text) =>
+    TRANSLATIONS[language]?.[text] ||
+    BAND_TEXTS[language]?.[text] ||
+    TAG_TEXTS[language]?.[text] ||
+    QUESTION_TEXTS[language]?.[text] ||
+    text;
+}
+
 export function createBuildingPlanPresentation({
   metadata = [],
   measurementSystem = 'si',
@@ -276,48 +294,23 @@ export function createBuildingPlanPresentation({
         )
           entries.set(entry.dataName, entry);
   }
-  const t = (text) =>
-    TRANSLATIONS[language]?.[text] ||
-    BAND_TEXTS[language]?.[text] ||
-    TAG_TEXTS[language]?.[text] ||
-    text;
+  const t = buildingPlanTranslator(language);
   const managed = (field) => entries.get(field.data_name) || entries.get(field.key);
-  // An area in m² or ft² (step 6, 2, unit 6: a room's area).
-  const UNITS = {
-    si: { length: 'm', thickness: 'mm', area: 'm²' },
-    imperial: { length: 'ft', thickness: 'in', area: 'ft²' },
-  };
-  const unitFor = (kind = 'length') =>
-    UNITS[measurementSystem][kind] || UNITS[measurementSystem].length;
-  const FACTORS = {
-    m: 1,
-    mm: 1000,
-    'm²': 1,
-    ft: 1 / 0.3048,
-    in: 1 / 0.0254,
-    'ft²': 1 / 0.3048 ** 2,
-  };
-  const factorFor = (kind) => FACTORS[unitFor(kind)];
+  const unitFor = (kind = 'length') => buildingPlanDisplayUnit(measurementSystem, kind).unit;
+  const factorFor = (kind) => buildingPlanDisplayUnit(measurementSystem, kind).factor;
   const kindFor = (field) => {
     const entry = managed(field);
     if (!entry || field.type !== 'NumericField') return null;
     return BUILDING_PLAN_MEASURES[entry.originalDataName] || null;
   };
-  const convert = (value, factor) =>
-    typeof value === 'number' && Number.isFinite(value)
-      ? Number((value * factor).toPrecision(14))
-      : value;
-  // Shown as the canvas shows lengths (2026-11-24: a beam following a wall read 5.71405): metres
-  // to the millimetre (4c-3; it was the centimetre, which hid a typed 0.905), millimetres whole,
-  // feet to the hundredth, inches to the tenth; areas to the hundredth of a m², the tenth of a
-  // ft². Stored values keep their precision; a field only writes what is typed (`fromDisplay`).
-  const DECIMALS = { m: 3, mm: 0, ft: 2, in: 1, 'm²': 2, 'ft²': 1 };
+  const convert = convertBuildingPlanValue;
+  // Stored values keep their precision; a field only writes what is typed (`fromDisplay`).
   const toDisplay = (field, value) => {
     const kind = kindFor(field);
     if (!kind) return value;
     const shown = convert(value, factorFor(kind));
     return typeof shown === 'number' && Number.isFinite(shown)
-      ? Number(shown.toFixed(DECIMALS[unitFor(kind)]))
+      ? Number(shown.toFixed(buildingPlanDisplayUnit(measurementSystem, kind).decimals))
       : shown;
   };
   const fromDisplay = (field, value) => {

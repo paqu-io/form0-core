@@ -1,4 +1,4 @@
-import { formatValue, plainLabel, specificationFor } from './shared-value-question.js';
+import { buildingPlanQuestionWords } from './question-words.js';
 
 /** A wall as the canvas labels it; `undefined` when it is not on the plan. */
 function wallLabel(snapshot, floorId, wallId) {
@@ -13,14 +13,14 @@ function wallLabel(snapshot, floorId, wallId) {
  * asking (the edit with the new defaults), the wall it came from when the edit divided it, whether
  * it changes exposure, and each value from before to after.
  */
-function describe(inherited, { candidate, current, specifications }) {
+function describe(inherited, { candidate, current, specifications }, words) {
   const walls = new Map();
   for (const change of inherited) {
     const wall = candidate.floors
       .find((floor) => floor.id === change.floorId)
       ?.walls.find((entry) => entry.id === change.wallId);
     if (!walls.has(change.wallId)) {
-      const label = wallLabel(candidate, change.floorId, change.wallId) || 'This wall';
+      const label = wallLabel(candidate, change.floorId, change.wallId) || words.say('This wall');
       const from =
         change.fromWallId && change.fromWallId !== change.wallId
           ? wallLabel(current, change.floorId, change.fromWallId)
@@ -28,17 +28,17 @@ function describe(inherited, { candidate, current, specifications }) {
       walls.set(change.wallId, {
         id: change.wallId,
         label,
-        name: from && from !== label ? `${label} (part of ${from})` : label,
+        name:
+          from && from !== label ? words.say('{label} (part of {from})', { label, from }) : label,
         plain: !from || from === label,
         becomes: change.exposureChanged ? wall?.exposure : null,
         values: [],
       });
     }
     walls.get(change.wallId).values.push({
-      field:
-        plainLabel(specificationFor(specifications, change.property)?.field) || change.property,
-      before: formatValue(change.before, change.property),
-      after: formatValue(change.after, change.property),
+      field: words.field(specifications, change.property),
+      before: words.value(change.before, change.property),
+      after: words.value(change.after, change.property),
     });
   }
   return [...walls.values()];
@@ -48,24 +48,44 @@ function describe(inherited, { candidate, current, specifications }) {
  * The message for one change, from what the canvas shows while asking (the edit with the new
  * defaults, G27): the wall, its value now, and what it was.
  */
-function oneChange({ name, plain, becomes, values: [value] }) {
-  const was = `It was ${value.before}.`;
+function oneChange({ name, plain, becomes, values: [value] }, { say }) {
+  const { field, after, before } = value;
+  const params = { name, field, after, before };
+  if (becomes === 'interior')
+    return say(
+      '{name} is now an interior wall: its {field} is shown at the interior default, {after}. It was {before}.',
+      params
+    );
   if (becomes)
-    return `${name} is now an ${becomes} wall: its ${value.field} is shown at the ${becomes} default, ${value.after}. ${was}`;
+    return say(
+      '{name} is now an exterior wall: its {field} is shown at the exterior default, {after}. It was {before}.',
+      params
+    );
   return plain
-    ? `${name}'s ${value.field} is shown at the new default, ${value.after}. ${was}`
-    : `The ${value.field} of ${name} is shown at the new default, ${value.after}. ${was}`;
+    ? say("{name}'s {field} is shown at the new default, {after}. It was {before}.", params)
+    : say('The {field} of {name} is shown at the new default, {after}. It was {before}.', params);
 }
 
 /** The message for several: each wall, what it becomes, its values now and before. */
-function severalChanges(walls) {
-  const parts = walls.map(
-    ({ name, becomes, values }) =>
-      `${name}${becomes ? `, now ${becomes}` : ''}: ${values
-        .map(({ field, before, after }) => `${field} ${after} (was ${before})`)
-        .join(', ')}`
-  );
-  return `These values are shown at their new defaults: ${parts.join('; ')}.`;
+function severalChanges(walls, words) {
+  const { say } = words;
+  const parts = walls.map(({ name, becomes, values }) => {
+    const listed = values.map((value) => say('{field} {after} (was {before})', value)).join(', ');
+    if (becomes === 'interior')
+      return say('{name}, now interior: {values}', { name, values: listed });
+    if (becomes) return say('{name}, now exterior: {values}', { name, values: listed });
+    return words.labelled(name, listed);
+  });
+  return say('These values are shown at their new defaults: {walls}.', {
+    walls: words.series(parts),
+  });
+}
+
+/** The first button when one value changes: the value with the default it takes. */
+function defaultLabel({ after }, becomes, { say }) {
+  if (becomes === 'interior') return say('{value}, interior default', { value: after });
+  if (becomes) return say('{value}, exterior default', { value: after });
+  return say('{value}, new default', { value: after });
 }
 
 /**
@@ -76,6 +96,7 @@ function severalChanges(walls) {
  * `reseats`: the previous values ('preserve') prepare the edit again at the current widths, so a
  * width a contact formed or broke is kept; otherwise only answers are restored.
  * The buttons name each result, not a verb: the canvas shows one of them while asking (G32).
+ * In the plan's language and units (G33): `locale`, `measurementSystem`.
  */
 export function reviewQuestion({
   inherited,
@@ -84,25 +105,37 @@ export function reviewQuestion({
   current,
   specifications,
   reseats = false,
+  locale,
+  measurementSystem,
 }) {
-  const walls = describe(inherited, { candidate, current, specifications });
+  const words = buildingPlanQuestionWords({ locale, measurementSystem });
+  const { say } = words;
+  const walls = describe(inherited, { candidate, current, specifications }, words);
   const [change] = inherited;
   // The values on the buttons when one changes and the previous value is kept by 'preserve'.
   const named =
     inherited.length === 1 &&
     (reseats || !(change.property === 'wall_thickness' && change.exposureChanged));
-  const copying = (label) =>
-    transfers.length ? `${label}${label.includes(',') ? ',' : ''} and copy answers` : label;
+  // After a label with a comma of its own ("New defaults, as shown"), English puts one before
+  // "and copy answers"; decided on the English, as a translation's decimal comma doesn't count.
+  const copying = (label, comma = true) => {
+    if (!transfers.length) return label;
+    return comma
+      ? say('{choice}, and copy answers', { choice: label })
+      : say('{choice} and copy answers', { choice: label });
+  };
   const value = walls[0]?.values[0];
   return {
     // The walls whose values change, as the message labels them, for the canvas (G34).
     named: walls.map(({ id, label }) => ({ kind: 'wall', id, label, state: 'kept' })),
-    title: 'Review wall changes',
+    title: say('Review wall changes'),
     message: [
-      inherited.length === 1 ? oneChange(walls[0]) : '',
-      inherited.length > 1 ? severalChanges(walls) : '',
+      inherited.length === 1 ? oneChange(walls[0], words) : '',
+      inherited.length > 1 ? severalChanges(walls, words) : '',
       transfers.length
-        ? 'This split copies explicit custom answers and records to the resulting pieces. Confirm that copying is appropriate.'
+        ? say(
+            'This split copies explicit custom answers and records to the resulting pieces. Confirm that copying is appropriate.'
+          )
         : '',
     ]
       .filter(Boolean)
@@ -112,20 +145,21 @@ export function reviewQuestion({
           {
             id: 'apply',
             label: copying(
-              named
-                ? `${value.after}, ${walls[0].becomes ? `${walls[0].becomes} default` : 'new default'}`
-                : 'New defaults, as shown'
+              named ? defaultLabel(value, walls[0].becomes, words) : say('New defaults, as shown')
             ),
           },
           {
             id: 'preserve',
-            label: copying(named ? `${value.before}, as before` : 'Previous values'),
+            label: copying(
+              named ? say('{value}, as before', { value: value.before }) : say('Previous values'),
+              named
+            ),
           },
-          { id: 'cancel', label: 'Cancel operation' },
+          { id: 'cancel', label: say('Cancel operation') },
         ]
       : [
-          { id: 'apply', label: 'Copy answers' },
-          { id: 'cancel', label: 'Cancel operation' },
+          { id: 'apply', label: say('Copy answers') },
+          { id: 'cancel', label: say('Cancel operation') },
         ],
   };
 }

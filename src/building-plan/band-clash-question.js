@@ -1,6 +1,6 @@
 import { buildingPlanProblems } from './plan-problems.js';
 import { bandOf } from './band-rows.js';
-import { nameOf } from './wall-children.js';
+import { buildingPlanQuestionWords } from './question-words.js';
 import { cleanLength as clean } from './geometry.js';
 
 /**
@@ -83,45 +83,55 @@ function byOpening(clashes) {
   return [...groups.values()];
 }
 
-const listed = (names) =>
-  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 const SHOWN = 4;
 
 /**
- * The question's title, message and buttons.
+ * The question's title, message and buttons, in the plan's language (G33, `options`:
+ * `{ locale }`).
  * @param {ReturnType<typeof newBandClashes>} clashes
  */
-export function bandClashQuestion(clashes) {
+export function bandClashQuestion(clashes, options = {}) {
+  const words = buildingPlanQuestionWords(options);
+  const { say, list } = words;
   const groups = byOpening(clashes);
-  const bands = [...new Set(clashes.map(({ band }) => nameOf(band)))];
+  const bands = list([...new Set(clashes.map(({ band }) => words.opening(band)))]);
   const named = (group) =>
-    `${nameOf(group.opening)} (${group.wall.values?.wall_label || group.wall.autoLabel})`;
+    `${words.opening(group.opening)} (${group.wall.values?.wall_label || group.wall.autoLabel})`;
   const shown = groups.slice(0, SHOWN).map(named);
   const more = groups.length - shown.length;
-  const openings = more ? [...shown, `${more} more`] : shown;
+  const openings = list(more ? [...shown, say('{count} more', { count: more })] : shown);
   const stuck = groups.filter((group) => !fitToBands(group.opening, group.bands)).map(named);
-  const count = groups.length === 1 ? '1 opening' : `${groups.length} openings`;
+  const names = list(stuck);
   return {
     // The openings the message names, for the canvas (G34).
     named: groups.slice(0, SHOWN).map(({ opening }) => ({
       kind: opening.type === 'window' ? 'window' : 'door',
       id: opening.id,
-      label: nameOf(opening),
+      label: words.opening(opening),
       state: 'kept',
     })),
-    title: 'Openings in the way',
+    title: say('Openings in the way'),
     message: [
-      `This edit runs ${listed(bands)} into ${count}: ${listed(openings)}.`,
-      stuck.length
-        ? `${listed(stuck)} would keep no height: fitting leaves ${stuck.length === 1 ? 'it' : 'them'} as ${stuck.length === 1 ? 'it is' : 'they are'}.`
+      groups.length === 1
+        ? say('This edit runs {bands} into 1 opening: {openings}.', { bands, openings })
+        : say('This edit runs {bands} into {count} openings: {openings}.', {
+            bands,
+            count: groups.length,
+            openings,
+          }),
+      stuck.length === 1
+        ? say('{names} would keep no height: fitting leaves it as it is.', { names })
+        : '',
+      stuck.length > 1
+        ? say('{names} would keep no height: fitting leaves them as they are.', { names })
         : '',
     ]
       .filter(Boolean)
       .join(' '),
     buttons: [
-      { id: 'fit', label: 'Fit the openings' },
-      { id: 'keep', label: "Keep them, I'll fix them" },
-      { id: 'cancel', label: 'Cancel' },
+      { id: 'fit', label: say('Fit the openings') },
+      { id: 'keep', label: say("Keep them, I'll fix them") },
+      { id: 'cancel', label: say('Cancel') },
     ],
   };
 }
