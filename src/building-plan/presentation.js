@@ -75,6 +75,10 @@ const TRANSLATIONS = {
     Opens: 'S’ouvre',
     'Into this room': 'Vers cette pièce',
     'Away from this room': 'Hors de cette pièce',
+    // Windows (2026-12-17).
+    Type: 'Type',
+    'Single casement': 'Un vantail',
+    'Double casement': 'Deux vantaux',
     'Seen from this room, facing the wall.': 'Vu depuis cette pièce, face au mur.',
     'Underside from floor': 'Sous-face depuis le sol',
     'Measured from the finished floor to the underside of the beam.':
@@ -160,6 +164,10 @@ const TRANSLATIONS = {
     Opens: 'Si apre',
     'Into this room': 'Verso questo locale',
     'Away from this room': 'Fuori da questo locale',
+    // Windows (2026-12-17).
+    Type: 'Tipo',
+    'Single casement': 'Un’anta',
+    'Double casement': 'Due ante',
     'Seen from this room, facing the wall.': 'Visto da questo locale, di fronte alla parete.',
     'Underside from floor': 'Intradosso dal pavimento',
     'Measured from the finished floor to the underside of the beam.':
@@ -247,6 +255,10 @@ const TRANSLATIONS = {
     Opens: 'Abre',
     'Into this room': 'Hacia esta habitación',
     'Away from this room': 'Fuera de esta habitación',
+    // Windows (2026-12-17).
+    Type: 'Tipo',
+    'Single casement': 'Una hoja',
+    'Double casement': 'Dos hojas',
     'Seen from this room, facing the wall.': 'Visto desde esta habitación, frente al muro.',
     'Underside from floor': 'Cara inferior desde el suelo',
     'Measured from the finished floor to the underside of the beam.':

@@ -1,4 +1,4 @@
-import { flippedDoorSwingValues } from './door-swing.js';
+import { flippedSwingValues } from './opening-swing.js';
 import { settleBuildingPlanQuestions } from './questions.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
 import { createBuildingPlanSession } from './session.js';
@@ -966,20 +966,33 @@ export class BuildingPlanCanvasController {
    * to (`swing`). Stored terms, so the same from either room's entry; one edit, undone as any.
    */
   flipDoor(id, which) {
-    const entry = this.doors.get(id);
-    if (!entry || !['hinge', 'swing'].includes(which)) return null;
-    const door = this.session
+    return this.flipOpening('doors', id, which);
+  }
+  /**
+   * Windows (2026-12-17): as `flipDoor`; null for a double casement's hinge (hinged at both
+   * jambs), which has nothing to flip.
+   */
+  flipWindow(id, which) {
+    return this.flipOpening('windows', id, which);
+  }
+  flipOpening(collection, id, which) {
+    const entry = this[collection]?.get(id);
+    if (!entry) return null;
+    const opening = this.session
       ?.getSnapshot()
       ?.floors.find((floor) => floor.id === this.floorId)
       ?.walls.find((wall) => wall.id === entry.physicalWallId)
-      ?.doors.find((item) => item.id === entry.subjectId);
-    if (!door) return null;
+      ?.[collection].find((item) => item.id === entry.subjectId);
+    const values =
+      opening &&
+      flippedSwingValues(collection === 'doors' ? 'door' : 'window', opening.values, which);
+    if (!values) return null;
     return this.apply({
       type: 'update_opening',
       floorId: this.floorId,
       wallId: entry.physicalWallId,
-      openingId: door.id,
-      values: flippedDoorSwingValues(door.values, which),
+      openingId: opening.id,
+      values,
     });
   }
   previewOpening(collection, id, updates) {

@@ -12,7 +12,7 @@ import {
 } from './model.js';
 import { at, distance, project, segmentFrame } from './geometry.js';
 import { faceSeesSegmentReversed, offsetSeenFrom } from './opening-sides.js';
-import { DOOR_SWING_FIELDS, doorSwingSeenFromOtherSide } from './door-swing.js';
+import { swingFieldsOf, swingSeenFromOtherSide } from './opening-swing.js';
 import { WALL_CHILDREN, wallChildForNode } from './wall-children.js';
 import { readWallBeam, refreshWallBeamBand, writeWallBeam } from './wall-beam-records.js';
 import { buildingPlanWallLabel, writeBuildingPlanReferences } from './record-references.js';
@@ -684,14 +684,16 @@ function sourceFor(meta, wall, state, binding) {
 
 /**
  * WB3: a room on its segment's side -1 sees an opening's offset from its own left end; and a
- * door's hinge side and the side it opens to swapped (door swing, 2026-12-17).
+ * door's or window's hinge side and the side it opens to swapped (door swing and windows,
+ * 2026-12-17).
  */
 function seenFromRoom(meta, projected, source, row, face, wallRow, target) {
   const child = wallChildForNode(source);
-  if (child.type === 'door' && faceSeesSegmentReversed(face, modelOf(meta, source, row).segmentId))
-    for (const name of DOOR_SWING_FIELDS) {
+  const swingFields = swingFieldsOf(child.type);
+  if (swingFields.length && faceSeesSegmentReversed(face, modelOf(meta, source, row).segmentId))
+    for (const name of swingFields) {
       const swing = fieldFor(meta, projected, name);
-      if (swing) target.values[swing] = doorSwingSeenFromOtherSide(read(meta, source, row, name));
+      if (swing) target.values[swing] = swingSeenFromOtherSide(read(meta, source, row, name));
     }
   const key = fieldFor(meta, projected, child.offset);
   if (!key) return target;
@@ -897,14 +899,14 @@ export function getBuildingPlanProjectionLinks({ meta, record }) {
             }
         }
         links.set(face, entries);
-        for (const { copy: projected, source, offset: offsetName } of WALL_CHILDREN)
+        for (const { copy: projected, source, offset: offsetName, type } of WALL_CHILDREN)
           for (const row of rows(meta, projected, face)) {
             const original = rows(meta, source, wall).find((item) => item.id === row.id);
             if (!original) continue;
             // WB3: a reversed copy's offset is its own value, not a mirror of the stored one; so
-            // are a door's swing values (2026-12-17).
+            // are a door's or window's swing values (2026-12-17).
             const offset = fieldFor(meta, source, offsetName);
-            const swingFields = DOOR_SWING_FIELDS.map((name) => fieldFor(meta, source, name));
+            const swingFields = swingFieldsOf(type).map((name) => fieldFor(meta, source, name));
             const reversed = faceSeesSegmentReversed(
               state,
               modelOf(meta, source, original).segmentId

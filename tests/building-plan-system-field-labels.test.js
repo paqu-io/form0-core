@@ -38,6 +38,16 @@ test('each element shows its system fields in the catalog order, with the catalo
     ['window_width', 'Width'],
     ['window_height', 'Height'],
     ['window_sill_height', 'Sill height'],
+    // Windows (2026-12-17): Hinge side waits on the answer Single casement (it is between these).
+    ['window_type', 'Type'],
+    ['window_swing', 'Opens'],
+  ]);
+  const windowFields = labels('windows');
+  const sill = windowFields.findIndex(([name]) => name === 'window_sill_height');
+  assert.deepEqual(windowFields.slice(sill + 1, sill + 4), [
+    ['window_type', 'Type'],
+    ['window_hinge_side', 'Hinge side'],
+    ['window_swing', 'Opens'],
   ]);
   assert.deepEqual(shown('wall_beams'), [
     ['wall_beam_label', 'Label'],

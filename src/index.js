@@ -159,7 +159,7 @@ export {
   buildingPlanIssueMessages,
   groupBuildingPlanIssues,
 } from './building-plan/issue-messages.js';
-export { buildingPlanDoorSwing } from './building-plan/door-swing.js';
+export { buildingPlanDoorSwing, buildingPlanWindowSwing } from './building-plan/opening-swing.js';
 export { buildingPlanFloorTitle, buildingPlanRowTitle } from './building-plan/row-title.js';
 export { buildingPlanFloorsByLevel } from './building-plan/floor-order.js';
 export {

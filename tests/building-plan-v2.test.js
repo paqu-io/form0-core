@@ -143,6 +143,10 @@ test('system catalog retains names and dimensions in mandatory protected inline 
         if (LEVEL_DEPENDENT_HEIGHTS.includes(entry.originalDataName)) {
           assert.equal(entry.field.required, false, entry.originalDataName);
           assert.match(JSON.stringify(entry.field.required_conditions), /floor_name/);
+        } else if (entry.originalDataName === 'window_hinge_side') {
+          // Windows (2026-12-17): required for a single casement only.
+          assert.equal(entry.field.required, false, entry.originalDataName);
+          assert.match(JSON.stringify(entry.field.required_conditions), /window_type/);
         } else assert.equal(entry.field.required, true, entry.originalDataName);
       }
     }

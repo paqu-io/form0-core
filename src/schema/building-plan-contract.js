@@ -16,6 +16,14 @@ import {
 } from './building-plan-floors.js';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
+/**
+ * System fields shown and required on an answer (windows, 2026-12-17), as the plaster thickness
+ * is: a window's hinge side for a single casement only (a double casement hinges at both jambs).
+ * Hidden, its value is kept.
+ */
+const CONDITIONAL_SYSTEM_FIELDS = Object.freeze({
+  window_hinge_side: { field_id: 'bp_window_type', operator: 'equal_to', value: 'single_casement' },
+});
 const NODE_KEYS = Object.keys(BUILDING_PLAN_BLUEPRINT.nodes);
 const PARENT = {
   rooms: 'floors',
@@ -321,6 +329,12 @@ export function createBuildingPlanBlueprint(overrides = {}) {
         field.required_conditions = levelDependent ? clone(ENCLOSED_LEVEL) : null;
         field.visible = !internal;
         field.visible_conditions = null;
+        const condition = CONDITIONAL_SYSTEM_FIELDS[field.data_name];
+        if (condition) {
+          field.required = field.visible = false;
+          field.required_conditions = clone(condition);
+          field.visible_conditions = clone(condition);
+        }
       }
       if (internal && field.read_only !== undefined) field.read_only = true;
       node.fieldRoles[field.data_name] = {
