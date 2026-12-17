@@ -61,3 +61,37 @@ export function buildingPlanDoorSwing(door) {
     side: picked(door?.values?.[DOOR_SWING_FIELD]) === 'outward' ? -1 : 1,
   };
 }
+
+/**
+ * A door's swing in a drawn copy's frame (door swing, web unit A, 2026-12-17): the copy runs
+ * along its segment (`direction` 1) or against it; `hinge` at the drawn door's start or end,
+ * `side` 1 when the leaf goes along the drawn axis's perpendicular (-u.y, u.x), side +1 being
+ * the segment frame's normal.
+ * @param {{ values?: Record<string, unknown> }} door
+ * @param {number} direction
+ * @returns {{ hinge: 'start' | 'end', side: 1 | -1 }}
+ */
+export function doorSwingAlong(door, direction) {
+  const { hinge, side } = buildingPlanDoorSwing(door);
+  const forward = direction > 0;
+  return {
+    hinge: (hinge === 'start') === forward ? 'start' : 'end',
+    side: forward ? side : /** @type {1 | -1} */ (-side),
+  };
+}
+
+/**
+ * A door's values with one swing value flipped (`hinge`: Left and Right; `swing`: Into and Away),
+ * in stored terms: the same flip whichever room asks. A missing value flips from its reading.
+ * @param {Record<string, unknown>} values
+ * @param {'hinge' | 'swing'} which
+ */
+export function flippedDoorSwingValues(values = {}, which) {
+  const { hinge, side } = buildingPlanDoorSwing({ values });
+  const now =
+    which === 'hinge' ? (hinge === 'start' ? 'left' : 'right') : side > 0 ? 'inward' : 'outward';
+  return {
+    ...values,
+    [which === 'hinge' ? DOOR_HINGE_FIELD : DOOR_SWING_FIELD]: doorSwingChoice(OTHER[now]),
+  };
+}

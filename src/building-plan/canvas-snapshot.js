@@ -1,3 +1,4 @@
+import { doorSwingAlong } from './door-swing.js';
 import { beamOutline } from './beam-body.js';
 import { buildingPlanFaceSegments, copyBuildingPlanData as copy } from './model.js';
 import { distance, dot, polygonEdges, roomBounds } from './geometry.js';
@@ -280,6 +281,10 @@ export function buildingPlanCanvasSnapshot({
                 collection === 'doors' ? 'door' : 'window',
                 opening.values[collection === 'doors' ? 'door_label' : 'window_label']
               ),
+              // Its swing as drawn along this room's side (door swing, 2026-12-17).
+              ...(collection === 'doors'
+                ? { swing: doorSwingAlong(opening, binding.direction) }
+                : {}),
             };
             output[collection].push(entry);
             wall[collection].push(entry.id);

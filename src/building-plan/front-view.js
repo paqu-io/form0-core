@@ -7,6 +7,7 @@ import { alongStrip, freeParts, sideParts } from './front-view-strip.js';
 import { frontViewProblems } from './front-view-problems.js';
 import { frontViewFreeWalls, frontViewStructure, structureTops } from './front-view-structure.js';
 import { frontViewMap } from './front-view-map.js';
+import { buildingPlanDoorSwing } from './door-swing.js';
 
 /**
  * The front view of one wall row (A1, decided 2026-11-25): what the read-only Front view draws,
@@ -34,6 +35,15 @@ import { frontViewMap } from './front-view-map.js';
  */
 
 const EPS = 1e-6;
+
+/** A door's hinge (left, right) and whether it opens toward the viewer, seen from the room. */
+function swingSeen(door, binding, part, frame) {
+  const { hinge, side } = buildingPlanDoorSwing(door);
+  const along = (offset) => alongStrip(part, at(frame, offset));
+  const pivot = along(hinge === 'start' ? door.offset : door.offset + door.width);
+  const other = along(hinge === 'start' ? door.offset + door.width : door.offset);
+  return { hinge: pivot < other ? 'left' : 'right', toward: side === binding.side };
+}
 const UNKNOWN_ABOVE = 0.5;
 const UNKNOWN_LEAST = 1;
 const finite = (value) => typeof value === 'number' && Number.isFinite(value);
@@ -168,6 +178,9 @@ function elementsOf(rows, parts, walls) {
             ...span(opening.offset, opening.offset + opening.width),
             bottom: clean(sill),
             top: clean(sill + opening.height),
+            // Door swing (2026-12-17), as seen from inside the room: the hinge's end, and
+            // whether it opens toward the viewer.
+            ...(kind === 'door' ? { swing: swingSeen(opening, binding, part, frame) } : {}),
           });
         }
       for (const beam of wall.beams || []) {

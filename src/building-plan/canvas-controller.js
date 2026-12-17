@@ -1,3 +1,4 @@
+import { flippedDoorSwingValues } from './door-swing.js';
 import { settleBuildingPlanQuestions } from './questions.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
 import { createBuildingPlanSession } from './session.js';
@@ -959,6 +960,27 @@ export class BuildingPlanCanvasController {
   updateWindow(id, options) {
     const entry = this.windows.get(id);
     return entry && this.opening('window', entry.wallId, entry, options);
+  }
+  /**
+   * Door swing (web unit A, 2026-12-17): flips a door's hinge side (`hinge`) or the side it opens
+   * to (`swing`). Stored terms, so the same from either room's entry; one edit, undone as any.
+   */
+  flipDoor(id, which) {
+    const entry = this.doors.get(id);
+    if (!entry || !['hinge', 'swing'].includes(which)) return null;
+    const door = this.session
+      ?.getSnapshot()
+      ?.floors.find((floor) => floor.id === this.floorId)
+      ?.walls.find((wall) => wall.id === entry.physicalWallId)
+      ?.doors.find((item) => item.id === entry.subjectId);
+    if (!door) return null;
+    return this.apply({
+      type: 'update_opening',
+      floorId: this.floorId,
+      wallId: entry.physicalWallId,
+      openingId: door.id,
+      values: flippedDoorSwingValues(door.values, which),
+    });
   }
   previewOpening(collection, id, updates) {
     const entry = this[collection]?.get(id);
