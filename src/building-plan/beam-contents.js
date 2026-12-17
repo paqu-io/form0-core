@@ -1,5 +1,6 @@
 import { planIssue } from './model.js';
 import { beamFits } from './beam-body.js';
+import { said } from './refusal-words.js';
 
 /**
  * Room beams stay in their room (rule 1 of the room contents rules; 3a-3, 2026-11-23, B1 and B4
@@ -39,10 +40,14 @@ export function beamPlacementIssues(floor, before = null) {
       const old = previous?.beams?.find((entry) => entry.id === beam.id);
       if (old && !fits(old, previous)) return;
       issues.push(
-        planIssue('beam_outside_room', `Beam ${beamName(beam, index)} would leave its room.`, {
-          type: 'beams',
-          id: beam.id,
-        })
+        planIssue(
+          'beam_outside_room',
+          said('Beam {name} would leave its room.', { name: beamName(beam, index) }),
+          {
+            type: 'beams',
+            id: beam.id,
+          }
+        )
       );
     });
   }
@@ -61,10 +66,14 @@ export function beamTooShortIssues(floor, beamIds) {
     (room.beams || []).flatMap((beam, index) =>
       beamIds.includes(beam.id)
         ? [
-            planIssue('beam_too_short', `Beam ${beamName(beam, index)} would be too short.`, {
-              type: 'beams',
-              id: beam.id,
-            }),
+            planIssue(
+              'beam_too_short',
+              said('Beam {name} would be too short.', { name: beamName(beam, index) }),
+              {
+                type: 'beams',
+                id: beam.id,
+              }
+            ),
           ]
         : []
     )

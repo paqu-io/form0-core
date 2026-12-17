@@ -178,7 +178,7 @@ export function moveRoomStretch(room, plan, createId) {
   const vertices = list.map((entry) => entry.vertex);
   const problem = polygonIssue(vertices);
   if (problem || Math.sign(signedArea(vertices)) !== Math.sign(signedArea(room.vertices)))
-    refuse('invalid_room_geometry', outlineRefusal('This edit', problem));
+    refuse('invalid_room_geometry', outlineRefusal('edit', problem));
   const lengths = new Map([...oldEdges].map(([id, edge]) => [id, edge.frame?.length ?? 0]));
   // The stretch's ends where they now read back (a followed end moved along the line).
   const followed = {

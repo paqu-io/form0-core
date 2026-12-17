@@ -5,9 +5,10 @@ import { resolutionFloor, resolveWallThickness } from './thickness.js';
 import { nameOf } from '../wall-children.js';
 import { bandOf } from '../band-rows.js';
 import { isHeld } from './wall-beam-ends.js';
+import { openingPart, refusalError, said } from '../refusal-words.js';
 
 const refuse = (code, message, details = {}) => {
-  throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
+  throw refusalError(code, message, details);
 };
 const gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const ANSWERS = ['overrides', 'providerOverrides', 'values', 'repeatable'];
@@ -18,19 +19,19 @@ function checkedDelta(partition, operation) {
   if (!partition.lineage?.editingOriginFaceId)
     refuse('invalid_partition_cut', 'Choose a partition portion created with Split.');
   if (!Array.isArray(operation.vertices) || operation.vertices.length !== 2)
-    refuse('invalid_partition_edit', 'Choose one straight partition portion to move.');
+    refuse('invalid_partition_edit', 'Choose one straight portion of the free wall to move.');
   const [p, q] = partition.path;
   const delta = { x: operation.vertices[0].x - p.x, y: operation.vertices[0].y - p.y };
   if (gap({ x: q.x + delta.x, y: q.y + delta.y }, operation.vertices[1]) > SAME)
     refuse(
       'partition_alignment',
-      'Keep this split portion parallel while moving it. Rejoin it to reshape the whole partition.'
+      'Keep this split portion parallel while moving it. Rejoin it to reshape the whole free wall.'
     );
   const frame = lineFrame(p, q);
   if (Math.abs(frame.tangent.x * delta.x + frame.tangent.y * delta.y) > SAME)
     refuse(
       'partition_alignment',
-      'Move this split portion perpendicular to its wall. Rejoin it to move or reshape the whole partition.'
+      'Move this split portion sideways, not along its length. Rejoin it to move or reshape the whole free wall.'
     );
   return delta;
 }
@@ -46,7 +47,9 @@ function closeReturn(primary, entry, neighbour) {
   if (openings.length)
     refuse(
       'opening_crosses_edit_boundary',
-      `This edit removes a partition return containing ${nameOf(openings[0])}.`,
+      said("This edit removes the free wall's return that holds {opening}.", {
+        opening: openingPart(openings[0]),
+      }),
       {
         subject: { type: openings[0].type, id: openings[0].id },
         openingIds: openings.map((opening) => opening.id),
@@ -56,7 +59,7 @@ function closeReturn(primary, entry, neighbour) {
   if (subject !== source && !sameAnswers(subject, source))
     refuse(
       'partition_return_answers',
-      'This return has distinct answers. Resolve them before straightening the partition.'
+      'This return has values of its own. Reset them before straightening the free wall.'
     );
   primary.partitions = primary.partitions.filter((other) => other !== entry);
   const room = primary.rooms.find((r) => r.id === entry.roomId);
@@ -123,7 +126,7 @@ export function movePartitionPortion(
       if (!start || !end)
         refuse(
           'partition_return_cut',
-          'Rejoin the explicit cuts on this return before moving its neighbouring portions.'
+          'Rejoin the splits on this return before moving the portions next to it.'
         );
       if (gap(start.point, end.point) <= SAME) {
         closeReturn(primary, existing, start.entry === partition ? end.entry : start.entry);
@@ -218,7 +221,7 @@ function centre(entry, vertex, amount) {
 function moveReturn(primary, partition, operation) {
   const all = primary.rooms.map((room) => room.id);
   if (!Array.isArray(operation.vertices) || operation.vertices.length !== 2)
-    refuse('invalid_partition_edit', 'Choose one straight partition portion to move.');
+    refuse('invalid_partition_edit', 'Choose one straight portion of the free wall to move.');
   const [p, q] = partition.path;
   const delta = { x: operation.vertices[0].x - p.x, y: operation.vertices[0].y - p.y };
   if (gap({ x: q.x + delta.x, y: q.y + delta.y }, operation.vertices[1]) > SAME)
@@ -239,7 +242,7 @@ function moveReturn(primary, partition, operation) {
   if (!earlier || !later)
     refuse(
       'partition_return_cut',
-      'Rejoin the explicit cuts on this return before moving its neighbouring portions.'
+      'Rejoin the splits on this return before moving the portions next to it.'
     );
   // Where a portion's line meets the return's line moved `across` along its normal.
   const line = { x: p.x + frame.normal.x * across, y: p.y + frame.normal.y * across };

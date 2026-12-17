@@ -35,7 +35,7 @@ export function mergeWallAnswers(reference, other, direction, resolutions = {}) 
     )
       failOperation(
         'conflicting_wall_answers',
-        'Resolve the differing accepted answers before joining these physical walls.',
+        'These walls have different answers. Make them the same, then join them.',
         { type: 'wall', id: reference.id },
         { property: key }
       );
@@ -50,7 +50,7 @@ export function mergeWallAnswers(reference, other, direction, resolutions = {}) 
     )
       failOperation(
         'conflicting_wall_records',
-        'Resolve custom records on these physical walls before joining them.',
+        'These walls have entries of their own. Remove them or make them the same, then join them.',
         { type: 'wall', id: reference.id },
         { collection: name }
       );
@@ -64,7 +64,7 @@ export function mergeWallAnswers(reference, other, direction, resolutions = {}) 
     )
       failOperation(
         'conflicting_wall_answers',
-        'Resolve the differing explicit providers before joining these walls.',
+        'These walls take their values from different places. Make them the same, then join them.',
         { type: 'wall', id: reference.id },
         { property: key }
       );
@@ -83,7 +83,7 @@ export function mergeWallAnswers(reference, other, direction, resolutions = {}) 
     )
       failOperation(
         'conflicting_wall_properties',
-        'Choose one value before joining the physical walls.',
+        'Choose one value, then join the walls.',
         { type: 'wall', id: reference.id },
         { property: key, values: [reference.overrides[key], other.overrides[key]] }
       );

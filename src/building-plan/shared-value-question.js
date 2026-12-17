@@ -1,5 +1,6 @@
 import { bandEntryLabel } from './derive/band-join-values.js';
 import { buildingPlanQuestionWords } from './question-words.js';
+import { roomPart } from './room-names.js';
 
 const nameText = (value) =>
   typeof value === 'string'
@@ -23,7 +24,8 @@ function roomNumber(snapshot, id) {
  * @param {object} floor
  * @param {object} wall the physical wall
  * @param {string | null | undefined} roomId the entry's room
- * @returns {Array<{ roomId: string, name: string }>}
+ * @returns {Array<{ roomId: string, name: string, room: ReturnType<typeof roomPart> }>} `name` in
+ *   English; `room` what names it, for the Shared wall note in the plan's language
  */
 export function sharedWallRooms(floor, wall, roomId) {
   const rooms = floor.rooms.filter(
@@ -40,6 +42,8 @@ export function sharedWallRooms(floor, wall, roomId) {
       names.filter((name) => name === names[index]).length > 1
         ? `${names[index]} (room ${floor.rooms.indexOf(room) + 1})`
         : names[index],
+    // What names it, for the note in the plan's language (refusals unit): `name` is English.
+    room: roomPart(room, floor.rooms, rooms),
   }));
   if (roomId) return named.filter((entry) => entry.roomId !== roomId);
   return named.length > 1 ? named : [];

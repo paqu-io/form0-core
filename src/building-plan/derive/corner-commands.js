@@ -7,9 +7,10 @@ import { cornerNeighbourRuns } from './corner-neighbours.js';
 import { dropPassedStations, snapStations } from './corner-stations.js';
 import { nameOf } from '../wall-children.js';
 import { isHeldWhole, keepHeldWhole } from './wall-beam-ends.js';
+import { openingPart, refusalError, said } from '../refusal-words.js';
 
 const refuse = (code, message, details = {}) => {
-  throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
+  throw refusalError(code, message, details);
 };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -125,7 +126,7 @@ export function moveCorner(primary, operation, { createId, specifications }) {
   const problem = polygonIssue(room.vertices);
   const turned = signedArea(room.vertices);
   if (problem || Math.sign(turned) !== Math.sign(signedArea(outline)))
-    refuse('invalid_room_geometry', outlineRefusal('This corner', problem));
+    refuse('invalid_room_geometry', outlineRefusal('corner', problem));
   const after = ends(room);
   for (const [id, [p, q]] of before) {
     if (!after.has(id)) continue;
@@ -189,7 +190,9 @@ function respanRoom(primary, room, lengths) {
         // Named, so the session offers its removal, as for a face drag (G23).
         refuse(
           'opening_crosses_edit_boundary',
-          `${nameOf(opening)} crosses this wall edit. Move it or split a different portion.`,
+          said('{opening} crosses this wall edit. Move it or split a different portion.', {
+            opening: openingPart(opening),
+          }),
           { subject: { type: opening.type, id: opening.id }, openingIds: [opening.id] }
         );
       opening.from = start;

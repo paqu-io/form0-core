@@ -60,7 +60,8 @@ export function applyProperty(floor, operation, specifications) {
   if (!specification && operation.type !== 'set_provider')
     failOperation('unknown_property', 'Choose a declared property.');
   const subject = operationSubject(floor, operation, specification);
-  if (!subject) failOperation('missing_surface', 'This wall has no uncovered outside surface.');
+  if (!subject)
+    failOperation('missing_surface', 'This wall has no outside surface: other walls cover it.');
   if (operation.type === 'set_provider') {
     const declared = Object.values(specifications).some((spec) =>
       spec.providers?.some(

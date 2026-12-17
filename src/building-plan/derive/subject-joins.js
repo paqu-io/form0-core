@@ -5,6 +5,7 @@ import { SAME } from './grid.js';
 import { rowTangent } from './frames.js';
 import { carrySharedChoices, roomsChanged } from './shared-choices.js';
 import { assertJoinThickness, prepareJoinChoice } from './value-choices.js';
+import { roomPart } from '../refusal-words.js';
 
 const LABEL = /^W\d+(?:\.\d+)*$/;
 const labelParts = (label) =>
@@ -179,7 +180,10 @@ function askJoinChoice(context, piece, survivor, members) {
   const described = members.map((member) => ({
     ...member,
     label: labelOf(context, member.subject) ?? null,
-    roomName: nameText(context.rooms.get(member.roomId)?.values?.room_name),
+    // Its room, when it has a name, as a refusal names it (refusals unit).
+    room: nameText(context.rooms.get(member.roomId)?.values?.room_name)
+      ? roomPart(context.rooms.get(member.roomId), [...context.rooms.values()])
+      : null,
   }));
   assertJoinThickness(piece, described);
   const origin = members.some((member) => roomsChanged(context, member.subject.id, piece))

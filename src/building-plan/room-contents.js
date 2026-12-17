@@ -5,6 +5,7 @@ import { columnTargets } from './column-targets.js';
 import { columnClash } from './column-fit.js';
 import { faceCentreline } from './free-wall-lines.js';
 import { TOUCH_M, freeWallFits } from './free-wall-body.js';
+import { openingPart, said } from './refusal-words.js';
 
 /**
  * What a room holds stays where it may (the room contents rules, 2026-11-19; 4a-1 for columns,
@@ -24,17 +25,12 @@ const textOf = (value) =>
 /** A column's name: its identifier, else its place in its room ("C#2"). */
 const columnName = (column, index) => textOf(column.values?.column_label) || `C#${index + 1}`;
 
-/** An opening's name: its label, else "the door" / "the window". */
-function openingName(floor, id) {
+/** The door or window `id` names, or null. */
+function openingAt(floor, id) {
   for (const wall of floor.walls)
-    for (const [kind, list] of [
-      ['door', wall.doors],
-      ['window', wall.windows],
-    ]) {
-      const opening = list.find((entry) => entry.id === id);
-      if (opening) return textOf(opening.values?.[`${kind}_label`]) || `the ${kind}`;
-    }
-  return 'an opening';
+    for (const opening of [...(wall.doors || []), ...(wall.windows || [])])
+      if (opening.id === id) return opening;
+  return null;
 }
 
 /** The floor as the column checks read it: the canvas snapshot's shapes, in metres. */
@@ -126,14 +122,23 @@ export function columnPlacementIssues(floor, before = null) {
     const subject = { type: 'columns', id: column.id };
     if (clash.kind === 'outside')
       issues.push(
-        planIssue('column_outside_room', `Column ${name} would leave its room.`, subject)
+        planIssue(
+          'column_outside_room',
+          said('Column {name} would leave its room.', { name }),
+          subject
+        )
       );
     else if (clash.kind === 'column') {
       reported.add(clash.id);
       issues.push(
         planIssue(
           'column_overlap',
-          `Column ${name} would overlap column ${names.get(clash.id) || 'another column'}.`,
+          names.get(clash.id)
+            ? said('Column {name} would overlap column {other}.', {
+                name,
+                other: names.get(clash.id),
+              })
+            : said('Column {name} would overlap another column.', { name }),
           subject,
           { columnIds: [clash.id] }
         )
@@ -142,7 +147,12 @@ export function columnPlacementIssues(floor, before = null) {
       issues.push(
         planIssue(
           'column_overlap',
-          `Column ${name} would overlap ${openingName(floor, clash.id)}.`,
+          openingAt(floor, clash.id)
+            ? said('Column {name} would overlap {opening}.', {
+                name,
+                opening: openingPart(openingAt(floor, clash.id)),
+              })
+            : said('Column {name} would overlap an opening.', { name }),
           subject,
           { openingIds: [clash.id] }
         )
@@ -175,7 +185,9 @@ export function freeWallPlacementIssues(floor) {
       issues.push(
         planIssue(
           'free_wall_outside_room',
-          name ? `Wall ${name} would leave its room.` : 'A wall would leave its room.',
+          name
+            ? said('Wall {name} would leave its room.', { name })
+            : 'A wall would leave its room.',
           { type: 'room_face', id: face.id }
         )
       );
@@ -205,7 +217,7 @@ export function freeWallTooShortIssues(floor, faceIds) {
         const name = freeWallName(floor, face);
         return planIssue(
           'free_wall_too_short',
-          name ? `Wall ${name} would be too short.` : 'A wall would be too short.',
+          name ? said('Wall {name} would be too short.', { name }) : 'A wall would be too short.',
           { type: 'room_face', id: face.id }
         );
       })

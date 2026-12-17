@@ -1,5 +1,6 @@
 import { nameOf } from './wall-children.js';
 import { bandOf } from './band-rows.js';
+import { buildingPlanIssueWords, openingPart, said, valuePart } from './refusal-words.js';
 
 /**
  * Problems to fix before saving (bands unit 4a, decided 2026-11-25): what a floor holds that
@@ -13,10 +14,14 @@ import { bandOf } from './band-rows.js';
  * - `band_above_wall`, `band_below_floor`: a band beyond its wall, from the floor's values or an
  *   opening pushing it (typed on the band row itself, it is refused: `opening-operations.js`).
  *
- * Unknown heights aren't judged. Messages read as the refusals do (English sentences, the
- * elements' names as `nameOf` gives them). Beams added by hand are checked when they are placed
- * (`wall-beam-placement.js`); bands against them aren't checked yet.
+ * Unknown heights aren't judged. Messages read as the refusals do, with the heights that clash
+ * (bands 4a's agreement, given with the refusals unit, 2026-12-16): English here, with what they
+ * name (`said`), said again in the plan's language and units by `sayBuildingPlanProblems`. Beams
+ * added by hand are checked when they are placed (`wall-beam-placement.js`); bands against them
+ * aren't checked yet.
  */
+
+const height = (metres) => valuePart(metres, 'wall_height');
 
 const EPS = 1e-6;
 const finite = (value) => typeof value === 'number' && Number.isFinite(value);
@@ -42,19 +47,21 @@ function alongWall(a, aLength, b, bLength) {
  *   id: string,
  *   code: string,
  *   message: string,
+ *   text: string,
+ *   params: Record<string, object>,
  *   wallId: string,
  *   wallName: string,
  *   segmentId: string,
- *   elements: Array<{ type: string, id: string, name: string }>,
+ *   elements: Array<{ type: string, id: string, name: string, part: object }>,
  * }>}
  */
 export function buildingPlanProblems(floor) {
   const problems = [];
-  const add = (code, wall, elements, message) =>
+  const add = (code, wall, elements, sentence) =>
     problems.push({
       id: [code, ...elements.map((element) => element.id)].join('|'),
       code,
-      message,
+      ...sentence,
       wallId: wall.id,
       wallName: wall.values?.wall_label || wall.autoLabel || '',
       segmentId: elements.at(-1).segmentId,
@@ -62,16 +69,35 @@ export function buildingPlanProblems(floor) {
         type: element.type,
         id: element.id,
         name: nameOf(element),
+        part: openingPart(element),
       })),
     });
   for (const wall of floor?.walls || []) {
-    const height = wall.properties?.wall_height;
+    const wallHeight = wall.properties?.wall_height;
     const bands = (wall.beams || []).map(bandSpan).filter(Boolean);
     for (const { beam, bottom, top } of bands) {
-      if (finite(height) && top > height + EPS)
-        add('band_above_wall', wall, [beam], `${nameOf(beam)} stands above its wall.`);
+      const band = openingPart(beam);
+      if (finite(wallHeight) && top > wallHeight + EPS)
+        add(
+          'band_above_wall',
+          wall,
+          [beam],
+          said("{band}'s top ({top}) is above its wall's height ({height}).", {
+            band,
+            top: height(top),
+            height: height(wallHeight),
+          })
+        );
       if (bottom < -EPS)
-        add('band_below_floor', wall, [beam], `${nameOf(beam)} goes below the floor.`);
+        add(
+          'band_below_floor',
+          wall,
+          [beam],
+          said("{band}'s underside ({underside}) is below the floor.", {
+            band,
+            underside: height(bottom),
+          })
+        );
     }
     for (const opening of [...(wall.doors || []), ...(wall.windows || [])]) {
       if (!finite(opening.height)) continue;
@@ -79,13 +105,25 @@ export function buildingPlanProblems(floor) {
       for (const { beam, bottom, top } of bands) {
         if (opening.type === 'door' && bandOf(beam) === 'sill') continue;
         if (!alongWall(opening, opening.width, beam, beam.length)) continue;
-        if (overlap(sill, sill + opening.height, bottom, top))
-          add(
-            'opening_into_band',
-            wall,
-            [opening, beam],
-            `${nameOf(opening)} runs into ${nameOf(beam)}.`
-          );
+        if (!overlap(sill, sill + opening.height, bottom, top)) continue;
+        const named = { opening: openingPart(opening), band: openingPart(beam) };
+        // From below, its head reaches into the band; from within or above, its sill does.
+        add(
+          'opening_into_band',
+          wall,
+          [opening, beam],
+          sill < bottom - EPS
+            ? said("{opening}'s head ({head}) is above {band}'s underside ({underside}).", {
+                ...named,
+                head: height(sill + opening.height),
+                underside: height(bottom),
+              })
+            : said("{opening}'s sill ({sill}) is below {band}'s top ({top}).", {
+                ...named,
+                sill: height(sill),
+                top: height(top),
+              })
+        );
       }
     }
     const rising = [...bands].sort((a, b) => a.bottom - b.bottom);
@@ -99,7 +137,12 @@ export function buildingPlanProblems(floor) {
             'bands_overlap',
             wall,
             [lower.beam, upper.beam],
-            `${nameOf(lower.beam)} runs into ${nameOf(upper.beam)}.`
+            said("{lower}'s top ({top}) is above {upper}'s underside ({underside}).", {
+              lower: openingPart(lower.beam),
+              upper: openingPart(upper.beam),
+              top: height(lower.top),
+              underside: height(upper.bottom),
+            })
           );
   }
   return problems;
@@ -173,12 +216,35 @@ export function problemRowPaths(problems, { meta, record, floor }) {
  * metadata and record, the rows that show them too (`problemRowPaths`).
  * @param {object} plan
  * @param {string} floorId
- * @param {{ meta?: object, record?: object }} [rows]
+ * @param {{
+ *   meta?: object,
+ *   record?: object,
+ *   locale?: string,
+ *   measurementSystem?: 'si' | 'imperial',
+ * }} [options] with the plan's metadata and record, the rows that show them; in the plan's
+ *   language and units
  */
-export function getBuildingPlanProblems(plan, floorId, { meta, record } = {}) {
+export function getBuildingPlanProblems(
+  plan,
+  floorId,
+  { meta, record, locale, measurementSystem } = {}
+) {
   // A floor not in the plan (yet, or any more) has none.
   const floor = plan?.floors?.find((entry) => entry.id === floorId);
   if (!floor) return [];
-  const problems = buildingPlanProblems(floor);
+  const problems = sayBuildingPlanProblems(buildingPlanProblems(floor), {
+    locale,
+    measurementSystem,
+  });
   return meta && record ? problemRowPaths(problems, { meta, record, floor }) : problems;
+}
+
+/**
+ * Problems in the plan's language and units: their messages, and their elements' names.
+ * @param {ReturnType<typeof buildingPlanProblems>} problems
+ * @param {{ locale?: string, measurementSystem?: 'si' | 'imperial' }} [speech]
+ */
+export function sayBuildingPlanProblems(problems, speech) {
+  const words = buildingPlanIssueWords(speech);
+  return problems.map(words.problem);
 }

@@ -1,6 +1,7 @@
 import { copyBuildingPlanData as copy, findWall, own, planIssue } from './model.js';
 import { nameOf, wallChildForType, wallChildren } from './wall-children.js';
 import { BAND_OWN_VALUES, bandKind, bandOf, withOwnValue } from './band-rows.js';
+import { openingPart, said } from './refusal-words.js';
 
 const EDITABLE = ['offset', 'width', 'height', 'sillHeight', 'segmentId', 'values'];
 const BEAM_EDITABLE = ['length', 'depth', 'underside'];
@@ -13,10 +14,17 @@ export const OPENING_OPERATIONS = Object.freeze([
 ]);
 
 const refuse = (code, message) => {
-  const error = new Error(message);
-  error.issues = [planIssue(code, message)];
+  const issue = planIssue(code, message);
+  const error = new Error(issue.message);
+  error.issues = [issue];
   throw error;
 };
+// A band's row keeps its place: it spans its whole wall (bands unit 2).
+const SPANS_WHOLE_WALL = Object.freeze({
+  ring: 'The ring beam spans its whole wall.',
+  lintel: 'The lintel band spans its whole wall.',
+  sill: 'The sill band spans its whole wall.',
+});
 
 /**
  * Apply `create_opening`, `update_opening` or `remove_opening` to the stored floor: a door, a
@@ -91,14 +99,20 @@ function bandWithinWall(band, row, wall) {
   const underside = band.kind === 'ring' ? height - row.depth : row.underside;
   if (!finite(underside)) return;
   if (underside + row.depth > height + 1e-6)
-    refuse('beam_above_wall', `${nameOf(row)} would stand above its wall.`);
-  if (underside < -1e-6) refuse('beam_below_floor', `${nameOf(row)} would go below the floor.`);
+    refuse(
+      'beam_above_wall',
+      said('{beam} would stand above its wall.', { beam: openingPart(row) })
+    );
+  if (underside < -1e-6)
+    refuse(
+      'beam_below_floor',
+      said('{beam} would go below the floor.', { beam: openingPart(row) })
+    );
 }
 
 function bandEdit(band, row, operation) {
-  const name = band.title.toLowerCase();
   if (['segmentId', 'offset', 'length'].some((key) => own(operation, key)))
-    refuse('band_kept', `The ${name} spans its whole wall.`);
+    refuse('band_kept', SPANS_WHOLE_WALL[band.kind]);
   if (band.kind === 'ring' && own(operation, 'underside'))
     refuse('band_kept', "The ring beam's top is its wall's top: change its depth instead.");
   for (const key of Object.keys(BAND_OWN_VALUES)) {

@@ -41,7 +41,11 @@ test("a row drag that would leave a slit against the room's own wall refuses (Q5
       result.issues.map((issue) => [issue.code, issue.subject?.id]),
       [['wall_clearance_conflict', 'acceptance-subject-35']]
     );
-    assert.match(result.issues[0].message, /slit against Room 2's own wall/);
+    // The room by its name, told apart from the other Bedroom (refusals unit).
+    assert.match(
+      result.issues[0].message,
+      /too narrow for a wall against another wall of Bedroom \(room 2\)\./
+    );
   }
 });
 

@@ -3,6 +3,7 @@ import { nameOf } from '../wall-children.js';
 import { bandOf } from '../band-rows.js';
 import { SAME } from './grid.js';
 import { edgeLength } from './cut-edges.js';
+import { openingPart, refusalError, said } from '../refusal-words.js';
 
 /**
  * A wall beam's end at its wall's end follows that end (WB8, wall beams 2b, 2026-11-24): a beam
@@ -163,24 +164,24 @@ export function releaseWallBeamEnds(primary, held) {
     Object.assign(entry, { faceId: row.faceId, from, width: to - from });
     if (to - from < MIN_LENGTH_M)
       issues.push(
-        planIssue('beam_too_short', `${nameOf(entry)} would be too short.`, {
-          type: 'beam',
-          id: entry.id,
-        })
+        planIssue(
+          'beam_too_short',
+          said('{beam} would be too short.', { beam: openingPart(entry) }),
+          {
+            type: 'beam',
+            id: entry.id,
+          }
+        )
       );
   }
   if (cut.length) {
-    const message = `${nameOf(cut[0])} crosses this wall edit. Move it or split a different portion.`;
-    throw Object.assign(new Error(message), {
-      issues: [
-        {
-          code: 'opening_crosses_edit_boundary',
-          message,
-          subject: { type: 'beam', id: cut[0].id },
-          openingIds: cut.map((entry) => entry.id),
-        },
-      ],
-    });
+    throw refusalError(
+      'opening_crosses_edit_boundary',
+      said('{opening} crosses this wall edit. Move it or split a different portion.', {
+        opening: openingPart(cut[0]),
+      }),
+      { subject: { type: 'beam', id: cut[0].id }, openingIds: cut.map((entry) => entry.id) }
+    );
   }
   return issues;
 }
@@ -197,8 +198,8 @@ export function heldBeamRefusal(error, held) {
   );
   const entry = held.find(({ entry: beam }) => ids.has(beam.id) && !beam.rowGone)?.entry;
   if (!entry) return error;
-  const message = `${nameOf(entry)} would be too short.`;
-  return Object.assign(new Error(message), {
+  const message = said('{beam} would be too short.', { beam: openingPart(entry) });
+  return Object.assign(new Error(message.message), {
     issues: [planIssue('beam_too_short', message, { type: 'beam', id: entry.id })],
   });
 }

@@ -1,7 +1,8 @@
 import { planIssue } from '../model.js';
 import { SAME, along, offset, overlap } from './grid.js';
 import { exteriorFaces, outwardOf, roomEdges, stations } from './self-facing-walls.js';
-import { wallName } from './subject-divisions.js';
+import { wallNamed } from './subject-divisions.js';
+import { lengthPart, said } from '../refusal-words.js';
 
 /** Overlap areas (m²) below this are the same. */
 const AREA = 1e-6;
@@ -102,14 +103,23 @@ export function facingWallOverlapIssues(before, candidate, { dataEdit = false } 
   if (!grown) return [];
   const swap = edited(grown.b, before, candidate) && !edited(grown.a, before, candidate);
   const [named, other] = swap ? [grown.b, grown.a] : [grown.a, grown.b];
-  const depth = Math.round(grown.depth * 1000) / 1000;
-  const remedy = dataEdit
-    ? 'Choose a thinner wall or move the rooms apart.'
-    : `Move it at least ${depth} m further away, or close enough to share the wall.`;
+  const parts = {
+    wall: wallNamed(named.wall),
+    other: wallNamed(other.wall),
+    depth: lengthPart(grown.depth),
+  };
   return [
     planIssue(
       'facing_walls_overlap',
-      `${wallName(named.wall)} would overlap ${wallName(other.wall)} by ${depth} m. ${remedy}`,
+      dataEdit
+        ? said(
+            '{wall} would overlap {other} by {depth}. Choose a thinner wall or move the rooms apart.',
+            parts
+          )
+        : said(
+            '{wall} would overlap {other} by {depth}. Move it at least {depth} further away, or close enough to share the wall.',
+            parts
+          ),
       { type: 'room', id: named.roomId },
       { wallId: named.wall.id }
     ),

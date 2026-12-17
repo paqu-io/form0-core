@@ -7,11 +7,12 @@ import { edgeLength, splitEdge } from './cut-edges.js';
 import { rejoinCut } from './cut-rejoin.js';
 import { nameOf } from '../wall-children.js';
 import { divideBeamsAtCut } from './beam-divisions.js';
+import { openingPart, refusalError, said } from '../refusal-words.js';
 
 export { rejoinCut };
 
 const refuse = (code, message) => {
-  throw Object.assign(new Error(message), { issues: [{ code, message }] });
+  throw refusalError(code, message);
 };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const created = (cutId, primary) => ({
@@ -22,7 +23,9 @@ const created = (cutId, primary) => ({
 const crossesOpening = (opening) =>
   refuse(
     'opening_crosses_cut',
-    `This cut crosses ${nameOf(opening)}. Choose an opening edge or another position.`
+    said('This cut crosses {opening}. Choose an opening edge or another position.', {
+      opening: openingPart(opening),
+    })
   );
 
 /** The subject's opening or beam that lies across the point (on its anchor row's line), if any. */

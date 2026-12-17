@@ -1,6 +1,7 @@
 import { copyBuildingPlanData as copy, planIssue } from './model.js';
 import { GEOMETRY_EPSILON as EPS } from './geometry.js';
 import { labelOf, nameOf, spanOf, wallChildren } from './wall-children.js';
+import { listPart, openingPart, said } from './refusal-words.js';
 
 /** Return partial opening/facing intersections, combining portions of the same room before testing. */
 export function partialOpeningCuts(snapshot) {
@@ -112,8 +113,12 @@ export function prepareBuildingPlanEdit(current, operation, apply, validate) {
     const edited = discovered.find((id) => editedOpenings.has(id));
     if (edited) {
       const item = openings.get(edited);
-      const message = `${nameOf(item)} does not fit. Move it or ${item?.type === 'beam' ? 'shorten it' : 'reduce its width'}.`;
-      throw Object.assign(new Error(message), {
+      const opening = { opening: openingPart(item) };
+      const message =
+        item?.type === 'beam'
+          ? said('{opening} does not fit. Move it or shorten it.', opening)
+          : said('{opening} does not fit. Move it or reduce its width.', opening);
+      throw Object.assign(new Error(message.message), {
         issues: [planIssue('opening_outside_wall', message)],
       });
     }
@@ -158,8 +163,18 @@ export function prepareBuildingPlanEdit(current, operation, apply, validate) {
       const item = openings.get(id);
       return { id, type: item.type, label: labelOf(item) };
     });
-    const message = `This edit cuts through ${items.map((item) => item.label).join(', ')}. Keep the previous layout, or confirm this position and remove ${ids.length === 1 ? 'the opening' : 'these openings'}.`;
-    throw Object.assign(new Error(message), {
+    const named = ids.map((id) => openingPart(openings.get(id)));
+    const message =
+      named.length === 1
+        ? said(
+            'This edit cuts through {opening}. Keep the previous layout, or confirm this position and remove the opening.',
+            { opening: named[0] }
+          )
+        : said(
+            'This edit cuts through {openings}. Keep the previous layout, or confirm this position and remove these openings.',
+            { openings: listPart(named) }
+          );
+    throw Object.assign(new Error(message.message), {
       issues: [
         planIssue('opening_cut_requires_confirmation', message, null, {
           openingIds: ids,

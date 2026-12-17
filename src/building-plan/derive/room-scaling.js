@@ -2,9 +2,10 @@ import { cleanPoint, polygonIssue } from '../geometry.js';
 import { SAME } from './grid.js';
 import { nameOf } from '../wall-children.js';
 import { isHeldWhole, keepHeldWhole } from './wall-beam-ends.js';
+import { openingPart, refusalError, said } from '../refusal-words.js';
 
 const refuse = (code, message, details = {}) => {
-  throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
+  throw refusalError(code, message, details);
 };
 const near = (a, b) => Math.abs(a - b) <= SAME;
 const edgeLength = (room, edge) => {
@@ -69,7 +70,9 @@ export function scaleRoom(primary, room, old, rectangle) {
         // Named, so the session offers its removal, as for a face drag (G6).
         refuse(
           'opening_crosses_edit_boundary',
-          `${nameOf(opening)} no longer fits its wall. Move it first.`,
+          said('{opening} no longer fits its wall. Move it first.', {
+            opening: openingPart(opening),
+          }),
           { subject: { type: opening.type, id: opening.id }, openingIds: [opening.id] }
         );
       opening.from = start;

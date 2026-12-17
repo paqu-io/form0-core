@@ -15,6 +15,7 @@ import { buildingPlanSegmentThickness, planIssue } from './model.js';
 import { createBuildingPlanAxisNetwork } from './axis-network.js';
 import { wallCornerPolygon } from './corner-profiles.js';
 import { freeWallSegmentBodies } from './free-wall-body.js';
+import { roomPart, said } from './refusal-words.js';
 
 const EPS = GEOMETRY_EPSILON;
 /**
@@ -398,7 +399,10 @@ export function buildingPlanBoundaryClearanceIssues(floor) {
         return [
           planIssue(
             'wall_clearance_conflict',
-            `The wall would enter Room ${floor.rooms.indexOf(room) + 1}. Move rejected; try a smaller drag or edit the adjoining portion.`,
+            said(
+              'The wall would run into {room}. Try a smaller drag, or edit the portion next to it first.',
+              { room: roomPart(room, floor.rooms) }
+            ),
             { type: 'room', id: room.id },
             { wallId: wall.id }
           ),

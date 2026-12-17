@@ -16,6 +16,7 @@ import { createBuildingPlanRecordSession, resolveBuildingPlanRow } from './trans
 import { NEW_BEAM_DEPTH, NEW_BEAM_WIDTH, newWallBeamOperation } from './beam-defaults.js';
 import { wallChildForNode, wallChildren } from './wall-children.js';
 import { newOpeningHeights } from './opening-heights.js';
+import { buildingPlanIssueWords } from './refusal-words.js';
 
 const nodeFor = (meta, key) =>
   meta.repeatables.find((entry) =>
@@ -33,6 +34,7 @@ export function createBuildingPlanEditor(options) {
   const createId = options.createId || generateUuidV7;
   const session = createBuildingPlanRecordSession(options);
   const { meta } = session;
+  const issueWords = buildingPlanIssueWords(options);
   const editors = new Map();
   const listeners = new Set();
   let revision = 0;
@@ -57,14 +59,14 @@ export function createBuildingPlanEditor(options) {
         return {
           status: 'conflict',
           record: session.getRecord(),
-          issues: [
+          issues: issueWords.issues([
             {
               code: 'opening_editor_active',
               message:
-                'Save or cancel the affected door/window entry, then repeat this move. Its open editor cannot be discarded by another row.',
+                'Save or cancel the open entry of this door or window, then repeat this move.',
               subject: { type: target.model.type, id: target.model.id },
             },
-          ],
+          ]),
         };
     }
     return null;
@@ -81,14 +83,13 @@ export function createBuildingPlanEditor(options) {
         return {
           status: 'conflict',
           record: session.getRecord(),
-          issues: [
+          issues: issueWords.issues([
             {
               code: 'wall_editor_active',
-              message:
-                'Save or cancel the affected wall entry, then repeat this edit. Its open editor cannot be removed by another row.',
+              message: 'Save or cancel the open entry of this wall, then repeat this edit.',
               subject: { type: 'room_face', id: target.faceId },
             },
-          ],
+          ]),
         };
     }
     return null;

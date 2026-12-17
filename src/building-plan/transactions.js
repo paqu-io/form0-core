@@ -8,6 +8,7 @@ import { storedOpeningEdit } from './opening-sides.js';
 import { wallChildForNode } from './wall-children.js';
 import { nodeSubjects } from './inheritance.js';
 import { sharedWallRooms } from './shared-value-question.js';
+import { buildingPlanIssueWords } from './refusal-words.js';
 import {
   getBuildingPlanRecordMetadata,
   readBuildingPlanRecord,
@@ -322,6 +323,7 @@ export function createBuildingPlanRecordSession({
   measurementSystem = 'si',
 }) {
   const meta = getBuildingPlanRecordMetadata({ meta: suppliedMeta, schema, sectionKey });
+  const issueWords = buildingPlanIssueWords({ locale, measurementSystem });
   let source = copy(record || { values: {}, repeatable: {} });
   let evaluationRequest = 0;
   const session = createBuildingPlanSession({
@@ -357,9 +359,13 @@ export function createBuildingPlanRecordSession({
         ? session.preview(operation, { scopeId: options.scopeId })
         : apply(operation, { scopeId: options.scopeId });
     } catch (error) {
+      // A value refused before the session saw it (a band typed above its wall), as it words its
+      // own.
       return {
         status: 'conflict',
-        issues: error.issues || [{ code: 'invalid_row_write', message: error.message }],
+        issues: issueWords.issues(
+          error.issues || [{ code: 'invalid_row_write', message: error.message }]
+        ),
         record: copy(source),
       };
     }

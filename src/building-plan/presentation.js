@@ -4,6 +4,7 @@ import { buildingPlanDisplayUnit, convertBuildingPlanValue } from './display-uni
 import { BAND_TEXTS } from './presentation-band-texts.js';
 import { TAG_TEXTS } from './presentation-tag-texts.js';
 import { QUESTION_TEXTS } from './question-texts.js';
+import { REFUSAL_TEXTS } from './refusal-texts.js';
 import {
   buildingPlanLengthStep,
   formatBuildingPlanLength,
@@ -254,8 +255,9 @@ export function normalizeBuildingPlanLocale(locale = 'en') {
 }
 
 /**
- * The plan's words in a language: field labels, band and tag texts, and the questions' sentences
- * (G33), each keyed by its English; English, or a text none of them knows, as it is.
+ * The plan's words in a language: field labels, band and tag texts, the questions' sentences
+ * (G33) and the refusals', each keyed by its English; English, or a text none of them knows, as
+ * it is.
  * @param {string} [locale]
  * @returns {(text: string) => string}
  */
@@ -266,6 +268,7 @@ export function buildingPlanTranslator(locale = 'en') {
     BAND_TEXTS[language]?.[text] ||
     TAG_TEXTS[language]?.[text] ||
     QUESTION_TEXTS[language]?.[text] ||
+    REFUSAL_TEXTS[language]?.[text] ||
     text;
 }
 

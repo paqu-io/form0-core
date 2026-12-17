@@ -1,6 +1,7 @@
 import { planIssue } from '../model.js';
 import { SAME, along, lineFrame, offset, overlap } from './grid.js';
 import { outwardSign } from './frames.js';
+import { roomPart, said } from '../refusal-words.js';
 
 /** Face and corner drags: the edits that can leave part of a room's line behind (Q5). */
 export const SELF_FACING_OPERATIONS = Object.freeze([
@@ -117,7 +118,10 @@ export function selfFacingWallIssues(before, candidate) {
       return [
         planIssue(
           'wall_clearance_conflict',
-          `The wall would leave a slit against Room ${candidate.rooms.indexOf(room) + 1}'s own wall. Move rejected; edit the adjoining portion first.`,
+          said(
+            'The wall would leave a gap too narrow for a wall against another wall of {room}. Edit the portion next to it first.',
+            { room: roomPart(room, candidate.rooms) }
+          ),
           { type: 'room', id: face.roomId },
           { wallId: face.wall.id }
         ),

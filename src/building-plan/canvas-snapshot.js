@@ -12,7 +12,7 @@ import { buildingPlanFloorTitle } from './row-title.js';
 import { buildingPlanShortLabel } from './short-labels.js';
 import { buildingPlanFloorsByLevel } from './floor-order.js';
 import { buildingPlanFloorBelow } from './floor-below.js';
-import { buildingPlanProblems, problemRowPaths } from './plan-problems.js';
+import { buildingPlanProblems, problemRowPaths, sayBuildingPlanProblems } from './plan-problems.js';
 import { canvasWallBeams } from './canvas-wall-beams.js';
 
 const COLORS = ['#dbeafe', '#dcfce7', '#fef3c7', '#fce7f3', '#ede9fe', '#cffafe'];
@@ -54,6 +54,7 @@ export function buildingPlanCanvasSnapshot({
   activeFloorIndex = 0,
   freeWallBends = false,
   floorBelow,
+  speech,
 }) {
   const output = {
     floors: [],
@@ -367,7 +368,15 @@ export function buildingPlanCanvasSnapshot({
       }
     }
     // Problems to fix before saving (bands unit 4a), with the rows that show them.
-    output.problems = problemRowPaths(buildingPlanProblems(floor), { meta, record, floor });
+    // In the canvas's language and units (`speech`, refusals unit).
+    output.problems = problemRowPaths(
+      sayBuildingPlanProblems(buildingPlanProblems(floor), speech),
+      {
+        meta,
+        record,
+        floor,
+      }
+    );
   }
   // The floor below, drawn under this one (F2); a preview passes the one it has (an edit of this
   // floor doesn't change it).

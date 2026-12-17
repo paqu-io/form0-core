@@ -1,3 +1,5 @@
+import { sayRoomName } from './room-names.js';
+
 /**
  * A plan field's tag, source and note, from its field state (G35, 2026-12-15; moved from the web,
  * mobile and CLI renderers, which had drifted apart). The tag after the label says where the
@@ -107,7 +109,10 @@ export function createFieldTagPresentation(t) {
      */
     fieldNote(state) {
       if (buildingPlanFieldTagKey(state) !== 'shared') return null;
-      const rooms = listed(state.sharedWith.map((entry) => entry.name));
+      // Each room as its field shows it, told apart by position in the plan's language.
+      const rooms = listed(
+        state.sharedWith.map((entry) => (entry.room ? sayRoomName(entry.room, t) : entry.name))
+      );
       return {
         title: fill(t('Shared with {rooms}'), { rooms }),
         body: fill(t(state.sharedWith.length === 1 ? NOTE_ONE : NOTE_OTHER), { rooms }),

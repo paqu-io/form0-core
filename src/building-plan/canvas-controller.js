@@ -26,6 +26,7 @@ import { buildingPlanColumnCornerPlacement } from './column-resize.js';
 import { buildingPlanDrawnEnd } from './draw-commands.js';
 import { buildingPlanCanvasSnapshot } from './canvas-snapshot.js';
 import { openingCutQuestion } from './opening-cut-question.js';
+import { buildingPlanIssueWords } from './refusal-words.js';
 
 // The canvas's read-only projection moved to `canvas-snapshot.js`; hosts import it from here.
 export { buildingPlanCanvasSnapshot };
@@ -38,8 +39,9 @@ const PREVIEW_SCOPE_ID = 'canvas-preview';
  * No DOM, framework, lifecycle event, or record persistence belongs in this controller.
  * `floorId`: the floor to show (an entry's own floor; `showFloor` changes it), else the first.
  * `measurementSystem`: the step drags land on (`setMeasurementSystem` changes it).
- * `locale`: the language of the door question (`setLocale` changes it, G33). The controller's own
- * session takes both, as they are when it starts, for the questions it asks.
+ * `locale`: the language of the door question (`setLocale` changes it, G33), and of the refusals
+ * and problems it reports, in the units the measurement system gives (refusals unit). The
+ * controller's own session takes both, as they are when it starts, for the questions it asks.
  * `confirmOpeningRemoval(question)`: asks a door cut, core's question (G34: title, message,
  * buttons, focus); true removes the openings.
  */
@@ -66,7 +68,8 @@ export class BuildingPlanCanvasController {
       readRecord,
       writeRecord,
       focusRow,
-      reportIssues,
+      // Refusals in the canvas's language and units, as its session words its own.
+      reportIssues: (issues) => reportIssues(this.issueWords.issues(issues)),
       readOnly,
       createId,
       scopeId,
@@ -160,6 +163,7 @@ export class BuildingPlanCanvasController {
       gridSize: this.gridSize,
       activeFloorIndex: this.activeFloorIndex,
       freeWallBends: true,
+      speech: this.speech(),
     });
     this.floors = this.snapshot.floors;
     this.floorCount = this.floors.length;
@@ -238,14 +242,29 @@ export class BuildingPlanCanvasController {
     this.question = null;
     this.emitUpdate();
   }
-  /** The plan's units (`si` or `imperial`): the step drags land on (4c). */
+  /** The plan's units (`si` or `imperial`): the step drags land on (4c), the problems' values. */
   setMeasurementSystem(measurementSystem) {
+    const changed = measurementSystem !== this.measurementSystem;
     this.measurementSystem = measurementSystem;
     this.lengthStep = buildingPlanLengthStep(measurementSystem);
+    if (changed) this.speak();
   }
-  /** The plan's language: the door question's words (G33). */
+  /** The plan's language: the door question's words (G33), the refusals' and problems'. */
   setLocale(locale) {
+    const changed = locale !== this.locale;
     this.locale = locale;
+    if (changed) this.speak();
+  }
+  /** The words of what the canvas reports, and its problems said again in them. */
+  speak() {
+    this.issueWords = buildingPlanIssueWords(this.speech());
+    if (this.session && !this.disposed) {
+      this.refresh();
+      this.emitUpdate();
+    }
+  }
+  speech() {
+    return { locale: this.locale ?? 'en', measurementSystem: this.measurementSystem ?? 'si' };
   }
   setGridSize(size) {
     if (Number.isFinite(size) && size > 0) {
@@ -551,6 +570,7 @@ export class BuildingPlanCanvasController {
       activeFloorIndex: this.activeFloorIndex,
       freeWallBends: true,
       floorBelow: this.snapshot?.floorBelow ?? null,
+      speech: this.speech(),
     });
   }
   clearPreview({ clearIssues = false } = {}) {

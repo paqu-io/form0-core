@@ -7,6 +7,7 @@ import { joinEdges } from './cut-edges.js';
 import { prepareJoinChoice } from './value-choices.js';
 import { carrySharedChoices } from './shared-choices.js';
 import { mergeMeetingBeams } from './beam-divisions.js';
+import { refusalError, said, valuePart, wallPart } from '../refusal-words.js';
 
 const beamIds = (subject) =>
   new Set(
@@ -14,12 +15,13 @@ const beamIds = (subject) =>
   );
 
 const refuse = (code, message) => {
-  throw Object.assign(new Error(message), { issues: [{ code, message }] });
+  throw refusalError(code, message);
 };
 const notAligned = () =>
   refuse('cut_not_aligned', 'Align the split portions on the same straight line before rejoining.');
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const millimetres = (metres) => (metres > 0 ? `${Math.round(metres * 1000)} mm` : 'unknown');
+// A thickness as its field shows it; none known reads "unknown".
+const thickness = (metres) => valuePart(metres > 0 ? metres : null, 'wall_thickness');
 const thicknessOf = (subject) =>
   own(subject.overrides, 'wall_thickness')
     ? subject.overrides.wall_thickness
@@ -46,19 +48,26 @@ function collinear(first, second) {
  * subject's side towards the cut's room.
  */
 function compatible(a, b, facing, adjacent = true) {
-  if (!a || !b) refuse('cut_physical_conflict', 'These pieces no longer share a boundary.');
+  if (!a || !b)
+    refuse('cut_physical_conflict', "These portions no longer meet, so they can't be rejoined.");
   if (a === b) return;
   if (!adjacent)
     refuse(
       'cut_answer_conflict',
-      'Rejoin requires the same rooms on both sides of the two portions.'
+      "These portions face different rooms, so they can't be rejoined."
     );
-  const names = `${a.autoLabel || 'This portion'} and ${b.autoLabel || 'the next portion'}`;
+  const names = {
+    first: wallPart(a.autoLabel, 'This portion'),
+    second: wallPart(b.autoLabel, 'The next portion'),
+  };
   const [x, y] = [a, b].map(thicknessOf);
   if (!equalValue(x, y))
     refuse(
       'cut_construction_conflict',
-      `${names} have different thicknesses (${millimetres(x)} and ${millimetres(y)}). Set the same thickness on both, then rejoin.`
+      said(
+        '{first} and {second} have different thicknesses ({firstThickness} and {secondThickness}). Set the same thickness on both, then rejoin.',
+        { ...names, firstThickness: thickness(x), secondThickness: thickness(y) }
+      )
     );
   const direction = facing(a) * facing(b);
   const sideRecords = (a.sides || []).some((side) =>
@@ -70,12 +79,15 @@ function compatible(a, b, facing, adjacent = true) {
   if (recordsDiffer(a.repeatable, b.repeatable) || sideRecords)
     refuse(
       'cut_construction_conflict',
-      `${names} have different custom records. Make them the same on both, then rejoin.`
+      said(
+        '{first} and {second} have different custom records. Make them the same on both, then rejoin.',
+        names
+      )
     );
   if (!equalValue(a.providerOverrides || {}, b.providerOverrides || {}))
     refuse(
       'cut_construction_conflict',
-      'Resolve the physical answers and override intent before rejoining.'
+      'These portions have different values of their own. Make them the same on both, then rejoin.'
     );
 }
 

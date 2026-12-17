@@ -3,6 +3,7 @@ import { buildingPlanDisplayUnit, convertBuildingPlanValue } from './display-uni
 import { buildingPlanDecimalSign } from './length-text.js';
 import { buildingPlanTranslator, normalizeBuildingPlanLocale } from './presentation.js';
 import { buildingPlanFloorTitle } from './row-title.js';
+import { fillSentence } from './sentence-fill.js';
 import { wallChildForType } from './wall-children.js';
 
 /**
@@ -11,11 +12,9 @@ import { wallChildForType } from './wall-children.js';
  * show them in the form's measurement system with the locale's decimal sign (2,6 m), and the
  * names a question gives what has none of its own in that language ("Pièce 1", "Poutre B#1").
  * A name typed, or given at creation, is an answer and stays as it is; a choice's label reads as
- * its field shows it. Refusals keep `nameOf`'s English until their own unit.
+ * its field shows it. Refusals and the plan's problems are said with these words too
+ * (`refusal-words.js`).
  */
-
-const fill = (text, params) =>
-  text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match));
 
 /** A field's label without its unit: "Plaster thickness (mm)" is "Plaster thickness". */
 export const plainLabel = (field) => (field?.label || '').replace(/\s*[[(](?:m|mm)[\])]$/, '');
@@ -33,6 +32,8 @@ export function buildingPlanQuestionWords({ locale = 'en', measurementSystem = '
   const language = normalizeBuildingPlanLocale(locale);
   const t = buildingPlanTranslator(language);
   const sign = buildingPlanDecimalSign(language);
+  const fill = (text, params) =>
+    fillSentence(text, (name) => (name in params ? String(params[name]) : undefined), language);
   /** A sentence of `question-texts.js` in the plan's language, its placeholders filled. */
   const say = (sentence, params = {}) => fill(t(sentence), params);
   const number = (value, decimals) =>

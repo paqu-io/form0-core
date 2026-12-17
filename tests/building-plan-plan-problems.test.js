@@ -27,7 +27,10 @@ test('an opening reaching into a band is a problem; touching or clear of it is n
     t.keep(t.floorValues({ floor_lintel_band_underside: 1.9, floor_lintel_band_depth: 0.25 }))
   );
   assert.deepEqual(t.listed(), ['W3.1 opening_into_band Shared door + Lintel band']);
-  assert.equal(t.problems()[0].message, 'Shared door runs into Lintel band.');
+  assert.equal(
+    t.problems()[0].message,
+    "Shared door's head (2 m) is above Lintel band's underside (1.9 m)."
+  );
   // Touching the door's head (2 m): fine.
   applied(t.floorValues({ floor_lintel_band_underside: 2 }));
   assert.deepEqual(t.listed(), []);
@@ -54,7 +57,10 @@ test('two bands overlapping in height are a problem, a sill band into the ring b
   assert.deepEqual(t.listed(), []);
   applied(t.floorValues({ floor_lintel_band_underside: 2.6 }));
   assert.deepEqual(t.listed(), everyWall(t, 'bands_overlap Lintel band + Ring beam'));
-  assert.equal(t.problems()[0].message, 'Lintel band runs into Ring beam.');
+  assert.equal(
+    t.problems()[0].message,
+    "Lintel band's top (2.85 m) is above Ring beam's underside (2.7 m)."
+  );
 
   const s = example();
   applied(s.answer('ring'));
@@ -68,7 +74,10 @@ test("a band beyond its wall: refused when typed on its row, a problem from the 
   applied(t.answer('lintel'));
   applied(t.floorValues({ floor_lintel_band_underside: 3.4 }));
   assert.deepEqual(t.listed(), everyWall(t, 'band_above_wall Lintel band'));
-  assert.equal(t.problems()[0].message, 'Lintel band stands above its wall.');
+  assert.equal(
+    t.problems()[0].message,
+    "Lintel band's top (3.55 m) is above its wall's height (3 m)."
+  );
   applied(t.floorValues({ floor_lintel_band_underside: 2.2 }));
   assert.deepEqual(t.listed(), []);
 

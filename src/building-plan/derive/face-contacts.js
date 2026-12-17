@@ -59,7 +59,7 @@ export function seatDistance(primary, runs, distance, context) {
   if (wanted.some((entry) => Math.abs(entry.distance - wanted[0].distance) > GAP_TOLERANCE))
     refuse(
       'attachment_fit_conflict',
-      'This face cannot meet all of its new neighbours at their shared wall thickness. Try a different distance.'
+      "This wall can't meet all its new neighbours at their shared wall thickness. Try a different distance."
     );
   for (const entry of wanted)
     if (entry.seat !== entry.inherited)

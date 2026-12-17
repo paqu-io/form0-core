@@ -122,20 +122,31 @@ export function polygonIssue(vertices) {
   return null;
 }
 
-const EDIT_WOULD = new Map([
-  ['The room boundary intersects itself.', "make the room's walls cross"],
-  ['The room has collapsed.', 'collapse the room'],
-  ['A room edge has collapsed.', 'collapse a wall'],
-]);
+// Whole sentences, one per edit and problem, so each language words its own (refusals unit).
+const OUTLINE_REFUSALS = Object.freeze({
+  edit: {
+    'The room boundary intersects itself.':
+      "This edit would make the room's walls cross. Try a smaller move.",
+    'The room has collapsed.': 'This edit would collapse the room. Try a smaller move.',
+    'A room edge has collapsed.': 'This edit would collapse a wall. Try a smaller move.',
+    inside: 'This edit would turn the room inside out. Try a smaller move.',
+  },
+  corner: {
+    'The room boundary intersects itself.':
+      "This corner would make the room's walls cross. Try a smaller move.",
+    'The room has collapsed.': 'This corner would collapse the room. Try a smaller move.',
+    'A room edge has collapsed.': 'This corner would collapse a wall. Try a smaller move.',
+    inside: 'This corner would turn the room inside out. Try a smaller move.',
+  },
+});
 
 /**
  * The refusal of an edit that would leave its room's outline invalid (G6): what the edit would do
- * and what to try. `edit` names it ("This corner"); `problem` is `polygonIssue`'s, or none when
- * the room would turn inside out.
+ * and what to try. `edit`: 'edit' or 'corner'; `problem` is `polygonIssue`'s, or none when the
+ * room would turn inside out. A problem no edit makes (too few vertices) is said as it is.
  */
 export function outlineRefusal(edit, problem) {
-  const would = problem ? EDIT_WOULD.get(problem) : 'turn the room inside out';
-  return `${would ? `${edit} would ${would}.` : problem} Try a smaller move.`;
+  return OUTLINE_REFUSALS[edit][problem || 'inside'] || problem;
 }
 
 export function pointInPolygon(point, vertices, includeBoundary = true) {

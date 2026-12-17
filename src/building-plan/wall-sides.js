@@ -41,7 +41,7 @@ export function mergeWallSides(reference, other, direction) {
         !areJsonValuesEqual(target.overrides[property], value)
       ) {
         const error = new Error(
-          'Resolve the differing accepted answers on this physical wall surface.'
+          'This side of the wall has different answers. Make them the same first.'
         );
         error.issues = [{ code: 'conflicting_surface_answers', message: error.message, property }];
         throw error;
@@ -55,7 +55,9 @@ export function mergeWallSides(reference, other, direction) {
           Object.hasOwn(target[key], property) &&
           !areJsonValuesEqual(target[key][property], value)
         ) {
-          const error = new Error('Resolve the differing answers on this physical wall surface.');
+          const error = new Error(
+            'This side of the wall has different answers. Make them the same first.'
+          );
           error.issues = [
             { code: 'conflicting_surface_answers', message: error.message, property },
           ];
@@ -70,7 +72,9 @@ export function mergeWallSides(reference, other, direction) {
         rows.length &&
         !areJsonValuesEqual(target.repeatable[key], rows)
       ) {
-        const error = new Error('Resolve custom records on this surface before joining it.');
+        const error = new Error(
+          'This side of the wall has entries of its own. Remove them or make them the same, then join it.'
+        );
         error.issues = [{ code: 'conflicting_surface_records', message: error.message }];
         throw error;
       }

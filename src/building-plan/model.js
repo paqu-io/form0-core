@@ -18,6 +18,7 @@ import {
   segmentFrame,
 } from './geometry.js';
 import { nameOf } from './wall-children.js';
+import { openingPart, said } from './refusal-words.js';
 
 export const BUILDING_PLAN_VERSION = 2;
 export const BUILDING_PLAN_PROPERTIES = Object.freeze({
@@ -33,9 +34,11 @@ export const copyBuildingPlanData = (value) =>
 export const own = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
 /** Plan data compare by content: key order does not matter (see `areJsonValuesEqual`). */
 export const equalValue = areJsonValuesEqual;
+// `message`: a sentence, or `said`'s (`refusal-words.js`) with what it names, for core to say again
+// in the plan's language.
 export const planIssue = (code, message, subject = null, details = {}) => ({
   code,
-  message,
+  ...(typeof message === 'string' ? { message } : message),
   subject,
   ...details,
 });
@@ -354,7 +357,7 @@ function validateSnapshot(snapshot) {
           issues.push(
             planIssue(
               'invalid_dimension',
-              'A known wall dimension must be a positive finite number.',
+              "A wall's sizes must be above zero.",
               { type: 'wall', id: wall.id },
               { property }
             )
@@ -376,7 +379,9 @@ function validateSnapshot(snapshot) {
           issues.push(
             planIssue(
               'opening_outside_wall',
-              `${nameOf(opening)} does not fit on its host wall. Move it or change the wall edit.`,
+              said('{opening} does not fit on its host wall. Move it or change the wall edit.', {
+                opening: openingPart(opening),
+              }),
               { type: opening.type || 'opening', id: opening.id }
             )
           );
@@ -391,7 +396,7 @@ function validateSnapshot(snapshot) {
           issues.push(
             planIssue(
               'opening_height_conflict',
-              'The opening height and sill must fit the accepted wall height.',
+              "The opening's sill and height must fit within its wall's height.",
               { type: opening.type, id: opening.id }
             )
           );
@@ -434,7 +439,9 @@ function validateSnapshot(snapshot) {
           issues.push(
             planIssue(
               'wall_beam_outside_wall',
-              `${nameOf(beam)} does not fit on its wall. Shorten or move it.`,
+              said('{beam} does not fit on its wall. Shorten or move it.', {
+                beam: openingPart(beam),
+              }),
               { type: 'beam', id: beam.id }
             )
           );
@@ -502,7 +509,7 @@ function validateSnapshot(snapshot) {
             issues.push(
               planIssue(
                 'invalid_room_element',
-                'Keep structural elements inside their room with positive, finite dimensions.',
+                'Columns and beams must stay inside their room, with sizes above zero.',
                 { type: kind, id: item.id }
               )
             );
@@ -634,7 +641,7 @@ function validateSnapshot(snapshot) {
           issues.push(
             planIssue(
               'overlapping_rooms',
-              'The proposed rooms overlap.',
+              'The rooms would overlap.',
               { type: 'room', id: a.id },
               { roomIds: [a.id, b.id] }
             )

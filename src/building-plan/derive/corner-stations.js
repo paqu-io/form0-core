@@ -3,9 +3,10 @@ import { SAME, along, lineFrame, offset } from './grid.js';
 import { deriveBuildingPlanPieces } from './pieces.js';
 import { nameOf } from '../wall-children.js';
 import { isHeld } from './wall-beam-ends.js';
+import { openingPart, refusalError, said } from '../refusal-words.js';
 
 const refuse = (code, message, details = {}) => {
-  throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
+  throw refusalError(code, message, details);
 };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const lengthOf = (room, edge) => {
@@ -35,7 +36,9 @@ export function removeStation(primary, room, vertexId, dropEdgeId) {
     // Named, so the session offers its removal, as for a face drag (G23).
     refuse(
       'opening_crosses_edit_boundary',
-      `${nameOf(crossing)} crosses this wall edit. Move it or split a different portion.`,
+      said('{opening} crosses this wall edit. Move it or split a different portion.', {
+        opening: openingPart(crossing),
+      }),
       { subject: { type: crossing.type, id: crossing.id }, openingIds: [crossing.id] }
     );
   primary.anchors = primary.anchors.filter((anchor) => !dropped.includes(anchor));
@@ -66,7 +69,11 @@ export function dropPassedStations(primary, room, side, point) {
         (edge.startId === id && edge.endId === side.corner.id) ||
         (edge.endId === id && edge.startId === side.corner.id)
     );
-    if (!towards) refuse('invalid_room_geometry', 'This corner would pass a vertex of its wall.');
+    if (!towards)
+      refuse(
+        'invalid_room_geometry',
+        'This corner would pass another corner of its wall. Try a smaller move.'
+      );
     removeStation(primary, room, id, towards.id);
   }
 }

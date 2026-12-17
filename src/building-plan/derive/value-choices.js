@@ -1,5 +1,6 @@
 import { copyBuildingPlanData as copy, equalValue, own } from '../model.js';
 import { bandDifferences, bandOption } from './band-join-values.js';
+import { said, valuePart } from '../refusal-words.js';
 
 /** Thickness is decided by the geometry at a join (seating, the contact's width): never a choice. */
 const GEOMETRIC = ['wall_thickness'];
@@ -152,7 +153,17 @@ export function prepareJoinChoice(survivor, members, direction, origin) {
   };
 }
 
-const millimetres = (metres) => `${Math.round(metres * 1000)} mm`;
+// The wall, as it can be named: by its label, its room's name, both or neither.
+const OWN_THICKNESS = Object.freeze({
+  'label|room':
+    'Wall {label} of {room} has its own thickness ({own}), but the wall it joins is {joins}. Set the same thickness on both walls or reset one, then try again.',
+  'label|none':
+    'Wall {label} has its own thickness ({own}), but the wall it joins is {joins}. Set the same thickness on both walls or reset one, then try again.',
+  'none|room':
+    'A wall of {room} has its own thickness ({own}), but the wall it joins is {joins}. Set the same thickness on both walls or reset one, then try again.',
+  'none|none':
+    'A wall has its own thickness ({own}), but the wall it joins is {joins}. Set the same thickness on both walls or reset one, then try again.',
+});
 
 /**
  * Decision c3 (2026-11-16): at a join the geometry decides the thickness (the room was seated at
@@ -161,22 +172,29 @@ const millimetres = (metres) => `${Math.round(metres * 1000)} mm`;
  * seating instead. A width kept with "Keep previous values" (`explicitWidth`) wins as before.
  *
  * @param {{width: number, explicitWidth?: number}} piece The joined piece.
- * @param {Array<{subject: Object, label: string|null, roomName: string|null}>} members
+ * @param {Array<{subject: Object, label: string|null, room: object|null}>} members `room`: its
+ *   room when named (`roomPart`)
  */
 export function assertJoinThickness(piece, members) {
   if (piece.explicitWidth > 0 || !(piece.width > 0)) return;
-  for (const { subject, label, roomName } of members) {
+  for (const { subject, label, room } of members) {
     const own = subject.overrides?.wall_thickness;
     if (!(own > 0) || Math.abs(own - piece.width) <= 1e-6) continue;
-    const wall = [label ? `Wall ${label}` : 'A wall', roomName ? `of ${roomName}` : '']
-      .filter(Boolean)
-      .join(' ');
-    const message = `${wall} has its own thickness (${millimetres(own)}), but the wall it joins is ${millimetres(piece.width)}. Set the same thickness on both walls or reset one, then try again.`;
-    throw Object.assign(new Error(message), {
+    const parts = {
+      label,
+      room,
+      own: valuePart(own, 'wall_thickness'),
+      joins: valuePart(piece.width, 'wall_thickness'),
+    };
+    const message = said(
+      OWN_THICKNESS[`${label ? 'label' : 'none'}|${room ? 'room' : 'none'}`],
+      parts
+    );
+    throw Object.assign(new Error(message.message), {
       issues: [
         {
           code: 'conflicting_wall_properties',
-          message,
+          ...message,
           subject: { type: 'wall', id: subject.id },
           property: 'wall_thickness',
           values: [own, piece.width],

@@ -20,6 +20,7 @@ import { sharedValueQuestion } from './shared-value-question.js';
 import { reviewQuestion } from './review-question.js';
 import { removedWallsQuestion } from './removed-walls-question.js';
 import { buildingPlanQuestionFocus } from './question-focus.js';
+import { buildingPlanIssueWords } from './refusal-words.js';
 import { nextBandQuestion } from './band-questions.js';
 import {
   applySharedValueChoice,
@@ -106,8 +107,9 @@ export function createBuildingPlanSession({
 } = {}) {
   if (!['si', 'imperial'].includes(measurementSystem))
     throw new TypeError('measurement_system must be si or imperial');
-  // The questions' language and units (G33).
+  // The questions' language and units (G33), and the refusals' (refusals unit).
   const speech = { locale, measurementSystem };
+  const issueWords = buildingPlanIssueWords(speech);
   editingPolicy = normalizeBuildingPlanEditingPolicy(editingPolicy);
   const specifications = copy({ ...BUILDING_PLAN_PROPERTIES, ...properties });
   let current = copy(snapshot);
@@ -130,10 +132,11 @@ export function createBuildingPlanSession({
     error.issues = initialIssues;
     throw error;
   }
+  // Every result leaves here: its issues in the plan's language and units.
   const response = (status, issues = [], extra = {}) => ({
     status,
     revision,
-    issues: copy(issues),
+    issues: issueWords.issues(copy(issues)),
     ...extra,
   });
   const scopeExists = (scopeId) => scopeId == null || scopes.has(scopeId);
@@ -141,10 +144,7 @@ export function createBuildingPlanSession({
     response('blocked', [planIssue('readonly', 'This building plan is read-only.')]);
   const stale = () =>
     response('conflict', [
-      planIssue(
-        'stale_proposal',
-        'The plan or editor changed after this preview. Preview the operation again.'
-      ),
+      planIssue('stale_proposal', 'The plan changed after this preview. Try the edit again.'),
     ]);
   const getSnapshot = () => copy(current);
 
@@ -592,7 +592,7 @@ export function createBuildingPlanSession({
     if (!scope) return stale();
     if (descendants(scopeId).size > 1)
       return response('blocked', [
-        planIssue('open_child_editor', 'Save or cancel the child editor before saving its parent.'),
+        planIssue('open_child_editor', 'Save or cancel the entry open inside this one first.'),
       ]);
     for (const entry of past)
       if (entry.scopeId === scopeId) {
@@ -621,7 +621,7 @@ export function createBuildingPlanSession({
         return response('conflict', [
           planIssue(
             'dependent_edit',
-            'A later independent edit depends on this editor. Resolve that edit before cancelling.',
+            'A later edit depends on this entry. Undo it before cancelling.',
             null,
             dependentEditDetails(current, past, owned, entry)
           ),

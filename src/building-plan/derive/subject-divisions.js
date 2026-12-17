@@ -8,9 +8,10 @@ import { previousSideRoom } from './side-resets.js';
 import { nameOf } from '../wall-children.js';
 import { divideBeamsOnPieces } from './beam-divisions.js';
 import { bandOf, heldBandValues } from '../band-rows.js';
+import { openingPart, refusalError, said, wallPart } from '../refusal-words.js';
 
 const refuse = (code, message, details = {}) => {
-  throw Object.assign(new Error(message), { issues: [{ code, message, ...details }] });
+  throw refusalError(code, message, details);
 };
 
 /** The room-line span of a position anchored to a row: `from` metres from its edge start. */
@@ -50,7 +51,10 @@ function placeOpenings(context, subject, pieces) {
     if (crossed)
       refuse(
         'opening_crosses_split',
-        `A required room-adjacency boundary passes through ${nameOf(opening)}. Move it or adjust the room.`,
+        said(
+          'The wall divides where the rooms meet, across {opening}. Move it or adjust the room.',
+          { opening: openingPart(opening) }
+        ),
         { subject: subjectRef, openingIds: [opening.id] }
       );
     context.issues.push({ code: 'opening_outside_wall', subject: subjectRef });
@@ -208,7 +212,9 @@ export function retireSubjects(context) {
     if (openings.length)
       refuse(
         'opening_crosses_edit_boundary',
-        `${nameOf(openings[0])} occupies the automatic wall portion removed by this edit.`,
+        said('This edit removes the part of the wall that holds {opening}.', {
+          opening: openingPart(openings[0]),
+        }),
         {
           subject: { type: openings[0].type, id: openings[0].id },
           openingIds: openings.map((opening) => opening.id),
@@ -232,7 +238,10 @@ export function retireSubjects(context) {
       if (context.refuseRemoved)
         refuse(
           'wall_retirement_conflict',
-          `${wallName(subject)} has answers or records of its own that this edit would remove. Reset or remove them in its entry first.`,
+          said(
+            '{wall} has answers or records of its own that this edit would remove. Reset or remove them in its entry first.',
+            { wall: wallNamed(subject) }
+          ),
           { subject: { type: 'wall', id: subject.id } }
         );
       const held = answersLost
@@ -250,8 +259,8 @@ export function retireSubjects(context) {
   }
 }
 
-/** A wall's name in a refusal (G6): its label, else its automatic label (W3.2). */
-export const wallName = (subject) => subject.values?.wall_label || subject.autoLabel || 'This wall';
+/** A wall as a refusal names it (G6): its label, else its automatic label (W3.2). */
+export const wallNamed = (subject) => wallPart(subject.values?.wall_label || subject.autoLabel);
 
 /** A stretch that became a cap retires into its source when their answers agree (F4). */
 function capSource(context, subject, live) {

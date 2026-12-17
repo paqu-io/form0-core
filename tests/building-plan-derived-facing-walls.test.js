@@ -71,10 +71,12 @@ function faceAt(floor, y) {
   return room.faces[index];
 }
 
+// The distance as the canvas writes lengths (refusals unit): two decimals, a third for the mm.
+const metres = (depth) => `${depth.toFixed(2)} m`;
 const geometry = (wall, other, depth) =>
-  `${wall} would overlap ${other} by ${depth} m. Move it at least ${depth} m further away, or close enough to share the wall.`;
+  `${wall} would overlap ${other} by ${metres(depth)}. Move it at least ${metres(depth)} further away, or close enough to share the wall.`;
 const thickness = (wall, other, depth) =>
-  `${wall} would overlap ${other} by ${depth} m. Choose a thinner wall or move the rooms apart.`;
+  `${wall} would overlap ${other} by ${metres(depth)}. Choose a thinner wall or move the rooms apart.`;
 
 test("a room created, moved or dragged where its wall would cross another room's is refused (G20)", () => {
   // Exterior 0.2, interior 0.4: a room 0.3 m away matches neither width; its wall and room A's

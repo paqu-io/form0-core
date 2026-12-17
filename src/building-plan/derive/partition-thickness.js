@@ -70,7 +70,7 @@ export function shiftPartitions(primary, before, specifications) {
     const resolved = resolveWallThickness(floor, specifications, subject, piece.roomIds);
     if (resolved.conflict || resolved.value == null) continue;
     if (!(resolved.value > 0))
-      refuse('invalid_dimension', 'Wall thickness must be positive or explicitly unknown.');
+      refuse('invalid_dimension', 'Type a thickness above zero, or leave it empty.');
     const change = resolved.value - piece.width;
     if (Math.abs(change) <= SAME) continue;
     const kept = flushSide(primary, partition, piece.width);

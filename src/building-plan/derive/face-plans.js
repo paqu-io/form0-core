@@ -54,7 +54,7 @@ export function locateFace(primary, operation, lines) {
   if (!anchors.length) throw new Error('The wall face no longer exists.');
   const edgeIds = [...new Set(anchors.map((anchor) => anchor.edgeId))];
   if (edgeIds.length !== 1)
-    refuse('ambiguous_face_edit', 'Choose the specific straight room edge to edit.', {
+    refuse('ambiguous_face_edit', 'Choose one straight wall to edit.', {
       type: 'room_face',
       id: operation.faceId,
     });

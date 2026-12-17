@@ -64,7 +64,7 @@ function plannedStretches(primary, derived, operation, specifications) {
     // A conflict becomes the write-back's question; an unknown thickness keeps the last width.
     if (resolved.conflict || resolved.value == null) continue;
     if (!(resolved.value > 0))
-      refuse('invalid_dimension', 'Wall thickness must be positive or explicitly unknown.');
+      refuse('invalid_dimension', 'Type a thickness above zero, or leave it empty.');
     const change = resolved.value - piece.width;
     if (Math.abs(change) <= SAME) continue;
     const widths = [piece.width, resolved.value];

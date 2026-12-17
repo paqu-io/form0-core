@@ -133,7 +133,7 @@ export function resizeRoom(primary, operation, options) {
     if (!anchor)
       refuse(
         'ambiguous_room_resize',
-        'Use a specific face handle to resize this non-rectangular room.'
+        "This room isn't a rectangle: drag one of its walls instead."
       );
     return {
       ...operation,

@@ -118,7 +118,10 @@ export function resolveBuildingPlanLength(plan, command) {
   if (moving.ref.kind === 'split')
     refuse('length_end_fixed', "A split point doesn't move: keep it and type the other end.");
   if (moving.ref.kind === 'corner' && kept.ref.kind === 'split')
-    refuse('length_end_fixed', "A row's own length can't be typed: its split point doesn't move.");
+    refuse(
+      'length_end_fixed',
+      "This portion's own length can't be typed: its split point doesn't move."
+    );
   const width = kept.ref.kind === 'opening' && kept.ref.openingId === moving.ref.openingId;
   if (width && !(length > 0)) refuse('invalid_length', 'An opening needs a width.');
   // Which way from the kept end: as the ends lie, or as the command names them.
@@ -148,7 +151,7 @@ function cornerEdit(floor, room, sides, found, ref, delta) {
     .filter((face) => !face.freePath)
     .flatMap((face) => (face.bindings || []).map((binding) => ({ face, binding })))
     .find(({ binding }) => beyond.edgeIds.includes(binding.edgeId));
-  if (!row) refuse('length_end_fixed', "This corner's wall has no row to move: keep it instead.");
+  if (!row) refuse('length_end_fixed', "This corner's wall can't move: keep it instead.");
   return {
     type: 'resize_face',
     floorId: floor.id,

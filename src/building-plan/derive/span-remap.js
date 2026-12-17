@@ -2,11 +2,10 @@ import { copyBuildingPlanData as copy } from '../model.js';
 import { SAME } from './grid.js';
 import { nameOf } from '../wall-children.js';
 import { isHeld, isHeldWhole, keepHeldWhole } from './wall-beam-ends.js';
+import { openingPart, refusalError, said } from '../refusal-words.js';
 
 const refuse = (code, message, subject) => {
-  throw Object.assign(new Error(message), {
-    issues: [{ code, message, ...(subject ? { subject } : {}) }],
-  });
+  throw refusalError(code, message, subject ? { subject } : {});
 };
 
 /** The old stations a new edge spans. */
@@ -153,7 +152,9 @@ function remapOpenings(primary, room, remapped) {
       if (!holder)
         refuse(
           'opening_crosses_edit_boundary',
-          `${nameOf(opening)} crosses this wall edit. Move it or split a different portion.`,
+          said('{opening} crosses this wall edit. Move it or split a different portion.', {
+            opening: openingPart(opening),
+          }),
           { type: opening.type, id: opening.id }
         );
       opening.faceId = holder.faceId;

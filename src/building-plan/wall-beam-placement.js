@@ -1,6 +1,7 @@
 import { planIssue } from './model.js';
 import { nameOf } from './wall-children.js';
 import { bandOf } from './band-rows.js';
+import { openingPart, said } from './refusal-words.js';
 
 /**
  * Where a wall beam may sit in height (wall beams 2b, 2026-11-24): not above its wall's top, not
@@ -70,20 +71,29 @@ export function wallBeamPlacementIssues(floor, previous) {
     .filter((entry) => !known.has(entry.key))
     .map(({ key, beam, opening }) => {
       if (key.endsWith('|below'))
-        return planIssue('beam_below_floor', `${nameOf(beam)} would go below the floor.`, {
-          type: 'beam',
-          id: beam.id,
-        });
+        return planIssue(
+          'beam_below_floor',
+          said('{beam} would go below the floor.', { beam: openingPart(beam) }),
+          {
+            type: 'beam',
+            id: beam.id,
+          }
+        );
       if (!opening)
-        return planIssue('beam_above_wall', `${nameOf(beam)} would stand above its wall.`, {
-          type: 'beam',
-          id: beam.id,
-        });
+        return planIssue(
+          'beam_above_wall',
+          said('{beam} would stand above its wall.', { beam: openingPart(beam) }),
+          { type: 'beam', id: beam.id }
+        );
       const beamMoved = placed(was.get(beam.id)) !== placed(beam);
       const [mover, other] = beamMoved ? [beam, opening] : [opening, beam];
-      return planIssue('beam_opening_clash', `${nameOf(mover)} would run into ${nameOf(other)}.`, {
-        type: mover.type,
-        id: mover.id,
-      });
+      return planIssue(
+        'beam_opening_clash',
+        said('{mover} would run into {other}.', {
+          mover: openingPart(mover),
+          other: openingPart(other),
+        }),
+        { type: mover.type, id: mover.id }
+      );
     });
 }
