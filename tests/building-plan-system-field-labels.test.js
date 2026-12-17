@@ -28,6 +28,9 @@ test('each element shows its system fields in the catalog order, with the catalo
     ['door_offset', 'Distance from wall start'],
     ['door_width', 'Width'],
     ['door_height', 'Height'],
+    // Door swing (2026-12-17): seen from the row's room.
+    ['door_hinge_side', 'Hinge side'],
+    ['door_swing', 'Opens'],
   ]);
   assert.deepEqual(shown('windows'), [
     ['window_label', 'Label'],

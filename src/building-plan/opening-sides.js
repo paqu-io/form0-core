@@ -1,6 +1,7 @@
 import { cleanLength as clean, distance } from './geometry.js';
 import { own } from './model.js';
 import { spanOf, wallChildForType } from './wall-children.js';
+import { DOOR_SWING_FIELDS, doorSwingSeenFromOtherSide } from './door-swing.js';
 
 /**
  * An opening's distance from the wall start as each room's copy shows it (WB3, 2026-11-24).
@@ -53,12 +54,17 @@ export function offsetSeenFrom(face, opening, segments) {
  * An `update_opening` typed in a room's copy, in stored terms. In a reversed copy the typed
  * distance (or, when only the width changes, the distance the room sees now) counts from that
  * room's left end, so the opening keeps it and grows to the right as that room sees it.
+ * A door's hinge side and the side it opens to typed there are that room's view too, stored
+ * swapped (door swing, 2026-12-17); `typed`, the values typed in the row by original data name.
  * @param {object} command `update_opening`, changed in place
- * @param {{ opening: object, face: object | null, segments: Array<object> }} context
+ * @param {{ opening: object, face: object | null, segments: Array<object>, typed?: object }} context
  * @returns {object} the command
  */
-export function storedOpeningEdit(command, { opening, face, segments }) {
+export function storedOpeningEdit(command, { opening, face, segments, typed = {} }) {
   const child = wallChildForType(opening.type);
+  if (opening.type === 'door' && command.values && faceSeesSegmentReversed(face, opening.segmentId))
+    for (const name of DOOR_SWING_FIELDS)
+      if (own(typed, name)) command.values[name] = doorSwingSeenFromOtherSide(typed[name]);
   const spanKey = child?.spanKey || 'width';
   if (!own(command, 'offset') && !own(command, spanKey)) return command;
   if (!faceSeesSegmentReversed(face, opening.segmentId)) return command;

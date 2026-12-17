@@ -173,6 +173,8 @@ export function createBuildingPlanEditor(options) {
         wallId: wall.id,
         segmentId: segment.id,
         kind: window ? 'window' : 'door',
+        // A new door opens into this room (door swing, 2026-12-17).
+        side: binding?.side,
         offset: low + Math.max(0, (high - low - width) / 2),
         width,
         // From the bands on its segment (bands unit 5).

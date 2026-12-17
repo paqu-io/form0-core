@@ -1005,7 +1005,8 @@ export class BuildingPlanCanvasController {
       type: previous ? 'update_opening' : 'create_opening',
       floorId: this.floorId,
       wallId: wall.physicalWallId,
-      ...(previous ? { openingId: previous.subjectId } : { kind }),
+      // A new door opens into this room (door swing, 2026-12-17): the room's side of the wall.
+      ...(previous ? { openingId: previous.subjectId } : { kind, side: binding.side }),
       segmentId: binding.segmentId,
       offset,
       width,

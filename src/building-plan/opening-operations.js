@@ -1,3 +1,4 @@
+import { withDoorSwingDefaults } from './door-swing.js';
 import { copyBuildingPlanData as copy, findWall, own, planIssue } from './model.js';
 import { nameOf, wallChildForType, wallChildren } from './wall-children.js';
 import { BAND_OWN_VALUES, bandKind, bandOf, withOwnValue } from './band-rows.js';
@@ -57,7 +58,12 @@ export function applyOpeningOperation(floor, operation, createId) {
             height: operation.height ?? null,
             sillHeight: operation.sillHeight ?? null,
           }),
-      values: copy(operation.values || {}),
+      // A new door opens into the room it was made from, hinged on its right (door swing,
+      // 2026-12-17): `side`, that room's side of the segment; values given are stored terms.
+      values:
+        child.type === 'door'
+          ? withDoorSwingDefaults(copy(operation.values || {}), operation.side)
+          : copy(operation.values || {}),
     };
     (wall[child.list] ||= []).push(element);
     return { created: { type: element.type, id: element.id } };

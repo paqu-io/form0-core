@@ -189,7 +189,9 @@ export function buildingPlanOperationsForRow({
     if (reset.length) command.reset = reset;
     // WB3: a room on the segment's side -1 typed its distance from its own left end.
     const face = floor.rooms.flatMap((entry) => entry.faces).find((entry) => entry.id === faceId);
-    commands.push(storedOpeningEdit(command, { opening, face, segments: wall.segments }));
+    commands.push(
+      storedOpeningEdit(command, { opening, face, segments: wall.segments, typed: plain })
+    );
   } else if (['columns', 'beams', 'objects'].includes(node.nodeKey)) {
     const floor = readBuildingPlanRecord({ meta, record }).floors.find(
       (entry) => entry.id === floorId

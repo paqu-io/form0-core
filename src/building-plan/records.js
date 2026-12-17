@@ -12,6 +12,7 @@ import {
 } from './model.js';
 import { at, distance, project, segmentFrame } from './geometry.js';
 import { faceSeesSegmentReversed, offsetSeenFrom } from './opening-sides.js';
+import { DOOR_SWING_FIELDS, doorSwingSeenFromOtherSide } from './door-swing.js';
 import { WALL_CHILDREN, wallChildForNode } from './wall-children.js';
 import { readWallBeam, refreshWallBeamBand, writeWallBeam } from './wall-beam-records.js';
 import { buildingPlanWallLabel, writeBuildingPlanReferences } from './record-references.js';
@@ -681,9 +682,17 @@ function sourceFor(meta, wall, state, binding) {
   });
 }
 
-/** WB3: a room on its segment's side -1 sees an opening's offset from its own left end. */
+/**
+ * WB3: a room on its segment's side -1 sees an opening's offset from its own left end; and a
+ * door's hinge side and the side it opens to swapped (door swing, 2026-12-17).
+ */
 function seenFromRoom(meta, projected, source, row, face, wallRow, target) {
   const child = wallChildForNode(source);
+  if (child.type === 'door' && faceSeesSegmentReversed(face, modelOf(meta, source, row).segmentId))
+    for (const name of DOOR_SWING_FIELDS) {
+      const swing = fieldFor(meta, projected, name);
+      if (swing) target.values[swing] = doorSwingSeenFromOtherSide(read(meta, source, row, name));
+    }
   const key = fieldFor(meta, projected, child.offset);
   if (!key) return target;
   const opening = {
@@ -892,8 +901,10 @@ export function getBuildingPlanProjectionLinks({ meta, record }) {
           for (const row of rows(meta, projected, face)) {
             const original = rows(meta, source, wall).find((item) => item.id === row.id);
             if (!original) continue;
-            // WB3: a reversed copy's offset is its own value, not a mirror of the stored one.
+            // WB3: a reversed copy's offset is its own value, not a mirror of the stored one; so
+            // are a door's swing values (2026-12-17).
             const offset = fieldFor(meta, source, offsetName);
+            const swingFields = DOOR_SWING_FIELDS.map((name) => fieldFor(meta, source, name));
             const reversed = faceSeesSegmentReversed(
               state,
               modelOf(meta, source, original).segmentId
@@ -902,7 +913,14 @@ export function getBuildingPlanProjectionLinks({ meta, record }) {
               row,
               new Map(
                 nodeFor(meta, projected)
-                  .fields.filter((field) => !(reversed && field.binding.sourceDataName === offset))
+                  .fields.filter(
+                    (field) =>
+                      !(
+                        reversed &&
+                        (field.binding.sourceDataName === offset ||
+                          swingFields.includes(field.binding.sourceDataName))
+                      )
+                  )
                   .map((field) => [
                     field.dataName,
                     { record: original, fieldName: field.binding.sourceDataName },

@@ -19,6 +19,8 @@
       "bp_door_offset": ["~bp_door_offset_ed7a86e8", "door_offset_ed7a86e8"],
       "bp_door_width": ["~bp_door_width_aea2a28d", "door_width_aea2a28d"],
       "bp_door_height": ["~bp_door_height_e1047d64", "door_height_e1047d64"],
+      "bp_door_hinge_side": ["~bp_door_hinge_side_4bbd380", "door_hinge_side_4bbd380"],
+      "bp_door_swing": ["~bp_door_swing_1e80d713", "door_swing_1e80d713"],
       "bp_doors_model": ["~bp_doors_model_cf60b06d", "doors_model_cf60b06d"],
       "bp_door_id": ["~bp_door_id_43e7d506", "door_id_43e7d506"],
       "bp_door_wall_id": ["~bp_door_wall_id_51ee490d", "door_wall_id_51ee490d"],

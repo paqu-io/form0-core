@@ -68,6 +68,14 @@ const TRANSLATIONS = {
     Label: 'Repère',
     'Distance from wall start': 'Distance depuis le début du mur',
     'Sill height': 'Hauteur d’allège',
+    // Door swing (2026-12-17).
+    'Hinge side': 'Côté des charnières',
+    Left: 'Gauche',
+    Right: 'Droite',
+    Opens: 'S’ouvre',
+    'Into this room': 'Vers cette pièce',
+    'Away from this room': 'Hors de cette pièce',
+    'Seen from this room, facing the wall.': 'Vu depuis cette pièce, face au mur.',
     'Underside from floor': 'Sous-face depuis le sol',
     'Measured from the finished floor to the underside of the beam.':
       'Mesurée du sol fini à la sous-face de la poutre.',
@@ -145,6 +153,14 @@ const TRANSLATIONS = {
     Label: 'Etichetta',
     'Distance from wall start': 'Distanza dall’inizio della parete',
     'Sill height': 'Altezza davanzale',
+    // Door swing (2026-12-17).
+    'Hinge side': 'Lato cerniere',
+    Left: 'Sinistra',
+    Right: 'Destra',
+    Opens: 'Si apre',
+    'Into this room': 'Verso questo locale',
+    'Away from this room': 'Fuori da questo locale',
+    'Seen from this room, facing the wall.': 'Visto da questo locale, di fronte alla parete.',
     'Underside from floor': 'Intradosso dal pavimento',
     'Measured from the finished floor to the underside of the beam.':
       'Misurata dal pavimento finito all’intradosso della trave.',
@@ -224,6 +240,14 @@ const TRANSLATIONS = {
     Label: 'Etiqueta',
     'Distance from wall start': 'Distancia desde el inicio del muro',
     'Sill height': 'Altura del antepecho',
+    // Door swing (2026-12-17).
+    'Hinge side': 'Lado de las bisagras',
+    Left: 'Izquierda',
+    Right: 'Derecha',
+    Opens: 'Abre',
+    'Into this room': 'Hacia esta habitación',
+    'Away from this room': 'Fuera de esta habitación',
+    'Seen from this room, facing the wall.': 'Visto desde esta habitación, frente al muro.',
     'Underside from floor': 'Cara inferior desde el suelo',
     'Measured from the finished floor to the underside of the beam.':
       'Medida desde el suelo terminado hasta la cara inferior de la viga.',
