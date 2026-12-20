@@ -270,3 +270,28 @@ test('the interaction helper holds a pull a little farther', () => {
   assert.deepEqual(fresh.snapColumn({ x: 974, y: 500 }, options), { x: 974, y: 500 });
   assert.equal(fresh.snapColumn({ x: 5000, y: 5000 }, options), null);
 });
+
+test('centred on a midline, the midline shows as a guide (column placement, 2026-12-20)', () => {
+  const sorted = (guides) =>
+    guides
+      .map(({ from, to }) => [from.x, from.y, to.x, to.y].map(Math.round))
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  // On the free wall's midline (y 595): the dashed line along it.
+  const free = snap({ x: 500, y: 598 }, { freeWall: true });
+  assert.deepEqual(free.centre, { x: 500, y: 595 });
+  assert.deepEqual(sorted(free.guides), [[300, 595, 700, 595]]);
+  // On the right wall's midline (x 1010), between flush with its far face (1005) and its room-side
+  // face on the interior face (1015).
+  const right = snap({ x: 1009, y: 500 });
+  assert.deepEqual(right.centre, { x: 1010, y: 500 });
+  assert.deepEqual(sorted(right.guides), [[1010, 0, 1010, 1000]]);
+  // Where two midlines meet: both.
+  const corner = snap({ x: 1010.5, y: -10.5 });
+  assert.deepEqual(corner.centre, { x: 1010, y: -10 });
+  assert.deepEqual(sorted(corner.guides), [
+    [0, -10, 1000, -10],
+    [1010, 0, 1010, 1000],
+  ]);
+  // Flush with a face: no guide (its side on the drawn face shows it).
+  assert.deepEqual(snap({ x: 1013, y: 500 }).guides, []);
+});

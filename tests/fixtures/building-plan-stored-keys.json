@@ -99,7 +99,22 @@
       "bp_column_center_x": ["~bp_column_center_x_597af52a", "column_center_x_597af52a"],
       "bp_column_center_y": ["~bp_column_center_y_5a7af6bd", "column_center_y_5a7af6bd"],
       "bp_columns_model": ["~bp_columns_model_807c282", "columns_model_807c282"],
-      "bp_column_id": ["~bp_column_id_c701b3a9", "column_id_c701b3a9"]
+      "bp_column_id": ["~bp_column_id_c701b3a9", "column_id_c701b3a9"],
+      "bp_column_wall_id": ["~bp_column_wall_id_30a02c28", "column_wall_id_30a02c28"],
+      "bp_column_wall_label": ["~bp_column_wall_label_d6b4c3a5", "column_wall_label_d6b4c3a5"],
+      "bp_column_placement": ["~bp_column_placement_140bb823", "column_placement_140bb823"],
+      "bp_column_second_wall_id": [
+        "~bp_column_second_wall_id_1c9bafcb",
+        "column_second_wall_id_1c9bafcb"
+      ],
+      "bp_column_second_wall_label": [
+        "~bp_column_second_wall_label_fbac2f5c",
+        "column_second_wall_label_fbac2f5c"
+      ],
+      "bp_column_second_placement": [
+        "~bp_column_second_placement_79ca9538",
+        "column_second_placement_79ca9538"
+      ]
     }
   },
   "beams": {

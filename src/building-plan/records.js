@@ -16,6 +16,7 @@ import { swingFieldsOf, swingSeenFromOtherSide } from './opening-swing.js';
 import { WALL_CHILDREN, wallChildForNode } from './wall-children.js';
 import { readWallBeam, refreshWallBeamBand, writeWallBeam } from './wall-beam-records.js';
 import { buildingPlanWallLabel, writeBuildingPlanReferences } from './record-references.js';
+import { buildingPlanColumnWalls } from './column-walls.js';
 import { buildingPlanRoomMeasures, buildingPlanWallAxisLength } from './record-measures.js';
 import { refuseNewerBuildingPlan } from './record-versions.js';
 
@@ -488,6 +489,8 @@ function writeRecord(options, refuses = () => true) {
         { id: wall.id, label: buildingPlanWallLabel(wall, index) },
       ])
     );
+    // The walls each column stands against, and how (column placement, 2026-12-20).
+    const columnWalls = buildingPlanColumnWalls(floor, meta.properties);
     const oldWalls = previousBySubject(meta, 'physical_walls', row);
     row.repeatable[keyFor(meta, 'physical_walls')] = floor.walls.map((wall, index) => {
       const target = makeRow(oldWalls.get(wall.id), createRowId);
@@ -641,7 +644,17 @@ function writeRecord(options, refuses = () => true) {
           writePlain(meta, collection, entry, presented);
           writeProperties(meta, collection, entry, element);
           writeCustom(meta, collection, entry, element);
-          references(collection, entry, { id: element.id });
+          references(collection, entry, {
+            id: element.id,
+            ...(collection === 'columns'
+              ? {
+                  columnWalls: (columnWalls.get(element.id) || []).map(({ wallId, placement }) => ({
+                    ...wallsById.get(wallId),
+                    placement,
+                  })),
+                }
+              : {}),
+          });
           for (const [name, value] of Object.entries(presented))
             if (
               ['derived', 'geometry'].includes(

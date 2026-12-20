@@ -39,6 +39,27 @@ const PLACE_RADIUS_M = 2;
 
 const straight = (a, b, axis) => Math.abs(a[axis] - b[axis]) <= 1e-9;
 
+/**
+ * A midline that took the column's centre, as a guide (column placement, 2026-12-20): the
+ * midline itself, kept whole when the other axis moves (`shift` leaves these alone).
+ */
+const midlineGuides = new WeakSet();
+function midlineGuide([a, b]) {
+  const guide = { from: { x: a.x, y: a.y }, to: { x: b.x, y: b.y } };
+  midlineGuides.add(guide);
+  return guide;
+}
+/** The midlines whose lines run through `point` (where they meet), as guides. */
+function midlinesThrough(point, midlines = []) {
+  return midlines
+    .filter(([a, b]) => {
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      const off = Math.abs((point.x - a.x) * (b.y - a.y) - (point.y - a.y) * (b.x - a.x));
+      return length > 0 && off / length <= 1e-6 * Math.max(1, length);
+    })
+    .map(midlineGuide);
+}
+
 function closestOnSegment(point, a, b) {
   const span = subtract(b, a);
   const squared = span.x * span.x + span.y * span.y;
@@ -82,7 +103,8 @@ function axisOptions(axis, centre, rect, { targets, tolerance, step, free, held 
     targets.midlines.forEach(([a, b], index) => {
       const key = `${axis}:mid:${index}`;
       if (!straight(a, b, axis) || !beside(a, b, key)) return;
-      if (Math.abs(a[axis] - centre[axis]) <= tolerance(key)) add(1, a[axis] - centre[axis], key);
+      if (Math.abs(a[axis] - centre[axis]) <= tolerance(key))
+        add(1, a[axis] - centre[axis], key, [midlineGuide([a, b])]);
     });
     targets.align.forEach((target, index) => {
       const key = `${axis}:align:${index}`;
@@ -135,7 +157,12 @@ function offers(centre, half, settings) {
       (list || []).forEach((target, index) => {
         const key = `${kind}:${index}`;
         if (distance(target, centre) <= tolerance(key))
-          whole.push({ rank: 0, delta: subtract(target, centre), keys: [key], guides: [] });
+          whole.push({
+            rank: 0,
+            delta: subtract(target, centre),
+            keys: [key],
+            guides: kind === 'junction' ? midlinesThrough(target, targets.midlines) : [],
+          });
       });
     // Its centre over the centre of a column below, whatever their sizes (U6).
     (targets.columnsBelow || []).forEach((target, index) => {
@@ -173,10 +200,13 @@ function offers(centre, half, settings) {
   for (const entry of whole) entry.error = Math.hypot(entry.delta.x, entry.delta.y);
   const xs = axisOptions('x', centre, rect, settings);
   const ys = axisOptions('y', centre, rect, settings);
-  const shift = (guide, axis, amount) => ({
-    ...guide,
-    to: { ...guide.to, [axis]: guide.to[axis] + amount },
-  });
+  const shift = (guide, axis, amount) =>
+    midlineGuides.has(guide)
+      ? guide
+      : {
+          ...guide,
+          to: { ...guide.to, [axis]: guide.to[axis] + amount },
+        };
   const pairs = xs.flatMap((x) =>
     ys.map((y) => ({
       rank: x.rank + y.rank,
