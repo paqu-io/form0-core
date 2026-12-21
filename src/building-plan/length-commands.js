@@ -23,6 +23,11 @@ import { onFreeWall } from './free-wall-chain.js';
  * within half a millimetre of what it meets lands on it (T10). The session translates the command
  * to the operations core already has, so it previews, applies and undoes as one edit, and its
  * refusals are core's (a pinned wall's among them).
+ *
+ * A bend where a shared wall ends (a station a neighbour's slant bent, G4) doesn't move either, as
+ * a split point: moving it would step the wall beyond it instead (G37, 2026-12-21). And a typed
+ * room-side length the edit doesn't reach is refused (`buildingPlanLengthReached`), so a length
+ * never lands silently on another value.
  */
 
 /** @typedef {import('./side-stations.js').LengthRef} LengthRef */
@@ -35,11 +40,14 @@ const refuse = (code, message) => {
 const micron = (value) => Math.round(value * 1e6) / 1e6;
 // A corner turning less than this from the side beyond it can't be moved along its side.
 const SQUARE_ENOUGH = 0.05;
+// A typed length is reached within half a millimetre (T10: an edge that close lands on what it
+// meets), plus the micron the moves round to.
+const REACHED = 0.0005 + 1e-6;
 
 /**
  * Whether a length's end can move when the length is typed: an opening's edge; a corner whose
  * side beyond has rows, none pinned, unless the length's other end is a split point (a row's own
- * length, T4); never a split point.
+ * length, T4); never a split point, nor a bend where a shared wall ends (no rows, G37).
  */
 function movable(ref, station, other, pinned) {
   if (ref?.kind === 'opening') return true;
@@ -122,6 +130,11 @@ export function resolveBuildingPlanLength(plan, command) {
       'length_end_fixed',
       "This portion's own length can't be typed: its split point doesn't move."
     );
+  if (moving.ref.kind === 'corner' && moving.station.bend)
+    refuse(
+      'length_end_fixed',
+      "The shared wall ends at this corner, so it doesn't move: keep it and type the other end."
+    );
   const width = kept.ref.kind === 'opening' && kept.ref.openingId === moving.ref.openingId;
   if (width && !(length > 0)) refuse('invalid_length', 'An opening needs a width.');
   // Which way from the kept end: as the ends lie, or as the command names them.
@@ -162,22 +175,52 @@ function cornerEdit(floor, room, sides, found, ref, delta) {
   };
 }
 
-// The two ends on one side, with where they lie along it; null when either isn't on it. An
-// opening named without its edge: the edge nearer the other end (both edges, for its own width).
+/**
+ * Whether a typed room-side length was reached (G37's guard): on the plan after the edit, its two
+ * ends lie on one side of the room at the typed distance, within half a millimetre.
+ * @param {object} plan the plan after the edit
+ * @param {{ floorId: string, roomId: string, from: LengthRef, to: LengthRef, length: number }}
+ *   command the `set_length` typed
+ * @returns {boolean | null} null when it isn't this check's to tell: a column's, free wall's or
+ *   beam's length, or an end no longer in the room (an edit may make new ids)
+ */
+export function buildingPlanLengthReached(plan, { floorId, roomId, from, to, length }) {
+  if ([from?.kind, to?.kind].some((kind) => !['corner', 'split', 'opening'].includes(kind)))
+    return null;
+  const floor = plan.floors?.find((entry) => entry.id === floorId);
+  const room = floor?.rooms.find((entry) => entry.id === roomId);
+  if (!room || onFreeWall(floor, room, from) || onFreeWall(floor, room, to)) return null;
+  const sides = buildingPlanRoomSides(floor, room, 1);
+  const known = (ref) =>
+    sides.some((side) =>
+      side.stations.some((station) => station.refs.some((candidate) => matches(candidate, ref)))
+    );
+  if (!known(from) || !known(to)) return null;
+  const found = sides.map((side) => locateEnds(side, from, to)).find(Boolean);
+  return (
+    Boolean(found) && Math.abs(Math.abs(found.to.along - found.from.along) - length) <= REACHED
+  );
+}
+
+// A station's ref is the one a command names. An opening named without its edge matches either.
+const matches = (candidate, ref) =>
+  ref?.kind === 'opening'
+    ? candidate.kind === 'opening' &&
+      candidate.openingId === ref.openingId &&
+      (!ref.edge || candidate.edge === ref.edge)
+    : candidate.kind === ref?.kind && candidate.vertexId === ref?.vertexId;
+
+// The two ends on one side, with where they lie along it and their station; null when either
+// isn't on it. An opening named without its edge: the edge nearer the other end (both edges, for
+// its own width).
 function locateEnds(side, from, to) {
   const frame = segmentFrame(side.start, side.end);
   const along = (point) => dot(subtract(point, frame.start), frame.tangent);
-  const matches = (candidate, ref) =>
-    ref?.kind === 'opening'
-      ? candidate.kind === 'opening' &&
-        candidate.openingId === ref.openingId &&
-        (!ref.edge || candidate.edge === ref.edge)
-      : candidate.kind === ref?.kind && candidate.vertexId === ref?.vertexId;
   const entries = (ref) =>
     side.stations.flatMap((station) =>
       station.refs
         .filter((candidate) => matches(candidate, ref))
-        .map((candidate) => ({ ref: candidate, along: along(station.at) }))
+        .map((candidate) => ({ ref: candidate, along: along(station.at), station }))
     );
   const a = entries(from);
   const b = entries(to);

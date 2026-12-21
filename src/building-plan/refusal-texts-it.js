@@ -187,6 +187,10 @@ export const REFUSAL_TEXTS_IT = Object.freeze({
     'Un punto di divisione non si sposta: mantienilo e inserisci l’altra estremità.',
   "This portion's own length can't be typed: its split point doesn't move.":
     'La lunghezza propria di questa porzione non si può inserire: il suo punto di divisione non si sposta.',
+  "The shared wall ends at this corner, so it doesn't move: keep it and type the other end.":
+    'La parete condivisa finisce in questo angolo, che quindi non si sposta: mantienilo e inserisci l’altra estremità.',
+  "This length can't be reached by moving this end: keep it and type the other end.":
+    'Questa lunghezza non si può raggiungere spostando questa estremità: mantienila e inserisci l’altra estremità.',
   'An opening needs a width.': 'Un’apertura ha bisogno di una larghezza.',
   "This corner can't move along its side: keep it instead.":
     'Questo angolo non può spostarsi lungo il suo lato: mantienilo invece fermo.',

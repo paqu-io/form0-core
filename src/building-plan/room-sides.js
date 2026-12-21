@@ -36,11 +36,12 @@ import { buildingPlanSideStations } from './side-stations.js';
  *   openings: Array<{ subjectId: string, kind: 'door' | 'window', from: Point, to: Point }>,
  *   beams: Array<{ subjectId: string, from: Point, to: Point }>,
  *   stations: Array<{ at: Point, refs: import('./side-stations.js').LengthRef[],
- *     moves?: string[] }>,
+ *     moves?: string[], bend?: boolean }>,
  * }} RoomSide `normal`: into the room; `edgeIds`: the room's edges along it (a row's bindings
  *   name theirs), for the front view (A1); `stations`: where its lengths break, with what is
  *   there (step 4, `side-stations.js`); a corner's `moves`: the rows of the side beyond it, which
- *   move when that corner does (4b)
+ *   move when that corner does (4b); none, and `bend`, where the corner is a station a
+ *   neighbour's slant bent, where a shared wall ends (G4): it never moves for a typed length (G37)
  */
 
 // Edges whose directions differ by less than this are in line (as the snapshot's corners).
@@ -130,11 +131,22 @@ export function buildingPlanRoomSides(floor, room, gridSize) {
       stations: stations.map((station) => ({ ...station, at: pixels(station.at) })),
     };
   });
-  // A corner moves the side beyond it (step 4, 4b): the rows that move with it, on each side.
+  // A corner moves the side beyond it (step 4, 4b): the rows that move with it, on each side. A
+  // bend where a shared wall ends (a station, G4) moves nothing: a typed length keeps it (G37).
   const rowsOf = (side) => [...new Set(side.pieces.map((piece) => piece.faceId).filter(Boolean))];
+  const bends = new Set(
+    room.vertices
+      .filter((vertex) => vertex.physicalBoundaryId && !vertex.editingCutId)
+      .map((vertex) => vertex.id)
+  );
+  const corner = (station, rows) => {
+    const bend = station.refs.some((ref) => ref.kind === 'corner' && bends.has(ref.vertexId));
+    if (bend) Object.assign(station, { moves: [], bend: true });
+    else station.moves = rows;
+  };
   sides.forEach((side, index) => {
-    side.stations[0].moves = rowsOf(sides.at(index - 1));
-    side.stations.at(-1).moves = rowsOf(sides[(index + 1) % sides.length]);
+    corner(side.stations[0], rowsOf(sides.at(index - 1)));
+    corner(side.stations.at(-1), rowsOf(sides[(index + 1) % sides.length]));
   });
   return sides;
 }

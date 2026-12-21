@@ -29,7 +29,7 @@ import {
 } from './shared-value-choices.js';
 import { applyOpeningOperation } from './opening-operations.js';
 import { buildingPlanEditContext } from './edit-context.js';
-import { resolveBuildingPlanLength } from './length-commands.js';
+import { buildingPlanLengthReached, resolveBuildingPlanLength } from './length-commands.js';
 import { resolveBuildingPlanColumnResize } from './column-resize.js';
 import {
   resolveBuildingPlanBeamCreation,
@@ -159,9 +159,10 @@ export function createBuildingPlanSession({
     try {
       pendingGeneration++;
       questions.cancelAll();
-      // A typed length (step 4) runs as the operation it stands for.
-      if (operation?.type === 'set_length')
-        operation = resolveBuildingPlanLength(current, operation);
+      // A typed length (step 4) runs as the operation it stands for, and must reach its value
+      // (G37's guard, below).
+      const typed = operation?.type === 'set_length' ? operation : null;
+      if (typed) operation = resolveBuildingPlanLength(current, operation);
       // A column resized by a corner (4f) too.
       if (operation?.type === 'resize_column')
         operation = resolveBuildingPlanColumnResize(current, operation);
@@ -209,6 +210,13 @@ export function createBuildingPlanSession({
           return checked.issues;
         }
       );
+      if (typed && buildingPlanLengthReached(candidate, typed) === false)
+        return response('conflict', [
+          planIssue(
+            'length_not_reached',
+            "This length can't be reached by moving this end: keep it and type the other end."
+          ),
+        ]);
 
       assignBuildingPlanDefaultNames(current, candidate, locale);
       for (const floor of candidate.floors)
