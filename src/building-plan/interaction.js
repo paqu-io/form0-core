@@ -125,6 +125,24 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
         ? points.map((point, index) => [point, points[(index + 1) % points.length]])
         : [[points[0], points[1]]];
     const candidates = [];
+    // A face that shares its wall already: the other room's faces in line with that wall's far
+    // face would only hold it where it is (across the band), so they don't capture it (G4).
+    const farFaces = physicalWallId
+      ? (view.walls || []).filter(
+          (wall) =>
+            wall.physicalWallId === physicalWallId &&
+            wall.roomId !== roomId &&
+            wall.points.length === 2
+        )
+      : [];
+    const inLineWithFar = (wall) =>
+      farFaces.some(
+        (far) =>
+          far.roomId === wall.roomId &&
+          wall.points.every(
+            (point) => Math.abs(project(segmentFrame(...far.points), point).offset) < 1e-4
+          )
+      );
     for (const [index, [start, end]] of edges.entries()) {
       if (Math.hypot(end.x - start.x, end.y - start.y) < 1e-6) continue;
       const own = segmentFrame(start, end);
@@ -157,7 +175,10 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
             ? wall.editingGroupId !== editingGroupId || wall.id === faceId || wall.isEditingReturn
             : !wall.isBoundary ||
               (wall.roomId === roomId && !faceId) ||
-              (physicalWallId && wall.physicalWallId === physicalWallId && wall.roomId !== roomId))
+              (physicalWallId &&
+                wall.physicalWallId === physicalWallId &&
+                wall.roomId !== roomId) ||
+              inLineWithFar(wall))
         )
           continue;
         const other = segmentFrame(wall.points[0], wall.points[1]);
