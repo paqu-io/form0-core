@@ -60,7 +60,9 @@ function leaveAroundReturn(s, end, atEnd, stay, point) {
     const value = station(entry);
     const between = sign * (value - end.station) > SAME && sign * (value - stretchEnd) <= SAME;
     const automatic = entry.vertex.physicalBoundaryId && !entry.vertex.editingCutId;
-    if (!entry.run && between && automatic) removed.add(entry.vertex.id);
+    // The line's own end (a bend where the shared wall ends, G4) stays: the line turns there.
+    const lineEnd = entry === lineEntries[0] || entry === lineEntries.at(-1);
+    if (!entry.run && between && automatic && !lineEnd) removed.add(entry.vertex.id);
   }
 }
 
@@ -99,6 +101,8 @@ export function reconnectEnd(s, end, atEnd) {
     // A wrapped corner's second stretch already knows where the corner goes (`end.point`).
     let point = end.point || null;
     let reversed = null;
+    // A closed return (`closedReturn`): the vertices it passes leave, the line beyond lengthens.
+    for (let passed = 1; passed <= (end.passes || 0); passed++) removed.add(at(passed).vertex.id);
     for (let k = 1; k < Math.min(list.length - 1, 8) && !point; k++) {
       const [from, to] = [k === 1 ? corner.back : at(k - 1).back, at(k).back];
       const edge = lineFrame(from, to);
@@ -148,6 +152,32 @@ export function reconnectEnd(s, end, atEnd) {
     entry.out = { x: entry.vertex.x, y: entry.vertex.y };
     entry.run = true;
     leavePassed(s, entry, atEnd);
+    return;
+  }
+  if (end.type === 'junction') {
+    // G4: the return against the other room's wall at a bend where the shared wall ends: the
+    // corner goes to the return's top on the moved line, and the return's foot is a new vertex
+    // on the line beyond (or, `closes`, on the line through the bend that a step stood on: the
+    // step closes and the foot joins the bend, both edges new).
+    const top = onMovedLine(pointAt(frame, end.station), end.direction, atEnd);
+    corner.vertex = { ...corner.vertex, ...cleanPoint(top) };
+    corner.back = unmapAt(atEnd)(top);
+    corner.out = top;
+    const foot = {
+      vertex: { id: createId(), ...cleanPoint(end.foot) },
+      back: end.foot,
+      run: false,
+    };
+    list.splice(atEnd ? position + 1 : position, 0, foot);
+    jogs.push({
+      ids: atEnd ? [corner.vertex.id, foot.vertex.id] : [foot.vertex.id, corner.vertex.id],
+      end: atEnd ? 1 : 0,
+    });
+    if (end.closes)
+      jogs.push({
+        ids: atEnd ? [foot.vertex.id, end.closes] : [end.closes, foot.vertex.id],
+        end: atEnd ? 1 : 0,
+      });
     return;
   }
   if (end.type === 'jog') {

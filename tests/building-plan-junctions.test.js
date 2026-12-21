@@ -163,22 +163,6 @@ for (const orientation of orientations)
             faceId: sharedFaceId(beforeMove, f.faceB),
             distance,
           };
-          if (distance < 0 && corner === 1) {
-            // Only the shared owner moves in v2. Its inward miter would cross
-            // the stationary exterior neighbour, so preserve the accepted plan.
-            const history = f.session.getState();
-            const rejected = f.session.apply(move);
-            assert.equal(rejected.status, 'conflict');
-            assert.ok(
-              rejected.issues.some((issue) =>
-                ['wall_clearance_conflict', 'invalid_room_geometry'].includes(issue.code)
-              )
-            );
-            assert.deepEqual(f.session.getSnapshot(), beforeMove);
-            assert.deepEqual(f.session.getState(), history);
-            f.coherent();
-            return;
-          }
           f.apply(move);
           // Room 2's corners slide along x = 3 and hold at x = 8 (found by id: a jog's corners
           // are not stations).
@@ -209,6 +193,25 @@ for (const orientation of orientations)
                 [2.8, 2.676717],
                 [2.8, 2.902152],
                 [2.8, 3],
+                [0, 3],
+              ])
+            );
+          } else {
+            // G4 (option B): the Bedroom's line bends where the shared wall ends (x = 2.988); the
+            // Bedroom grows up to that bend as at a straight station, with a return on Room 2's
+            // west wall's room face (x = 3) down to W3's line: its corner squares up there (W3
+            // lengthens 12 mm), as Room 2's does when Room 2 grows.
+            const mm = (value) => (Math.round(value * 1000) / 1000 || 0).toFixed(3);
+            const points = (list) => list.map(([x, y]) => `${mm(x)},${mm(y)}`).sort();
+            assert.deepEqual(
+              points(after.rooms[0].vertices.map(f.inverse).map((p) => [p.x, p.y])),
+              points([
+                [0, 0],
+                [5, 0],
+                [5, 2.936],
+                [5, 3.060717],
+                [3, 3.300717],
+                [3, 3],
                 [0, 3],
               ])
             );

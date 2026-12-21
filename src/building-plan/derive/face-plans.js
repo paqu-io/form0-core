@@ -9,6 +9,12 @@ import { anchorAt } from './line-spans.js';
 import { retreatStation } from './jog-retreat.js';
 import { planTurnedEnd } from './turn-ends.js';
 import { cornerFollow, junctionAllowance, junctionReturn } from './junction-allowance.js';
+import {
+  bentPartnerFollow,
+  bentStationEnd,
+  closedReturn,
+  steppedBendEnd,
+} from './contact-bends.js';
 
 export { pieceAtLineEnd } from './junction-allowance.js';
 
@@ -147,30 +153,6 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
   const partner = run.ends[atEnd ? 1 : 0].partner;
   // The contact's end follows the other room's corner along this line (zero on a square plan).
   const follow = map ? 0 : cornerFollow(line, partner, shift);
-  if (situation.kind === 'slide') {
-    // A return along another wall that the moved line closes (it lands on the parallel line
-    // beyond) goes as a closed step does: what moved with the line continues the line beyond.
-    const beyond = situation.continuation;
-    if (beyond && Math.abs(moved - depth(line, beyond)) <= SAME) {
-      const at = atEnd ? 0 : beyond.frame.length;
-      return {
-        type: 'shift',
-        station: null,
-        joinAnchor: subjectNear(beyond, at, at + sign),
-        follow,
-      };
-    }
-    return { type: 'slide' };
-  }
-  const relative = situation.kind === 'shift' ? moved - depth(line, situation.continuation) : moved;
-  // The step remains: the moved line stops short of the continuation, as the old line did.
-  const remains =
-    situation.kind === 'shift' &&
-    Math.abs(relative) > SAME &&
-    Math.sign(relative) === Math.sign(-depth(line, situation.continuation));
-  // A held jog (another room's contact) stays while the step remains: the corner slides along it.
-  if (situation.held && remains) return { type: 'slide' };
-  const allowance = relative > SAME ? junctionAllowance(derived, line, partner, run.width ?? 0) : 0;
   // A stretch growing with no room across it: its jog steps back from other rooms' material.
   // The strip the room gains lies between the old and the moved line (not the continuation).
   const place = (value) =>
@@ -189,6 +171,54 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
   const choose = (staying) =>
     [moving, staying].find((part) => part.anchor && part.exposure === jogExposure)?.anchor ||
     moving.anchor;
+  // The part a jog at `target` on `on` leaves where it was (beyond the target).
+  const stayingAt = (on, target) => ({
+    anchor: subjectNear(on, target, target + sign),
+    exposure: pieceAt(derived, on, target + sign * SAME * 2)?.exposure,
+  });
+  if (situation.kind === 'slide') {
+    // A return along another wall that the moved line closes (it lands on the parallel line
+    // beyond) goes as a closed step does: what moved with the line continues the line beyond.
+    const beyond = situation.continuation;
+    if (beyond && Math.abs(moved - depth(line, beyond)) <= SAME) {
+      const at = atEnd ? 0 : beyond.frame.length;
+      return {
+        type: 'shift',
+        station: null,
+        joinAnchor: subjectNear(beyond, at, at + sign),
+        follow,
+      };
+    }
+    // G4: a bend where a shared wall ends acts as that wall's end (`contact-bends.js`).
+    const end = run.ends[atEnd ? 1 : 0];
+    const bent = map ? null : bentStationEnd(derived, primary, end, moved, partner, place);
+    if (bent?.type === 'junction')
+      return { ...bent, jogAnchor: choose(stayingAt(situation.adjoining, bent.at)) };
+    // What stays beyond a jog there is the room's line beyond the bend (as on a square plan, the
+    // line beyond the station), not what is left of this line short of the bend.
+    const after = atEnd ? 0 : situation.adjoining.frame.length;
+    if (bent) return { ...bent, jogAnchor: choose(stayingAt(situation.adjoining, after)) };
+    // The room's own wall dragged past the bend its step stands on: as from the bend.
+    const stepped = map ? null : steppedBendEnd(derived, primary, end, moved, place);
+    if (stepped) {
+      const { stay, ...plan } = stepped;
+      return { ...plan, jogAnchor: choose(stayingAt(stay, atEnd ? 0 : stay.frame.length)) };
+    }
+    const closed = closedReturn(derived, primary, run, atEnd, shift);
+    if (closed) return closed;
+    // The contact's end follows the other room's corner onto its return (G4).
+    const onto = map ? 0 : bentPartnerFollow(derived, primary, end, station, shift);
+    return Math.abs(onto) > SAME ? { type: 'slide', follow: onto } : { type: 'slide' };
+  }
+  const relative = situation.kind === 'shift' ? moved - depth(line, situation.continuation) : moved;
+  // The step remains: the moved line stops short of the continuation, as the old line did.
+  const remains =
+    situation.kind === 'shift' &&
+    Math.abs(relative) > SAME &&
+    Math.sign(relative) === Math.sign(-depth(line, situation.continuation));
+  // A held jog (another room's contact) stays while the step remains: the corner slides along it.
+  if (situation.held && remains) return { type: 'slide' };
+  const allowance = relative > SAME ? junctionAllowance(derived, line, partner, run.width ?? 0) : 0;
   if (situation.kind === 'shift') {
     const continuation = situation.continuation;
     const at = atEnd ? 0 : continuation.frame.length;
@@ -225,15 +255,11 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
   const target = against ? against.station : place(station + sign * allowance);
   // A jog would pass the line's corner: the whole remainder of the line moves instead.
   if (atEnd ? target >= line.frame.length - SAME : target <= SAME) return { type: 'slide' };
-  const staying = {
-    anchor: subjectNear(line, target, target + sign),
-    exposure: pieceAt(derived, line, target + sign * SAME * 2)?.exposure,
-  };
   return {
     type: 'jog',
     station: target,
     follow,
-    jogAnchor: choose(staying),
+    jogAnchor: choose(stayingAt(line, target)),
     ...(against ? { direction: against.direction } : {}),
   };
 }

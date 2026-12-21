@@ -59,6 +59,7 @@ test("a growing room's return where the shared stretch ends continues the other 
 test("a return short of the contact's end leaves nothing of the old line before it", () => {
   const { drag, rooms } = slanted(1);
   drag(0.3);
+  // On x = 3 the Bedroom's return now meets Room 2's west wall down to y = 3 (G4, option B).
   const expected = [
     [3, 2.897848],
     [5, 2.657848],
@@ -66,6 +67,7 @@ test("a return short of the contact's end leaves nothing of the old line before 
     [8, 2.6],
     [8, 6.2],
     [3, 6.2],
+    [3, 3],
   ];
   assert.ok(near(outline(rooms()[1]), expected), JSON.stringify(outline(rooms()[1])));
 });
