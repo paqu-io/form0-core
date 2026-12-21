@@ -259,7 +259,12 @@ export function derivedCandidateIssues(before, candidate, operation, writeIssues
   const floors = operationFloorIds(operation)
     .map((id) => candidate.floors.find((entry) => entry.id === id))
     .filter(Boolean);
-  const selfFacing = SELF_FACING_OPERATIONS.includes(operation.type)
+  // A typed run, rise or angle's chain (D11): checked as its steps.
+  const types =
+    operation.type === 'batch'
+      ? (operation.operations || []).map((entry) => entry.type)
+      : [operation.type];
+  const selfFacing = types.some((type) => SELF_FACING_OPERATIONS.includes(type))
     ? floors.flatMap((floor) => {
         const previous = before.floors.find((entry) => entry.id === floor.id);
         return previous ? selfFacingWallIssues(previous, floor) : [];

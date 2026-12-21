@@ -200,6 +200,17 @@ export const REFUSAL_TEXTS_FR = Object.freeze({
     'Les longueurs d’un mur libre plié ou divisé ne peuvent pas être saisies.',
   "The wall doesn't move: keep it and type the other end.":
     'Le mur ne bouge pas : gardez-le et saisissez l’autre extrémité.',
+  // slope-commands.js, linear-length-commands.js (D11)
+  'Type one value: a length, a run, a rise or an angle.':
+    'Saisissez une seule valeur : une longueur, une projection en x ou en y, ou un angle.',
+  'Type a run or rise of zero or more, or an angle from 0° to 90°, and say which end stays.':
+    'Saisissez une projection en x ou en y de zéro ou plus, ou un angle de 0° à 90°, et indiquez l’extrémité qui reste en place.',
+  "A run, rise or angle is typed between a side's two corners, or a free wall's or beam's two ends.":
+    'Les projections en x et en y et l’angle se saisissent sur un côté entier, d’un bout à l’autre, ou entre les deux extrémités d’un mur libre ou d’une poutre.',
+  'This runs along x or y: type its length.':
+    'Il est parallèle à x ou à y : saisissez sa longueur.',
+  'Both ends rest on walls, so neither can move.':
+    'Les deux extrémités reposent sur des murs : aucune ne peut bouger.',
   'This end rests on a wall: keep it and type the other end.':
     'Cette extrémité repose sur un mur : gardez-la et saisissez l’autre extrémité.',
   // model.js

@@ -14,7 +14,16 @@ const samePosition = (a, b) => (a == null ? b == null : b != null && Math.abs(a 
  * @param {Object|null} operation
  * @returns {'drag'|'other'}
  */
-export const entryChangeKind = (operation) => (DRAGS.includes(operation?.type) ? 'drag' : 'other');
+export const entryChangeKind = (operation) =>
+  (
+    operation?.type === 'batch'
+      ? operation.operations?.length > 0 && operation.operations.every(typedDrag)
+      : DRAGS.includes(operation?.type)
+  )
+    ? 'drag'
+    : 'other';
+// A typed run, rise or angle's chain (D11) moves faces as a drag: corner moves and lengths.
+const typedDrag = (entry) => DRAGS.includes(entry?.type) || entry?.type === 'set_length';
 /** The direction a room line faces (out of its room). */
 const facing = ({ frame, outward }) => ({
   x: frame.normal.x * outward,

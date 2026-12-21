@@ -167,6 +167,7 @@ export {
   normalizeBuildingPlanLocale,
 } from './building-plan/presentation.js';
 export { buildingPlanLengthEnds } from './building-plan/length-commands.js';
+export { buildingPlanSlope } from './building-plan/slope.js';
 export {
   buildingPlanLengthStep,
   formatBuildingPlanLength,

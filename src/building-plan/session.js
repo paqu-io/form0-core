@@ -30,6 +30,7 @@ import {
 import { applyOpeningOperation } from './opening-operations.js';
 import { buildingPlanEditContext } from './edit-context.js';
 import { buildingPlanLengthReached, resolveBuildingPlanLength } from './length-commands.js';
+import { resolveBuildingPlanTypedLength } from './slope-commands.js';
 import { resolveBuildingPlanColumnResize } from './column-resize.js';
 import {
   resolveBuildingPlanBeamCreation,
@@ -50,6 +51,11 @@ import { applyChanges, diffBuildingPlanSnapshots, patch } from './history-change
  * is seated, and a dragged face or its jogs land, at the walls' current widths.
  */
 const reseatsDerivedRoom = (operation) =>
+  // A typed run, rise or angle's chain (D11): its length's step moves a face.
+  (operation.type === 'batch' &&
+    (operation.operations || []).some(
+      (entry) => entry.type === 'set_length' || reseatsDerivedRoom(entry)
+    )) ||
   (operation.type === 'create_room' && operation.attach !== false) ||
   (operation.type === 'move_room' && operation.attach !== false) ||
   operation.type === 'resize_face';
@@ -160,9 +166,11 @@ export function createBuildingPlanSession({
       pendingGeneration++;
       questions.cancelAll();
       // A typed length (step 4) runs as the operation it stands for, and must reach its value
-      // (G37's guard, below).
+      // (G37's guard, below). A typed run, rise or angle (D11) may stand for a chain of today's
+      // edits, run in turn as one (`slope-commands.js`), with another order to try if refused.
       const typed = operation?.type === 'set_length' ? operation : null;
-      if (typed) operation = resolveBuildingPlanLength(current, operation);
+      if (typed) operation = resolveBuildingPlanTypedLength(current, operation);
+      const chain = Boolean(typed) && operation?.type === 'batch';
       // A column resized by a corner (4f) too.
       if (operation?.type === 'resize_column')
         operation = resolveBuildingPlanColumnResize(current, operation);
@@ -178,45 +186,76 @@ export function createBuildingPlanSession({
         derivedIssues = [];
       // One engine (the switch, S1): the derived core; a floor created or removed, and an empty
       // batch, are plain data edits.
-      const path = buildingPlanOperationPath(operation);
-      const { candidate, result } = prepareBuildingPlanEdit(
-        current,
-        copy(operation),
-        (candidate, edit) => {
-          if (path === 'plan') return applyPlanDataOperation(candidate, edit, { createId });
-          // Openings a confirmed edit removes first are plain data edits of the candidate; the
-          // edit's own write-back reads them.
-          if (edit.type === 'remove_opening' && operation.type !== 'remove_opening')
-            return applyOpeningOperation(findBuildingPlanFloor(candidate, edit.floorId), edit);
-          const applied = applyDerivedOperation(candidate, edit, {
-            createId,
-            specifications,
-            editingPolicy,
-            entryStates: scopeId == null ? null : entryPlans.of(scopes.get(scopeId)),
-          });
-          divisions = applied.divisions;
-          removedWalls = applied.removedWalls || [];
-          derivedIssues = applied.issues;
-          return applied.result;
-        },
-        (candidate) => {
-          if (path === 'plan') {
-            const resolved = planDataIssues(candidate);
-            defaultConflicts = resolved.defaultConflicts;
-            return resolved.issues;
+      const path = chain ? 'derived' : buildingPlanOperationPath(operation);
+      const prepare = () => {
+        const prepared = prepareBuildingPlanEdit(
+          current,
+          copy(operation),
+          (candidate, edit) => {
+            if (path === 'plan') return applyPlanDataOperation(candidate, edit, { createId });
+            // Openings a confirmed edit removes first are plain data edits of the candidate; the
+            // edit's own write-back reads them.
+            if (edit.type === 'remove_opening' && operation.type !== 'remove_opening')
+              return applyOpeningOperation(findBuildingPlanFloor(candidate, edit.floorId), edit);
+            // A chain's steps in turn, a length resolved on the plan the step before left; the
+            // write-back's issues are the last step's, on the plan the chain ends with.
+            divisions = [];
+            removedWalls = [];
+            let result = {};
+            for (const step of chain ? edit.operations : [edit]) {
+              const applied = applyDerivedOperation(
+                candidate,
+                step.type === 'set_length' ? resolveBuildingPlanLength(candidate, step) : step,
+                {
+                  createId,
+                  specifications,
+                  editingPolicy,
+                  entryStates: scopeId == null ? null : entryPlans.of(scopes.get(scopeId)),
+                }
+              );
+              divisions.push(...applied.divisions);
+              removedWalls.push(...(applied.removedWalls || []));
+              derivedIssues = applied.issues;
+              result = applied.result;
+            }
+            return result;
+          },
+          (candidate) => {
+            if (path === 'plan') {
+              const resolved = planDataIssues(candidate);
+              defaultConflicts = resolved.defaultConflicts;
+              return resolved.issues;
+            }
+            const checked = derivedCandidateIssues(current, candidate, operation, derivedIssues);
+            defaultConflicts = checked.defaultConflicts;
+            return checked.issues;
           }
-          const checked = derivedCandidateIssues(current, candidate, operation, derivedIssues);
-          defaultConflicts = checked.defaultConflicts;
-          return checked.issues;
+        );
+        if (typed && buildingPlanLengthReached(prepared.candidate, typed) === false)
+          throw Object.assign(new Error('not reached'), {
+            issues: [
+              planIssue(
+                'length_not_reached',
+                "This length can't be reached by moving this end: keep it and type the other end."
+              ),
+            ],
+          });
+        return prepared;
+      };
+      let prepared;
+      try {
+        prepared = prepare();
+      } catch (error) {
+        // A chain refused one way round goes the other; refused both ways, the first refusal.
+        if (!chain || !operation.orElse) throw error;
+        operation = buildingPlanEditContext(current, copy(operation.orElse), editingPolicy);
+        try {
+          prepared = prepare();
+        } catch {
+          throw error;
         }
-      );
-      if (typed && buildingPlanLengthReached(candidate, typed) === false)
-        return response('conflict', [
-          planIssue(
-            'length_not_reached',
-            "This length can't be reached by moving this end: keep it and type the other end."
-          ),
-        ]);
+      }
+      const { candidate, result } = prepared;
 
       assignBuildingPlanDefaultNames(current, candidate, locale);
       for (const floor of candidate.floors)
@@ -242,6 +281,8 @@ export function createBuildingPlanSession({
         revision,
         candidate,
         operation: copy(operation),
+        // "Keep previous values" prepares a typed chain again from what was typed.
+        ...(chain ? { typed: copy(typed) } : {}),
         path,
         changes,
         scopeId,
@@ -502,7 +543,7 @@ export function createBuildingPlanSession({
     ) {
       // Keeping previous widths changes where the attached room must sit. Prepare the
       // attachment again instead of refitting rooms that were already in place.
-      const replacement = preview(keepingContactThickness(prepared.operation), {
+      const replacement = preview(keepingContactThickness(prepared.typed ?? prepared.operation), {
         scopeId: prepared.scopeId,
       });
       return replacement.status === 'ready' ? commit(replacement, 'preserve') : replacement;

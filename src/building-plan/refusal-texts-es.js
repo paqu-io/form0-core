@@ -199,6 +199,16 @@ export const REFUSAL_TEXTS_ES = Object.freeze({
     'Las longitudes de un muro libre doblado o dividido no se pueden introducir.',
   "The wall doesn't move: keep it and type the other end.":
     'El muro no se mueve: mantenlo e introduce el otro extremo.',
+  // slope-commands.js, linear-length-commands.js (D11)
+  'Type one value: a length, a run, a rise or an angle.':
+    'Introduce un solo valor: una longitud, una proyección en x o en y, o un ángulo.',
+  'Type a run or rise of zero or more, or an angle from 0° to 90°, and say which end stays.':
+    'Introduce una proyección en x o en y de cero o más, o un ángulo de 0° a 90°, e indica qué extremo se queda fijo.',
+  "A run, rise or angle is typed between a side's two corners, or a free wall's or beam's two ends.":
+    'Las proyecciones en x y en y y el ángulo se introducen en un lado entero, de un extremo al otro, o entre los dos extremos de un muro libre o de una viga.',
+  'This runs along x or y: type its length.': 'Es paralelo a x o a y: introduce su longitud.',
+  'Both ends rest on walls, so neither can move.':
+    'Los dos extremos se apoyan en muros: ninguno puede moverse.',
   'This end rests on a wall: keep it and type the other end.':
     'Este extremo se apoya en un muro: mantenlo e introduce el otro extremo.',
   // model.js

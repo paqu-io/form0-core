@@ -177,14 +177,19 @@ function cornerEdit(floor, room, sides, found, ref, delta) {
 
 /**
  * Whether a typed room-side length was reached (G37's guard): on the plan after the edit, its two
- * ends lie on one side of the room at the typed distance, within half a millimetre.
+ * ends lie on one side of the room at the typed distance, within half a millimetre. A typed run
+ * or rise (D11): their distance along x or y; an angle: the moving end within half a millimetre
+ * of the line from the kept end at that angle.
  * @param {object} plan the plan after the edit
- * @param {{ floorId: string, roomId: string, from: LengthRef, to: LengthRef, length: number }}
- *   command the `set_length` typed
+ * @param {{ floorId: string, roomId: string, from: LengthRef, to: LengthRef, length?: number,
+ *   run?: number, rise?: number, angle?: number }} command the `set_length` typed
  * @returns {boolean | null} null when it isn't this check's to tell: a column's, free wall's or
  *   beam's length, or an end no longer in the room (an edit may make new ids)
  */
-export function buildingPlanLengthReached(plan, { floorId, roomId, from, to, length }) {
+export function buildingPlanLengthReached(
+  plan,
+  { floorId, roomId, from, to, length, run, rise, angle }
+) {
   if ([from?.kind, to?.kind].some((kind) => !['corner', 'split', 'opening'].includes(kind)))
     return null;
   const floor = plan.floors?.find((entry) => entry.id === floorId);
@@ -197,9 +202,19 @@ export function buildingPlanLengthReached(plan, { floorId, roomId, from, to, len
     );
   if (!known(from) || !known(to)) return null;
   const found = sides.map((side) => locateEnds(side, from, to)).find(Boolean);
-  return (
-    Boolean(found) && Math.abs(Math.abs(found.to.along - found.from.along) - length) <= REACHED
-  );
+  if (!found) return false;
+  const [p, q] = [found.from.station.at, found.to.station.at];
+  const [dx, dy] = [Math.abs(q.x - p.x), Math.abs(q.y - p.y)];
+  const turn = (angle * Math.PI) / 180;
+  const miss =
+    run !== undefined
+      ? dx - run
+      : rise !== undefined
+        ? dy - rise
+        : angle !== undefined
+          ? dx * Math.sin(turn) - dy * Math.cos(turn)
+          : Math.abs(found.to.along - found.from.along) - length;
+  return Math.abs(miss) <= REACHED;
 }
 
 // A station's ref is the one a command names. An opening named without its edge matches either.
@@ -210,10 +225,15 @@ const matches = (candidate, ref) =>
       (!ref.edge || candidate.edge === ref.edge)
     : candidate.kind === ref?.kind && candidate.vertexId === ref?.vertexId;
 
-// The two ends on one side, with where they lie along it and their station; null when either
-// isn't on it. An opening named without its edge: the edge nearer the other end (both edges, for
-// its own width).
-function locateEnds(side, from, to) {
+/**
+ * The two ends on one side, with where they lie along it and their station; null when either
+ * isn't on it. An opening named without its edge: the edge nearer the other end (both edges, for
+ * its own width).
+ * @param {import('./room-sides.js').RoomSide} side
+ * @param {LengthRef} from
+ * @param {LengthRef} to
+ */
+export function locateEnds(side, from, to) {
   const frame = segmentFrame(side.start, side.end);
   const along = (point) => dot(subtract(point, frame.start), frame.tangent);
   const entries = (ref) =>

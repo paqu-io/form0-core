@@ -203,6 +203,16 @@ export const REFUSAL_TEXTS_IT = Object.freeze({
     'Le lunghezze di una parete libera piegata o divisa non si possono inserire.',
   "The wall doesn't move: keep it and type the other end.":
     'La parete non si muove: mantienila e inserisci l’altra estremità.',
+  // slope-commands.js, linear-length-commands.js (D11)
+  'Type one value: a length, a run, a rise or an angle.':
+    'Inserisci un solo valore: una lunghezza, una proiezione in x o in y, o un angolo.',
+  'Type a run or rise of zero or more, or an angle from 0° to 90°, and say which end stays.':
+    'Inserisci una proiezione in x o in y pari a zero o maggiore, o un angolo da 0° a 90°, e indica quale estremità resta ferma.',
+  "A run, rise or angle is typed between a side's two corners, or a free wall's or beam's two ends.":
+    'Le proiezioni in x e in y e l’angolo si inseriscono su un lato intero, da un capo all’altro, o tra le due estremità di una parete libera o di una trave.',
+  'This runs along x or y: type its length.': 'È parallelo a x o a y: inserisci la sua lunghezza.',
+  'Both ends rest on walls, so neither can move.':
+    'Entrambe le estremità poggiano su pareti: nessuna può spostarsi.',
   'This end rests on a wall: keep it and type the other end.':
     'Questa estremità poggia su una parete: mantienila e inserisci l’altra estremità.',
   // model.js

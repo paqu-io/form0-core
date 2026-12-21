@@ -2,6 +2,7 @@ import { planIssue } from './model.js';
 import { buildingPlanRoomSides } from './room-sides.js';
 import { freeWallSideDistance, offsetLine } from './free-wall-lines.js';
 import { openingEdgeEdit } from './opening-edge-edit.js';
+import { buildingPlanSlope, slopeTarget } from './slope.js';
 import {
   ON_FACE_M,
   buildingPlanLinearLengths,
@@ -14,6 +15,7 @@ import {
  * `linear-lengths.js` gives, matched either way round, as the edit core already has. A free wall's
  * chain (4d-3, `free-wall-chain.js`): an opening's edge slides it or changes its width, as on a
  * room side (`update_opening`); a free end moves along the wall, its openings keeping their place.
+ * Its run, rise or angle (D11, `resolveLinearSlope`): the free end moves, an end on a wall stays.
  */
 
 const PARALLEL = 1e-9;
@@ -128,6 +130,11 @@ export function resolveLinearLength(floor, room, { from, to, keep, length }) {
       if (onEnd) end = crossing(end, dir, onEnd) || end;
     }
   }
+  return linearEdit(floor, room, element, start, end);
+}
+
+// The edit that puts a free wall's centreline or a beam's ends at `start` and `end`.
+function linearEdit(floor, room, element, start, end) {
   [start, end] = [micron(start), micron(end)];
   if (element.kind === 'beam')
     return {
@@ -146,3 +153,55 @@ export function resolveLinearLength(floor, room, { from, to, keep, length }) {
     vertices: offsetLine([start, end], freeWallSideDistance(element.centre, element.face.freePath)),
   };
 }
+
+/**
+ * The operation a `set_length` with a free wall's or a beam's two ends and a `run`, `rise` or
+ * `angle` stands for (D11): the moving end goes where the value puts it (`slope.js`), the kept end
+ * stays. An end on a room face, another free wall or a beam doesn't move (4d-2).
+ * @param {object} floor
+ * @param {object | undefined} room
+ * @param {{ from: object, to: object, keep: 'from' | 'to' }} command
+ * @param {'run' | 'rise' | 'angle'} measure
+ * @param {number} value
+ */
+export function resolveLinearSlope(floor, room, { from, to, keep }, measure, value) {
+  const id = (ref) => ref?.faceId ?? ref?.beamId;
+  const whole =
+    ['free_wall', 'beam'].includes(from?.kind) &&
+    to?.kind === from.kind &&
+    id(to) === id(from) &&
+    ['start', 'end'].includes(from.end) &&
+    ['start', 'end'].includes(to.end) &&
+    from.end !== to.end;
+  if (!whole) refuse('slope_needs_whole_side', SLOPE_ENDS);
+  const element = room
+    ? roomLinearElements(floor, room).find(
+        (entry) => entry.kind === from.kind && entry.id === id(from)
+      )
+    : null;
+  if (!element) refuse('length_ends_apart', 'That free wall or beam is not in this room.');
+  if (element.fixed)
+    refuse('length_end_fixed', "A free wall that bends or is split can't have its lengths typed.");
+  const sides = buildingPlanRoomSides(floor, room, 1);
+  const options = { minLength: ON_FACE_M, lines: element.lines };
+  // Its whole length: after a free wall's chain, when it has doors or windows (4d-3).
+  const found = buildingPlanLinearLengths(sides, element, options)
+    .filter((entry) => entry.kind === 'length')
+    .at(-1);
+  if (!found?.ends) refuse('length_end_fixed', 'Both ends rest on walls, so neither can move.');
+  const moving = (keep === 'from' ? to : from).end;
+  const movingSide = found.ends.from.end === moving ? 'from' : 'to';
+  if (!found.ends.movable[movingSide])
+    refuse('length_end_fixed', 'This end rests on a wall: keep it and type the other end.');
+  let { start, end } = element;
+  const [kept, moved] = moving === 'end' ? [start, end] : [end, start];
+  if (!buildingPlanSlope(kept, moved))
+    refuse('slope_needs_diagonal', 'This runs along x or y: type its length.');
+  const target = slopeTarget(kept, moved, measure, value);
+  if (moving === 'end') end = target;
+  else start = target;
+  return linearEdit(floor, room, element, start, end);
+}
+
+const SLOPE_ENDS =
+  "A run, rise or angle is typed between a side's two corners, or a free wall's or beam's two ends.";
