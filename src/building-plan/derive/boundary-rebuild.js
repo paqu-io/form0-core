@@ -1,12 +1,39 @@
-import { SAME, along, offset } from './grid.js';
+import { SAME, along, lineFrame, offset } from './grid.js';
 
 const refuse = (code, message) => {
   throw Object.assign(new Error(message), { issues: [{ code, message }] });
 };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Drop zero-length edges: a moved vertex that lands on its neighbour merges into it. */
-export function mergeCollapsed(list) {
+/** The vertex lay straight on a line of the room before the edit. */
+function layStraight(room, id) {
+  const { vertices } = room;
+  const index = vertices.findIndex((vertex) => vertex.id === id);
+  if (index < 0) return false;
+  const [before, after] = [index - 1, index + 1].map((i) => vertices.at(i % vertices.length));
+  const line = lineFrame(before, after);
+  if (!line || Math.abs(offset(line, vertices[index])) > SAME) return false;
+  const reach = along(line, vertices[index]);
+  return reach > 0 && reach < line.length;
+}
+
+/**
+ * A room's corner lands on an automatic station that lay straight on its line (where another
+ * room's wall ends): the corner stays, and the station goes (chunk 6). A bend where a slanted
+ * shared wall ends is a station too, but the line turns there: it stays (G4), as does a Split
+ * point, and the corner a drag made for a step has no claim.
+ */
+const cornerStays = (room, kept, gone) =>
+  Boolean(kept.physicalBoundaryId) &&
+  ![kept.editingCutId, gone.editingCutId, gone.physicalBoundaryId].some(Boolean) &&
+  room.vertices.some((vertex) => vertex.id === gone.id) &&
+  layStraight(room, kept.id);
+
+/**
+ * Drop zero-length edges: a moved vertex that lands on its neighbour merges into it. `room`: as
+ * before the edit; `jogs`: the edit's, renamed with a vertex that goes by its neighbour's name.
+ */
+export function mergeCollapsed(list, room, jogs) {
   for (let i = 0; i < list.length && list.length > 3; ) {
     const next = (i + 1) % list.length;
     if (gap(list[i].vertex, list[next].vertex) > SAME) {
@@ -17,6 +44,11 @@ export function mergeCollapsed(list) {
     // ends the moved line: it is read back on the old line for the run's edge.
     const [keep, drop] = list[i].run && !list[next].run ? [next, i] : [i, next];
     const [kept, gone] = [list[keep], list[drop]];
+    if (cornerStays(room, kept.vertex, gone.vertex)) {
+      const station = kept.vertex.id;
+      kept.vertex = { ...gone.vertex, x: kept.vertex.x, y: kept.vertex.y };
+      for (const jog of jogs) jog.ids = jog.ids.map((id) => (id === station ? gone.vertex.id : id));
+    }
     if (gone.vertex.editingCutId && !kept.vertex.editingCutId)
       kept.vertex = { ...kept.vertex, editingCutId: gone.vertex.editingCutId };
     if (gone.run && !kept.run) {

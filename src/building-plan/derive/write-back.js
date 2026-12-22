@@ -16,6 +16,7 @@ import {
   subjectTangent,
 } from './subject-joins.js';
 import { divideSubjects, retireSubjects } from './subject-divisions.js';
+import { joinCoveredStretches } from './covered-stretches.js';
 import { dividePartitionSubjects } from './partition-divisions.js';
 import { releaseSharedChoices } from './shared-choices.js';
 import { copiedSideIds, resetMovedSides } from './side-resets.js';
@@ -159,6 +160,7 @@ export function writeBackBuildingPlanFloor(primary, derived, options = {}) {
       const subject = context.subjects.get(piece.subjectId);
       subject.overrides = { ...subject.overrides, wall_thickness: piece.explicitWidth };
     }
+  joinCoveredStretches(context);
   rejoinAutomaticPieces(context);
   retireSubjects(context);
 

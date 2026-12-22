@@ -173,7 +173,7 @@ export function moveRoomStretch(room, plan, createId) {
   reconnectEnd(stretch, startEnd, false);
   reconnectEnd(stretch, endEnd, true);
   list = list.filter((entry) => !removed.has(entry.vertex.id));
-  list = mergeCollapsed(list);
+  list = mergeCollapsed(list, room, jogs);
 
   const vertices = list.map((entry) => entry.vertex);
   const problem = polygonIssue(vertices);

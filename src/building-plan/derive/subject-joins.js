@@ -3,6 +3,7 @@ import { mergeWallAnswers } from '../wall-merge.js';
 import { createWallSides } from '../wall-sides.js';
 import { SAME } from './grid.js';
 import { rowTangent } from './frames.js';
+import { emptyUncovered, uncoveredSubjects } from './covered-stretches.js';
 import { carrySharedChoices, roomsChanged } from './shared-choices.js';
 import { assertJoinThickness, prepareJoinChoice } from './value-choices.js';
 import { roomPart } from '../refusal-words.js';
@@ -105,7 +106,10 @@ function newSubject(context) {
   return subject;
 }
 
-/** The subjects anchored on each boundary piece, with the room each is anchored from. */
+/**
+ * The subjects anchored on each boundary piece, with the rooms each is anchored from (`roomId`,
+ * the first, names it).
+ */
 export function collectPieceSubjects(context) {
   for (const piece of context.pieces) {
     piece.anchored = [];
@@ -114,8 +118,12 @@ export function collectPieceSubjects(context) {
         context.issues.push({ code: 'dangling_anchor', faceId: anchor.faceId });
         continue;
       }
-      if (!piece.anchored.some((entry) => entry.subjectId === anchor.subjectId))
-        piece.anchored.push({ subjectId: anchor.subjectId, roomId: anchor.roomId });
+      const known = piece.anchored.find((entry) => entry.subjectId === anchor.subjectId);
+      if (known) known.roomIds.push(anchor.roomId);
+      else {
+        const { subjectId, roomId } = anchor;
+        piece.anchored.push({ subjectId, roomId, roomIds: [roomId] });
+      }
     }
   }
 }
@@ -123,13 +131,15 @@ export function collectPieceSubjects(context) {
 /**
  * After divisions every subject lies on one piece. A piece whose rows belong to two subjects is
  * a new contact: they join. The survivor is a wall that existed before the edit and lies whole on
- * the piece, then one that existed, then the subject of a preferred room (the room the command did
- * not move), then the lower label. A piece without anchors gets a new subject.
+ * the piece, then one that existed, then the subject of a preferred room (a room the command did
+ * not move; a shared wall is both its rooms'), then the lower label. A piece without anchors gets
+ * a new subject.
  */
 export function joinPieceSubjects(context) {
   const rank = ({ subject }) =>
     context.original.has(subject.id) ? (context.divided.has(subject.id) ? 1 : 2) : 0;
-  const preferred = ({ roomId }) => Number(context.preferredRoomIds.includes(roomId));
+  const preferred = ({ roomIds }) =>
+    Number(roomIds.some((roomId) => context.preferredRoomIds.includes(roomId)));
   const order = (a, b) =>
     rank(b) - rank(a) ||
     preferred(b) - preferred(a) ||
@@ -137,10 +147,11 @@ export function joinPieceSubjects(context) {
   const bare = [];
   for (const piece of context.pieces) {
     const members = [];
-    for (const { subjectId, roomId } of piece.anchored) {
+    for (const { subjectId, roomId, roomIds } of piece.anchored) {
       const subject = context.subjects.get(context.resolve(subjectId));
-      if (subject && !members.some((member) => member.subject === subject))
-        members.push({ subject, roomId });
+      const known = members.find((member) => member.subject === subject);
+      if (known) known.roomIds.push(...roomIds);
+      else if (subject) members.push({ subject, roomId, roomIds: [...roomIds] });
     }
     if (!members.length) {
       bare.push(piece);
@@ -219,18 +230,32 @@ function touching(context, p, q) {
   });
 }
 
+/** Two walls with the same answers, side by side, neither separated by the user. */
+function rejoins(context, a, b) {
+  if (separated(a) || separated(b) || !sameAnswers(a, b)) return false;
+  const direction = relativeDirection(context, a, b);
+  return a.sides.every((side) => {
+    const match = b.sides.find((entry) => entry.sign === side.sign * direction);
+    return match && sameAnswers(side, match);
+  });
+}
+
 /**
  * Pieces join again when they meet with the same rooms, no explicit cut between them, the same
  * width and the same answers: a boundary that no room, cut or answer explains does not survive.
  * The old engine only re-joined automatic divisions of one root; under the derived identities a
  * remainder keeps its own identity, so the rule covers any compatible neighbour except a wall
  * the user separated explicitly. A subject that existed survives, then the longer piece, then the
- * split root, then the lower label.
+ * split root, then the lower label. A stretch the edit uncovered (a cap
+ * before) has nothing of its own: it joins the wall it goes on from whatever that wall holds.
  */
 export function rejoinAutomaticPieces(context) {
   // Identity stays with what did not change: a wall that existed, then the longer piece.
   const length = (piece) => Math.max(...piece.lines.map((entry) => entry.to - entry.from));
+  const onUncovered = uncoveredSubjects(context);
+  const uncovered = (subject) => onUncovered.has(subject.id);
   const order = ([a, p], [b, q]) =>
+    Number(uncovered(a)) - Number(uncovered(b)) ||
     Number(context.original.has(b.id)) - Number(context.original.has(a.id)) ||
     length(q) - length(p) ||
     Number(b.id === b.lineage?.splitFromWallId) - Number(a.id === a.lineage?.splitFromWallId) ||
@@ -242,17 +267,12 @@ export function rejoinAutomaticPieces(context) {
         if (p === q || p.subjectId === q.subjectId || p.width !== q.width) continue;
         if (p.thickness !== q.thickness || !touching(context, p, q)) continue;
         const [a, b] = [p, q].map((piece) => context.subjects.get(piece.subjectId));
-        if (separated(a) || separated(b) || !sameAnswers(a, b)) continue;
-        const direction = relativeDirection(context, a, b);
-        const sidesMatch = a.sides.every((side) => {
-          const match = b.sides.find((entry) => entry.sign === side.sign * direction);
-          return match && sameAnswers(side, match);
-        });
-        if (!sidesMatch) continue;
+        if (!uncovered(a) && !uncovered(b) && !rejoins(context, a, b)) continue;
         const [[survivor], [other]] = [
           [a, p],
           [b, q],
         ].sort(order);
+        if (uncovered(other)) emptyUncovered(context, other);
         absorbSubject(context, survivor, other);
         for (const entry of p.lines) {
           const line = q.lines.find((x) => x.roomId === entry.roomId && x.index === entry.index);

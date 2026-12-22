@@ -1,0 +1,91 @@
+import { SAME } from './grid.js';
+import { clearAnswers } from './side-resets.js';
+
+const onLine = (a, b) => a.roomId === b.roomId && a.index === b.index;
+const touches = (a, b) => Math.abs(a.to - b.from) <= SAME || Math.abs(a.from - b.to) <= SAME;
+const lengthOf = (piece) => piece.line.to - piece.line.from;
+
+/**
+ * Covered stretches that are part of an outside wall of their room (chunk 6, 2026-12-21): the wall
+ * goes on in line with the stretch, no thicker than it (so no material is added), and the stretch
+ * has no answers of its own beside it (`alike`). A plan drawn that way has one wall there; a drag
+ * back left a stub a longer drag did not. A stretch next to one already joined goes on with it.
+ * A stretch that ends at a Split is never covered (`separateCaps`), so none lies between.
+ *
+ * @param {Array<Object>} covered The covered pieces, on the candidates' own lines.
+ * @param {Array<Object>} pieces Every boundary piece.
+ * @param {(piece: Object, wall: Object) => boolean} alike
+ * @returns {Map<Object, Object>} The wall's piece by stretch.
+ */
+export function stretchesInLine(covered, pieces, alike) {
+  const joined = new Map();
+  const open = new Set(covered);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const piece of open) {
+      const [wall] = pieces
+        .filter(
+          (other) =>
+            other !== piece &&
+            other.exposure === 'exterior' &&
+            onLine(other.line, piece.line) &&
+            touches(other.line, piece.line)
+        )
+        .map((other) => (covered.includes(other) ? joined.get(other) : other))
+        .filter((other) => other && other.width <= piece.width + SAME && alike(piece, other))
+        .sort((a, b) => lengthOf(b) - lengthOf(a));
+      if (!wall) continue;
+      joined.set(piece, wall);
+      open.delete(piece);
+      changed = true;
+    }
+  }
+  return joined;
+}
+
+/** Write-back: the walls reach over the stretches that are part of them (`stretchesInLine`). */
+export function joinCoveredStretches(context) {
+  for (const cap of context.caps) {
+    const entry = cap.joins && cap.piece.lines.find((line) => onLine(line, cap));
+    if (!entry) continue;
+    entry.from = Math.min(entry.from, cap.from);
+    entry.to = Math.max(entry.to, cap.to);
+  }
+}
+
+/** The whole piece lies on an edge that was covered (a cap) before the edit, in one room. */
+const wasCovered = (context, piece) =>
+  piece.lines.some((entry) =>
+    (context.primary.coveredEdges || []).some(({ roomId, edgeId }) => {
+      const located = roomId === entry.roomId && context.edgeLine.get(`${roomId}:${edgeId}`);
+      return (
+        located &&
+        located.line.index === entry.index &&
+        located.edge.from <= entry.from + SAME &&
+        located.edge.to >= entry.to - SAME
+      );
+    })
+  );
+
+/**
+ * The walls this edit made on stretches it uncovered: a new wall, or a copy of the wall across
+ * (which goes on, so the copy holds nothing of its own). Such a stretch is part of the wall it
+ * goes on from, whatever that wall holds (`rejoinAutomaticPieces`).
+ */
+export function uncoveredSubjects(context) {
+  const made = ({ subjectId }) =>
+    context.created.includes(subjectId) || context.children.has(subjectId);
+  return new Set(
+    context.pieces
+      .filter((piece) => made(piece) && !context.subjects.get(piece.subjectId).openings.length)
+      .filter((piece) => wasCovered(context, piece))
+      .map((piece) => piece.subjectId)
+  );
+}
+
+/** An uncovered stretch's wall about to join another gives up what it was copied with. */
+export function emptyUncovered(context, subject) {
+  for (const owner of [subject, ...subject.sides]) clearAnswers(owner);
+  for (const division of context.divisions)
+    division.subjectIds = division.subjectIds.filter((id) => id !== subject.id);
+}

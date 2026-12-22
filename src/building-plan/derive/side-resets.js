@@ -31,7 +31,8 @@ function sourceSide(context, subject, side) {
   return source?.sides?.find((entry) => entry.sign === side.sign) ?? null;
 }
 
-function clearSide(side) {
+/** A side, or a wall, starts from its defaults: its answers and custom rows go. */
+export function clearAnswers(side) {
   side.overrides = {};
   side.values = {};
   side.repeatable = {};
@@ -57,7 +58,7 @@ export function resetMovedSides(context) {
       for (const side of subject.sides || []) {
         const before = previousSideRoom(context, subject, side);
         if (before === undefined || before === null || piece.roomIds.includes(before)) continue;
-        clearSide(side);
+        clearAnswers(side);
         const source = sourceSide(context, subject, side);
         if (!source) continue;
         if (!context.clearedSourceSides.has(subject.id))

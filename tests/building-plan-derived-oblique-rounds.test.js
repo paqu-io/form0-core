@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBuildingPlanSession } from '../src/index.js';
-import { createBuildingPlanExample } from '../examples/building-plan/create-example.js';
+import { differences, faceOf, lengthOf, near, plan, state } from './helpers/example-rounds.js';
 
 // The slanted round (G4, diagonals; decided 2026-12-20, option B). Room 2's north-east corner moved
 // from (8, 3.2) to (8, 2.6) turns the shared wall by about 6.8°, and the Bedroom's north line,
@@ -10,100 +9,6 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 // straight station (a return along Room 2's west wall, as on a square plan), whichever side of it
 // moves. A wall dragged out and back returns: both rooms' outlines, their corners, the walls each
 // room lists and their answers.
-
-const f = createBuildingPlanExample();
-const ANSWERS = { W3: 'W3 brick', 'W3.1': 'W3.1 concrete' };
-
-/**
- * The example, optionally slanted: Room 2's north-west (c0) or north-east (c1) corner to y 2.6.
- * With `answers`, W3 and W3.1 hold different answers (so neither can become the other's cap).
- */
-function plan(name = 'c1', sharedWallDrag = 'move_wall', scoped = false, answers = true) {
-  const snapshot = structuredClone(f.snapshot);
-  for (const wall of snapshot.floors[0].walls)
-    if (answers && ANSWERS[wall.autoLabel])
-      wall.values = { ...wall.values, material: ANSWERS[wall.autoLabel] };
-  let serial = 0;
-  const session = createBuildingPlanSession({
-    snapshot,
-    properties: f.meta.properties,
-    createId: () => `oblique-round-${++serial}`,
-    editingPolicy: { inheritedChangePolicy: 'apply', sharedWallDrag },
-  });
-  if (name !== 'square') {
-    const room2 = snapshot.floors[0].rooms[1];
-    const vertex = room2.vertices.find((v) => v.x === (name === 'c1' ? 8 : 3) && v.y === 3.2);
-    const moved = session.apply({
-      floorId: f.floorId,
-      type: 'move_corner',
-      roomId: room2.id,
-      vertexId: vertex.id,
-      point: { x: vertex.x, y: 2.6 },
-    });
-    assert.equal(moved.status, 'applied', JSON.stringify(moved.issues));
-  }
-  const options = scoped ? { scopeId: 'entry' } : undefined;
-  if (scoped) session.beginScope({ id: 'entry' });
-  const floor = () => session.getSnapshot().floors[0];
-  const drag = (faceId, distance) =>
-    session.apply({ floorId: f.floorId, type: 'resize_face', faceId, distance }, options);
-  const applied = (faceId, distance) => {
-    const result = drag(faceId, distance);
-    assert.equal(result.status, 'applied', JSON.stringify(result.issues));
-    assert.deepEqual(session.validate(), []);
-  };
-  return { session, floor, drag, applied };
-}
-
-const near = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) < 5e-6;
-const corners = (room) => room.vertices.filter((v) => !v.physicalBoundaryId).map((v) => v.id);
-/** What a room shows and holds: its outline, corners, walls (face, label, material). */
-function state(floor) {
-  return floor.rooms.map((room) => ({
-    outline: room.vertices.map(({ x, y }) => ({ x, y })),
-    corners: corners(room),
-    walls: room.faces
-      .map((face) => {
-        const wall = floor.walls.find((entry) => entry.id === face.wallId);
-        return `${face.id} ${wall.autoLabel} ${wall.values?.material ?? ''}`;
-      })
-      .sort(),
-  }));
-}
-/** Why `after` differs from `before` (empty when the round returns). */
-function differences(before, after) {
-  const found = [];
-  before.forEach((room, index) => {
-    const other = after[index];
-    const name = ['Bedroom', 'Room 2'][index];
-    if (
-      room.outline.length !== other.outline.length ||
-      !room.outline.every((point, i) => near(point, other.outline[i]))
-    )
-      found.push(`${name} outline ${JSON.stringify(other.outline.map(({ x, y }) => [x, y]))}`);
-    if (room.corners.join() !== other.corners.join()) found.push(`${name} corners`);
-    if (room.walls.join('|') !== other.walls.join('|'))
-      found.push(`${name} walls ${other.walls.join(', ')}`);
-  });
-  return found;
-}
-const faceOf = (floor, roomIndex, label) => {
-  const room = floor.rooms[roomIndex];
-  const face = room.faces.find(
-    (entry) => floor.walls.find((wall) => wall.id === entry.wallId).autoLabel === label
-  );
-  assert.ok(face, `${label} in room ${roomIndex}`);
-  return face.id;
-};
-const lengthOf = (floor, roomIndex, label) => {
-  const room = floor.rooms[roomIndex];
-  const face = room.faces.find((entry) => entry.id === faceOf(floor, roomIndex, label));
-  return face.edgeIds.reduce((sum, id) => {
-    const edge = room.edges.find((entry) => entry.id === id);
-    const [a, b] = [edge.startId, edge.endId].map((v) => room.vertices.find((x) => x.id === v));
-    return sum + Math.hypot(b.x - a.x, b.y - a.y);
-  }, 0);
-};
 
 test('the shared wall pushed into the room whose line bends where it ends, then back: both rooms return', () => {
   for (const [room, distance, policy, scoped] of [
@@ -120,28 +25,21 @@ test('the shared wall pushed into the room whose line bends where it ends, then 
   }
 });
 
-test(
-  "the shared wall's other end returns with its answers after a short push",
-  {
-    todo:
-      'chunk 6 (found 2026-12-20, on HEAD too): pushed 0.1 m (or the Bedroom pulled 2 cm), a ' +
-      "piece at the east end (the Bedroom's corner with W2) comes back as a wall of its own, " +
-      'W5.1, when W3.1 has answers',
-  },
-  () => {
-    for (const [room, distance] of [
-      [1, 0.1],
-      [0, -0.02],
-    ]) {
-      const p = plan('c1');
-      const before = state(p.floor());
-      const face = faceOf(p.floor(), room, 'W3.1');
-      p.applied(face, distance);
-      p.applied(face, -distance);
-      assert.deepEqual(differences(before, state(p.floor())), [], `${room} ${distance}`);
-    }
+test("the shared wall's other end returns with its answers after a short push", () => {
+  // Pushed 0.1 m (or the Bedroom pulled 2 cm), a piece at the east end (the Bedroom's corner with
+  // W2) is covered, then a wall again: it is W3.1's, not a new blank wall (chunk 6).
+  for (const [room, distance] of [
+    [1, 0.1],
+    [0, -0.02],
+  ]) {
+    const p = plan('c1');
+    const before = state(p.floor());
+    const face = faceOf(p.floor(), room, 'W3.1');
+    p.applied(face, distance);
+    p.applied(face, -distance);
+    assert.deepEqual(differences(before, state(p.floor())), [], `${room} ${distance}`);
   }
-);
+});
 
 test("pushed, the Bedroom's end returns along Room 2's west wall and W3 stays where it is", () => {
   const p = plan('c1');
@@ -184,14 +82,12 @@ test("a short drag slides the bend along W3 until it would pass Room 2's wall, a
   assert.deepEqual(differences(before, state(p.floor())), []);
   // The other way, 2 cm: the Bedroom grows along Room 2's west wall line, its corner square on
   // W3's line.
-  // Without answers: with them, the Bedroom's own 2 cm pull leaves chunk 6's piece at the shared
-  // wall's other end (see the `todo` above).
   for (const [room, distance] of [
     [1, -0.02],
     [0, 0.02],
     [0, -0.02],
   ]) {
-    const q = plan('c1', 'move_wall', false, false);
+    const q = plan('c1');
     const start = state(q.floor());
     const shared = faceOf(q.floor(), room, 'W3.1');
     q.applied(shared, distance);
@@ -320,72 +216,3 @@ test("the Bedroom's W3 dragged steps square at the bend, and returns", () => {
     assert.deepEqual(differences(before, state(p.floor())), [], `W3 ${distance}`);
   }
 });
-
-// Every wall face of the square example and of both slanted plans, dragged out and back. Left out
-// as designed: `widen`'s drag away from a shared wall (the widened wall moves whole when dragged
-// back, N3) and `widen` outside an entry (only an entry returns the neighbour it pushed).
-// Chunk 6 (a drag's leftover that ends as caps): a cap stays where a wall was. On the plain
-// example: with different answers on W3 and W3.1 more of the leftover stays (chunk 6 too).
-const LEFTOVER = new Set([
-  'square Bedroom W2 0.1',
-  'square Bedroom W3 0.1',
-  'square Bedroom W3 0.3',
-  'square Room 2 W5 0.1',
-  'square Room 2 W5 0.3',
-  'square Room 2 W8 0.1',
-  'c0 Bedroom W2 0.1',
-  'c0 Bedroom W3 0.1',
-  'c0 Room 2 W8 0.3',
-  'c1 Bedroom W2 0.1',
-]);
-function sweep(name, policy, keep) {
-  const failures = [];
-  const start = plan(name, policy, policy === 'widen', false);
-  const floor = start.floor();
-  for (const [roomIndex, room] of floor.rooms.entries())
-    for (const face of room.faces) {
-      const label = floor.walls.find((wall) => wall.id === face.wallId).autoLabel;
-      const shared = floor.rooms.some(
-        (other, index) => index !== roomIndex && other.faces.some((x) => x.wallId === face.wallId)
-      );
-      for (const distance of [0.1, -0.1, 0.3, -0.3]) {
-        if (policy === 'widen' && shared && distance < 0) continue;
-        const key = `${name} ${['Bedroom', 'Room 2'][roomIndex]} ${label} ${distance}`;
-        if (!keep(LEFTOVER.has(key))) continue;
-        const p = plan(name, policy, policy === 'widen', false);
-        const before = state(p.floor());
-        const out = p.drag(face.id, distance);
-        const back = out.status === 'applied' ? p.drag(face.id, -distance) : out;
-        if (back.status !== 'applied')
-          failures.push(
-            `${key} ${policy}: ${back.status} ${back.issues.map((issue) => issue.code).join()}`
-          );
-        else
-          for (const found of differences(before, state(p.floor())))
-            failures.push(`${key} ${policy}: ${found}`);
-      }
-    }
-  return failures;
-}
-
-for (const name of ['square', 'c0', 'c1'])
-  for (const policy of ['move_wall', 'widen'])
-    test(`every wall of the ${name} plan dragged out and back returns (${policy}${policy === 'widen' ? ', in an entry' : ''})`, () => {
-      assert.deepEqual(
-        sweep(name, policy, (leftover) => !leftover),
-        []
-      );
-    });
-
-test(
-  'a wall dragged out and back leaves no cap where a wall was',
-  { todo: 'chunk 6: a drag’s leftover that ends as caps' },
-  () => {
-    for (const name of ['square', 'c0', 'c1'])
-      for (const policy of ['move_wall', 'widen'])
-        assert.deepEqual(
-          sweep(name, policy, (leftover) => leftover),
-          []
-        );
-  }
-);

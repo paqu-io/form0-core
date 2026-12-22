@@ -1,6 +1,7 @@
 import { copyBuildingPlanData as copy, equalValue } from '../model.js';
 import { buildingPlanMaterialCovered, triangles } from '../footprints.js';
 import { SAME, pointAt } from './grid.js';
+import { stretchesInLine } from './covered-stretches.js';
 import { pieceMaterial } from './material.js';
 import { convexPolygonOps as ops } from './polygon-ops.js';
 
@@ -153,11 +154,12 @@ function hostsOpening(primary, piece, line) {
  *
  * The source is the piece next to the cap on the same line whose material covers more of it; a
  * covered stretch whose only neighbours on its line are caps takes the source of the cap next to
- * it (a run of caps in line has one source).
+ * it (a run of caps in line has one source). A stretch in line with an outside wall it adds
+ * nothing to is part of that wall (`joins`, `stretchesInLine`): the write-back joins it.
  *
  * @returns {{pieces: Array<Object>, caps: Array<Object>}} Pieces without the caps; caps as
- *   `{roomId, index, from, to, source, sourceId, subjectId}` (`subjectId`: the stretch's former
- *   subject, retired in favour of the source on write-back).
+ *   `{roomId, index, from, to, source, sourceId, subjectId, joins?}` (`subjectId`: the stretch's
+ *   former subject, retired in favour of the source on write-back).
  */
 export function separateCaps(primary, pieces, lines) {
   const lineOf = (entry) => lines.find((line) => onLine(entry, line));
@@ -226,9 +228,37 @@ export function separateCaps(primary, pieces, lines) {
       // None when no wall's own material overlaps it (a corner's material): "other walls".
       .filter((entry) => entry.area > SAME * SAME)
       .sort((a, b) => b.area - a.area)[0]?.other.subjectId ?? null;
+  const facingOf = (roomId) => ({
+    roomId,
+    roomOf: (_, side) => primary.previousSideRooms?.get(side.id),
+  });
+  const capAs = ({ piece, line }, source, more) => {
+    capped.set(piece, source);
+    caps.push({
+      roomId: line.roomId,
+      index: line.index,
+      from: piece.line.from,
+      to: piece.line.to,
+      source,
+      sourceId: source.subjectId,
+      subjectId: piece.subjectId,
+      ...more,
+    });
+  };
+  const open = new Set(candidates.filter((candidate) => candidate.covered));
+  const subjectOf = (piece) => primary.subjects.get(piece.subjectId);
+  const inLine = stretchesInLine(
+    [...open].map((candidate) => candidate.piece),
+    pieces,
+    (piece, wall) => sameCapAnswers(subjectOf(piece), subjectOf(wall), facingOf(piece.line.roomId))
+  );
+  for (const candidate of [...open]) {
+    if (!inLine.has(candidate.piece)) continue;
+    capAs(candidate, inLine.get(candidate.piece), { joins: true });
+    open.delete(candidate);
+  }
   // The first pass takes the walls next to it on its line (each stretch on its own); later passes
   // the source of a cap next to it, as the caps stood when the pass began, until none changes.
-  const open = new Set(candidates.filter((candidate) => candidate.covered));
   for (let pass = 0, changed = true; changed; pass++) {
     changed = false;
     const known = new Map(pass ? capped : []);
@@ -257,12 +287,9 @@ export function separateCaps(primary, pieces, lines) {
         )[0]?.other;
       if (!source) continue;
       open.delete(candidate);
-      const own = primary.subjects.get(piece.subjectId);
-      const sourceSubject = primary.subjects.get(source.subjectId);
-      const facing = {
-        roomId: line.roomId,
-        roomOf: (_, side) => primary.previousSideRooms?.get(side.id),
-      };
+      const own = subjectOf(piece);
+      const sourceSubject = subjectOf(source);
+      const facing = facingOf(line.roomId);
       let lost = null;
       if (own && !sameCapAnswers(own, sourceSubject, facing)) {
         // Point 2 (2026-12-14): a stretch this edit buried (another room faced it) is a cap all
@@ -271,22 +298,16 @@ export function separateCaps(primary, pieces, lines) {
         if (!leftAnotherRoom(own, facing)) continue;
         lost = lostCapAnswers(own, sourceSubject, facing);
       }
-      capped.set(piece, source);
       changed = true;
-      caps.push({
-        roomId: line.roomId,
-        index: line.index,
-        from: piece.line.from,
-        to: piece.line.to,
+      capAs(
+        candidate,
         source,
-        sourceId: source.subjectId,
-        subjectId: piece.subjectId,
-        ...(lost && {
+        lost && {
           lost,
           label: own.values?.wall_label || own.autoLabel || null,
           coveringId: covering(piece, band),
-        }),
-      });
+        }
+      );
     }
   }
   return { pieces: pieces.filter((piece) => !capped.has(piece)), caps };
