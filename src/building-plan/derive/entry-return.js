@@ -31,6 +31,21 @@ const facing = ({ frame, outward }) => ({
 });
 
 /**
+ * The positions a wall face had in the plans an editor went through, from the last change other
+ * than a drag that moved it (G26): only the editor's drags are returned.
+ *
+ * @param {Array<{kind: string}>} entries the plans, earliest first
+ * @param {Array<number|null>} positions the face's position in each (null: not there)
+ */
+export function sinceOtherChange(entries, positions) {
+  let start = 0;
+  for (let index = 1; index < positions.length; index++)
+    if (entries[index].kind === 'other' && !samePosition(positions[index], positions[index - 1]))
+      start = index;
+  return positions.slice(start);
+}
+
+/**
  * How much of a drag away from the neighbour first returns the shared wall (the kept notch,
  * option 2). A push of a shared wall into its neighbour moves the neighbour's face; dragged back
  * in the same editor, the whole wall first moves back until the neighbour's face is where the
@@ -59,14 +74,7 @@ export function entryReturnDistance(operation, { stretch, sharing }, context) {
   const follower = sharing[0];
   const widest = Math.max(sharedWallLimit(specifications), follower.width || 0);
   const positions = entryFloors.map(({ floor }) => faceIn(floor, follower, stretch.roomId, widest));
-  let start = 0;
-  for (let index = 1; index < positions.length; index++)
-    if (
-      entryFloors[index].kind === 'other' &&
-      !samePosition(positions[index], positions[index - 1])
-    )
-      start = index;
-  for (const pushed of positions.slice(start)) {
+  for (const pushed of sinceOtherChange(entryFloors, positions)) {
     if (pushed == null) continue;
     return pushed <= SAME ? 0 : Math.min(pushed, -operation.distance);
   }

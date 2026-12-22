@@ -158,26 +158,29 @@ export function reconnectEnd(s, end, atEnd) {
     // G4: the return against the other room's wall at a bend where the shared wall ends: the
     // corner goes to the return's top on the moved line, and the return's foot is a new vertex
     // on the line beyond (or, `closes`, on the line through the bend that a step stood on: the
-    // step closes and the foot joins the bend, both edges new).
+    // step closes, the vertices it passes leave, and the foot joins the bend, both edges new).
+    for (let passed = 1; passed <= (end.passes || 0); passed++)
+      removed.add(list[(position + passed * step + list.length) % list.length].vertex.id);
     const top = onMovedLine(pointAt(frame, end.station), end.direction, atEnd);
     corner.vertex = { ...corner.vertex, ...cleanPoint(top) };
     corner.back = unmapAt(atEnd)(top);
     corner.out = top;
+    const side = atEnd ? 1 : 0;
+    const jog = (from, to) => jogs.push({ ids: atEnd ? [from, to] : [to, from], end: side });
+    // A step placed on the bend itself stands on it, with no foot of its own (chunk 6).
+    const bend = end.closes && list.find((entry) => entry.vertex.id === end.closes);
+    if (bend && Math.hypot(bend.back.x - end.foot.x, bend.back.y - end.foot.y) <= SAME) {
+      jog(corner.vertex.id, end.closes);
+      return;
+    }
     const foot = {
       vertex: { id: createId(), ...cleanPoint(end.foot) },
       back: end.foot,
       run: false,
     };
     list.splice(atEnd ? position + 1 : position, 0, foot);
-    jogs.push({
-      ids: atEnd ? [corner.vertex.id, foot.vertex.id] : [foot.vertex.id, corner.vertex.id],
-      end: atEnd ? 1 : 0,
-    });
-    if (end.closes)
-      jogs.push({
-        ids: atEnd ? [foot.vertex.id, end.closes] : [end.closes, foot.vertex.id],
-        end: atEnd ? 1 : 0,
-      });
+    jog(corner.vertex.id, foot.vertex.id);
+    if (end.closes) jog(foot.vertex.id, end.closes);
     return;
   }
   if (end.type === 'jog') {

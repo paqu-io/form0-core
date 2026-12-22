@@ -140,7 +140,13 @@ test('the step stays under the default policy too, where the shared wall gets th
     ['c1', [0.4]],
   ]) {
     const p = plan(name, 'widen', true, false);
-    for (const d of first) p.applied(faceOf(p.floor(), 0, 'W3'), d);
+    // Each drag in an entry of its own: in one entry, W3 dragged back past its start steps at the
+    // shared wall's end, as a direct drag does (past-start.test.js), not 0.2 m past it.
+    for (const d of first) {
+      p.applied(faceOf(p.floor(), 0, 'W3'), d);
+      assert.equal(p.session.acceptScope('entry').status, 'accepted');
+      assert.equal(p.session.beginScope({ id: 'entry' }).status, 'opened');
+    }
     const y = 3 + first.reduce((sum, d) => sum + d, 0);
     p.applied(faceOf(p.floor(), 0, 'W3.1'), -0.2);
     const after = turns(outline(p, 0));

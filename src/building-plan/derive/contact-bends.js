@@ -1,6 +1,6 @@
-import { SAME, along, pointAt } from './grid.js';
+import { SAME, along, offset, pointAt } from './grid.js';
 import { intersect } from './stretch-ends.js';
-import { junctionReturn } from './junction-allowance.js';
+import { junctionReturn, pieceAtLineEnd } from './junction-allowance.js';
 
 /**
  * G4 (diagonals, decided 2026-12-20, option B): a station where a shared wall ends that a
@@ -29,21 +29,23 @@ const neighbourLine = (lines, line, step) => {
  * by its place: a room edited earlier in the same edit has new edges, its untouched vertices stay.
  */
 function stationAt(primary, line, atEnd) {
-  const room = primary?.rooms.find((entry) => entry.id === line.roomId);
-  const point = pointAt(line.frame, atEnd ? line.frame.length : 0);
-  const vertex = room?.vertices.find(
-    (entry) => Math.hypot(entry.x - point.x, entry.y - point.y) <= SAME
-  );
+  const vertex = vertexAt(primary, line, atEnd);
   return vertex?.physicalBoundaryId && !vertex.editingCutId ? vertex : null;
 }
 
+/** The room's vertex at one end of its line. */
+function vertexAt(primary, line, atEnd) {
+  const room = primary?.rooms.find((entry) => entry.id === line.roomId);
+  const point = pointAt(line.frame, atEnd ? line.frame.length : 0);
+  return room?.vertices.find((entry) => Math.hypot(entry.x - point.x, entry.y - point.y) <= SAME);
+}
+
 /**
- * Where a contact on `line` ends at that line's end (`atEnd`) at the other room's corner: that
- * room's line beyond its corner (its adjoining wall there). Null when the line's end there isn't
- * a contact, or the other room's line runs on.
+ * Where a contact on `line` ends at that line's end (`atEnd`; or at the station `end` near it) at
+ * the other room's corner: that room's line beyond its corner (its adjoining wall there), and that
+ * wall's width. Null when it isn't a contact there, or the other room's line runs on.
  */
-function contactCorner(derived, line, atEnd) {
-  const end = atEnd ? line.frame.length : 0;
+function contactCorner(derived, line, atEnd, end = atEnd ? line.frame.length : 0) {
   const touches = (entry) =>
     entry.roomId === line.roomId &&
     entry.index === line.index &&
@@ -73,7 +75,8 @@ function contactCorner(derived, line, atEnd) {
   }
   const lineEnd = otherAtEnd ? otherLine.frame.length : 0;
   if (Math.abs(reach - lineEnd) > SAME) return null;
-  return neighbourLine(derived.lines, otherLine, otherAtEnd ? 1 : -1);
+  const corner = neighbourLine(derived.lines, otherLine, otherAtEnd ? 1 : -1);
+  return { corner, width: pieceAtLineEnd(derived, corner, !otherAtEnd)?.width ?? 0 };
 }
 
 /**
@@ -140,8 +143,8 @@ export function bentStationEnd(derived, primary, end, moved, partner, place = (v
     return { ...junction, foot, at };
   }
   // The room's own wall: the line beyond the bend is a contact ending at the other room's corner.
-  const corner = contactCorner(derived, adjoining, !atEnd);
-  if (!corner || parallel(line, corner)) return null;
+  const found = contactCorner(derived, adjoining, !atEnd);
+  if (!found || parallel(line, found.corner)) return null;
   return { type: 'jog', station: place(last) };
 }
 
@@ -201,19 +204,37 @@ export function bentPartnerFollow(derived, primary, end, station, shift) {
   return along(line.frame, corner) - (station + shift.x * tangent.x + shift.y * tangent.y);
 }
 
+/** Where the shared wall on `line` that is nearest one of its ends stops, as a station. */
+function contactEnd(derived, line, atEnd) {
+  const end = atEnd ? line.frame.length : 0;
+  return derived.pieces
+    .filter((piece) => !piece.partition && piece.lines.length > 1)
+    .flatMap((piece) => piece.lines)
+    .filter((entry) => entry.roomId === line.roomId && entry.index === line.index)
+    .map((entry) => (atEnd ? entry.to : entry.from))
+    .sort((a, b) => Math.abs(a - end) - Math.abs(b - end))[0];
+}
+
 /**
- * A step up to a bent station: the room's own wall beyond the bend, moved off it (a step at the
- * bend), whose step's far end is that station and the line beyond it the contact. Null otherwise.
+ * A step up to where a shared wall ends: the room's own wall, moved off that bend, whose step's far
+ * end is the bend and the line beyond it the contact. The bend is a bent station, or (chunk 6) the
+ * corner on the outside of the other room's adjoining wall, just past the shared wall's end. Only
+ * with a step: without one, that corner is a corner of the room like any other. Null otherwise.
  */
 function stepToBend(derived, primary, end) {
   const { line, situation, atEnd, partner } = end;
   const step = situation.adjoining;
   if (situation.kind !== 'slide' || partner || !step || parallel(step, line)) return null;
-  const bend = stationAt(primary, step, atEnd);
+  const bend = vertexAt(primary, step, atEnd);
   const beyond = neighbourLine(derived.lines, line, atEnd ? 2 : -2);
-  if (!bend || !beyond || beyond === line || parallel(beyond, line)) return null;
-  const corner = contactCorner(derived, beyond, !atEnd);
-  if (!corner || parallel(line, corner)) return null;
+  if (!bend || bend.editingCutId || !beyond || beyond === line || parallel(beyond, line))
+    return null;
+  const station = Boolean(bend.physicalBoundaryId);
+  const at = station ? undefined : contactEnd(derived, beyond, !atEnd);
+  const found = contactCorner(derived, beyond, !atEnd, at);
+  if (!found || parallel(line, found.corner)) return null;
+  const outside = found.corner.outward * offset(found.corner.frame, bend);
+  if (!station && !(found.width > 0 && Math.abs(outside - found.width) <= SAME)) return null;
   return { step, bend, beyond };
 }
 
@@ -238,7 +259,9 @@ export function steppedBendEnd(derived, primary, end, moved, place = (value) => 
   const direction = step.frame.tangent;
   const foot = intersect(pointAt(line.frame, station), direction, bend, line.frame.tangent);
   if (!foot) return null;
-  return { type: 'junction', station, direction, foot, closes: bend.id, stay: beyond };
+  // The step's inner vertices (where another room's wall ended along it) leave with it.
+  const passes = step.edges.length - 1;
+  return { type: 'junction', station, direction, foot, closes: bend.id, passes, stay: beyond };
 }
 
 /**

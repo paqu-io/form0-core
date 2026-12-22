@@ -43,6 +43,7 @@ import {
   operationFloorIds,
   rederiveFloor,
 } from './derive/derived-edit.js';
+import { distanceToStart, stepsPastStart } from './derive/past-start.js';
 import { applyPlanDataOperation, buildingPlanOperationPath } from './derive/plan-data-commands.js';
 import { applyChanges, diffBuildingPlanSnapshots, patch } from './history-changes.js';
 
@@ -187,6 +188,9 @@ export function createBuildingPlanSession({
       // One engine (the switch, S1): the derived core; a floor created or removed, and an empty
       // batch, are plain data edits.
       const path = chain ? 'derived' : buildingPlanOperationPath(operation);
+      const entryStates = scopeId == null ? null : entryPlans.of(scopes.get(scopeId));
+      // A wall dragged back past where it started goes there first (chunk 6, unit D).
+      let start = chain ? 0 : distanceToStart(current, operation, entryStates);
       const prepare = () => {
         const prepared = prepareBuildingPlanEdit(
           current,
@@ -202,16 +206,12 @@ export function createBuildingPlanSession({
             divisions = [];
             removedWalls = [];
             let result = {};
-            for (const step of chain ? edit.operations : [edit]) {
+            const steps = start ? stepsPastStart(edit, start) : chain ? edit.operations : [edit];
+            for (const step of steps) {
               const applied = applyDerivedOperation(
                 candidate,
                 step.type === 'set_length' ? resolveBuildingPlanLength(candidate, step) : step,
-                {
-                  createId,
-                  specifications,
-                  editingPolicy,
-                  entryStates: scopeId == null ? null : entryPlans.of(scopes.get(scopeId)),
-                }
+                { createId, specifications, editingPolicy, entryStates }
               );
               divisions.push(...applied.divisions);
               removedWalls.push(...(applied.removedWalls || []));
@@ -246,9 +246,12 @@ export function createBuildingPlanSession({
       try {
         prepared = prepare();
       } catch (error) {
-        // A chain refused one way round goes the other; refused both ways, the first refusal.
-        if (!chain || !operation.orElse) throw error;
-        operation = buildingPlanEditContext(current, copy(operation.orElse), editingPolicy);
+        // A chain refused one way round goes the other, and a drag refused by way of its start goes
+        // in one; refused both ways, the first refusal.
+        if (start) start = 0;
+        else if (chain && operation.orElse)
+          operation = buildingPlanEditContext(current, copy(operation.orElse), editingPolicy);
+        else throw error;
         try {
           prepared = prepare();
         } catch {
