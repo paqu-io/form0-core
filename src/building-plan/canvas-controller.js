@@ -8,7 +8,7 @@ import {
   writeBuildingPlanPreviewRecord,
   writeBuildingPlanRecord,
 } from './records.js';
-import { copyBuildingPlanData as copy } from './model.js';
+import { BUILDING_PLAN_PROPERTIES, copyBuildingPlanData as copy } from './model.js';
 import { distance, polygonArea, project, segmentFrame } from './geometry.js';
 import { normalizeBuildingPlanEditingPolicy } from './editing-policy.js';
 import { createBuildingPlanInteraction } from './interaction.js';
@@ -28,6 +28,7 @@ import { buildingPlanDrawnEnd } from './draw-commands.js';
 import { buildingPlanCanvasSnapshot } from './canvas-snapshot.js';
 import { openingCutQuestion } from './opening-cut-question.js';
 import { buildingPlanIssueWords } from './refusal-words.js';
+import { stepCorners } from './derive/step-corners.js';
 
 // The canvas's read-only projection moved to `canvas-snapshot.js`; hosts import it from here.
 export { buildingPlanCanvasSnapshot };
@@ -89,6 +90,7 @@ export class BuildingPlanCanvasController {
         ...(this.floorBelowPulls ? {} : { floorBelow: null }),
       }),
       policy: () => this.editingPolicy,
+      stepCorners: (faceId) => this.stepCorners(faceId),
     });
     this.gridSize = 20;
     this.setMeasurementSystem(measurementSystem);
@@ -758,6 +760,17 @@ export class BuildingPlanCanvasController {
   updateWall(id, points) {
     const operation = this.wallOperation(id, points);
     return operation && this.apply(operation);
+  }
+  /** Where a drag of this wall row closes the step beside it (canvas units), for its pull. */
+  stepCorners(faceId) {
+    const floor = this.session?.getSnapshot().floors.find((entry) => entry.id === this.floorId);
+    const edgeId = this.walls.get(faceId)?.bindings?.[0]?.edgeId;
+    if (!floor || !edgeId) return [];
+    const specifications = { ...BUILDING_PLAN_PROPERTIES, ...this.meta.properties };
+    return stepCorners(floor, { faceId, edgeId }, specifications).map(({ x, y }) => ({
+      x: x * this.gridSize,
+      y: y * this.gridSize,
+    }));
   }
   previewWall(id, points) {
     const operation = this.wallOperation(id, points);

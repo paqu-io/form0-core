@@ -266,6 +266,16 @@ function stepToBend(derived, primary, end) {
 }
 
 /**
+ * Where a step at this end of the room's own wall closes, one the wall can be dragged on from with
+ * a step again (`bentStationEnd`). Null when there is none.
+ */
+export function closingBend(derived, primary, end) {
+  const found = stepToBend(derived, primary, end);
+  if (!found) return null;
+  return isStation(found.bend) ? found.bend : (found.inLine?.outer ?? null);
+}
+
+/**
  * The room's own wall dragged past the bend its step stands on (W3 dragged up, then down past
  * where it was): the step closes at the bend and the drag goes on as from there
  * (`bentStationEnd`'s step for that wall), not along the line beyond the bend. A `junction` whose

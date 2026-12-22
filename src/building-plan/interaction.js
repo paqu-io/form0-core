@@ -30,14 +30,27 @@ const marked = (guide, target) => (target?.below ? { ...guide, below: true } : g
 /** Canvas zoom range shared by every host; 1 is the default 20 px per metre. */
 export const BUILDING_PLAN_ZOOM_LIMITS = Object.freeze({ min: 0.25, max: 20 });
 
-/** Shared magnetic guides and edge-pan timing in canvas-world/screen coordinates. */
-export function createBuildingPlanInteraction({ scene = () => ({}), policy = () => ({}) } = {}) {
+/**
+ * Shared magnetic guides and edge-pan timing in canvas-world/screen coordinates. `stepCorners`:
+ * the corners where the step beside a wall row (by id) closes, asked once per drag
+ * (`derive/step-corners.js`).
+ */
+export function createBuildingPlanInteraction({
+  scene = () => ({}),
+  policy = () => ({}),
+  stepCorners = () => [],
+} = {}) {
   let latch = new Set();
   let guides = [];
   let referenceScene = null;
   let cornerAxis = null;
   let wallAxis = null;
   let lastEnd = null;
+  let closing = null;
+  const closingCorners = (faceId) => {
+    if (closing?.faceId !== faceId) closing = { faceId, corners: stepCorners(faceId) };
+    return closing.corners;
+  };
   const currentScene = () => referenceScene || scene();
   const settings = () => normalizeBuildingPlanEditingPolicy(policy());
   const edge = createEdgePan(settings);
@@ -226,6 +239,21 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
               ),
             },
           ],
+        });
+      }
+    }
+    // A wall pulled into line with the corner where its step closes, past which the room goes on
+    // at a slant (chunk 6): the guide runs along it up to that corner.
+    if (faceId && !editingGroupId && edges.length === 1) {
+      const own = segmentFrame(...edges[0]);
+      for (const [index, corner] of closingCorners(faceId).entries()) {
+        const { along, offset } = project(own, corner);
+        candidates.push({
+          key: `step:${index}`,
+          error: Math.abs(offset),
+          normal: own.normal,
+          delta: { x: own.normal.x * offset, y: own.normal.y * offset },
+          guides: [{ from: at(own, along > own.length / 2 ? 0 : own.length, offset), to: corner }],
         });
       }
     }
@@ -523,6 +551,7 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
       cornerAxis = null;
       wallAxis = null;
       lastEnd = null;
+      closing = null;
     },
     snapPoint,
     snapCorner,
@@ -547,6 +576,7 @@ export function createBuildingPlanInteraction({ scene = () => ({}), policy = () 
       cornerAxis = null;
       wallAxis = null;
       lastEnd = null;
+      closing = null;
       latch.clear();
       guides = [];
       edge.reset();
