@@ -33,6 +33,17 @@ export function reconcileWallLabels(floor, previous = null) {
     assigned.add(label);
     done.add(wall.id);
   }
+  // A wall whose source goes away in the same edit takes its label: the side of a shared wall that
+  // was dragged off, when the other side joined its neighbour (2026-12-22).
+  for (const wall of floor.walls) {
+    const source = wall.lineage?.dividedFromWallId;
+    const label = walls.has(source) ? null : old.get(source)?.autoLabel;
+    if (done.has(wall.id) || !automatic(label) || assigned.has(label) || reserved.has(label))
+      continue;
+    wall.autoLabel = label;
+    assigned.add(label);
+    done.add(wall.id);
+  }
   const visiting = new Set();
   const allocate = (wall) => {
     if (done.has(wall.id)) return wall.autoLabel;

@@ -1,7 +1,7 @@
 import { copyBuildingPlanData as copy, equalValue } from '../model.js';
 import { buildingPlanMaterialCovered, triangles } from '../footprints.js';
 import { SAME, pointAt } from './grid.js';
-import { stretchesInLine, wallGoesOn, wasCapOf } from './covered-stretches.js';
+import { movedWithWall, stretchesInLine, wallGoesOn, wasCapOf } from './covered-stretches.js';
 import { pieceMaterial } from './material.js';
 import { convexPolygonOps as ops } from './polygon-ops.js';
 
@@ -250,13 +250,15 @@ export function separateCaps(primary, pieces, lines) {
   const subjectOf = (piece) => primary.subjects.get(piece.subjectId);
   const alike = (piece, wall) =>
     sameCapAnswers(subjectOf(piece), subjectOf(wall), facingOf(piece.line.roomId));
+  const walls = pieces.filter((piece) => !isCovered(piece));
+  const partOf = (piece, wall) =>
+    alike(piece, wall) || movedWithWall(primary, lineOf(piece.line), piece, walls);
   const inLine = stretchesInLine(
     [...open].map((candidate) => candidate.piece),
     pieces,
-    (piece, wall) => alike(piece, wall) && !wasCapOf(primary, lineOf(piece.line), piece, wall)
+    (piece, wall) => partOf(piece, wall) && !wasCapOf(primary, lineOf(piece.line), piece, wall)
   );
   // A stretch whose wall goes on elsewhere loses nothing, whatever that wall holds.
-  const walls = pieces.filter((piece) => !isCovered(piece));
   const losesNothing = (piece, source) => wallGoesOn(piece, walls) || alike(piece, source);
   for (const candidate of [...open]) {
     if (!inLine.has(candidate.piece)) continue;

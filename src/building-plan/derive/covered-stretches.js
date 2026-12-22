@@ -61,6 +61,27 @@ export const wallGoesOn = (piece, walls) =>
       other.lines.some((entry) => entry.roomId === piece.line.roomId)
   );
 
+const overlaps = (a, b) => Math.min(a.to, b.to) - Math.max(a.from, b.from) > SAME;
+
+/**
+ * The edit moved the whole stretch to where it lies, and its wall goes on along the same line: two
+ * walls a drag parted are one again (2026-12-22). Such a stretch is part of the wall it now lies in
+ * line with, whatever it holds. One that stood still while its wall left it stays a cap.
+ */
+export const movedWithWall = (primary, line, piece, walls) =>
+  line.edges
+    .filter((edge) => overlaps(edge, piece.line))
+    .every((edge) => primary.movedEdges?.has(edge.id)) &&
+  walls.some((other) =>
+    other.lines.some(
+      (entry) =>
+        onLine(entry, piece.line) &&
+        line.anchors.some(
+          (anchor) => anchor.subjectId === piece.subjectId && overlaps(anchor, entry)
+        )
+    )
+  );
+
 /**
  * The stretch was `wall`'s cap before the edit: an earlier one left it there by a wall with other
  * answers, so it is not part of `wall` (`stretchesInLine`). It stays a cap, for the wall that left

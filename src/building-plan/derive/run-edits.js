@@ -126,6 +126,9 @@ export function editRuns(primary, derived, runs, delta, { createId, specificatio
       createId
     );
     remapRoomSpans(primary, room, edited.edges, edited.lengths, createId);
+    // The edges this edit moved, for a stretch it leaves in line with a wall (`movedWithWall`).
+    primary.movedEdges = primary.movedEdges || new Set();
+    for (const [edgeId, entry] of edited.edges) if (entry.moved) primary.movedEdges.add(edgeId);
     for (const [edgeId, entry] of edited.edges) {
       const anchor =
         (entry.jog && !entry.replaces && !entry.reversed && ends[entry.end]?.jogAnchor) ||
