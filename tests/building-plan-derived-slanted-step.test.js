@@ -139,6 +139,47 @@ test('W3 a hair off that corner goes on as from the corner itself', () => {
           }
 });
 
+test('the step W3 leaves can be dragged to either side, and back', () => {
+  // A step no longer than two walls are wide: Room 2's corner, at its far end, isn't in its way.
+  // Where the step's line x meets the shared wall's: y 3 on the square plan, else the slant's.
+  const slant = (x) => INNER.y + (x - 3) * 0.12;
+  for (const [name, up, foot] of [
+    ['square', -0.4, () => 3],
+    ['square', -0.3, () => 3],
+    ['c0', -0.9, slant],
+    ['c0', -0.7, slant],
+  ])
+    for (const [policy, scoped] of POLICIES)
+      for (const right of [0.3, 0.05, -0.01, -0.05, -0.2, -0.3, -0.8]) {
+        const p = plan(name, policy, scoped, false);
+        p.applied(faceOf(p.floor(), 0, 'W3'), up);
+        const before = p.floor();
+        const step = faceOf(p.floor(), 0, 'W3.2');
+        p.applied(step, -right);
+        const x = 3 + right;
+        const at = [name, policy, up, right];
+        for (const point of [
+          { x, y: 3 + up },
+          { x, y: foot(x) },
+        ])
+          assert.ok(has(p.floor().rooms[0], point), told(p, ...at));
+        p.applied(step, right);
+        assert.deepEqual(differences(outlined(before), outlined(p.floor())), [], `${at}, back`);
+      }
+});
+
+test('a short stretch in front of Room 2’s wall never goes into it', () => {
+  // W3 at the corner: the 0.22 m beside W3.1 (W9) has Room 2's left wall right behind it.
+  for (const [policy, scoped] of POLICIES)
+    for (const distance of [0.02, 0.05, 0.1, 0.2, 0.3, 0.8]) {
+      const p = plan('c0', policy, scoped, false);
+      p.applied(faceOf(p.floor(), 0, 'W3'), OUTER.y - 3);
+      const before = outlined(p.floor());
+      p.drag(faceOf(p.floor(), 0, 'W9'), distance);
+      assert.deepEqual(differences(before, outlined(p.floor())), [], `${policy} ${distance}`);
+    }
+});
+
 test('nor is it stuck once level with the end of a shared wall pushed into Room 2 (c1)', () => {
   // W3.1 pushed 0.3 m down ends at (3, 3.300717); W3 down to it leaves Room 2 a 24 mm wall there.
   const down = 0.300717;

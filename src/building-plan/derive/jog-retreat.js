@@ -1,12 +1,15 @@
 import { SAME, along, pointAt } from './grid.js';
 import { pieceMaterial } from './material.js';
 import { convexPolygonOps as ops } from './polygon-ops.js';
+import { intersect } from './stretch-ends.js';
 
 /**
  * Where a jog of a growing stretch may stand: the room gains a strip beside the stretch (between
  * its old and its moved line); near the stretch's end that strip must stay out of other rooms'
  * wall material (a neighbour's corner, say), so the jog steps back to where that material begins.
- * Today's junction allowance, read from the material itself.
+ * Today's junction allowance, read from the material itself. The strip ends with the stretch, at
+ * the room's line there when its corner slides along it: what stands past that end isn't in the
+ * jog's way (a stretch shorter than two walls are wide).
  *
  * @param {Object} primary Primary data before the edit.
  * @param {Object} derived Its derivation.
@@ -14,20 +17,36 @@ import { convexPolygonOps as ops } from './polygon-ops.js';
  * @param {number} station The jog's station on the line.
  * @param {boolean} atEnd The jog ends the stretch (else starts it).
  * @param {number} gained How far the moved line lies outside the old one (positive).
+ * @param {{station: number, adjoining: Object|undefined}} other The stretch's other end, and the
+ *   room's line its corner slides along, if it does.
  * @returns {number} The station, stepped back towards the stretch if needed.
  */
-export function retreatStation(primary, derived, line, station, atEnd, gained) {
+export function retreatStation(primary, derived, line, station, atEnd, gained, other) {
   if (!(gained > SAME)) return station;
   const sign = atEnd ? 1 : -1;
   const widest = Math.max(0, ...derived.pieces.map((piece) => piece.width || 0));
   const reach = 2 * widest + SAME;
+  const length = sign * (station - other.station);
+  if (!(length > SAME)) return station;
+  const near = station - sign * Math.min(reach, length);
   const outward = line.outward * gained;
-  const near = station - sign * reach;
+  // The moved line's end there: short of the old one's where the line beyond leans in.
+  const slid =
+    length <= reach &&
+    other.adjoining &&
+    intersect(
+      pointAt(line.frame, near, outward),
+      line.frame.tangent,
+      other.adjoining.frame.start,
+      other.adjoining.frame.tangent
+    );
+  const leans = slid ? Math.max(0, sign * (along(line.frame, slid) - near)) : 0;
+  if (leans >= length - SAME) return station;
   const strip = [
     pointAt(line.frame, near),
     pointAt(line.frame, station),
     pointAt(line.frame, station, outward),
-    pointAt(line.frame, near, outward),
+    pointAt(line.frame, near + sign * leans, outward),
   ];
   // Material of every piece (corner fills need both walls), then only other rooms' pieces count.
   const { byPiece } = pieceMaterial(

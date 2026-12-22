@@ -160,9 +160,14 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
   const follow = map ? 0 : cornerFollow(line, partner, shift);
   // A stretch growing with no room across it: its jog steps back from other rooms' material.
   // The strip the room gains lies between the old and the moved line (not the continuation).
+  const { situation: opposite } = run.ends[atEnd ? 0 : 1];
+  const otherEnd = {
+    station: atEnd ? run.from : run.to,
+    adjoining: opposite.kind === 'slide' ? opposite.adjoining : undefined,
+  };
   const place = (value) =>
     moved < -SAME && !partner && primary
-      ? retreatStation(primary, derived, line, value, atEnd, -moved)
+      ? retreatStation(primary, derived, line, value, atEnd, -moved, otherEnd)
       : value;
   const jogExposure = partner?.situation.kind === 'straight' ? 'interior' : 'exterior';
   const moving = {
