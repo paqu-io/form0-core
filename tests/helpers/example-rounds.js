@@ -98,3 +98,31 @@ export const lengthOf = (floor, roomIndex, label) => {
     return sum + Math.hypot(b.x - a.x, b.y - a.y);
   }, 0);
 };
+
+/** The Split points of every room. */
+export const cutsOf = (floor) =>
+  floor.rooms.flatMap((room) => room.vertices.filter((vertex) => vertex.editingCutId));
+
+/** `plan`, with a room's wall split `offset` metres along its face. */
+export function splitPlan(name, answers, [room, label, offset], scoped = false) {
+  const p = plan(name, scoped ? 'widen' : 'move_wall', scoped, answers);
+  const faceId = faceOf(p.floor(), room, label);
+  const result = p.session.apply({ type: 'split_face', floorId: p.floorId, faceId, offset });
+  assert.equal(result.status, 'applied', JSON.stringify(result.issues));
+  return p;
+}
+
+/** Out and back: every wall, name, answer, corner and Split point as before. */
+export function returns(p, room, label, distance, told) {
+  const before = p.floor();
+  const face = faceOf(before, room, label);
+  p.applied(face, distance);
+  p.applied(face, -distance);
+  assert.deepEqual(differences(state(before), state(p.floor())), [], told);
+  assert.equal(p.floor().walls.length, before.walls.length, `${told}: walls`);
+  assert.deepEqual(
+    cutsOf(p.floor()).map((vertex) => vertex.editingCutId),
+    cutsOf(before).map((vertex) => vertex.editingCutId),
+    `${told}: Split points`
+  );
+}

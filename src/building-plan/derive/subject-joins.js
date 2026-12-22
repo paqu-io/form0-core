@@ -205,7 +205,7 @@ function askJoinChoice(context, piece, survivor, members) {
   if (choice) context.issues.push(choice);
 }
 
-/** A wall the user deliberately separated (Separate wall) never joins its neighbour again. */
+/** A wall that touches a Split: it joins on its own only a piece of its own (`ownPiece`). */
 const separated = (subject) => Boolean(subject.lineage?.explicitPhysicalSeparation);
 const SUBJECT_KEYS = ['overrides', 'providerOverrides', 'values', 'repeatable'];
 export const sameAnswers = (a, b) =>
@@ -230,9 +230,18 @@ function touching(context, p, q) {
   });
 }
 
-/** Two walls with the same answers, side by side, neither separated by the user. */
+/** `a` is a piece an edit divided from `b`. */
+const dividedFrom = (a, b) => a.id !== b.id && a.lineage?.dividedFromWallId === b.id;
+/** One is divided from the other, or made by this edit: a Split elsewhere on it is no reason. */
+const ownPiece = (context, a, b) =>
+  [a, b].some((subject) => !context.original.has(subject.id)) ||
+  dividedFrom(a, b) ||
+  dividedFrom(b, a);
+
+/** Two walls with the same answers, side by side, no Split keeping them apart. */
 function rejoins(context, a, b) {
-  if (separated(a) || separated(b) || !sameAnswers(a, b)) return false;
+  if ((separated(a) || separated(b)) && !ownPiece(context, a, b)) return false;
+  if (!sameAnswers(a, b)) return false;
   const direction = relativeDirection(context, a, b);
   return a.sides.every((side) => {
     const match = b.sides.find((entry) => entry.sign === side.sign * direction);
@@ -243,20 +252,20 @@ function rejoins(context, a, b) {
 /**
  * Pieces join again when they meet with the same rooms, no explicit cut between them, the same
  * width and the same answers: a boundary that no room, cut or answer explains does not survive.
- * The old engine only re-joined automatic divisions of one root; under the derived identities a
- * remainder keeps its own identity, so the rule covers any compatible neighbour except a wall
- * the user separated explicitly. A subject that existed survives, then the longer piece, then the
- * split root, then the lower label. A stretch the edit uncovered (a cap
- * before) has nothing of its own: it joins the wall it goes on from whatever that wall holds.
+ * A wall that touches a Split joins only a piece of its own (2026-12-21). A subject that existed
+ * survives, then the wall the other was divided from, then the longer piece, then the split root,
+ * then the lower label. A stretch the edit uncovered (a cap before) has nothing of its own: it
+ * joins the wall it goes on from whatever that wall holds.
  */
 export function rejoinAutomaticPieces(context) {
-  // Identity stays with what did not change: a wall that existed, then the longer piece.
+  // Identity stays with what did not change: a wall that existed, then the one divided from.
   const length = (piece) => Math.max(...piece.lines.map((entry) => entry.to - entry.from));
   const onUncovered = uncoveredSubjects(context);
   const uncovered = (subject) => onUncovered.has(subject.id);
   const order = ([a, p], [b, q]) =>
     Number(uncovered(a)) - Number(uncovered(b)) ||
     Number(context.original.has(b.id)) - Number(context.original.has(a.id)) ||
+    Number(dividedFrom(a, b)) - Number(dividedFrom(b, a)) ||
     length(q) - length(p) ||
     Number(b.id === b.lineage?.splitFromWallId) - Number(a.id === a.lineage?.splitFromWallId) ||
     compareSubjects(context, a, b);
