@@ -167,8 +167,13 @@ export function reconnectEnd(s, end, atEnd) {
     corner.out = top;
     const side = atEnd ? 1 : 0;
     const jog = (from, to) => jogs.push({ ids: atEnd ? [from, to] : [to, from], end: side });
-    // A step placed on the bend itself stands on it, with no foot of its own (chunk 6).
+    // A step placed on the bend itself stands on it, with no foot of its own (chunk 6); so does one
+    // whose bend goes to where the foot is (`moves`).
     const bend = end.closes && list.find((entry) => entry.vertex.id === end.closes);
+    if (bend && end.moves) {
+      bend.vertex = { ...bend.vertex, ...cleanPoint(end.foot) };
+      bend.back = end.foot;
+    }
     if (bend && Math.hypot(bend.back.x - end.foot.x, bend.back.y - end.foot.y) <= SAME) {
       jog(corner.vertex.id, end.closes);
       return;

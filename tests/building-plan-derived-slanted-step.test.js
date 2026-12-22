@@ -1,37 +1,57 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { differences, faceOf, lengthOf, near, plan, state } from './helpers/example-rounds.js';
+import { differences, faceOf, lengthOf, plan, state } from './helpers/example-rounds.js';
 
-// A room's own wall dragged past the end of the slanted shared wall beside it leaves a step there and
-// keeps its length, as on a square plan; it doesn't slide along the shared wall's line (chunk 6,
-// unit D; decided 2026-12-22). On c0 Room 2's north-west corner is raised, so the shared W3.1 runs up
-// to the left: the Bedroom's W3 (y 3, x 0 to 2.8) stands below the end of it, at x 2.8. The last
-// 0.22 m of W3.1 there is a stretch covered by Room 2's left wall, not a contact of the two rooms.
+// A room's own wall dragged past the end of the slanted shared wall beside it leaves a step there, as on
+// a square plan; it doesn't slide along the shared wall's line (chunk 6, unit D; decided 2026-12-22).
+// The step stands in line with the other room's wall (decided the same day, after unit D's hand test).
+// On c0 Room 2's north-west corner is raised, so the shared W3.1 runs up to the left: the Bedroom's
+// W3 (y 3, x 0 to 2.8) stands below the end of it. Room 2's left wall stands from x 2.8 to 3.0.
 
 /**
- * Where the Bedroom's side of W3.1 ends, over W3's end. Room 2's side runs from (3, 2.6) to
- * (8, 3.2), 0.12 down per metre; the wall is 0.2 m thick, so the Bedroom's side is
- * 0.2 × √(1 + 0.12²) = 0.201435 above it: at x 2.8, 2.6 − 0.024 − 0.201435.
+ * Where the Bedroom's side of W3.1 meets the two sides of Room 2's left wall. Room 2's side of it runs
+ * from (3, 2.6) to (8, 3.2), 0.12 down per metre; the wall is 0.2 m thick, so the Bedroom's side is
+ * 0.2 × √(1 + 0.12²) = 0.201435 above it: at x 3, 2.6 − 0.201435; at x 2.8, 0.024 higher.
  */
-const END = { x: 2.8, y: 2.374565 };
+const INNER = { x: 3, y: 2.398565 };
+const OUTER = { x: 2.8, y: 2.374565 };
 const has = (room, point) =>
   room.vertices.some((v) => Math.hypot(v.x - point.x, v.y - point.y) < 1e-4);
+const near = (value, expected) => Math.abs(value - expected) < 1e-4;
+const POLICIES = [
+  ['move_wall', false],
+  ['widen', true],
+];
+const outlined = (floor) =>
+  state(floor).map(({ outline }) => ({ outline, corners: [], walls: [] }));
+const told = (p, ...rest) =>
+  `${rest.join(' ')}: ${JSON.stringify(p.floor().rooms[0].vertices.map(({ x, y }) => [x, y]))}`;
 
-test('W3 dragged up past the end of the slanted W3.1 keeps its length and leaves a step', () => {
-  for (const [policy, scoped] of [
-    ['move_wall', false],
-    ['widen', true],
-  ])
+/** W3 at height `y`, as it must be wherever it came from: its length, and its step (or none). */
+function stands(p, y, ...rest) {
+  const [bedroom] = p.floor().rooms;
+  const message = told(p, ...rest);
+  assert.ok(has(bedroom, { x: 0, y }), message);
+  // Above the shared wall's end the step's wall is on W3's side; below it, on the other.
+  const foot = y < OUTER.y - 1e-6 ? INNER : y > INNER.y + 1e-6 ? OUTER : null;
+  const x = foot ? foot.x : OUTER.x + (y - OUTER.y) / 0.12;
+  assert.ok(near(lengthOf(p.floor(), 0, 'W3'), x), `W3 is ${x} m, ${message}`);
+  assert.ok(has(bedroom, { x, y }), message);
+  if (foot) assert.ok(has(bedroom, foot), `the step's foot, ${message}`);
+  const beside = bedroom.vertices.filter((v) => v.x > 2.7 && v.x < 3.01 && v.y < y + 1e-4);
+  if (!foot) assert.equal(beside.length, 1, `no step, ${message}`);
+}
+
+test('W3 dragged up past the end of the slanted W3.1 leaves a step in line with Room 2’s wall', () => {
+  for (const [policy, scoped] of POLICIES)
     for (const distance of [-0.65, -0.75, -0.9, -1.5]) {
       const p = plan('c0', policy, scoped, false);
       const shared = lengthOf(p.floor(), 0, 'W3.1');
       p.applied(faceOf(p.floor(), 0, 'W3'), distance);
-      const [bedroom] = p.floor().rooms;
-      const told = `${policy} ${distance}: ${JSON.stringify(bedroom.vertices.map(({ x, y }) => [x, y]))}`;
-      assert.ok(Math.abs(lengthOf(p.floor(), 0, 'W3') - 2.8) < 1e-4, told);
-      assert.ok(has(bedroom, { x: 2.8, y: 3 + distance }), `the step, ${told}`);
-      assert.ok(has(bedroom, END), `the shared wall's end, ${told}`);
-      assert.ok(Math.abs(lengthOf(p.floor(), 0, 'W3.1') - shared) < 1e-4, `W3.1, ${told}`);
+      stands(p, 3 + distance, policy, distance);
+      assert.ok(near(lengthOf(p.floor(), 0, 'W3.1'), shared), told(p, 'W3.1', policy, distance));
+      // W1 to W4, W3.1 and the step: nothing beside W3.1 becomes a wall of its own.
+      assert.equal(p.floor().rooms[0].faces.length, 6, told(p, policy, distance));
     }
 });
 
@@ -39,10 +59,7 @@ test('and dragged back, W3 is where it was: the step closes', () => {
   // The step W8.1 to Room 2 ends once W3 is above Room 2's corner, so the wall there is a new one.
   const drawn = (floor) =>
     state(floor).map(({ outline, corners }) => ({ outline, corners, walls: [] }));
-  for (const [policy, scoped] of [
-    ['move_wall', false],
-    ['widen', true],
-  ])
+  for (const [policy, scoped] of POLICIES)
     for (const distances of [
       [-0.65, 0.65],
       [-0.9, 0.9],
@@ -60,25 +77,82 @@ test('and dragged back, W3 is where it was: the step closes', () => {
     }
 });
 
-test('nor does it slide on from within a millimetre of the corner', () => {
-  // 0.625435 m up, W3 is level with W3.1's end: a typed 0.625 stops 0.4 mm short of it.
-  for (const first of [-0.625, -0.626])
-    for (const [then, last] of [
-      [-0.1, 0.1],
-      [-0.5, 0.5],
-      [0.2, -0.2],
-    ]) {
-      const p = plan('c0', 'widen', true, false);
-      const w3 = faceOf(p.floor(), 0, 'W3');
-      p.applied(w3, first);
-      const told = `${first} then ${then}`;
-      assert.ok(Math.abs(lengthOf(p.floor(), 0, 'W3') - 2.8) < 1e-4, `${first}`);
-      p.applied(w3, then);
-      const [bedroom] = p.floor().rooms;
-      assert.ok(Math.abs(lengthOf(p.floor(), 0, 'W3') - 2.8) < 1e-4, `W3 is 2.80 m, ${told}`);
-      assert.ok(has(bedroom, { x: 2.8, y: 3 + first + then }), `the step, ${told}`);
-      assert.ok(has(bedroom, END), `the shared wall's end, ${told}`);
-      p.applied(w3, last);
-      assert.ok(Math.abs(lengthOf(p.floor(), 0, 'W3') - 2.8) < 1e-4, `back, ${told}`);
+test('between the two sides of Room 2’s wall there is no step: W3 ends on W3.1’s line', () => {
+  for (const [policy, scoped] of POLICIES)
+    for (const y of [2.375, 2.38, 2.39, 2.398]) {
+      // From below, and from above.
+      for (const first of [[], [-1]]) {
+        const p = plan('c0', policy, scoped, false);
+        const w3 = faceOf(p.floor(), 0, 'W3');
+        for (const distance of first) p.applied(w3, distance);
+        p.applied(w3, y - 3 - (first[0] ?? 0));
+        stands(p, y, policy, y, first);
+      }
     }
+});
+
+test('where W3 has been doesn’t matter, only where it is', () => {
+  // By the shared wall's end itself (0.625435 up), 0.4 mm short of it or past it, and between.
+  for (const [policy, scoped] of POLICIES)
+    for (const first of [-0.625435, -0.625, -0.626, -0.61, -0.9])
+      for (const then of [-0.9, -0.3, -0.05, 0.05, 0.2, 0.625, 0.9]) {
+        const p = plan('c0', policy, scoped, false);
+        const w3 = faceOf(p.floor(), 0, 'W3');
+        const before = p.floor();
+        p.applied(w3, first);
+        const there = p.floor();
+        stands(p, 3 + first, policy, first);
+        p.applied(w3, then);
+        stands(p, 3 + first + then, policy, first, 'then', then);
+        // And back again, exactly.
+        p.applied(w3, -then);
+        const at = `${policy} ${first}, ${then}, back`;
+        assert.deepEqual(differences(outlined(there), outlined(p.floor())), [], at);
+        p.applied(w3, -first);
+        assert.deepEqual(differences(outlined(before), outlined(p.floor())), [], `${at}, start`);
+      }
+});
+
+test('W3 a hair off that corner goes on as from the corner itself', () => {
+  // The web page saves lengths to 0.01 mm: a wall pulled to the corner stops up to 5 µm from it.
+  const direct = (policy, scoped, y) => {
+    const p = plan('c0', policy, scoped, false);
+    p.applied(faceOf(p.floor(), 0, 'W3'), y - 3);
+    return outlined(p.floor());
+  };
+  for (const [policy, scoped] of POLICIES)
+    for (const corner of [OUTER.y, INNER.y])
+      for (const off of [-2e-4, -1.4e-4, -6.5e-5, -5e-6, 5e-6, 6.5e-5, 1.4e-4, 2e-4])
+        for (const first of [[], [2.1], [2.8]])
+          for (const then of [2.1, 2.386, 2.995, 3.3]) {
+            const p = plan('c0', policy, scoped, false);
+            const w3 = faceOf(p.floor(), 0, 'W3');
+            // From where W3 stands: a wall that close may land on the corner itself.
+            const height = () => p.floor().rooms[0].vertices.find((v) => v.x === 0 && v.y > 0).y;
+            for (const to of [...first, corner + off, then]) p.applied(w3, to - height());
+            const at = `${policy} ${first} to ${corner + off}, then ${then}`;
+            assert.deepEqual(
+              differences(direct(policy, scoped, then), outlined(p.floor())),
+              [],
+              at
+            );
+          }
+});
+
+test('nor is it stuck once level with the end of a shared wall pushed into Room 2 (c1)', () => {
+  // W3.1 pushed 0.3 m down ends at (3, 3.300717); W3 down to it leaves Room 2 a 24 mm wall there.
+  const down = 0.300717;
+  for (const then of [-0.1, -down, 0.1]) {
+    const p = plan('c1', 'widen', true, false);
+    p.applied(faceOf(p.floor(), 0, 'W3.1'), 0.3);
+    const before = p.floor();
+    const w3 = faceOf(before, 0, 'W3');
+    p.applied(w3, down);
+    p.applied(w3, then);
+    const [bedroom] = p.floor().rooms;
+    assert.ok(has(bedroom, { x: 3, y: 3 + down }), told(p, "the shared wall's end", then));
+    assert.ok(has(bedroom, { x: 0, y: 3 + down + then }), told(p, then));
+    if (then !== -down) continue;
+    assert.deepEqual(differences(outlined(before), outlined(p.floor())), [], 'back where it was');
+  }
 });

@@ -206,6 +206,7 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
     if (bent) return { ...bent, jogAnchor: choose(stayingAt(situation.adjoining, after)) };
     // The room's own wall dragged past the bend its step stands on: as from the bend.
     const stepped = map ? null : steppedBendEnd(derived, primary, end, moved, place);
+    if (stepped?.type === 'slide') return stepped;
     if (stepped) {
       const { stay, ...plan } = stepped;
       return { ...plan, jogAnchor: choose(stayingAt(stay, atEnd ? 0 : stay.frame.length)) };

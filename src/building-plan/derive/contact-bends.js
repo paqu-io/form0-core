@@ -1,6 +1,7 @@
 import { SAME, along, offset, pointAt } from './grid.js';
 import { intersect } from './stretch-ends.js';
 import { junctionReturn, pieceAtLineEnd } from './junction-allowance.js';
+import { stepInLine } from './step-in-line.js';
 
 /**
  * G4 (diagonals, decided 2026-12-20, option B): a station where a shared wall ends that a
@@ -24,16 +25,16 @@ const neighbourLine = (lines, line, step) => {
   return own[(own.indexOf(line) + step + own.length * 2) % own.length];
 };
 
-/**
- * The station (a marked vertex, not a Split point) at one end of a room line, if it is one. Found
- * by its place: a room edited earlier in the same edit has new edges, its untouched vertices stay.
- */
-function stationAt(primary, line, atEnd) {
-  const vertex = vertexAt(primary, line, atEnd);
-  return vertex?.physicalBoundaryId && !vertex.editingCutId ? vertex : null;
-}
+/** A bend rather than a corner: past it the outline goes on less than 45 degrees off this line. */
+const bends = (a, b) =>
+  a.frame.tangent.x * b.frame.tangent.x + a.frame.tangent.y * b.frame.tangent.y > Math.SQRT1_2;
+/** A station: a vertex marked as where a shared wall ends, not a Split point. */
+const isStation = (vertex) => Boolean(vertex?.physicalBoundaryId && !vertex.editingCutId);
 
-/** The room's vertex at one end of its line. */
+/**
+ * The room's vertex at one end of its line. Found by its place: a room edited earlier in the same
+ * edit has new edges, its untouched vertices stay.
+ */
 function vertexAt(primary, line, atEnd) {
   const room = primary?.rooms.find((entry) => entry.id === line.roomId);
   const point = pointAt(line.frame, atEnd ? line.frame.length : 0);
@@ -61,22 +62,26 @@ function contactCorner(derived, line, atEnd, end = atEnd ? line.frame.length : 0
   const near = (station) =>
     Math.hypot(...['x', 'y'].map((k) => pointAt(otherLine.frame, station)[k] - point[k]));
   const otherAtEnd = near(other.to) < near(other.from);
-  // The other room's stretch reaches its line's end there, past caps between.
+  const corner = neighbourLine(derived.lines, otherLine, otherAtEnd ? 1 : -1);
+  const width = pieceAtLineEnd(derived, corner, !otherAtEnd)?.width ?? 0;
+  // The other room's stretch reaches its line's end there, past caps between, or past a block of
+  // that room's own at the corner, no longer than its adjoining wall is wide.
   let reach = otherAtEnd ? other.to : other.from;
-  const caps = derived.caps.filter(
-    (cap) => cap.roomId === otherLine.roomId && cap.index === otherLine.index
-  );
-  for (let guard = 0; guard < caps.length; guard++) {
-    const cap = caps.find((entry) =>
+  const onLine = (entry) => entry.roomId === otherLine.roomId && entry.index === otherLine.index;
+  const blocks = derived.pieces
+    .filter((entry) => !entry.partition && entry.lines.length === 1)
+    .flatMap((entry) => entry.lines)
+    .filter((entry) => entry.to - entry.from <= width + SAME);
+  const between = [...derived.caps, ...blocks].filter(onLine);
+  for (let guard = 0; guard < between.length; guard++) {
+    const cap = between.find((entry) =>
       otherAtEnd ? Math.abs(entry.from - reach) <= SAME : Math.abs(entry.to - reach) <= SAME
     );
     if (!cap) break;
     reach = otherAtEnd ? cap.to : cap.from;
   }
   const lineEnd = otherAtEnd ? otherLine.frame.length : 0;
-  if (Math.abs(reach - lineEnd) > SAME) return null;
-  const corner = neighbourLine(derived.lines, otherLine, otherAtEnd ? 1 : -1);
-  return { corner, width: pieceAtLineEnd(derived, corner, !otherAtEnd)?.width ?? 0 };
+  return Math.abs(reach - lineEnd) > SAME ? null : { corner, width };
 }
 
 /**
@@ -93,15 +98,19 @@ function contactCorner(derived, line, atEnd, end = atEnd ? line.frame.length : 0
  *   across it), which moves with the wall, so the corner squares up on the line beyond the bend,
  *   as the other room's does when it grows (`at`: that line's end at the bend).
  * - The room's own wall beyond the bend (no partner; the line beyond is the contact): a step
- *   square to it at the bend (a `jog` at the line's end), or where `place` steps it back.
+ *   square to it at the bend (a `jog` at the line's end), or where `place` steps it back. Where
+ *   the bend is just past the shared wall's end (`sharedWallEnd`), a step in line with the other
+ *   room's wall there (`step-in-line.js`); the same place at a corner, not a bend, is the room's
+ *   own corner, which slides.
  */
 export function bentStationEnd(derived, primary, end, moved, partner, place = (value) => value) {
   const { line, situation, atEnd } = end;
   if (situation.kind !== 'slide' || Math.abs(moved) <= SAME) return null;
-  if (!stationAt(primary, line, atEnd)) return null;
+  const vertex = vertexAt(primary, line, atEnd);
+  const adjoining = situation.adjoining;
+  if (!isStation(vertex) && (partner || !adjoining || !bends(line, adjoining))) return null;
   const last = atEnd ? line.frame.length : 0;
   const sign = atEnd ? 1 : -1;
-  const adjoining = situation.adjoining;
   if (partner) {
     if (partner.situation.kind !== 'slide') return null;
     if (parallel(adjoining, partner.situation.adjoining)) return null;
@@ -142,9 +151,11 @@ export function bentStationEnd(derived, primary, end, moved, partner, place = (v
     if (!(at > SAME && at < adjoining.frame.length - SAME)) return null;
     return { ...junction, foot, at };
   }
-  // The room's own wall: the line beyond the bend is a contact ending at the other room's corner.
-  const found = contactCorner(derived, adjoining, !atEnd);
-  if (!found || parallel(line, found.corner)) return null;
+  const found = sharedWallEnd(derived, line, vertex, adjoining, atEnd);
+  if (!found) return null;
+  const inLine = !isStation(vertex) && stepInLine(line, adjoining, found)?.end(moved);
+  if (inLine?.point) return { type: 'slide', point: inLine.point };
+  if (inLine) return { type: 'junction', ...inLine, at: atEnd ? 0 : adjoining.frame.length };
   return { type: 'jog', station: place(last) };
 }
 
@@ -216,10 +227,30 @@ function contactEnd(derived, line, atEnd) {
 }
 
 /**
- * A step up to where a shared wall ends: the room's own wall, moved off that bend, whose step's far
- * end is the bend and the line beyond it the contact. The bend is a bent station, or (chunk 6) the
- * corner on the outside of the other room's adjoining wall, just past the shared wall's end. Only
- * with a step: without one, that corner is a corner of the room like any other. Null otherwise.
+ * The other room's adjoining line, and its wall's width, where the shared wall on the line `beyond`
+ * the vertex `bend` ends there, for the room's own wall on `line`; else null. The vertex is a
+ * station, or (chunk 6) just past the shared wall's end: on the outer side of that adjoining wall,
+ * or, at a bend, anywhere across it (`step-in-line.js` puts it there).
+ */
+function sharedWallEnd(derived, line, bend, beyond, atEnd) {
+  if (!bend || bend.editingCutId) return null;
+  const at = isStation(bend) ? undefined : contactEnd(derived, beyond, !atEnd);
+  const found = contactCorner(derived, beyond, !atEnd, at);
+  if (!found || parallel(line, found.corner)) return null;
+  if (isStation(bend)) return found;
+  const outside = found.corner.outward * offset(found.corner.frame, bend);
+  const from = bends(line, beyond) ? 0 : found.width;
+  // A wall that close to the corner ends farther off along the slant.
+  const [a, b] = [line.frame.tangent, beyond.frame.tangent];
+  const slack = Math.min(SAME / Math.abs(a.x * b.y - a.y * b.x), found.width / 2);
+  return found.width > 0 && outside >= from - slack && outside <= found.width + slack
+    ? found
+    : null;
+}
+
+/**
+ * A step up to where a shared wall ends (`sharedWallEnd`): the room's own wall, moved off that
+ * bend, whose step's far end is the bend and the line beyond it the contact. Null otherwise.
  */
 function stepToBend(derived, primary, end) {
   const { line, situation, atEnd, partner } = end;
@@ -227,15 +258,11 @@ function stepToBend(derived, primary, end) {
   if (situation.kind !== 'slide' || partner || !step || parallel(step, line)) return null;
   const bend = vertexAt(primary, step, atEnd);
   const beyond = neighbourLine(derived.lines, line, atEnd ? 2 : -2);
-  if (!bend || bend.editingCutId || !beyond || beyond === line || parallel(beyond, line))
-    return null;
-  const station = Boolean(bend.physicalBoundaryId);
-  const at = station ? undefined : contactEnd(derived, beyond, !atEnd);
-  const found = contactCorner(derived, beyond, !atEnd, at);
-  if (!found || parallel(line, found.corner)) return null;
-  const outside = found.corner.outward * offset(found.corner.frame, bend);
-  if (!station && !(found.width > 0 && Math.abs(outside - found.width) <= SAME)) return null;
-  return { step, bend, beyond };
+  if (!beyond || beyond === line || parallel(beyond, line)) return null;
+  const found = sharedWallEnd(derived, line, bend, beyond, atEnd);
+  if (!found) return null;
+  const inLine = !isStation(bend) && bends(line, beyond) ? stepInLine(line, beyond, found) : null;
+  return { step, bend, beyond, inLine };
 }
 
 /**
@@ -243,25 +270,30 @@ function stepToBend(derived, primary, end) {
  * where it was): the step closes at the bend and the drag goes on as from there
  * (`bentStationEnd`'s step for that wall), not along the line beyond the bend. A `junction` whose
  * return stands where `place` puts the step, its foot on the line through the bend; the bend
- * stays. On a square plan the same drag is a `shift` (the line beyond runs parallel). Null when
- * the moved line doesn't pass the bend.
+ * stays. On a square plan the same drag is a `shift` (the line beyond runs parallel). Just past the
+ * shared wall's end, the bend goes where the step is in line with the other room's wall (`moves`),
+ * or the wall ends on the line beyond, with no step. Null when the moved line doesn't pass the bend.
  */
 export function steppedBendEnd(derived, primary, end, moved, place = (value) => value) {
   const found = stepToBend(derived, primary, end);
   if (!found) return null;
   const { line, atEnd } = end;
   const { step, bend, beyond } = found;
+  const inLine = found.inLine?.end(moved);
+  if (inLine?.point) return { type: 'slide', point: inLine.point, passes: step.edges.length };
   const inward = { x: -line.outward * line.frame.normal.x, y: -line.outward * line.frame.normal.y };
   const depth = (bend.x - line.frame.start.x) * inward.x + (bend.y - line.frame.start.y) * inward.y;
   if (Math.sign(depth) !== Math.sign(moved) || Math.abs(moved) <= Math.abs(depth) + SAME)
     return null;
+  // The step's inner vertices (where another room's wall ended along it) leave with it.
+  const passes = step.edges.length - 1;
+  const closing = { type: 'junction', closes: bend.id, passes, stay: beyond };
+  if (inLine) return { ...closing, ...inLine, moves: true };
   const station = place(along(line.frame, bend));
   const direction = step.frame.tangent;
   const foot = intersect(pointAt(line.frame, station), direction, bend, line.frame.tangent);
   if (!foot) return null;
-  // The step's inner vertices (where another room's wall ended along it) leave with it.
-  const passes = step.edges.length - 1;
-  return { type: 'junction', station, direction, foot, closes: bend.id, passes, stay: beyond };
+  return { ...closing, station, direction, foot };
 }
 
 /**
