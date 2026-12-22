@@ -65,6 +65,18 @@ export function junctionReturn(derived, line, other, onRoomFace = false) {
 }
 
 /**
+ * How far along the line (from its start) a standing step must be to stay clear of the other
+ * room's adjoining wall when the line moves `moved` into the room (chunk 6): where the outside of
+ * that wall crosses the moved line. Null when the other room has no adjoining wall there.
+ */
+export function clearStation(derived, line, other, moved) {
+  const outside = junctionReturn(derived, line, other);
+  if (!outside) return null;
+  const across = -line.outward * dot(outside.direction, line.frame.normal);
+  return outside.station + (moved * dot(outside.direction, line.frame.tangent)) / across;
+}
+
+/**
  * How far a moved contact's end goes along this room's line beyond where `shift` takes it: a piece
  * ends square to its wall at the other room's corner, and that corner slides along the other
  * room's adjoining wall (G4b). Zero on a square plan, or when the other room's corner holds.

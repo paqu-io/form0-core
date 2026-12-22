@@ -135,7 +135,7 @@ const handTest =
     if (up) apply({ type: 'resize_face', faceId: faceOf('W3'), distance: -1.702 });
   };
 
-test('a cap continues the row in line with it; a leftover row keeps its own plaster', () => {
+test('a cap continues the row in line with it, the stretch a drag leaves behind too', () => {
   const t = plan(handTest(false));
   assertCovered(t.snapshot);
   const bedroom = t.snapshot.rooms[0].id;
@@ -145,12 +145,16 @@ test('a cap continues the row in line with it; a leftover row keeps its own plas
   assert.equal(cap.length, 1);
   assert.equal(cap[0].own, false);
   assert.equal(cap[0].sideId, ret[0].sideId);
-  // The 20 cm left at y 3 is a row of its own today, with W3's copied plaster (true to the
-  // record; leftovers are a later core unit).
+  // The 20 cm left at y 3 has no row either: W3 goes on below with its 35 mm (chunk 6, rule (b)),
+  // and the stretch continues W3.1 in line, with its 15 mm.
   const leftover = within(t.snapshot, 2.8, 3, 3, 3).filter((s) => s.roomId === bedroom);
+  const shared = within(t.snapshot, 3, 3, 5, 3).filter((s) => s.roomId === bedroom && s.own);
   assert.equal(leftover.length, 1);
-  assert.equal(leftover[0].own, true);
-  assert.equal(leftover[0].thickness, 0.035);
+  assert.equal(leftover[0].own, false);
+  assert.equal(leftover[0].sideId, shared[0].sideId);
+  assert.equal(leftover[0].thickness, 0.015);
+  const beyond = within(t.snapshot, 0, 3.752, 2.8, 3.752).filter((s) => s.roomId === bedroom);
+  assert.ok(beyond.length > 0 && beyond.every((s) => s.thickness === 0.035), 'W3 keeps its own');
   t.controller.dispose();
 });
 

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sameCapAnswers } from '../src/building-plan/derive/caps.js';
+import { wallGoesOn } from '../src/building-plan/derive/covered-stretches.js';
 import { createBuildingPlanSession, expandBuildingPlanSchema } from '../src/index.js';
 import { createBuildingPlanSnapshot } from '../src/building-plan/model.js';
 import { derivedSession, plastered, room } from './helpers/derived-session.js';
@@ -259,4 +260,18 @@ test('a wall buried in a corner is said to lie inside other walls, not a wall fa
   const result = session.apply({ floorId, type: 'resize_face', faceId: top.id, distance: -0.1 });
   assert.equal(result.status, 'pending');
   assert.equal(result.uiOperations[0].params.title, `${short.autoLabel} inside other walls`);
+});
+
+test('a covered stretch loses nothing only when its wall goes on in the same room', () => {
+  // Rule (b) (chunk 6): the wall's answers stay with what goes on of it, its side towards the
+  // stretch's room only when that room still has it.
+  const piece = (subjectId, ...rooms) => {
+    const lines = rooms.map((roomId) => ({ roomId, index: 0, from: 0, to: 1 }));
+    return { subjectId, line: lines[0], lines };
+  };
+  const stretch = piece('shared', 'B');
+  assert.equal(wallGoesOn(stretch, [piece('shared', 'A', 'B'), piece('other', 'B')]), true);
+  assert.equal(wallGoesOn(stretch, [piece('shared', 'A'), piece('other', 'B')]), false);
+  assert.equal(wallGoesOn(stretch, [stretch, piece('other', 'B')]), false);
+  assert.equal(wallGoesOn(piece(null, 'B'), [piece(null, 'B')]), false);
 });

@@ -43,6 +43,40 @@ export function stretchesInLine(covered, pieces, alike) {
   return joined;
 }
 
+/**
+ * A covered stretch's wall goes on elsewhere, in the stretch's room (chunk 6, rule (b) of
+ * 2026-11-23): its answers stay with that wall, its side towards the room included, so the stretch
+ * loses nothing. In a settled plan each wall is one piece: this is an edit leaving a stretch
+ * behind.
+ *
+ * @param {Object} piece The covered piece.
+ * @param {Array<Object>} walls Every boundary piece that is not covered.
+ */
+export const wallGoesOn = (piece, walls) =>
+  piece.subjectId != null &&
+  walls.some(
+    (other) =>
+      other !== piece &&
+      other.subjectId === piece.subjectId &&
+      other.lines.some((entry) => entry.roomId === piece.line.roomId)
+  );
+
+/**
+ * The stretch was `wall`'s cap before the edit: an earlier one left it there by a wall with other
+ * answers, so it is not part of `wall` (`stretchesInLine`). It stays a cap, for the wall that left
+ * it to take back, instead of lengthening `wall` at the next edit elsewhere.
+ */
+export const wasCapOf = (primary, line, piece, wall) =>
+  piece.subjectId == null &&
+  (primary.coveredEdges || []).some(({ roomId, edgeId, wallId }) => {
+    const edge = roomId === line.roomId && line.edges.find((entry) => entry.id === edgeId);
+    return (
+      edge &&
+      wallId === wall.subjectId &&
+      Math.min(edge.to, piece.line.to) - Math.max(edge.from, piece.line.from) > SAME
+    );
+  });
+
 /** Write-back: the walls reach over the stretches that are part of them (`stretchesInLine`). */
 export function joinCoveredStretches(context) {
   for (const cap of context.caps) {

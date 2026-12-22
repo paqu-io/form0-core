@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildingPlanRoomSides } from '../src/building-plan/room-sides.js';
 import { differences, faceOf, lengthOf, near, plan, state } from './helpers/example-rounds.js';
 
-// A drag's leftover (chunk 6, unit A; decided 2026-12-21). A wall dragged out and back leaves the
+// A drag's leftover (chunk 6, units A and B; decided 2026-12-21). A wall dragged out and back leaves the
 // plan as it was: the walls beside it keep their length, name and answers, and the corners stay
 // corners. A stretch covered by another wall's end, in line with an outside wall of the same room
 // and with nothing of its own, is part of that wall, as on a plan drawn that way; beside shared
@@ -131,12 +131,86 @@ test('the bend where a slanted shared wall ends stays a station when a step clos
   assert.ok(back.physicalBoundaryId);
 });
 
+// Unit B: a covered stretch whose wall goes on elsewhere loses nothing, so there is nothing to ask
+// and nothing to keep as a wall of its own (rule (b), 2026-11-23, tried again 2026-12-21).
+
+test('a small drag does not ask about a wall that goes on', () => {
+  // W2 pulled in buries the end of W3.1 on Room 2's side; W3.1 goes on, shorter. (Farther than
+  // W2 is thick, the end stands free: a wall of its own, W3.2, with W3.1's answers.)
+  for (const name of ['square', 'c0', 'c1'])
+    for (const distance of [-0.05, -0.1, -0.15]) {
+      const p = plan(name);
+      const before = lengthOf(p.floor(), 0, 'W3.1');
+      p.applied(faceOf(p.floor(), 0, 'W2'), distance);
+      const wall = wallOf(p.floor(), 'W3.1');
+      assert.equal(wall.values.material, 'W3.1 concrete', `${name} ${distance}`);
+      assert.ok(lengthOf(p.floor(), 0, 'W3.1') < before, `${name} ${distance}: shorter`);
+      const held = p.floor().walls.filter((entry) => entry.values?.material === 'W3.1 concrete');
+      assert.equal(held.length, 1, `${name} ${distance}: no copy`);
+    }
+});
+
+test('the stretch waits for the wall that left it, whatever is edited meanwhile', () => {
+  // W5 has other answers than W3.1, so the 0.1 m inside W2's end is not W5's: W5 keeps its length
+  // at the next edit too, and W3.1 takes the stretch back when W2 returns.
+  const p = plan('square');
+  const before = state(p.floor());
+  p.applied(faceOf(p.floor(), 0, 'W2'), -0.1);
+  close(lengthOf(p.floor(), 1, 'W5'), 3, 'W5 after W2 -0.1');
+  for (const distance of [0.2, -0.2]) {
+    p.applied(faceOf(p.floor(), 1, 'W6'), distance);
+    close(lengthOf(p.floor(), 1, 'W5'), 3 + (distance > 0 ? 0.2 : 0), `W5 after W6 ${distance}`);
+  }
+  p.applied(faceOf(p.floor(), 0, 'W2'), 0.1);
+  assert.deepEqual(differences(before, state(p.floor())), []);
+});
+
+test('a side’s own answers stay with the wall that goes on', () => {
+  const p = plan('square', 'move_wall', false, false);
+  const room2 = p.floor().rooms[1].id;
+  const finish = () =>
+    p.floor().walls.flatMap((wall) =>
+      wall.sides
+        .map((side) => [side, side.overrides?.finish ?? side.values?.finish])
+        .filter(([, value]) => value)
+        .map(([side, value]) => `${wall.autoLabel} ${side.roomId === room2} ${value}`)
+    );
+  const set = p.session.apply({
+    type: 'set_property',
+    floorId: p.floorId,
+    faceId: faceOf(p.floor(), 1, 'W3.1'),
+    property: 'finish',
+    value: 'Tiles',
+  });
+  assert.equal(set.status, 'applied', JSON.stringify(set.issues));
+  const before = finish();
+  assert.equal(before.length, 1);
+  for (const distance of [-0.1, 0.1]) {
+    p.applied(faceOf(p.floor(), 0, 'W2'), distance);
+    assert.deepEqual(finish(), before, `W2 ${distance}`);
+  }
+});
+
+test('a wall’s step leaves no copy of the wall at the corner', () => {
+  // W3 dragged out leaves 0.2 m at the corner, inside W8 and W3.1, and W3 goes on beyond it.
+  for (const distance of [0.3, 0.75]) {
+    const answered = plan('square');
+    const plain = plan('square', 'move_wall', false, false);
+    for (const p of [answered, plain]) p.applied(faceOf(p.floor(), 0, 'W3'), distance);
+    assert.deepEqual(labelsOf(answered.floor(), 0), labelsOf(plain.floor(), 0));
+    const held = answered.floor().walls.filter((wall) => wall.values?.material === 'W3 brick');
+    assert.deepEqual(
+      held.map((wall) => wall.autoLabel),
+      ['W3']
+    );
+  }
+});
+
 // Every wall of the square example and of both slanted plans, dragged out and back. Left out as
 // designed: `widen`'s drag away from a shared wall (the widened wall moves whole when dragged
 // back, N3) and `widen` outside an entry (only an entry returns the neighbour it pushed).
 function sweep(name, policy, answers) {
   const failures = [];
-  const asked = [];
   const scoped = policy === 'widen';
   const floor = plan(name, policy, scoped, answers).floor();
   for (const [roomIndex, room] of floor.rooms.entries())
@@ -151,10 +225,6 @@ function sweep(name, policy, answers) {
         const p = plan(name, policy, scoped, answers);
         const before = state(p.floor());
         const out = p.drag(face.id, distance);
-        if (out.status === 'pending') {
-          asked.push(key);
-          continue;
-        }
         const back = out.status === 'applied' ? p.drag(face.id, -distance) : out;
         if (back.status !== 'applied')
           failures.push(`${key}: ${back.status} ${back.issues.map((issue) => issue.code).join()}`);
@@ -163,20 +233,12 @@ function sweep(name, policy, answers) {
             failures.push(`${key}: ${found}`);
       }
     }
-  return { failures, asked };
+  return failures;
 }
 
-// Chunk 6, unit B: these ask about W3.1 (or W3) going inside another wall, though it goes on.
-const ASKED = {
-  square: ['Bedroom W2 -0.1', 'Room 2 W8 -0.1'],
-  c0: ['Bedroom W2 -0.1'],
-  c1: ['Bedroom W2 -0.1'],
-};
 for (const name of ['square', 'c0', 'c1'])
   for (const policy of ['move_wall', 'widen'])
     for (const answers of [false, true])
       test(`every wall of the ${name} plan dragged out and back returns (${policy}${policy === 'widen' ? ', in an entry' : ''}${answers ? ', answered' : ''})`, () => {
-        const { failures, asked } = sweep(name, policy, answers);
-        assert.deepEqual(failures, []);
-        assert.deepEqual(asked, answers ? ASKED[name] : []);
+        assert.deepEqual(sweep(name, policy, answers), []);
       });

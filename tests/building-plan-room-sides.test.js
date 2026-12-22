@@ -257,7 +257,7 @@ const setPlaster = (apply, faceId, thickness) => {
     value: thickness,
   });
 };
-// The 2b hand test: W3 at 35 mm dragged down (its leftover stays a row), then up past its line.
+// The 2b hand test: W3 at 35 mm dragged down, then up past its line.
 const handTest =
   (up) =>
   ({ apply, faceOf }) => {
@@ -267,14 +267,14 @@ const handTest =
     if (up) apply({ type: 'resize_face', faceId: faceOf('W3'), distance: -1.702 });
   };
 
-test('a leftover row is a piece of its own; down and up keep the invariants', () => {
+test('a stretch left behind goes to the row it continues, answered too; down and up', () => {
   const down = plan(handTest(false));
   assertSides(down.snapshot);
   const bottom = sideAt(down.snapshot.rooms[0], 5, 3, 2.8, 3);
   assert.deepEqual(
     bottom.pieces.map((piece) => Math.round(gap(piece.from, piece.to))),
-    [200, 20],
-    'W3.1, then the leftover'
+    [220],
+    'W3.1 over the stretch W3 left, a cap (chunk 6, rule (b))'
   );
   down.controller.dispose();
   const up = plan(handTest(true));

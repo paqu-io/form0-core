@@ -13,7 +13,7 @@ import { extractBuildingPlanSubjects } from './extract-subjects.js';
  * - Anchors: which wall subject covers which span of a room edge (the D4 anchor), with the row's
  *   identity: row ID, binding ID and row lineage. A row without bindings anchors its whole edges.
  * - Caps (stored edge profiles) are not primary data: the derivation decides them by rule. Their
- *   edges are listed (`coveredEdges`), for a stretch the edit uncovers.
+ *   edges are listed with their source (`coveredEdges`), for a stretch the edit uncovers.
  * - Partitions: internal walls drawn inside a room: the face path (`freePath`), the side of each
  *   path edge on which the wall body lies, and the row identities.
  * - Subjects: the answer-bearing wall identities (see `extract-subjects.js`).
@@ -25,7 +25,7 @@ export function extractBuildingPlanPrimary(floor) {
   const coveredEdges = storedRooms.flatMap((room) =>
     (room.edges || [])
       .filter((edge) => edge.profile)
-      .map((edge) => ({ roomId: room.id, edgeId: edge.id }))
+      .map((edge) => ({ roomId: room.id, edgeId: edge.id, wallId: edge.profile.wallId }))
   );
   const rooms = storedRooms.map(({ faces = [], ...room }) => {
     for (const face of faces) {

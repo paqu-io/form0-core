@@ -1,7 +1,7 @@
 import { copyBuildingPlanData as copy, equalValue } from '../model.js';
 import { buildingPlanMaterialCovered, triangles } from '../footprints.js';
 import { SAME, pointAt } from './grid.js';
-import { stretchesInLine } from './covered-stretches.js';
+import { stretchesInLine, wallGoesOn, wasCapOf } from './covered-stretches.js';
 import { pieceMaterial } from './material.js';
 import { convexPolygonOps as ops } from './polygon-ops.js';
 
@@ -147,7 +147,8 @@ function hostsOpening(primary, piece, line) {
  * has no row and its source supplies the material. Coverage ignores openings (an opening is a hole
  * in a wall, not a missing wall). A remainder stays a wall when it hosts an opening, ends at an
  * explicit cut inside its line, or carries answers that differ from its source's (`sameCapAnswers`:
- * a side that left its room does not count). A whole room line, such as a jog, is always a wall.
+ * a side that left its room does not count) and that no wall goes on with (`wallGoesOn`). A whole
+ * room line, such as a jog, is always a wall.
  *
  * A band's part inside its own room's clear space is no wall's material: at an oblique concave
  * corner the band's square end crosses into the room (on a square plan it never does).
@@ -247,11 +248,16 @@ export function separateCaps(primary, pieces, lines) {
   };
   const open = new Set(candidates.filter((candidate) => candidate.covered));
   const subjectOf = (piece) => primary.subjects.get(piece.subjectId);
+  const alike = (piece, wall) =>
+    sameCapAnswers(subjectOf(piece), subjectOf(wall), facingOf(piece.line.roomId));
   const inLine = stretchesInLine(
     [...open].map((candidate) => candidate.piece),
     pieces,
-    (piece, wall) => sameCapAnswers(subjectOf(piece), subjectOf(wall), facingOf(piece.line.roomId))
+    (piece, wall) => alike(piece, wall) && !wasCapOf(primary, lineOf(piece.line), piece, wall)
   );
+  // A stretch whose wall goes on elsewhere loses nothing, whatever that wall holds.
+  const walls = pieces.filter((piece) => !isCovered(piece));
+  const losesNothing = (piece, source) => wallGoesOn(piece, walls) || alike(piece, source);
   for (const candidate of [...open]) {
     if (!inLine.has(candidate.piece)) continue;
     capAs(candidate, inLine.get(candidate.piece), { joins: true });
@@ -288,15 +294,14 @@ export function separateCaps(primary, pieces, lines) {
       if (!source) continue;
       open.delete(candidate);
       const own = subjectOf(piece);
-      const sourceSubject = subjectOf(source);
       const facing = facingOf(line.roomId);
       let lost = null;
-      if (own && !sameCapAnswers(own, sourceSubject, facing)) {
+      if (!losesNothing(piece, source)) {
         // Point 2 (2026-12-14): a stretch this edit buried (another room faced it) is a cap all
         // the same, and the session asks before its own answers go. One already outside before
         // the edit stays a wall (C2).
         if (!leftAnotherRoom(own, facing)) continue;
-        lost = lostCapAnswers(own, sourceSubject, facing);
+        lost = lostCapAnswers(own, subjectOf(source), facing);
       }
       changed = true;
       capAs(

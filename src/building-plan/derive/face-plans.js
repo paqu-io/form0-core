@@ -8,7 +8,12 @@ const refuse = (code, message, subject) => {
 import { anchorAt } from './line-spans.js';
 import { retreatStation } from './jog-retreat.js';
 import { planTurnedEnd } from './turn-ends.js';
-import { cornerFollow, junctionAllowance, junctionReturn } from './junction-allowance.js';
+import {
+  clearStation,
+  cornerFollow,
+  junctionAllowance,
+  junctionReturn,
+} from './junction-allowance.js';
 import {
   bentPartnerFollow,
   bentStationEnd,
@@ -192,6 +197,7 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
     // G4: a bend where a shared wall ends acts as that wall's end (`contact-bends.js`).
     const end = run.ends[atEnd ? 1 : 0];
     const bent = map ? null : bentStationEnd(derived, primary, end, moved, partner, place);
+    if (bent?.type === 'slide') return bent;
     if (bent?.type === 'junction')
       return { ...bent, jogAnchor: choose(stayingAt(situation.adjoining, bent.at)) };
     // What stays beyond a jog there is the room's line beyond the bend (as on a square plan, the
@@ -236,10 +242,19 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
         return piece?.subjectId && piece.exposure === 'exterior';
       })
       .map((edge) => edge.id);
-    // `remains`: placed where it stands, the step stays (see `editRuns`).
+    // `remains`: the step stays where it stands (see `editRuns`), at the line's end: a covered
+    // stretch between the moved wall's end and the step moves with that wall (chunk 6). An outward
+    // step stands farther only where the other room's wall would reach it. A turned line (a corner
+    // drag) as before.
+    let target = sign * station + allowance;
+    if (remains && !map) {
+      const clear = relative > SAME ? clearStation(derived, line, partner, moved) : null;
+      const end = sign * (atEnd ? line.frame.length : 0);
+      target = Math.max(end, clear == null ? target : sign * clear);
+    }
     return {
       type: 'shift',
-      station: place(station + sign * allowance),
+      station: place(sign * target),
       remains,
       keep,
       jogAnchor: choose(staying),

@@ -131,8 +131,11 @@ export function bentStationEnd(derived, primary, end, moved, partner, place = (v
     if (Math.abs(beyond) <= SAME) return null;
     const junction = { type: 'junction', station: square.station, direction: square.direction };
     if (beyond < -SAME) return { ...junction, foot, at: bend };
-    // The return's foot on the line beyond the bend, short of that line's far end.
+    // The return's foot on the line beyond the bend, short of that line's far end. At the far end,
+    // where a step stands on the return's line, the step stays and reaches the moved line.
     const at = along(adjoining.frame, foot);
+    const step = standingStep(derived, end, square, moved, at);
+    if (step) return step;
     if (!(at > SAME && at < adjoining.frame.length - SAME)) return null;
     return { ...junction, foot, at };
   }
@@ -140,6 +143,33 @@ export function bentStationEnd(derived, primary, end, moved, partner, place = (v
   const corner = contactCorner(derived, adjoining, !atEnd);
   if (!corner || parallel(line, corner)) return null;
   return { type: 'jog', station: place(last) };
+}
+
+/**
+ * The step past a bend that a junction's return would stand on (chunk 6): the room's own wall
+ * beyond the bend was moved, and its step stands where the return would, at the far end (`at`) of
+ * the line beyond the bend. The step stays: the corner goes to where the moved line meets it, and
+ * that short line leaves (`passes`). Null when there is no such step, or the moved line passes it.
+ */
+function standingStep(derived, end, square, moved, at) {
+  const { line, situation, atEnd } = end;
+  const { adjoining } = situation;
+  if (Math.abs(at - (atEnd ? adjoining.frame.length : 0)) > SAME) return null;
+  const step = neighbourLine(derived.lines, line, atEnd ? 2 : -2);
+  if (!step || step === line || !parallel(step, { frame: { tangent: square.direction } }))
+    return null;
+  const point = intersect(
+    pointAt(line.frame, 0, -line.outward * moved),
+    line.frame.tangent,
+    step.frame.start,
+    step.frame.tangent
+  );
+  if (!point) return null;
+  const reach = along(step.frame, point);
+  if (atEnd ? reach >= step.frame.length - SAME : reach <= SAME) return null;
+  // `station`, `direction`: the return's, for the other room's contact end (`bentPartnerFollow`).
+  const { station, direction } = square;
+  return { type: 'slide', point, passes: adjoining.edges.length, station, direction };
 }
 
 /**
