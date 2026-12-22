@@ -129,11 +129,10 @@ export function collectPieceSubjects(context) {
 }
 
 /**
- * After divisions every subject lies on one piece. A piece whose rows belong to two subjects is
- * a new contact: they join. The survivor is a wall that existed before the edit and lies whole on
- * the piece, then one that existed, then the subject of a preferred room (a room the command did
- * not move; a shared wall is both its rooms'), then the lower label. A piece without anchors gets
- * a new subject.
+ * After divisions every subject lies on one piece. A piece with rows of two subjects is a new
+ * contact: they join. The survivor is the wall the other was divided from, then one from before
+ * the edit that lies whole on the piece, then one from before it, then one of a room the command
+ * did not move (a shared wall is both its rooms'), then the lower label. A bare piece gets a new one.
  */
 export function joinPieceSubjects(context) {
   const rank = ({ subject }) =>
@@ -141,6 +140,7 @@ export function joinPieceSubjects(context) {
   const preferred = ({ roomIds }) =>
     Number(roomIds.some((roomId) => context.preferredRoomIds.includes(roomId)));
   const order = (a, b) =>
+    Number(dividedFrom(a.subject, b.subject)) - Number(dividedFrom(b.subject, a.subject)) ||
     rank(b) - rank(a) ||
     preferred(b) - preferred(a) ||
     compareSubjects(context, a.subject, b.subject);

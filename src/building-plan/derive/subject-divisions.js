@@ -66,12 +66,19 @@ function placeOpenings(context, subject, pieces) {
 const rooms = (ids) => [...ids].map(String).sort().join('|');
 const pieceLength = (piece) => Math.max(...piece.lines.map((entry) => entry.to - entry.from));
 
+/** Whether a piece holds a row of the subject's own, not only a step this edit added beside it. */
+const onOwnRow = (context, subject, piece) =>
+  pieceAnchors(context, piece).some(
+    ({ subjectId, faceId }) => subjectId === subject.id && !context.anchorByFace.get(faceId)?.step
+  );
+
 /**
  * The piece that keeps a dividing subject: identity stays with what did not change. Among the
  * pieces with the same rooms as before (the rooms the subject's rows were in, plus the outside
  * for an exterior wall), the longest; failing that, a piece of a stationary room (the room the
- * command did not move), then the longest piece. Ties go to the piece holding the start of the
- * reference row.
+ * command did not move), then the longest piece. A step the edit added beside the wall comes
+ * after the wall's own rows, however long (2026-12-22). Ties go to the piece holding the start of
+ * the reference row.
  */
 function keptPiece(context, subject, pieces) {
   const anchors = context.anchorsBySubject.get(subject.id) || [];
@@ -81,7 +88,9 @@ function keptPiece(context, subject, pieces) {
   const stationary = pieces.filter((piece) =>
     piece.roomIds.some((id) => context.preferredRoomIds.includes(id))
   );
-  const pool = unchanged.length ? unchanged : stationary.length ? stationary : pieces;
+  const same = unchanged.length ? unchanged : stationary.length ? stationary : pieces;
+  const own = same.filter((piece) => onOwnRow(context, subject, piece));
+  const pool = own.length ? own : same;
   const longest = Math.max(...pool.map(pieceLength));
   const tied = pool.filter((piece) => pieceLength(piece) >= longest - SAME);
   const anchor = context.anchorByFace.get(subject.referenceFaceId);

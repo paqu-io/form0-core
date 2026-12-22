@@ -138,7 +138,15 @@ export function editRuns(primary, derived, runs, delta, { createId, specificatio
           ? previous.get(entry.edgeId) || null
           : null;
       if (anchor || entry.jog || fallback)
-        additions.push({ room, edgeId, anchor, jog: entry.jog, fallback });
+        additions.push({
+          room,
+          edgeId,
+          anchor,
+          jog: entry.jog,
+          fallback,
+          // A new step's row copies the wall it returns along (`keptPiece` reads the mark).
+          step: Boolean(entry.jog) && !entry.reversed,
+        });
     }
   }
   anchorNewEdges(primary, additions, specifications, createId);
@@ -188,6 +196,7 @@ function anchorNewEdges(primary, additions, specifications, createId) {
       to: null,
       bindingId: null,
       lineage: { jogOriginFaceId: addition.anchor.faceId },
+      step: addition.step,
     });
   }
   settleBareStretches(primary, additions, specifications, createId);
@@ -201,7 +210,7 @@ function settleBareStretches(primary, additions, specifications, createId) {
   const pending = additions.filter((addition) => addition.fallback);
   if (!pending.length) return;
   const settled = deriveBuildingPlanPieces(primary, specifications);
-  for (const { room, edgeId, fallback } of pending) {
+  for (const { room, edgeId, fallback, step } of pending) {
     const line = settled.lines.find(
       (entry) => entry.roomId === room.id && entry.edges.some((edge) => edge.id === edgeId)
     );
@@ -223,6 +232,7 @@ function settleBareStretches(primary, additions, specifications, createId) {
           to: to - edge.from,
           bindingId: null,
           lineage: { jogOriginFaceId: fallback.faceId },
+          step,
         });
       }
     }
