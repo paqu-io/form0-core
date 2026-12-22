@@ -60,9 +60,27 @@ const sameLine = (a, b) => {
 const along = (a, p) =>
   ((p.x - a.from.x) * (a.to.x - a.from.x) + (p.y - a.from.y) * (a.to.y - a.from.y)) / length(a);
 
-/** Every surface has an owner; each room's outline, its openings left out, is covered once. */
+const offSegment = (p, a, b) => {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+};
+
+/**
+ * Every surface lies along a wall body's edge and has an owner; each room's outline, its openings
+ * left out, is covered once.
+ */
 function assertCovered(snapshot, freeWallIds = new Set()) {
   const surfaces = snapshot.plasterSurfaces;
+  const edges = snapshot.wallFootprints.flatMap((wall) =>
+    wall.polygons.flatMap((points) => points.map((p, i) => [p, points[(i + 1) % points.length]]))
+  );
+  for (const { from, to } of surfaces)
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const p = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+      const off = Math.min(...edges.map(([a, b]) => offSegment(p, a, b)));
+      assert.ok(off < 0.0025 * G, `(${p.x}, ${p.y}) lies ${off / G} m off the walls`);
+    }
   // A free wall's free end is the one surface left without an owner (no plaster there).
   assert.deepEqual(
     surfaces.filter((surface) => !surface.sideId && !freeWallIds.has(surface.wallId)),
@@ -155,6 +173,41 @@ test('a cap continues the row in line with it, the stretch a drag leaves behind 
   assert.equal(leftover[0].thickness, 0.015);
   const beyond = within(t.snapshot, 0, 3.752, 2.8, 3.752).filter((s) => s.roomId === bedroom);
   assert.ok(beyond.length > 0 && beyond.every((s) => s.thickness === 0.035), 'W3 keeps its own');
+  t.controller.dispose();
+});
+
+// Room 2's top-left corner raised to y 2.6 slants the shared wall W3.1; W3 dragged 0.6 up then leaves
+// 0.22 m of W3.1 without a row beside the new step. It took the step's plaster (none) until 2026-12-22.
+test("a slanted wall's covered stretch has its own wall's plaster, not the wall's beside it", () => {
+  const t = plan(({ apply, faceOf, floor }) => {
+    const room = floor().rooms[1];
+    const corner = room.vertices.find((v) => v.x === 3 && v.y === 3.2);
+    const point = { x: 3, y: 2.6 };
+    apply({ type: 'move_corner', roomId: room.id, vertexId: corner.id, point });
+    setPlaster(apply, faceOf('W3.1'), false, 0.015);
+    apply({ type: 'resize_face', faceId: faceOf('W3'), distance: -0.6 });
+  });
+  assertCovered(t.snapshot);
+  const bedroom = t.snapshot.rooms[0].id;
+  const wall = t.snapshot.walls.find((w) => w.roomId === bedroom && w.displayLabel === 'W3.1');
+  // In two pieces: the walls' bodies meet at a slant there.
+  const stretch = within(t.snapshot, 2.79, 2.37, 3.03, 2.41).filter(
+    (s) => s.roomId === bedroom && !s.own && Math.abs(s.normal.y) > 0.9
+  );
+  const total = stretch.reduce((sum, surface) => sum + length(surface), 0);
+  assert.ok(Math.abs(total - 0.225 * G) < 0.5, `${total}`);
+  for (const surface of stretch) {
+    assert.equal(surface.wallId, wall.physicalWallId);
+    assert.equal(surface.thickness, 0.015);
+  }
+  // The row beside it, up to the shared door, along the slanted wall: it was drawn level, on the
+  // line of a 2 cm corner piece, up to 7 cm off the wall.
+  const row = t.snapshot.plasterSurfaces.filter(
+    (s) => s.own && s.wallId === wall.physicalWallId && s.roomId === bedroom && s.from.x < 4 * G
+  );
+  assert.equal(row.length, 1);
+  assert.ok(Math.abs(length(row[0]) - 0.614 * G) < 0.5);
+  assert.equal(row[0].thickness, 0.015);
   t.controller.dispose();
 });
 

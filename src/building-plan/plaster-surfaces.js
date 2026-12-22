@@ -8,10 +8,12 @@ import { buildingPlanSegmentThickness } from './model.js';
  * A surface is a stretch of a wall footprint's edge with no wall material and no opening beyond
  * it (room sides, outside faces, a free wall's faces, a cap's face, a wall's exposed end). It is
  * owned by the wall side whose face lies on it (a side's face: its segment's centreline, half the
- * thickness over on the side's sign). A stretch no side lies on takes the owner of the stretch it
- * continues: one in line first, then one of the same wall, then any next to it. So the plaster runs
- * on along each room's outline and the building's outline, round caps, corners and wall ends. A
- * free wall's free end is left bare: no owner, no plaster.
+ * thickness over on the side's sign). A room's covered stretch (a cap: an edge with no row) is its
+ * own wall's (the edge's `profile`), the wall a canvas lights up and picks there (`face-extent.js`,
+ * 2026-12-22). Any other stretch no side lies on takes the owner of the stretch it continues: one in
+ * line first, then one of the same wall, then any next to it. So the plaster runs on along each
+ * room's outline and the building's outline, round corners and wall ends. A free wall's free end is
+ * left bare: no owner, no plaster.
  *
  * Canvas units throughout (`gridSize` per metre); thicknesses in metres.
  */
@@ -124,7 +126,10 @@ function distinct(stretches, eps) {
       (other) =>
         !done.has(other) &&
         dot(other.normal, stretch.normal) > 0.99 &&
-        Math.abs(cross(stretch.u, sub(other.from, stretch.from))) <= eps
+        // Both its ends: a wall at a small slant starts on the line of the piece before it.
+        [other.from, other.to].every(
+          (end) => Math.abs(cross(stretch.u, sub(end, stretch.from))) <= eps
+        )
     );
     group.forEach((other) => done.add(other));
     const at = (point) => dot(sub(point, stretch.from), stretch.u);
@@ -170,6 +175,42 @@ function ownerOf(stretch, faces, eps) {
   );
 }
 
+// The rooms' covered stretches (caps), each a line with its own wall's side in that room.
+function roomCaps(floor, gridSize) {
+  return (floor.rooms || []).flatMap((room) => {
+    const outline = room.vertices.map((vertex) => mul(vertex, gridSize));
+    const at = (id) => outline[room.vertices.findIndex((vertex) => vertex.id === id)];
+    const bound = new Set(
+      (room.faces || []).flatMap((face) => (face.bindings || []).map((entry) => entry.edgeId))
+    );
+    return (room.edges || []).flatMap((edge) => {
+      if (!edge.profile || bound.has(edge.id)) return [];
+      const wall = (floor.walls || []).find((entry) => entry.id === edge.profile.wallId);
+      const side = (wall?.sides || []).find(
+        (entry) => entry.roomId === room.id && entry.sign === edge.profile.sideSign
+      );
+      const [a, b] = [at(edge.startId), at(edge.endId)];
+      if (!side || !a || !b) return [];
+      return [{ wall, side, a, u: unit(sub(b, a)), length: len(sub(b, a)), outline }];
+    });
+  });
+}
+
+// The covered stretch it lies on, seen from that room.
+function capOf(stretch, caps, eps) {
+  const middle = mul(add(stretch.from, stretch.to), 0.5);
+  const facing = add(middle, mul(stretch.normal, eps));
+  return caps.find((cap) => {
+    const along = dot(sub(middle, cap.a), cap.u);
+    return (
+      along > 0 &&
+      along < cap.length &&
+      [stretch.from, stretch.to].every((end) => Math.abs(cross(cap.u, sub(end, cap.a))) <= eps) &&
+      inPolygon(facing, cap.outline)
+    );
+  });
+}
+
 const near = (a, b, eps) => len(sub(a, b)) <= eps;
 const inLine = (a, b, eps) =>
   Math.abs(cross(a.u, b.u)) < 1e-6 && Math.abs(cross(a.u, sub(b.from, a.from))) <= eps;
@@ -189,9 +230,15 @@ export function buildingPlanPlasterSurfaces(floor, { footprints, openings, gridS
   );
   const holes = (openings || []).map((opening) => opening.polygon).filter((p) => p?.length > 2);
   const faces = sideFaces(floor, gridSize);
+  const caps = roomCaps(floor, gridSize);
   const stretches = distinct(openStretches(polygons, holes, faces, eps), eps).map((stretch) => {
     const face = ownerOf(stretch, faces, eps);
-    return { ...stretch, owner: face && { wall: face.wall, side: face.side }, own: Boolean(face) };
+    const owner = face || capOf(stretch, caps, eps);
+    return {
+      ...stretch,
+      owner: owner ? { wall: owner.wall, side: owner.side } : null,
+      own: Boolean(face),
+    };
   });
   // A free wall's free end has no plaster (2b hand test, 2026-11-23): it stays without an owner.
   const freeWalls = new Set(
@@ -199,7 +246,7 @@ export function buildingPlanPlasterSurfaces(floor, { footprints, openings, gridS
       (room.faces || []).filter((face) => face.freePath).map((face) => face.wallId)
     )
   );
-  // D2: a stretch with no side of its own continues its neighbour's, in line first, then one of
+  // D2: a stretch still without an owner continues its neighbour's, in line first, then one of
   // the same wall, then any; passed on until nothing changes.
   for (let changed = true; changed; ) {
     changed = false;
