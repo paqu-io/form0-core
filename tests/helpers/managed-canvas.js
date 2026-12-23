@@ -34,12 +34,13 @@ export function managedCanvas() {
     edgeId,
     distance,
   });
-  const controller = () =>
+  const controller = (options = {}) =>
     new BuildingPlanCanvasController({
       meta,
       managedTransactions: true,
       readRecord: () => ({ values: {}, repeatable: editor.getRecord().repeatable }),
       writeRecord: (_record, { operation: edit }) => editor.apply(edit, { scopeId }),
+      ...options,
     });
   return { f, editor, open, plan, operation, controller };
 }

@@ -44,6 +44,7 @@ import {
   rederiveFloor,
 } from './derive/derived-edit.js';
 import { distanceToStart, stepsPastStart } from './derive/past-start.js';
+import { dragsInARow, rowDrag } from './derive/drags-in-a-row.js';
 import { applyPlanDataOperation, buildingPlanOperationPath } from './derive/plan-data-commands.js';
 import { applyChanges, diffBuildingPlanSnapshots, patch } from './history-changes.js';
 
@@ -127,7 +128,8 @@ export function createBuildingPlanSession({
   const proposals = new WeakMap();
   const scopes = new Map();
   const entryPlans = createEntryPlans();
-  const remember = (operation = null) => entryPlans.remember(scopes.values(), current, operation);
+  const remember = (operation = null, drag = null) =>
+    entryPlans.remember(scopes.values(), current, operation, drag);
   const questions = createUIRequestRegistry({ createId });
   let pendingGeneration = 0;
   const initialIssues = [
@@ -189,11 +191,11 @@ export function createBuildingPlanSession({
       // batch, are plain data edits.
       const path = chain ? 'derived' : buildingPlanOperationPath(operation);
       const entryStates = scopeId == null ? null : entryPlans.of(scopes.get(scopeId));
-      // A wall dragged back past where it started goes there first (chunk 6, unit D).
-      let start = chain ? 0 : distanceToStart(current, operation, entryStates);
-      const prepare = () => {
+      // `run`: the plan the edit starts from, the edit on it, and the plans before it. `start`: a
+      // wall dragged back past where it started goes there first (chunk 6, unit D).
+      const prepare = ({ from, operation, entryStates, start }) => {
         const prepared = prepareBuildingPlanEdit(
-          current,
+          from,
           copy(operation),
           (candidate, edit) => {
             if (path === 'plan') return applyPlanDataOperation(candidate, edit, { createId });
@@ -226,7 +228,7 @@ export function createBuildingPlanSession({
               defaultConflicts = resolved.defaultConflicts;
               return resolved.issues;
             }
-            const checked = derivedCandidateIssues(current, candidate, operation, derivedIssues);
+            const checked = derivedCandidateIssues(from, candidate, operation, derivedIssues);
             defaultConflicts = checked.defaultConflicts;
             return checked.issues;
           }
@@ -242,33 +244,45 @@ export function createBuildingPlanSession({
           });
         return prepared;
       };
-      let prepared;
-      try {
-        prepared = prepare();
-      } catch (error) {
-        // A chain refused one way round goes the other, and a drag refused by way of its start goes
-        // in one; refused both ways, the first refusal.
-        if (start) start = 0;
-        else if (chain && operation.orElse)
-          operation = buildingPlanEditContext(current, copy(operation.orElse), editingPolicy);
-        else throw error;
+      const attempt = (run) => {
+        const start = chain ? 0 : distanceToStart(run.from, run.operation, run.entryStates);
         try {
-          prepared = prepare();
-        } catch {
-          throw error;
+          return prepare({ ...run, start });
+        } catch (error) {
+          // A chain refused one way round goes the other, and a drag refused by way of its start
+          // goes in one; refused both ways, the first refusal.
+          if (chain && operation.orElse)
+            operation = buildingPlanEditContext(current, copy(operation.orElse), editingPolicy);
+          else if (!start) throw error;
+          try {
+            return prepare({ ...run, ...(chain ? { operation } : {}), start: 0 });
+          } catch {
+            throw error;
+          }
         }
+      };
+      // Drags of the same wall or corner in a row are one, from the plan before the first; when
+      // that is refused, the drag goes on from the plan as it is.
+      const row = typed ? null : dragsInARow(operation, entryStates);
+      let from = row ? row.from : current;
+      let prepared = null;
+      try {
+        if (row) prepared = attempt(row);
+      } catch {
+        from = current;
       }
+      prepared ??= attempt({ from, operation, entryStates });
       const { candidate, result } = prepared;
 
-      assignBuildingPlanDefaultNames(current, candidate, locale);
+      assignBuildingPlanDefaultNames(from, candidate, locale);
       for (const floor of candidate.floors)
         for (const wall of floor.walls) {
           if (
             !wall.lineage?.copiedFromWallId ||
-            current.floors.some((entry) => entry.walls.some((old) => old.id === wall.id))
+            from.floors.some((entry) => entry.walls.some((old) => old.id === wall.id))
           )
             continue;
-          const source = current.floors
+          const source = from.floors
             .find((entry) => entry.id === floor.id)
             ?.walls.find((entry) => entry.id === wall.lineage.copiedFromWallId);
           if (source && !divisions.some((entry) => entry.source.id === source.id))
@@ -282,8 +296,10 @@ export function createBuildingPlanSession({
       });
       proposals.set(proposal, {
         revision,
+        from,
         candidate,
         operation: copy(operation),
+        drag: typed ? null : rowDrag(operation),
         // "Keep previous values" prepares a typed chain again from what was typed.
         ...(chain ? { typed: copy(typed) } : {}),
         path,
@@ -420,7 +436,7 @@ export function createBuildingPlanSession({
           ].sort();
       }
       const checked = derivedCandidateIssues(
-        current,
+        prepared.from,
         prepared.candidate,
         prepared.operation,
         writeIssues
@@ -445,6 +461,11 @@ export function createBuildingPlanSession({
     }),
     context: { revision, scopeId: prepared.scopeId },
   });
+
+  const ask = (prepared, question) => {
+    prepared.asked = true;
+    return response('pending', [], { snapshot: getSnapshot(), uiOperations: [question] });
+  };
 
   function commit(proposal, decision = null) {
     if (readOnly) return locked();
@@ -473,7 +494,7 @@ export function createBuildingPlanSession({
             prepared.generation === pendingGeneration &&
             scopeExists(prepared.scopeId)
         );
-        return response('pending', [], { snapshot: getSnapshot(), uiOperations: [question] });
+        return ask(prepared, question);
       }
       prepared.removalAccepted = true;
       decision = null;
@@ -505,7 +526,7 @@ export function createBuildingPlanSession({
             pendingGeneration === prepared.generation &&
             scopeExists(prepared.scopeId)
         );
-        return response('pending', [], { snapshot: getSnapshot(), uiOperations: [question] });
+        return ask(prepared, question);
       }
       if (prepared.defaultConflicts.length) return commit(proposal);
     }
@@ -537,7 +558,7 @@ export function createBuildingPlanSession({
           prepared.generation === pendingGeneration &&
           scopeExists(prepared.scopeId)
       );
-      return response('pending', [], { snapshot: getSnapshot(), uiOperations: [question] });
+      return ask(prepared, question);
     }
     if (
       decision === 'preserve' &&
@@ -549,7 +570,9 @@ export function createBuildingPlanSession({
       const replacement = preview(keepingContactThickness(prepared.typed ?? prepared.operation), {
         scopeId: prepared.scopeId,
       });
-      return replacement.status === 'ready' ? commit(replacement, 'preserve') : replacement;
+      if (replacement.status !== 'ready') return replacement;
+      proposals.get(replacement).asked = true;
+      return commit(replacement, 'preserve');
     }
     if (decision === 'preserve') {
       for (const change of inherited) {
@@ -566,7 +589,7 @@ export function createBuildingPlanSession({
       if (prepared.defaultConflicts.length) return commit(proposal);
     }
     // Bands (4b, 4c): own values removed by a No, bands run into openings; answered in place.
-    const band = nextBandQuestion(prepared, current, decision, speech);
+    const band = nextBandQuestion(prepared, prepared.from, decision, speech);
     if (band.question) {
       const question = questions.create(
         withFocus(band.question, prepared),
@@ -577,7 +600,7 @@ export function createBuildingPlanSession({
           prepared.generation === pendingGeneration &&
           scopeExists(prepared.scopeId)
       );
-      return response('pending', [], { snapshot: getSnapshot(), uiOperations: [question] });
+      return ask(prepared, question);
     }
     if (band.changed) prepared.changes = diffBuildingPlanSnapshots(current, prepared.candidate);
     proposals.delete(proposal);
@@ -592,11 +615,13 @@ export function createBuildingPlanSession({
       });
       future = [];
       revision++;
-      remember(prepared.operation);
+      remember(prepared.operation, prepared.asked ? null : prepared.drag);
     }
     return response('applied', [], {
       snapshot: getSnapshot(),
       changes: copy(prepared.changes),
+      // A question was answered on the way: the next drag doesn't go on with this one.
+      ...(prepared.asked ? { asked: true } : {}),
       ...copy(prepared.result),
     });
   }
@@ -743,16 +768,19 @@ export function createBuildingPlanSession({
     },
     /** Editor preferences affect future proposals, never the accepted record or history. */
     setEditingPolicy(policy) {
-      editingPolicy = normalizeBuildingPlanEditingPolicy(policy);
+      const next = normalizeBuildingPlanEditingPolicy(policy);
+      if (!equalValue(next, editingPolicy)) entryPlans.endRows(scopes.values());
+      editingPolicy = next;
     },
     preview,
     commit,
     apply,
     /**
      * Adopt a validated host draft without manufacturing a gesture or lifecycle event.
-     * `operation`: the edit the draft carries, when the caller made it (a canvas's own drag).
+     * `operation`: the edit the draft carries, when the caller made it (a canvas's own drag);
+     * `asked`: its commit asked a question (the result's `asked`).
      */
-    synchronize(snapshot, { operation = null } = {}) {
+    synchronize(snapshot, { operation = null, asked = false } = {}) {
       const candidate = copy(snapshot);
       for (const floor of candidate.floors || [])
         reconcileWallLabels(
@@ -768,7 +796,7 @@ export function createBuildingPlanSession({
         current = candidate;
         future = [];
         revision++;
-        remember(operation);
+        remember(operation, asked ? null : rowDrag(operation));
       }
       return response('synchronized', [], { snapshot: getSnapshot() });
     },

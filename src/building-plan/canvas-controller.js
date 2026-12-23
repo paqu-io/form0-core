@@ -461,7 +461,7 @@ export class BuildingPlanCanvasController {
       if (accepted?.record) {
         const synchronized = this.session.synchronize(
           readBuildingPlanRecord({ meta: this.meta, record: accepted.record }),
-          { operation }
+          { operation, asked: accepted.asked === true }
         );
         result = {
           ...accepted,
