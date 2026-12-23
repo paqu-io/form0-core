@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createBuildingPlanSession } from '../src/index.js';
+import { createBuildingPlanExample } from '../examples/building-plan/create-example.js';
+import { derivedSpecifications, writeBack } from './helpers/building-plan-derive.js';
 import { differences, faceOf, lengthOf, plan, state } from './helpers/example-rounds.js';
 
 // A room's own wall dragged past the end of the slanted shared wall beside it leaves a step there, as on
@@ -168,19 +171,104 @@ test('the step W3 leaves can be dragged to either side, and back', () => {
       }
 });
 
-test('a short stretch in front of Room 2’s wall never goes into it', () => {
-  // W3 at the corner: the 0.22 m beside W3.1 (W9) has Room 2's left wall right behind it.
-  for (const [policy, scoped] of POLICIES)
-    for (const distance of [0.02, 0.05, 0.1, 0.2, 0.3, 0.8]) {
-      const p = plan('c0', policy, scoped, false);
-      p.applied(faceOf(p.floor(), 0, 'W3'), OUTER.y - 3);
-      const before = outlined(p.floor());
-      p.drag(faceOf(p.floor(), 0, 'W9'), distance);
-      assert.deepEqual(differences(before, outlined(p.floor())), [], `${policy} ${distance}`);
+/** Room 2's north-west corner raised to `y`, and W3 dragged to where Room 2's wall ends W3.1. */
+function atCorner(y, answers = false) {
+  const p = plan('square', 'move_wall', false, answers);
+  const [, room2] = p.floor().rooms;
+  const vertex = room2.vertices.find((v) => v.x === 3 && v.y === 3.2);
+  const slope = (3.2 - y) / 5;
+  const point = { x: 3, y };
+  const raise = { type: 'move_corner', roomId: room2.id, vertexId: vertex.id, point };
+  assert.equal(p.session.apply({ floorId: p.floorId, ...raise }).status, 'applied');
+  const corner = { x: 2.8, y: y - 0.2 * slope - 0.2 * Math.hypot(1, slope) };
+  p.applied(faceOf(p.floor(), 0, 'W3'), corner.y - 3);
+  return { ...p, corner };
+}
+const labels = (floor) =>
+  floor.rooms[0].faces.map(({ wallId }) => floor.walls.find((w) => w.id === wallId).autoLabel);
+
+test('with W3 on that corner, what is left beside W3.1 is part of W3.1, at any slant', () => {
+  // A scrap of its thickness stood between the outer faces of W3 and Room 2's wall, 12 by 1.4 mm at
+  // y 2.6, and made a wall of it (W9, 0.22 m).
+  for (const y of [3.1, 3, 2.6, 2.2, 1.6, 0.8])
+    for (const answers of [false, true]) {
+      const p = atCorner(y, answers);
+      const told = `Room 2's corner at y ${y}, answers ${answers}`;
+      const [bedroom] = p.floor().rooms;
+      assert.deepEqual(labels(p.floor()).sort(), ['W1', 'W2', 'W3', 'W3.1', 'W4'], told);
+      assert.ok(has(bedroom, p.corner), told);
+      const shared = p.floor().walls.find((wall) => wall.autoLabel === 'W3.1');
+      const [cap, ...more] = bedroom.edges.filter((edge) => edge.profile);
+      assert.equal(more.length, 0, told);
+      assert.equal(cap.profile.wallId, shared.id, told);
+      const at = (label) => p.floor().walls.find((w) => w.autoLabel === label).values?.material;
+      assert.equal(at('W3'), answers ? 'W3 brick' : undefined, told);
+      assert.equal(at('W3.1'), answers ? 'W3.1 concrete' : undefined, told);
     }
 });
 
-test('nor is it stuck once level with the end of a shared wall pushed into Room 2 (c1)', () => {
+/** The plan with W3 on the corner, as saved before: the stretch beside W3.1 a wall of its own. */
+function savedWithStretch(material) {
+  const p = atCorner(2.6);
+  const { properties } = createBuildingPlanExample().meta;
+  const specifications = derivedSpecifications({ properties });
+  const edit = (primary) => {
+    const [bedroom] = primary.rooms;
+    const edge = bedroom.edges.find(({ endId }) => {
+      const v = bedroom.vertices.find((entry) => entry.id === endId);
+      return Math.hypot(v.x - p.corner.x, v.y - p.corner.y) < 1e-3;
+    });
+    const w3 = p.floor().walls.find((wall) => wall.autoLabel === 'W3').id;
+    const sides = primary.subjects.get(w3).sides.map((side, i) => ({ ...side, id: `side-${i}` }));
+    primary.subjects.set('stretch', {
+      ...structuredClone(primary.subjects.get(w3)),
+      id: 'stretch',
+      autoLabel: 'W9',
+      values: material ? { material } : {},
+      segmentId: 'stretch-segment',
+      referenceFaceId: 'stretch-face',
+      sides,
+    });
+    primary.anchors.push({
+      ...primary.anchors.find((anchor) => anchor.subjectId === w3),
+      subjectId: 'stretch',
+      faceId: 'stretch-face',
+      edgeId: edge.id,
+      sideId: 'side-1',
+      from: 0,
+      to: null,
+      bindingId: null,
+      lineage: {},
+    });
+  };
+  let serial = 0;
+  const createId = () => `saved-${++serial}`;
+  const { floor } = writeBack(p.floor(), specifications, { edit, createId });
+  return createBuildingPlanSession({
+    snapshot: { ...p.session.getSnapshot(), floors: [floor] },
+    properties,
+    createId,
+    editingPolicy: { inheritedChangePolicy: 'apply', sharedWallDrag: 'move_wall' },
+  });
+}
+
+test('that stretch stays a wall while it has an answer of its own, and never goes into Room 2’s', () => {
+  // An answer on it is nobody else's: it isn't dropped.
+  assert.ok(!labels(savedWithStretch(null).getSnapshot().floors[0]).includes('W9'));
+  for (const distance of [0.02, 0.05, 0.1, 0.2, 0.3, 0.8]) {
+    const session = savedWithStretch('Adobe');
+    const floor = () => session.getSnapshot().floors[0];
+    assert.ok(labels(floor()).includes('W9'), 'kept');
+    const before = outlined(floor());
+    const faceId = faceOf(floor(), 0, 'W9');
+    session.apply({ floorId: floor().id, type: 'resize_face', faceId, distance });
+    assert.deepEqual(differences(before, outlined(floor())), [], `${distance}`);
+    const wall = floor().walls.find((entry) => entry.autoLabel === 'W9');
+    assert.equal(wall?.values.material, 'Adobe', `${distance}`);
+  }
+});
+
+test('W3 isn’t stuck once level with the end of a shared wall pushed into Room 2 (c1)', () => {
   // W3.1 pushed 0.3 m down ends at (3, 3.300717); W3 down to it leaves Room 2 a 24 mm wall there.
   const down = 0.300717;
   for (const then of [-0.1, -down, 0.1]) {

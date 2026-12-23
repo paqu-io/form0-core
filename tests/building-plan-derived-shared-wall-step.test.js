@@ -10,7 +10,7 @@ import { differences, faceOf, lengthOf, plan, state } from './helpers/example-ro
 const SLOPE = 0.12; // Room 2's side of W3.1, down per metre to the right
 const SLANT = Math.hypot(1, SLOPE); // what a distance square to W3.1 makes along y
 // The last but one: where W3 is pulled to, the end of W3.1 at Room 2's wall.
-const HEIGHTS = [2.9, 2.6, 2.5, 2.42, 2.39, 2.3];
+const HEIGHTS = [2.9, 2.6, 2.5, 2.42, 2.39, 2.374565147, 2.3];
 const DOWN = [0.03, 0.1, 0.3, 0.6];
 const POLICIES = [
   ['move_wall', false],
@@ -74,7 +74,7 @@ test('and dragged back, both rooms are as they were', () => {
 test('dragged up past W3 from Room 2’s side, and back: the same', () => {
   // Refused before: the step stayed where Room 2's wall now goes.
   for (const [policy, scoped] of POLICIES)
-    for (const y of [2.39, 2.33, 2.2])
+    for (const y of [2.39, 2.374565147, 2.33, 2.2])
       for (const up of [0.03, 0.1, 0.3, 0.6]) {
         const p = plan('c0', policy, scoped, false);
         p.applied(faceOf(p.floor(), 0, 'W3'), y - 3);
@@ -148,13 +148,21 @@ test('a hair off a place where W3’s end changes sides, the next drag goes on a
     );
   for (const [y, x] of [
     [2.42, 3],
+    [2.42, 2.8],
     [2.3, 3],
+    [2.3, 2.8],
   ])
     for (const off of [-1.4e-4, -5e-6, 5e-6, 1.4e-4]) {
       const land = (y - sharedAt(x)) / SLANT;
       const on = Math.sign(land) * 0.2;
       const [there, direct] = [outlineAt(y, land + off, on), outlineAt(y, land + on)];
       assert.ok(close(there, direct), `W3 at ${y}, x ${x}, ${off} off: ${JSON.stringify(there)}`);
+    }
+  // W3 itself a hair off the corner.
+  for (const off of [-1.4e-4, -5e-6, 5e-6, 1.4e-4])
+    for (const down of [0.1, -0.1]) {
+      const [there, direct] = [outlineAt(2.374565147 + off, down), outlineAt(2.374565147, down)];
+      assert.ok(close(there, direct), `W3 ${off} off, W3.1 ${down}: ${JSON.stringify(there)}`);
     }
 });
 

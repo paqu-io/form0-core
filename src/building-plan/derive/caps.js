@@ -1,6 +1,6 @@
 import { copyBuildingPlanData as copy, equalValue } from '../model.js';
-import { buildingPlanMaterialCovered, triangles } from '../footprints.js';
-import { SAME, pointAt } from './grid.js';
+import { buildingPlanMaterialCovered, halfPlane, triangles } from '../footprints.js';
+import { SAME, bends, pointAt } from './grid.js';
 import { movedWithWall, stretchesInLine, wallGoesOn, wasCapOf } from './covered-stretches.js';
 import { pieceMaterial } from './material.js';
 import { convexPolygonOps as ops } from './polygon-ops.js';
@@ -125,6 +125,35 @@ function bandOf(line, from, to, width) {
   ];
 }
 
+/**
+ * The band without its part over the next wall's run (chunk 6, 2026-12-22): where the room's line
+ * bends (less than 45 degrees), the two walls' outer faces cross, and past the next wall's square
+ * end stands that wall. Counted as this stretch's own, a scrap there (12 by 1.4 mm at 6.8 degrees)
+ * made a wall of a stretch beside a slanted shared wall whose next wall ends at the other room's.
+ */
+function withoutNextRun(band, line, from, to, lines) {
+  const own = lines
+    .filter((entry) => entry.roomId === line.roomId)
+    .sort((a, b) => a.index - b.index);
+  let rest = band;
+  for (const [step, reaches] of [
+    [-1, from <= SAME],
+    [1, to >= line.frame.length - SAME],
+  ]) {
+    const next = own[(own.indexOf(line) + step + own.length) % own.length];
+    if (!reaches || !bends(line, next)) continue;
+    const { frame } = next;
+    const corner = pointAt(frame, step > 0 ? 0 : frame.length);
+    rest = halfPlane(
+      rest,
+      corner,
+      { x: corner.x + frame.normal.x, y: corner.y + frame.normal.y },
+      step
+    );
+  }
+  return rest;
+}
+
 const onLine = (entry, line) => entry.roomId === line.roomId && entry.index === line.index;
 
 /** An opening of the subject lies on this stretch of the line. */
@@ -151,7 +180,8 @@ function hostsOpening(primary, piece, line) {
  * room line, such as a jog, is always a wall.
  *
  * A band's part inside its own room's clear space is no wall's material: at an oblique concave
- * corner the band's square end crosses into the room (on a square plan it never does).
+ * corner the band's square end crosses into the room (on a square plan it never does). At a bend the
+ * other way, its part over the next wall's run is that wall's (`withoutNextRun`).
  *
  * The source is the piece next to the cap on the same line whose material covers more of it; a
  * covered stretch whose only neighbours on its line are caps takes the source of the cap next to
@@ -179,7 +209,8 @@ export function separateCaps(primary, pieces, lines) {
         (Math.abs(cut.station - to) <= SAME && !atEnd)
     );
     if (innerCut || hostsOpening(primary, piece, line)) continue;
-    candidates.push({ piece, line, band: bandOf(line, from, to, piece.width) });
+    const band = withoutNextRun(bandOf(line, from, to, piece.width), line, from, to, lines);
+    candidates.push({ piece, line, band });
   }
   if (!candidates.length) return { pieces, caps: [] };
 
