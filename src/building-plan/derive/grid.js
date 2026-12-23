@@ -51,6 +51,10 @@ export function parallelTo(frame, start, end, tolerance = GAP_TOLERANCE) {
   return Math.abs(offset(frame, start) - offset(frame, end)) <= tolerance;
 }
 
+/** A bend rather than a corner: past it the outline goes on less than 45 degrees off this line. */
+export const bends = (a, b) =>
+  a.frame.tangent.x * b.frame.tangent.x + a.frame.tangent.y * b.frame.tangent.y > Math.SQRT1_2;
+
 /** Overlap of two station intervals, or null when shorter than the tolerance. */
 export function overlap(a, b, tolerance = SAME) {
   const from = Math.max(Math.min(...a), Math.min(...b));

@@ -111,6 +111,10 @@ export function reconnectEnd(s, end, atEnd) {
       const reach = hit && along(edge, hit);
       // The first edge may lengthen (the corner moves away from it); later ones must contain it.
       if (hit && reach <= edge.length + SAME && (k === 1 || reach >= -SAME)) {
+        // A Split holds its place: its portion never passes the other one and carries the cut on.
+        const cut = corner.vertex.editingCutId;
+        for (let passed = 1; passed < k && cut; passed++)
+          if (at(passed).vertex.editingCutId === cut) refuse('invalid_room_geometry', COLLAPSE);
         point = hit;
         for (let passed = 1; passed < k; passed++) removed.add(at(passed).vertex.id);
       } else if (
@@ -165,6 +169,8 @@ export function reconnectEnd(s, end, atEnd) {
     corner.vertex = { ...corner.vertex, ...cleanPoint(top) };
     corner.back = unmapAt(atEnd)(top);
     corner.out = top;
+    // Where a shared wall ended past the return leaves the line (`sharedWallStepEnd`).
+    if (end.leaves) leavePassed(s, corner, atEnd);
     const side = atEnd ? 1 : 0;
     const jog = (from, to) => jogs.push({ ids: atEnd ? [from, to] : [to, from], end: side });
     // A step placed on the bend itself stands on it, with no foot of its own (chunk 6); so does one

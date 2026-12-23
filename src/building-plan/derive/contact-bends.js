@@ -1,4 +1,4 @@
-import { SAME, along, offset, pointAt } from './grid.js';
+import { SAME, along, bends, offset, pointAt } from './grid.js';
 import { intersect } from './stretch-ends.js';
 import { junctionReturn, pieceAtLineEnd } from './junction-allowance.js';
 import { stepInLine } from './step-in-line.js';
@@ -16,18 +16,15 @@ import { stepInLine } from './step-in-line.js';
  * line (a full side shared, the rooms' walls one facade) the corner slides with the other room's.
  */
 
-const parallel = (a, b) =>
+export const parallel = (a, b) =>
   Math.abs(a.frame.tangent.x * b.frame.tangent.y - a.frame.tangent.y * b.frame.tangent.x) < 1e-6;
 const roomLinesOf = (lines, roomId) =>
   lines.filter((line) => line.roomId === roomId).sort((a, b) => a.index - b.index);
-const neighbourLine = (lines, line, step) => {
+export const neighbourLine = (lines, line, step) => {
   const own = roomLinesOf(lines, line.roomId);
   return own[(own.indexOf(line) + step + own.length * 2) % own.length];
 };
 
-/** A bend rather than a corner: past it the outline goes on less than 45 degrees off this line. */
-const bends = (a, b) =>
-  a.frame.tangent.x * b.frame.tangent.x + a.frame.tangent.y * b.frame.tangent.y > Math.SQRT1_2;
 /** A station: a vertex marked as where a shared wall ends, not a Split point. */
 const isStation = (vertex) => Boolean(vertex?.physicalBoundaryId && !vertex.editingCutId);
 
@@ -46,7 +43,7 @@ function vertexAt(primary, line, atEnd) {
  * the other room's corner: that room's line beyond its corner (its adjoining wall there), and that
  * wall's width. Null when it isn't a contact there, or the other room's line runs on.
  */
-function contactCorner(derived, line, atEnd, end = atEnd ? line.frame.length : 0) {
+export function contactCorner(derived, line, atEnd, end = atEnd ? line.frame.length : 0) {
   const touches = (entry) =>
     entry.roomId === line.roomId &&
     entry.index === line.index &&
@@ -216,7 +213,7 @@ export function bentPartnerFollow(derived, primary, end, station, shift) {
 }
 
 /** Where the shared wall on `line` that is nearest one of its ends stops, as a station. */
-function contactEnd(derived, line, atEnd) {
+export function contactEnd(derived, line, atEnd) {
   const end = atEnd ? line.frame.length : 0;
   return derived.pieces
     .filter((piece) => !piece.partition && piece.lines.length > 1)

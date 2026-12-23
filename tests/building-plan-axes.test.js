@@ -303,6 +303,37 @@ for (const grouped of [false, true])
     assert.deepEqual(f.session.getState(), history);
   });
 
+test('nor with the other room’s wall out of the way: the Split is never carried along the wall', () => {
+  // The Bedroom's W3 stands lower, so the shared wall's other end has nothing to cross.
+  for (const distance of [-1, -1.5325220563538426]) {
+    const f = fixture(false, 'room_face', { sharedWallDrag: 'move_wall' });
+    f.apply({ type: 'split_face', faceId: f.faceB, offset: 2 });
+    f.apply({ type: 'resize_face', faceId: f.faceB, distance: 1 });
+    let floor = f.session.getSnapshot().floors[0];
+    f.apply({
+      type: 'move_corner',
+      roomId: floor.rooms[1].id,
+      vertexId: originalVertices(floor.rooms[1])[0].id,
+      point: { x: 3, y: 2.8 },
+    });
+    floor = f.session.getSnapshot().floors[0];
+    const own = floor.walls.find((wall) => wall.autoLabel === 'W3');
+    const face = floor.rooms[0].faces.find((entry) => entry.wallId === own.id);
+    f.apply({ type: 'resize_face', faceId: face.id, distance: 1.5 });
+    const before = f.session.getSnapshot();
+    const drag = (by) =>
+      f.session.apply({ floorId: f.floorId, type: 'resize_face', faceId: f.faceB, distance: by });
+    const result = drag(distance);
+    assert.equal(result.status, 'conflict', `${distance}`);
+    assert.equal(result.issues[0].code, 'invalid_room_geometry');
+    assert.deepEqual(f.session.getSnapshot(), before);
+    // Short of the other portion it moves, and the cut stays on its line, x = 5.
+    assert.equal(drag(-0.6).status, 'applied');
+    const cuts = f.session.getSnapshot().floors[0].rooms[1].vertices.filter((v) => v.editingCutId);
+    assert.ok(cuts.length === 2 && cuts.every((v) => Math.abs(v.x - 5) < 1e-6));
+  }
+});
+
 for (const grouped of [false, true])
   test(`split jogs and short thickness-profile shoulders do not intrude into room clearance (${grouped})`, () => {
     const f = fixture(grouped);

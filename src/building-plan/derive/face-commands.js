@@ -9,6 +9,7 @@ import { junctionFollowers } from './junction-follow.js';
 import { seatLengthenedStretches } from './lengthened-seats.js';
 import { entryReturnDistance } from './entry-return.js';
 import { stopDistance } from './drag-stops.js';
+import { sharedWallStops } from './shared-wall-step.js';
 
 const refuse = (code, message, subject) => {
   throw Object.assign(new Error(message), {
@@ -115,7 +116,8 @@ function resizeOnce(
   const seated =
     plan.kind === 'move' ? seatDistance(primary, runs, plan.distance, context) : plan.distance;
   // A drag within SAME of where a moved line passes a corner lands there (unless R1 seated it).
-  const distance = seated === plan.distance ? stopDistance(primary, runs, seated) : seated;
+  const stops = (run) => sharedWallStops(derived, run);
+  const distance = seated === plan.distance ? stopDistance(primary, runs, seated, stops) : seated;
   const out = { x: -inward(stretch.line).x, y: -inward(stretch.line).y };
   const delta = { x: out.x * distance, y: out.y * distance };
 

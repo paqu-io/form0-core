@@ -11,9 +11,11 @@ import { SAME, along, offset } from './grid.js';
  * @param {Object} primary the floor's primary model
  * @param {Array<Object>} runs the drag's stretches (the first is the dragged one)
  * @param {number} distance outward from the first stretch's room
+ * @param {function(Object): Array<{x: number, y: number}>} [more] a stretch's other stops, as points
+ *   its moved line passes through (`sharedWallStops`)
  * @returns {number} the distance, on a stop when one is that close
  */
-export function stopDistance(primary, runs, distance) {
+export function stopDistance(primary, runs, distance, more = () => []) {
   const reference = runs[0].line;
   let best = distance;
   let gap = Infinity;
@@ -22,7 +24,12 @@ export function stopDistance(primary, runs, distance) {
     const { frame } = run.line;
     // +1 when this line's room lies on the same side as the dragged one's, else -1.
     const sign = reference.outward * run.line.outward * dotNormals(reference.frame, frame);
-    const outwardOffset = (point) => run.line.outward * offset(frame, point);
+    const consider = (point) => {
+      const stop = sign * run.line.outward * offset(frame, point);
+      const off = Math.abs(stop - distance);
+      if (off <= SAME && off < gap) [best, gap] = [stop, off];
+    };
+    more(run).forEach(consider);
     const vertices = primary.rooms.find((room) => room.id === run.roomId)?.vertices || [];
     const onLine = (vertex) => Math.abs(offset(frame, vertex)) <= SAME;
     const first = vertices.findIndex((vertex) => {
@@ -36,9 +43,7 @@ export function stopDistance(primary, runs, distance) {
         const vertex = vertices[(first + step * k + vertices.length * k) % vertices.length];
         if (onLine(vertex)) continue;
         found += 1;
-        const stop = sign * outwardOffset(vertex);
-        const off = Math.abs(stop - distance);
-        if (off <= SAME && off < gap) [best, gap] = [stop, off];
+        consider(vertex);
       }
     }
   }
