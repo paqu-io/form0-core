@@ -93,10 +93,13 @@ test('past the return the wall widens as before, B where the editor found it', (
   assert.ok(widened, 'the widened width (0.2 + 0.2) is explicit, as widen sets it');
 });
 
-test('N3: widened, then dragged towards B, the wall moves whole at its widened width', () => {
-  // The mirror of the return, left out on purpose (2026-11-22): narrowing back would drop the
-  // explicit width widen stores. Same in an editor and outside one (F5/F7).
-  for (const scopeId of ['entry', null]) {
+test('N3: widened, then dragged towards B: thinned in an editor, whole outside one', () => {
+  // The mirror of the return (agreed 2026-12-22, `building-plan-derived-entry-widening.test.js`).
+  // Outside an editor the wall is as thick as it is: it moves whole at that width (F5/F7).
+  for (const [scopeId, bottom, width] of [
+    ['entry', 3.2, undefined],
+    [null, 3.5, 0.5],
+  ]) {
     const t = example();
     if (scopeId) t.session.beginScope({ id: scopeId });
     t.drag(-0.3, scopeId);
@@ -104,10 +107,11 @@ test('N3: widened, then dragged towards B, the wall moves whole at its widened w
     const floor = t.session.getSnapshot().floors[0];
     const [a, b] = floor.rooms;
     assert.ok(near(aFace(a), 3), `${scopeId}: A's face is back`);
-    assert.ok(near(bFace(b), 3.5), `${scopeId}: B's face moved with the whole wall`);
+    assert.ok(near(bFace(b), bottom), `${scopeId}: B's face`);
     const shared = floor.walls.filter((wall) => wall.exposure === 'interior');
     assert.equal(shared.length, 1);
-    assert.ok(near(shared[0].overrides?.wall_thickness ?? 0, 0.5), 'still 0.2 + 0.3, explicit');
+    const explicit = shared[0].overrides?.wall_thickness;
+    assert.ok(width == null ? explicit == null : near(explicit, width), `${scopeId}: ${explicit}`);
   }
 });
 

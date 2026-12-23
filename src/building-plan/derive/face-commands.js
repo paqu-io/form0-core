@@ -8,6 +8,13 @@ import { editRuns, prepareEnds } from './run-edits.js';
 import { junctionFollowers } from './junction-follow.js';
 import { seatLengthenedStretches } from './lengthened-seats.js';
 import { entryReturnDistance } from './entry-return.js';
+import {
+  ownWidth,
+  restoreOwnWidth,
+  takeCoveredBeside,
+  thinningPlan,
+  widenedInEntry,
+} from './entry-widening.js';
 import { stopDistance } from './drag-stops.js';
 import { sharedWallStops } from './shared-wall-step.js';
 
@@ -31,7 +38,8 @@ function prepareFace(primary, operation, specifications) {
  *
  * In an editor (`entryFloors`), a drag away from the neighbour first moves the whole wall back as
  * far as earlier pushes in that editor moved the neighbour's face, then widens (the kept notch,
- * option 2; `entry-return.js`).
+ * option 2; `entry-return.js`). A wall those drags widened thins before it moves whole, and is held
+ * or parted from its own width (N3; `entry-widening.js`).
  *
  * @returns {{result: Object, preferredRoomIds: string[]}}
  */
@@ -39,54 +47,86 @@ export function resizeFace(primary, operation, options) {
   if (!Number.isFinite(operation.distance))
     refuse('invalid_dimension', 'A finite face displacement is required.');
   const prepared = prepareFace(primary, operation, options.specifications);
+  const widened = widenedInEntry(primary, operation, prepared, options);
+  const thinned = widened && thinning(primary, operation, prepared, widened, options);
+  if (thinned) {
+    const thinner = { ...options, plan: thinned.plan, widened };
+    const first = resizeOnce(primary, operation, thinner, prepared);
+    return goOn(primary, operation, options, first, operation.distance - thinned.distance);
+  }
   const back = entryReturnDistance(operation, prepared, options);
-  if (back <= SAME) return resizeOnce(primary, operation, options, prepared);
+  const once = widened && operation.distance < 0 ? { ...options, widened } : options;
+  if (back <= SAME) return resizeOnce(primary, operation, once, prepared);
   const returned = resizeOnce(
     primary,
     { ...operation, distance: -back, sharedWallDrag: 'move_wall' },
     options,
     prepared
   );
-  const rest = operation.distance + back;
   // `returned`: the rows the return lengthens follow it (`lengthened-rows.js`).
-  if (Math.abs(rest) <= SAME) return { ...returned, returned: true };
-  const widened = resizeOnce(primary, { ...operation, distance: rest }, options);
+  return { ...goOn(primary, operation, once, returned, operation.distance + back), returned: true };
+}
+
+/** The rest of a drag whose first part is done. */
+function goOn(primary, operation, options, first, rest) {
+  if (Math.abs(rest) <= SAME) return first;
+  const { preferredRoomIds } = resizeOnce(primary, { ...operation, distance: rest }, options);
   return {
-    returned: true,
     result: {},
-    preferredRoomIds: returned.preferredRoomIds.filter((id) =>
-      widened.preferredRoomIds.includes(id)
-    ),
+    preferredRoomIds: first.preferredRoomIds.filter((id) => preferredRoomIds.includes(id)),
   };
+}
+
+/** The part of a drag that only thins a wall the editor's drags widened, as a plan (null: none). */
+function thinning(primary, { distance }, { stretch, sharing }, { own, back }, { specifications }) {
+  const atOwn = ownWidth(primary, stretch, sharing[0], own, specifications);
+  const thinned = thinningPlan(distance, back, sharing[0].width, atOwn);
+  if (!thinned) return null;
+  // At its own width again, the wall needs no explicit one (`restoreOwnWidth`).
+  const width = thinned.own ? null : thinned.width;
+  return { ...thinned, plan: { kind: 'widen', distance: thinned.distance, width } };
 }
 
 function resizeOnce(
   primary,
   operation,
-  { createId, specifications, editingPolicy },
+  { createId, specifications, editingPolicy, widened, plan: given },
   { derived, stretch, sharing } = prepareFace(primary, operation, specifications)
 ) {
   const all = primary.rooms.map((room) => room.id);
   if (Math.abs(operation.distance) <= SAME) return { result: {}, preferredRoomIds: all };
 
+  // A width the editor's drags gave the wall isn't its own (`entry-widening.js`).
+  if (widened) restoreOwnWidth(primary, widened);
   const floor = resolutionFloor(primary);
   const runs = [{ ...stretch, preferMoved: stretch.edgeIds || [stretch.edgeId] }];
   // sharedWallDrag: towards the neighbour (or `move_wall`) the whole wall moves; away from it
   // `widen` keeps the neighbour, widens the wall, holds at the limit, then detaches.
-  const plan =
+  const widens =
     sharing.length === 1 &&
     operation.distance < 0 &&
-    sharedWallMode(operation, editingPolicy) === 'widen'
+    sharedWallMode(operation, editingPolicy) === 'widen';
+  const plan =
+    given ||
+    (widens
       ? widenPlan(primary, floor, specifications, {
           subjectId: sharing[0].subjectId,
           roomIds: [stretch.roomId, sharing[0].roomId],
           width: sharing[0].width,
           distance: operation.distance,
         })
-      : { kind: 'move', distance: operation.distance };
-  if (Math.abs(plan.distance) <= SAME) return { result: {}, preferredRoomIds: all };
-  if (plan.kind === 'detach')
+      : { kind: 'move', distance: operation.distance });
+  if (Math.abs(plan.distance) <= SAME) {
+    // Held where it was: as thick as it was.
+    const [held] = sharing;
+    if (widened) restoreOwnWidth(primary, { own: held.width, subjectIds: [held.subjectId] });
+    return { result: {}, preferredRoomIds: all };
+  }
+  if (plan.kind === 'detach') {
+    // What an earlier drag left covered beside the wall, before the wall is the staying room's.
+    if (widened) takeCoveredBeside(primary, stretch, sharing[0].subjectId);
     keepWallWithStationaryRoom(primary, sharing[0].subjectId, stretch.roomId, sharing[0].roomId);
+  }
   // A detached neighbour stays as the stationary partner: the moved stretch's jogs still return
   // against its walls as while widening or holding.
   for (const follower of sharing) {
@@ -98,7 +138,8 @@ function resizeOnce(
     };
     runs.push(run);
     runs[0].partnerRun = run;
-    runs[0].width = plan.width ?? follower.width;
+    // The wider of the two: the partner is found across the wall as it stands (a thinned one too).
+    runs[0].width = Math.max(plan.width ?? 0, follower.width);
   }
   prepareEnds(derived, runs, primary.subjects);
 

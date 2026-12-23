@@ -56,9 +56,6 @@ test('every wall dragged past its start ends as if dragged there directly', () =
         );
         for (const policy of shared ? ['widen', 'move_wall'] : ['widen'])
           for (const first of [0.3, -0.3]) {
-            // Under `widen` a shared wall dragged into its own room widens, and moves whole back
-            // (N3, entry-return.test.js): not part of this.
-            if (shared && policy === 'widen' && first < 0) continue;
             const told = `${name}, room ${room}, ${label}, ${first} (${policy})`;
             const direct = dragged(name, room, label, [-first], { policy }).floor();
             const twice = dragged(name, room, label, [first, -2 * first], { policy }).floor();
@@ -78,8 +75,9 @@ test('walls with answers too, and a wall past its start several times', () => {
       for (const [distances, policy] of [
         [[0.3, -0.6], 'widen'],
         [[0.2, 0.2, -0.7], 'widen'],
-        // The shared wall would widen on the way (N3): whole, it goes back and forth too.
-        [[0.3, -0.5, 0.6, -0.7], label === 'W3.1' ? 'move_wall' : 'widen'],
+        // With answers, c1's shared wall leaves a 12 mm one beside it when it widens (chunk 6, the
+        // slanted drags that don't come back): whole, it goes back and forth.
+        [[0.3, -0.5, 0.6, -0.7], name === 'c1' && label === 'W3.1' ? 'move_wall' : 'widen'],
       ])
         assert.deepEqual(
           shown(dragged(name, room, label, distances, { policy, answers: true }).floor()),
@@ -170,16 +168,10 @@ test('the canvas shows it while dragging, as the entry then saves it', async () 
   controller.dispose();
 });
 
-test('a shared wall a drag has widened has no start: it goes on whole, as before', () => {
-  // Left out on purpose (N3, entry-return.test.js): the wall keeps the width it was dragged to.
+test('a shared wall a drag has widened is as thick at its start as it was there (N3)', () => {
+  // How it gets there: `building-plan-derived-entry-widening.test.js`.
   const p = dragged('square', 0, 'W3.1', [-0.1, 0.45]);
-  const [bedroom, room2] = shown(p.floor());
-  const direct = shown(dragged('square', 0, 'W3.1', [0.35], { policy: 'move_wall' }).floor());
-  assert.deepEqual(bedroom.corners, direct[0].corners);
-  assert.ok(room2.walls.includes('W3.1 2 × 0.3'), room2.walls.join(', '));
-  // Its step has the name a direct drag gives it.
-  const names = (room) => room.walls.map((wall) => wall.split(' ')[0]);
-  assert.deepEqual(names(bedroom), names(direct[0]));
+  assert.deepEqual(shown(p.floor()), shown(dragged('square', 0, 'W3.1', [0.35]).floor()));
 });
 
 test('a thickness typed for the wall is part of its start', () => {
