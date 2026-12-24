@@ -6,6 +6,7 @@ import { keepWallWithStationaryRoom, sharedWallMode, widenPlan } from './shared-
 import { followers, inward, locateFace } from './face-plans.js';
 import { editRuns, prepareEnds } from './run-edits.js';
 import { junctionFollowers } from './junction-follow.js';
+import { standingEndsFollow } from './standing-ends.js';
 import { seatLengthenedStretches } from './lengthened-seats.js';
 import { entryReturnDistance } from './entry-return.js';
 import {
@@ -180,6 +181,9 @@ function resizeOnce(
     specifications,
     seatJog: (run, plan, atEnd) => seatJogStation(primary, run, plan, atEnd, delta, context),
   });
+  const [, across] = runs;
+  if (across?.stationary && !across.detached)
+    standingEndsFollow(primary, across, stretch.roomId, createId);
   // M6: a stretch the edit lengthened into another room's wall lands at the contact's width.
   const editedIds = [...new Set(moving.map((run) => run.roomId))];
   seatLengthenedStretches(primary, derived, editedIds, context, createId);

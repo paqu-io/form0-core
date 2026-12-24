@@ -1,4 +1,4 @@
-import { SAME } from './grid.js';
+import { SAME, along, bends, offset, pointAt } from './grid.js';
 import { clearAnswers } from './side-resets.js';
 
 const onLine = (a, b) => a.roomId === b.roomId && a.index === b.index;
@@ -97,6 +97,41 @@ export const wasCapOf = (primary, line, piece, wall) =>
       Math.min(edge.to, piece.line.to) - Math.max(edge.from, piece.line.from) > SAME
     );
   });
+
+/**
+ * The stretch lies inside the end of the shared wall next to it (chunk 6, 2026-12-23): the room's
+ * side wall at the corner beyond it, carried on across the shared wall, still meets the other room's
+ * face within the shared run. A shared wall ends square, so on a slant a strip is left between that
+ * end and the corner, longer the thicker the wall; on a square plan there is none. Where the line only
+ * bends into the next wall, there is no such corner, and the stretch is an outside wall.
+ *
+ * @param {{line: Object}} piece An outside stretch at a corner of its room's line.
+ * @param {Object} line Its line.
+ */
+export function insideSharedEnd(piece, line, pieces, lines) {
+  const { frame, outward, roomId } = line;
+  const own = lines.filter((entry) => entry.roomId === roomId).sort((a, b) => a.index - b.index);
+  const beside = (step) => own[(own.indexOf(line) + step + own.length) % own.length];
+  const corners = [
+    { at: 0, side: beside(-1), reaches: piece.line.from <= SAME },
+    { at: frame.length, side: beside(1), reaches: piece.line.to >= frame.length - SAME },
+  ];
+  return corners.some(({ at, side, reaches }) => {
+    if (!reaches || bends(line, side)) return false;
+    const { x, y } = side.frame.tangent;
+    const corner = pointAt(frame, at);
+    const across = outward * offset(frame, { x: corner.x + x, y: corner.y + y });
+    if (Math.abs(across) <= SAME) return false;
+    return pieces.some((other) => {
+      if (other.exposure !== 'interior') return false;
+      const run = other.lines.find((entry) => onLine(entry, line));
+      if (!run || !touches(run, piece.line)) return false;
+      const reach = other.width / across;
+      const met = along(frame, { x: corner.x + x * reach, y: corner.y + y * reach });
+      return met >= run.from - SAME && met <= run.to + SAME;
+    });
+  });
+}
 
 /** Write-back: the walls reach over the stretches that are part of them (`stretchesInLine`). */
 export function joinCoveredStretches(context) {

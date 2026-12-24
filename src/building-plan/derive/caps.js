@@ -1,7 +1,13 @@
 import { copyBuildingPlanData as copy, equalValue } from '../model.js';
 import { buildingPlanMaterialCovered, halfPlane, triangles } from '../footprints.js';
 import { SAME, bends, pointAt } from './grid.js';
-import { movedWithWall, stretchesInLine, wallGoesOn, wasCapOf } from './covered-stretches.js';
+import {
+  insideSharedEnd,
+  movedWithWall,
+  stretchesInLine,
+  wallGoesOn,
+  wasCapOf,
+} from './covered-stretches.js';
 import { pieceMaterial } from './material.js';
 import { convexPolygonOps as ops } from './polygon-ops.js';
 
@@ -179,6 +185,9 @@ function hostsOpening(primary, piece, line) {
  * a side that left its room does not count) and that no wall goes on with (`wallGoesOn`). A whole
  * room line, such as a jog, is always a wall.
  *
+ * A strip inside a slanted shared wall's own end is one too (`insideSharedEnd`): that wall ends
+ * square, short of the corner.
+ *
  * A band's part inside its own room's clear space is no wall's material: at an oblique concave
  * corner the band's square end crosses into the room (on a square plan it never does). At a bend the
  * other way, its part over the next wall's run is that wall's (`withoutNextRun`).
@@ -240,6 +249,9 @@ export function separateCaps(primary, pieces, lines) {
     for (const candidate of candidates)
       if (!candidate.covered)
         candidate.covered = covered(candidate, new Set([...first, candidate.piece]));
+
+  for (const candidate of candidates)
+    candidate.covered ||= insideSharedEnd(candidate.piece, candidate.line, pieces, lines);
 
   const caps = [];
   const capped = new Map();

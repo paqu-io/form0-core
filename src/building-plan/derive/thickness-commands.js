@@ -6,6 +6,7 @@ import { inward } from './face-plans.js';
 import { editRuns, prepareEnds } from './run-edits.js';
 import { junctionFollowers } from './junction-follow.js';
 import { snapStations } from './corner-stations.js';
+import { standingEndsFollow } from './standing-ends.js';
 import { shiftPartitions } from './partition-thickness.js';
 
 const refuse = (code, message) => {
@@ -84,7 +85,7 @@ function plannedStretches(primary, derived, operation, specifications) {
     const [kept, moved] = [...piece.lines].sort(
       (x, y) => Number(y.roomId === anchorId) - Number(x.roomId === anchorId)
     );
-    const stay = stretch(derived, kept, ...widths);
+    const stay = { ...stretch(derived, kept, ...widths), subjectId: piece.subjectId };
     const run = stretch(derived, moved, ...widths, change);
     Object.assign(run, { partnerRun: stay });
     Object.assign(stay, { partnerRun: run });
@@ -185,6 +186,7 @@ export function changeThickness(primary, before, operation, { createId, specific
     }
   );
   const edited = new Set(runs.map((run) => run.roomId));
+  for (const run of staying) standingEndsFollow(primary, run, run.partnerRun.roomId, createId);
   // Shared extents transform together: an automatic station that bounded a shared wall moves to
   // where that wall now ends.
   for (const roomId of edited) {

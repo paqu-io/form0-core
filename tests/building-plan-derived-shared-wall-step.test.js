@@ -85,9 +85,7 @@ test('dragged up past W3 from Room 2’s side, and back: the same', () => {
         const [room, back] = policy === 'move_wall' ? [1, -up] : [0, up];
         p.applied(faceOf(p.floor(), room, 'W3.1'), back);
         assert.deepEqual(differences(outlined(before), outlined(p.floor())), [], `${told}, back`);
-        // 0.1 up with W3 at 2.2 leaves a 24 mm wall, as before: with the slanted drags still to do.
-        const leaves = y === 2.2 && up === 0.1 ? 1 : 0;
-        assert.equal(p.floor().walls.length, before.walls.length + leaves, `${told}, back: walls`);
+        assert.equal(p.floor().walls.length, before.walls.length, `${told}, back: walls`);
       }
 });
 

@@ -35,7 +35,8 @@ const rect = (frame, from, to, half) => [
 
 export function halfPlane(points, start, end, side) {
   const result = [];
-  const direction = subtract(end, start);
+  // Metres from the line, so that a short edge cuts as closely as a long one.
+  const direction = multiply(subtract(end, start), 1 / (distance(start, end) || 1));
   const signed = (p) => side * cross(direction, subtract(p, start));
   for (let i = 0; i < points.length; i++) {
     const a = points[i],

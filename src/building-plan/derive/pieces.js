@@ -33,6 +33,9 @@ function facingPairs(lines) {
         [along(a.frame, b.frame.start), along(a.frame, b.frame.end)]
       );
       if (!interval) continue;
+      // On b too: at a small angle, two walls past each other's corner seem to face each other.
+      const onB = interval.map((station) => along(b.frame, pointAt(a.frame, station)));
+      if (!overlap([0, b.frame.length], onB)) continue;
       const [first, last] = interval.map((station) => gapAt(a, b, station));
       if (Math.abs(first - last) > GAP_TOLERANCE) continue;
       if (Math.min(first, last) <= SAME || Math.max(first, last) > MAX_GAP) continue;

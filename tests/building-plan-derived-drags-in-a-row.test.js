@@ -143,8 +143,11 @@ test('every corner dragged twice ends as in one drag', () => {
   }
 });
 
-/** What the first drag left stands: c0 with an answer on W5, W3.1 down 0.7 by Room 2 and up 0.7. */
-const spiked = (p) => p.floor().walls.some((wall) => wall.autoLabel === 'W5.2');
+/**
+ * The way back ran from where the first drag left the wall: c0 with an answer on W5, W3.1 down 0.7 by
+ * Room 2 (the rooms part) and up 0.7. What had moved beyond the Bedroom's side is a wall of its own.
+ */
+const fromThere = (p) => p.floor().walls.some((wall) => wall.autoLabel === 'W3.2');
 test('anything else in between ends the row: the drags run from there', () => {
   const between = {
     'another wall dragged': (p) => p.drag(faceOf(p.floor(), 1, 'W7'), 0.2),
@@ -177,13 +180,13 @@ test('anything else in between ends the row: the drags run from there', () => {
     p.applied(face, -0.7);
     applied(act(p, face), told);
     p.applied(face, 0.7);
-    assert.ok(spiked(p), told);
+    assert.ok(fromThere(p), told);
   }
   const p = opened('c0', W5);
   const face = faceOf(p.floor(), 1, 'W3.1');
   p.applied(face, -0.7);
   p.applied(face, 0.7);
-  assert.ok(!spiked(p), 'nothing in between');
+  assert.ok(!fromThere(p), 'nothing in between');
 });
 
 test('a wall the drag joined to another, or divided, moves as it stands', () => {
@@ -232,7 +235,7 @@ test('a typed length ends the row too', () => {
   applied(typed, 'typed');
   p.applied(face, 0.7);
   assert.equal(r(lengthOf(p.floor(), 1, 'W6')), '3.2');
-  assert.ok(spiked(p));
+  assert.ok(fromThere(p));
 });
 
 test('a drag refused as one goes on from where the wall is', () => {
@@ -265,7 +268,7 @@ test('outside an entry, each drag runs from where the wall is', () => {
   const face = faceOf(p.floor(), 1, 'W3.1');
   p.applied(face, -0.7);
   p.applied(face, 0.7);
-  assert.ok(spiked(p));
+  assert.ok(fromThere(p));
 });
 
 /** Room 2's W3.1 dragged on the example with an answer on W5 that isn't copied without asking. */
@@ -304,14 +307,14 @@ test('pinning a wall, or another way of dragging, in between ends the row', () =
     p.applied(faceId, -0.7);
     const back = { type: 'resize_face', floorId: p.floorId, faceId, distance: 0.7, ...extra };
     applied(p.session.apply(back, { scopeId: 'entry' }), way);
-    assert.ok(spiked(p), way);
+    assert.ok(fromThere(p), way);
   }
   const p = opened('c0', W5);
   const faceId = faceOf(p.floor(), 1, 'W3.1');
   p.applied(faceId, -0.7);
   p.session.setEditingPolicy({ inheritedChangePolicy: 'apply', sharedWallDrag: 'move_wall' });
   p.applied(faceId, 0.7);
-  assert.ok(spiked(p), 'the preference changed');
+  assert.ok(fromThere(p), 'the preference changed');
 });
 
 test('the canvas previews what the entry commits', async () => {

@@ -138,7 +138,7 @@ export function editRuns(primary, derived, runs, delta, { createId, specificatio
       const fallback = entry.jog
         ? (entry.reversed ? previous.get(entry.reversed) : ends[entry.end]?.jogAnchor) || null
         : entry.extension
-          ? previous.get(entry.edgeId) || null
+          ? movedWallAt(run, entry.extension === 'end') || previous.get(entry.edgeId) || null
           : null;
       if (anchor || entry.jog || fallback)
         additions.push({
@@ -153,6 +153,16 @@ export function editRuns(primary, derived, runs, delta, { createId, specificatio
     }
   }
   anchorNewEdges(primary, additions, specifications, createId);
+}
+
+/**
+ * The dragged wall at one end of its stretch: what the drag moves beyond that end, to clear another
+ * room's wall, is that wall's (chunk 6). A corner's turned stretch keeps the walls it had.
+ */
+function movedWallAt(run, atEnd) {
+  if (run.map) return null;
+  const station = atEnd ? run.to - SAME * 2 : run.from + SAME * 2;
+  return anchorAt(run.line, station, station);
 }
 
 /**
