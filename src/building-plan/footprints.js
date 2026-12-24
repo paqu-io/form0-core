@@ -16,6 +16,7 @@ import { createBuildingPlanAxisNetwork } from './axis-network.js';
 import { wallCornerPolygon } from './corner-profiles.js';
 import { freeWallSegmentBodies } from './free-wall-body.js';
 import { roomPart, said } from './refusal-words.js';
+import { TOLERANCE } from './derive/grid.js';
 
 const EPS = GEOMETRY_EPSILON;
 /**
@@ -138,11 +139,14 @@ function addWallCorner(walls, incoming, outgoing, point, a, b, side, register = 
   register(polygon);
 }
 
-/** Derived metric wall material and canonical openings; never writes to the semantic model. */
+/**
+ * Derived metric wall material and canonical openings; never writes to the semantic model.
+ * `inset`: metres each boundary wall's band is drawn in by on every side (the clearance check).
+ */
 export function buildingPlanFootprints(
   floor,
   gridSize,
-  { boundaryOnly = false, cutOpenings = true } = {}
+  { boundaryOnly = false, cutOpenings = true, inset = 0 } = {}
 ) {
   const pixels = (p) => ({ x: p.x * gridSize, y: p.y * gridSize });
   const walls = new Map();
@@ -171,9 +175,11 @@ export function buildingPlanFootprints(
         continue;
       const frame = segmentFrame(segment.start, segment.end);
       const thickness = buildingPlanSegmentThickness(wall, segment);
+      if (inset && frame.length <= inset * 2) continue;
       if (thickness > 0) {
         const polygon =
-          freeBodies.get(`${wall.id}:${segment.id}`) || rect(frame, 0, frame.length, thickness / 2);
+          freeBodies.get(`${wall.id}:${segment.id}`) ||
+          rect(frame, inset, frame.length - inset, thickness / 2 - inset);
         entry.polygons.push(polygon);
         clipsByPolygon.set(polygon, network.roomsForSegment(wall, segment));
         axesByPolygon.set(polygon, [frame]);
@@ -385,9 +391,13 @@ export function buildingPlanFaceAxes(wall, portions, pixels) {
  * This is a metric clearance constraint, not a blanket renderer clip. Deliberately authored
  * internal partitions are excluded. Stationary lines and intentional cuts can make a drag
  * unsatisfiable even when the two clear-room polygons merely touch rather than overlap.
+ * A band may reach into the room by what the derived grid can't tell apart (0.15 mm).
  */
 export function buildingPlanBoundaryClearanceIssues(floor) {
-  const { wallFootprints } = buildingPlanFootprints(floor, 1, { boundaryOnly: true });
+  const { wallFootprints } = buildingPlanFootprints(floor, 1, {
+    boundaryOnly: true,
+    inset: TOLERANCE,
+  });
   for (const wall of wallFootprints)
     for (const room of floor.rooms) {
       const overlap = wall.polygons.some((points) => {

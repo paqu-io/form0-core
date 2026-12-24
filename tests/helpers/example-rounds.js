@@ -6,9 +6,11 @@ import { createBuildingPlanExample } from '../../examples/building-plan/create-e
 
 const f = createBuildingPlanExample();
 const ANSWERS = { W3: 'W3 brick', 'W3.1': 'W3.1 concrete' };
+const SLANTS = { c0: [3, 2.6], c1: [8, 2.6], c2: [8, 3.8] };
 
 /**
- * The example, optionally slanted: Room 2's north-west (c0) or north-east (c1) corner to y 2.6.
+ * The example, optionally slanted: Room 2's north-west (c0) or north-east (c1) corner to y 2.6, or
+ * its north-east corner to y 3.8 (c2, c1's mirror: the shared wall slants the other way).
  * With `answers`, W3 and W3.1 hold different answers (so neither can become the other's cap); an
  * object gives other walls' (by label).
  */
@@ -26,13 +28,14 @@ export function plan(name = 'c1', sharedWallDrag = 'move_wall', scoped = false, 
   });
   if (name !== 'square') {
     const room2 = snapshot.floors[0].rooms[1];
-    const vertex = room2.vertices.find((v) => v.x === (name === 'c1' ? 8 : 3) && v.y === 3.2);
+    const [x, y] = SLANTS[name];
+    const vertex = room2.vertices.find((v) => v.x === x && v.y === 3.2);
     const moved = session.apply({
       floorId: f.floorId,
       type: 'move_corner',
       roomId: room2.id,
       vertexId: vertex.id,
-      point: { x: vertex.x, y: 2.6 },
+      point: { x, y },
     });
     assert.equal(moved.status, 'applied', JSON.stringify(moved.issues));
   }
@@ -47,6 +50,23 @@ export function plan(name = 'c1', sharedWallDrag = 'move_wall', scoped = false, 
     assert.deepEqual(session.validate(), []);
   };
   return { session, floorId: f.floorId, floor, drag, applied };
+}
+
+/** Moves a room's corner (or joint) standing at `at` by `dx`, `dy`; the result. */
+export function moveCorner(p, roomIndex, at, [dx, dy], options) {
+  const room = p.floor().rooms[roomIndex];
+  const vertex = room.vertices.find((v) => Math.hypot(v.x - at.x, v.y - at.y) < 1e-3);
+  assert.ok(vertex, `a corner at ${JSON.stringify(at)} in room ${roomIndex}`);
+  return p.session.apply(
+    {
+      floorId: p.floorId,
+      type: 'move_corner',
+      roomId: room.id,
+      vertexId: vertex.id,
+      point: { x: vertex.x + dx, y: vertex.y + dy },
+    },
+    options
+  );
 }
 
 export const near = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) < 5e-6;
