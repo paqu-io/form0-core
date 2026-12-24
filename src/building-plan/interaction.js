@@ -11,6 +11,7 @@ import { withFloorBelow } from './floor-below-pulls.js';
 import { dragStep, stepCorner, stepTranslation } from './drag-step.js';
 import { createEdgePan } from './edge-pan.js';
 import { heldColumnCentre, holdPoints } from './one-way-move.js';
+import { cornerStartPull, wallStartPull } from './drag-start-pull.js';
 import {
   snapFreeWallEnd as snapEnd,
   snapFreeWallTranslation as snapMove,
@@ -32,13 +33,15 @@ export const BUILDING_PLAN_ZOOM_LIMITS = Object.freeze({ min: 0.25, max: 20 });
 
 /**
  * Shared magnetic guides and edge-pan timing in canvas-world/screen coordinates. `stepCorners`:
- * the corners where the step beside a wall row (by id) closes, asked once per drag
- * (`derive/step-corners.js`).
+ * the corners where the step beside a wall row (by id) closes (`derive/step-corners.js`).
+ * `dragStart`: where a wall row (`{ faceId }`, its ends) or a corner (`{ roomId, vertexId }`)
+ * stood before the drags this one goes on with (`drag-start-pull.js`). Both asked once per drag.
  */
 export function createBuildingPlanInteraction({
   scene = () => ({}),
   policy = () => ({}),
   stepCorners = () => [],
+  dragStart = () => [],
 } = {}) {
   let latch = new Set();
   let guides = [];
@@ -46,10 +49,11 @@ export function createBuildingPlanInteraction({
   let cornerAxis = null;
   let wallAxis = null;
   let lastEnd = null;
-  let closing = null;
-  const closingCorners = (faceId) => {
-    if (closing?.faceId !== faceId) closing = { faceId, corners: stepCorners(faceId) };
-    return closing.corners;
+  // What this drag asked of the plan, by what it asked for.
+  const asked = new Map();
+  const once = (key, ask) => {
+    if (!asked.has(key)) asked.set(key, ask());
+    return asked.get(key);
   };
   const currentScene = () => referenceScene || scene();
   const settings = () => normalizeBuildingPlanEditingPolicy(policy());
@@ -246,7 +250,8 @@ export function createBuildingPlanInteraction({
     // at a slant (chunk 6): the guide runs along it up to that corner.
     if (faceId && !editingGroupId && edges.length === 1) {
       const own = segmentFrame(...edges[0]);
-      for (const [index, corner] of closingCorners(faceId).entries()) {
+      const closing = once(`step:${faceId}`, () => stepCorners(faceId));
+      for (const [index, corner] of closing.entries()) {
         const { along, offset } = project(own, corner);
         candidates.push({
           key: `step:${index}`,
@@ -255,6 +260,14 @@ export function createBuildingPlanInteraction({
           delta: { x: own.normal.x * offset, y: own.normal.y * offset },
           guides: [{ from: at(own, along > own.length / 2 ? 0 : own.length, offset), to: corner }],
         });
+      }
+      const stood = once(`start:${faceId}`, () => dragStart({ faceId }));
+      const start = originalPoints[0] && wallStartPull(own, originalPoints[0], stood);
+      // A wall that pulls it to the same place keeps its own guide.
+      if (start && !candidates.some(({ delta }) => distance(delta, start.delta) < 1e-6)) {
+        // The wall did stand there: when it is the nearest it goes before a facing wall too.
+        const nearest = candidates.every(({ error }) => error > start.error);
+        candidates.push({ ...start, facing: nearest });
       }
     }
     // The floor below (F3): an edge pulled into line with one of its corners.
@@ -434,6 +447,12 @@ export function createBuildingPlanInteraction({
     const targets = [
       ...(view.corners || []).filter((corner) => corner.id !== vertexId),
       ...belowCorners(view).map((point) => ({ point, below: true })),
+      ...cornerStartPull(
+        result,
+        originalPoint,
+        once(`start:${vertexId}`, () => dragStart({ roomId, vertexId })),
+        axis
+      ),
     ];
     const nearest = targets
       .filter((c) => Math.abs(c.point[axis] - result[axis]) * zoom <= 8)
@@ -551,7 +570,7 @@ export function createBuildingPlanInteraction({
       cornerAxis = null;
       wallAxis = null;
       lastEnd = null;
-      closing = null;
+      asked.clear();
     },
     snapPoint,
     snapCorner,
@@ -576,7 +595,7 @@ export function createBuildingPlanInteraction({
       cornerAxis = null;
       wallAxis = null;
       lastEnd = null;
-      closing = null;
+      asked.clear();
       latch.clear();
       guides = [];
       edge.reset();

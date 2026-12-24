@@ -44,7 +44,7 @@ import {
   rederiveFloor,
 } from './derive/derived-edit.js';
 import { distanceToStart, stepsPastStart } from './derive/past-start.js';
-import { dragsInARow, rowDrag } from './derive/drags-in-a-row.js';
+import { dragsInARow, rowDrag, rowStartedAt } from './derive/drags-in-a-row.js';
 import { applyPlanDataOperation, buildingPlanOperationPath } from './derive/plan-data-commands.js';
 import { applyChanges, diffBuildingPlanSnapshots, patch } from './history-changes.js';
 
@@ -773,6 +773,12 @@ export function createBuildingPlanSession({
       editingPolicy = next;
     },
     preview,
+    /**
+     * Where the wall row or corner that a drag (`operation`) moves stood before the drags it goes
+     * on with in the editor `scopeId` (metres; `derive/drags-in-a-row.js`); empty when none.
+     */
+    dragStart: (operation, { scopeId = null } = {}) =>
+      scopes.has(scopeId) ? rowStartedAt(operation, entryPlans.of(scopes.get(scopeId))) : [],
     commit,
     apply,
     /**

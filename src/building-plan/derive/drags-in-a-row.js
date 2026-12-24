@@ -1,4 +1,4 @@
-import { SAME, overlap } from './grid.js';
+import { SAME, along, overlap } from './grid.js';
 import { rowIn, spanAlong, stoodAt } from './entry-rows.js';
 
 /**
@@ -77,6 +77,43 @@ function goesOn([before, after], next) {
 }
 
 /**
+ * The first of the drags `operation` goes on with and its place in `entryStates`: the entry it
+ * started from. Null when it goes on with none.
+ */
+function firstInRow(operation, entryStates) {
+  // One that takes openings away, asked for, still goes on with the drags before it.
+  if (!entryStates?.length || !rowDrag({ ...operation, removeOpeningIds: null })) return null;
+  let first = entryStates.length - 1;
+  let start = operation;
+  while (first > 0 && goesOn(entryStates.slice(first - 1, first + 1), start))
+    start = entryStates[first--].drag;
+  return start === operation ? null : { first, start };
+}
+
+/**
+ * Where the wall or corner a drag moves stood before the drags it goes on with.
+ *
+ * @param {Object} operation the drag, on the plan as it is now
+ * @param {Array<Object>|null} entryStates as for `dragsInARow`
+ * @returns {Array<{x: number, y: number}>} metres: the wall row's ends along its line, or the
+ *   corner; empty when the drag goes on with none
+ */
+export function rowStartedAt(operation, entryStates) {
+  const row = firstInRow(operation, entryStates);
+  if (!row) return [];
+  const { roomId, vertexId, faceId, floorId } = row.start;
+  const floor = floorOf(entryStates[row.first].plan, floorId);
+  if (operation.type === 'move_corner') {
+    const room = floor.rooms.find((entry) => entry.id === roomId);
+    const { x, y } = room.vertices.find((vertex) => vertex.id === vertexId);
+    return [{ x, y }];
+  }
+  const { line, points } = rowIn(floor, faceId);
+  const sorted = [...points].sort((a, b) => along(line.frame, a) - along(line.frame, b));
+  return [sorted[0], sorted.at(-1)].map(({ x, y }) => ({ x, y }));
+}
+
+/**
  * The row's drags and this one as one drag, from the plan before the first of them.
  *
  * @param {Object} operation the drag, on the plan as it is now
@@ -87,13 +124,9 @@ function goesOn([before, after], next) {
  *   drag goes on with nothing
  */
 export function dragsInARow(operation, entryStates) {
-  // One that takes openings away, asked for, still goes on with the drags before it.
-  if (!entryStates?.length || !rowDrag({ ...operation, removeOpeningIds: null })) return null;
-  let first = entryStates.length - 1;
-  let start = operation;
-  while (first > 0 && goesOn(entryStates.slice(first - 1, first + 1), start))
-    start = entryStates[first--].drag;
-  if (start === operation) return null;
+  const found = firstInRow(operation, entryStates);
+  if (!found) return null;
+  const { first, start } = found;
   const from = entryStates[first].plan;
   const row = { from, entryStates: entryStates.slice(0, first + 1) };
   if (operation.type === 'move_corner') return { ...row, operation };

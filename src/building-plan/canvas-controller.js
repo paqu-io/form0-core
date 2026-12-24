@@ -91,6 +91,7 @@ export class BuildingPlanCanvasController {
       }),
       policy: () => this.editingPolicy,
       stepCorners: (faceId) => this.stepCorners(faceId),
+      dragStart: (subject) => this.dragStart(subject),
     });
     this.gridSize = 20;
     this.setMeasurementSystem(measurementSystem);
@@ -771,6 +772,21 @@ export class BuildingPlanCanvasController {
       x: x * this.gridSize,
       y: y * this.gridSize,
     }));
+  }
+  /**
+   * Where a wall row (`faceId`: its ends) or a corner (`roomId`, `vertexId`) stood before the drags
+   * the next one goes on with (canvas units), for its pull; empty when it goes on with none.
+   */
+  dragStart({ faceId, roomId, vertexId }) {
+    const { floorId } = this;
+    const operation = faceId
+      ? { type: 'resize_face', floorId, faceId }
+      : { type: 'move_corner', floorId, roomId, vertexId };
+    const started = this.session?.dragStart(
+      { ...operation, pinnedFaceIds: [...this.pinnedFaceIds] },
+      { scopeId: this.previewScopeId() }
+    );
+    return (started || []).map(({ x, y }) => ({ x: x * this.gridSize, y: y * this.gridSize }));
   }
   previewWall(id, points) {
     const operation = this.wallOperation(id, points);
