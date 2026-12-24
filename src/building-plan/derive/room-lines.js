@@ -12,6 +12,24 @@ export function signedArea(vertices) {
 }
 
 /**
+ * How many of a run's edges lie on one straight line, from its first vertex. Vertices a few
+ * millimetres apart at a bend each look straight between their neighbours: the run ends at the
+ * vertex farthest off the line between its ends.
+ */
+function straightEdges(vertices) {
+  let count = vertices.length - 1;
+  while (count > 1) {
+    const frame = lineFrame(vertices[0], vertices[count]);
+    if (!frame) break;
+    const off = vertices.slice(0, count).map((vertex) => Math.abs(offset(frame, vertex)));
+    const farthest = Math.max(...off);
+    if (farthest <= SAME) break;
+    count = off.indexOf(farthest);
+  }
+  return count;
+}
+
+/**
  * Maximal straight runs of a room boundary. Collinear vertices (automatic stations, cuts)
  * stay as stations along the run, so contacts are found per supporting line.
  *
@@ -52,6 +70,8 @@ export function roomLines(room) {
     const indices = [first];
     let j = k + 1;
     while (j < count && continues((start + j) % count)) indices.push((start + j++) % count);
+    indices.length = straightEdges([...indices, (start + j) % count].map((i) => vertices[i]));
+    j = k + indices.length;
     const last = (start + j) % count;
     const frame = lineFrame(vertices[first], vertices[last]);
     k = j;

@@ -152,14 +152,14 @@ function resizeOnce(
     keep: operation.keepContactThickness === true,
     kept: [],
   };
-  // A widened wall is an explicit value on that piece (decision R1).
-  if (plan.width != null)
-    context.kept.push({ roomId: stretch.roomId, line: runs[1].line, width: plan.width });
   const seated =
     plan.kind === 'move' ? seatDistance(primary, runs, plan.distance, context) : plan.distance;
   // A drag within SAME of where a moved line passes a corner lands there (unless R1 seated it).
   const stops = (run) => sharedWallStops(derived, run);
   const distance = seated === plan.distance ? stopDistance(primary, runs, seated, stops) : seated;
+  // A widened wall is an explicit value on that piece (decision R1): as wide as the drag left it.
+  const width = plan.width == null ? null : plan.width + plan.distance - distance;
+  if (width != null) context.kept.push({ roomId: stretch.roomId, line: runs[1].line, width });
   const out = { x: -inward(stretch.line).x, y: -inward(stretch.line).y };
   const delta = { x: out.x * distance, y: out.y * distance };
 

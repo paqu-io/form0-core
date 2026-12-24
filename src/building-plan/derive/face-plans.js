@@ -212,7 +212,7 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
     const bent = map ? null : bentStationEnd(derived, primary, end, moved, partner, place);
     if (bent?.type === 'slide') return bent;
     if (bent?.type === 'junction')
-      return { ...bent, jogAnchor: choose(stayingAt(situation.adjoining, bent.at)) };
+      return { ...bent, follow, jogAnchor: choose(stayingAt(situation.adjoining, bent.at)) };
     // What stays beyond a jog there is the room's line beyond the bend (as on a square plan, the
     // line beyond the station), not what is left of this line short of the bend.
     const after = atEnd ? 0 : situation.adjoining.frame.length;

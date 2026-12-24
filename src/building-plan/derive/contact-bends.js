@@ -39,11 +39,27 @@ function vertexAt(primary, line, atEnd) {
 }
 
 /**
+ * Where a contact reaching this end of the line stops: the line's end, or short of it by the cap
+ * between them (the strip beside a bend that turns outwards, a mitre long).
+ */
+function contactReach(derived, line, atEnd) {
+  const last = atEnd ? line.frame.length : 0;
+  const cap = derived.caps.find(
+    (entry) =>
+      entry.roomId === line.roomId &&
+      entry.index === line.index &&
+      Math.abs((atEnd ? entry.to : entry.from) - last) <= SAME
+  );
+  if (!cap) return last;
+  return atEnd ? cap.from : cap.to;
+}
+
+/**
  * Where a contact on `line` ends at that line's end (`atEnd`; or at the station `end` near it) at
  * the other room's corner: that room's line beyond its corner (its adjoining wall there), and that
  * wall's width. Null when it isn't a contact there, or the other room's line runs on.
  */
-export function contactCorner(derived, line, atEnd, end = atEnd ? line.frame.length : 0) {
+export function contactCorner(derived, line, atEnd, end = contactReach(derived, line, atEnd)) {
   const touches = (entry) =>
     entry.roomId === line.roomId &&
     entry.index === line.index &&
@@ -134,7 +150,8 @@ export function bentStationEnd(derived, primary, end, moved, partner, place = (v
     if (!foot || !slid) return null;
     const bend = atEnd ? 0 : adjoining.frame.length;
     const [toFoot, toSlid] = [foot, slid].map((point) => along(adjoining.frame, point) - bend);
-    if (Math.sign(toFoot) !== Math.sign(toSlid) || Math.abs(toSlid) <= Math.abs(toFoot) + SAME)
+    // Slid the other way it would go into the shared wall itself (a slant the other way).
+    if (Math.sign(toFoot) === Math.sign(toSlid) && Math.abs(toSlid) <= Math.abs(toFoot) + SAME)
       return null;
     const beyond = sign * (square.station - last);
     if (Math.abs(beyond) <= SAME) return null;
@@ -256,6 +273,8 @@ function stepToBend(derived, primary, end) {
   const bend = vertexAt(primary, step, atEnd);
   const beyond = neighbourLine(derived.lines, line, atEnd ? 2 : -2);
   if (!beyond || beyond === line || parallel(beyond, line)) return null;
+  // A scrap of a side almost in line with the shared wall is no step.
+  if (bends(step, beyond)) return null;
   const found = sharedWallEnd(derived, line, bend, beyond, atEnd);
   if (!found) return null;
   const inLine = !isStation(bend) && bends(line, beyond) ? stepInLine(line, beyond, found) : null;

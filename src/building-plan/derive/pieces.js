@@ -113,7 +113,8 @@ export function deriveBuildingPlanPieces(primary, specifications) {
     for (let i = 0; i < stations.length - 1; i++) {
       const [from, to] = [stations[i], stations[i + 1]];
       const middle = (from + to) / 2;
-      if (taken.some(([x, y]) => middle > x - SAME && middle < y + SAME)) continue;
+      // Its middle within a contact, exactly: a strip shorter than two tolerances is a wall too.
+      if (taken.some(([x, y]) => middle > x && middle < y)) continue;
       const anchor = anchorAt(line, from, to);
       const subjectId = anchor?.subjectId ?? null;
       const value = thickness(subjectId, [line.roomId, null]);
