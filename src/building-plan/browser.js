@@ -49,6 +49,8 @@ export { buildingPlanIssueFocus } from './issue-focus.js';
 export { getBuildingPlanProblems } from './plan-problems.js';
 export { buildingPlanIssueMessages, groupBuildingPlanIssues } from './issue-messages.js';
 export { buildingPlanDoorSwing, buildingPlanWindowSwing } from './opening-swing.js';
+export { buildingPlan3dCamera } from './view-3d/camera.js';
+export { buildingPlan3dShownParts } from './view-3d/shown-parts.js';
 export { buildingPlanFloorTitle, buildingPlanRowTitle } from './row-title.js';
 export { buildingPlanFloorsByLevel } from './floor-order.js';
 export { createBuildingPlanPresentation, normalizeBuildingPlanLocale } from './presentation.js';

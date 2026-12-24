@@ -160,6 +160,8 @@ export {
   groupBuildingPlanIssues,
 } from './building-plan/issue-messages.js';
 export { buildingPlanDoorSwing, buildingPlanWindowSwing } from './building-plan/opening-swing.js';
+export { buildingPlan3dCamera } from './building-plan/view-3d/camera.js';
+export { buildingPlan3dShownParts } from './building-plan/view-3d/shown-parts.js';
 export { buildingPlanFloorTitle, buildingPlanRowTitle } from './building-plan/row-title.js';
 export { buildingPlanFloorsByLevel } from './building-plan/floor-order.js';
 export {

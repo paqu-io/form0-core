@@ -132,7 +132,7 @@ export function buildingPlanFrontView(floor, faceId) {
  * columns' and room beams' tops), the height its walls of unknown height are drawn to, and the
  * height it fits.
  */
-function roomHeights(room, walls) {
+export function roomHeights(room, walls) {
   let highest = Math.max(0, ...structureTops(room));
   let unknown = false;
   for (const wall of new Set(room.faces.map((face) => walls.get(face.wallId)).filter(Boolean))) {

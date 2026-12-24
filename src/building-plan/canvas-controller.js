@@ -23,6 +23,7 @@ import { buildingPlanCutPlacement, buildingPlanJoinPlacement } from './cut-place
 import { newOpeningHeights } from './opening-heights.js';
 import { buildingPlanFrontView } from './front-view.js';
 import { frontViewWithRefs } from './front-view-refs.js';
+import { buildingPlan3dView } from './view-3d/index.js';
 import { buildingPlanColumnCornerPlacement } from './column-resize.js';
 import { buildingPlanDrawnEnd } from './draw-commands.js';
 import { buildingPlanCanvasSnapshot } from './canvas-snapshot.js';
@@ -517,6 +518,20 @@ export class BuildingPlanCanvasController {
     const floor = this.semanticSnapshot?.floors[this.activeFloorIndex];
     const view = floor ? buildingPlanFrontView(floor, faceId) : null;
     return view && frontViewWithRefs(view, this);
+  }
+  /**
+   * The 3D view of the floor shown, or of one of its rooms (`view-3d/index.js`), computed when
+   * asked; null when there is no room to show.
+   * @param {{ roomId?: string | null, element?: { collection: string, id: string } | null }}
+   *   [options] `element`: what an entry is about, as the canvas names it
+   */
+  view3d({ roomId = null, element = null } = {}) {
+    const floor = this.semanticSnapshot?.floors[this.activeFloorIndex];
+    if (!floor) return null;
+    // A door, window or wall beam is one entry per wall face; the others go by their own id.
+    const entry =
+      element && this.getSnapshot()[element.collection]?.find(({ id }) => id === element.id);
+    return buildingPlan3dView(floor, { roomId, subjectId: entry?.subjectId ?? element?.id });
   }
   /**
    * Whether drawing and dragging pull to the floor below (F3): on by default; a host turns it off
