@@ -24,6 +24,7 @@ import { newOpeningHeights } from './opening-heights.js';
 import { buildingPlanFrontView } from './front-view.js';
 import { frontViewWithRefs } from './front-view-refs.js';
 import { buildingPlan3dView } from './view-3d/index.js';
+import { buildingPlan3dStoreys } from './view-3d/storeys.js';
 import { buildingPlanColumnCornerPlacement } from './column-resize.js';
 import { buildingPlanDrawnEnd } from './draw-commands.js';
 import { buildingPlanCanvasSnapshot } from './canvas-snapshot.js';
@@ -522,12 +523,16 @@ export class BuildingPlanCanvasController {
   /**
    * The 3D view of the floor shown, or of one of its rooms (`view-3d/index.js`), computed when
    * asked; null when there is no room to show.
-   * @param {{ roomId?: string | null, element?: { collection: string, id: string } | null }}
-   *   [options] `element`: what an entry is about, as the canvas names it
+   * @param {{ roomId?: string | null, element?: { collection: string, id: string } | null,
+   *   floorsBelow?: boolean | null }} [options] `element`: what an entry is about, as the canvas
+   *   names it; `floorsBelow`: the floor in its building (`view-3d/storeys.js`), with the floors
+   *   below or without; null: on its own
    */
-  view3d({ roomId = null, element = null } = {}) {
-    const floor = this.semanticSnapshot?.floors[this.activeFloorIndex];
+  view3d({ roomId = null, element = null, floorsBelow = null } = {}) {
+    const floors = this.semanticSnapshot?.floors || [];
+    const floor = floors[this.activeFloorIndex];
     if (!floor) return null;
+    if (floorsBelow !== null) return buildingPlan3dStoreys(floors, floor, { below: floorsBelow });
     // A door, window or wall beam is one entry per wall face; the others go by their own id.
     const entry =
       element && this.getSnapshot()[element.collection]?.find(({ id }) => id === element.id);

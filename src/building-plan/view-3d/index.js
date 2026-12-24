@@ -114,11 +114,16 @@ function boundsOf(points, levels) {
 
 /**
  * @param {object} floor the plan's floor
- * @param {{ roomId?: string | null, subjectId?: string | null }} [options] `roomId`: that room,
- *   else the whole floor; `subjectId`: the element an entry is about, by the canvas's subject id
+ * @param {{ roomId?: string | null, subjectId?: string | null, closed?: boolean }} [options]
+ *   `roomId`: that room, else the whole floor; `subjectId`: the element an entry is about, by the
+ *   canvas's subject id; `closed`: with the walls' outside faces, for a floor seen as a solid
+ *   (`storeys.js`)
  * @returns {object | null} null when there is no such room, or no room at all
  */
-export function buildingPlan3dView(floor, { roomId = null, subjectId = null } = {}) {
+export function buildingPlan3dView(
+  floor,
+  { roomId = null, subjectId = null, closed = false } = {}
+) {
   const rooms = (floor?.rooms || []).filter((room) => roomId === null || room.id === roomId);
   if (!rooms.length) return null;
   const subject = subjectOf(floor, subjectId);
@@ -129,7 +134,7 @@ export function buildingPlan3dView(floor, { roomId = null, subjectId = null } = 
   const openings = facts.openings.filter((opening) =>
     walls.some((wall) => wall.id === opening.wallId)
   );
-  const { parts, top } = wallParts({ walls, openings }, floor, levels, own);
+  const { parts, top } = wallParts({ walls, openings }, floor, levels, own, closed);
 
   const structure = rooms.flatMap((room) => {
     const known = walls.filter((wall) => wall.roomIds.has(room.id) && wall.height !== null);

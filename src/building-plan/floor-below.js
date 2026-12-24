@@ -3,16 +3,36 @@ import { buildingPlanFootprints } from './footprints.js';
 import { midlineJunctions } from './column-wall-targets.js';
 
 const read = (floor, name) => floor.values?.[name];
-const elevationOf = (floor) => {
+/** A floor's story elevation in metres; null when nobody gave it. */
+export const floorElevation = (floor) => {
   const value = read(floor, 'floor_elevation');
   return value == null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
 };
 
 /**
+ * The floors below a floor, the nearest first: those with a lower story elevation, in level order.
+ * None for a floor without an elevation, or the lowest (U1).
+ * @param {object[]} floors the plan's floors
+ * @param {object | undefined} floor one of `floors`
+ * @returns {object[]}
+ */
+export function buildingPlanFloorsBelow(floors, floor) {
+  const elevation = floor ? floorElevation(floor) : null;
+  if (elevation == null) return [];
+  const levels = buildingPlanFloorsByLevel(floors, read);
+  return levels
+    .slice(0, levels.indexOf(floor))
+    .reverse()
+    .filter((entry) => {
+      const other = floorElevation(entry);
+      return other != null && other < elevation;
+    });
+}
+
+/**
  * The floor directly below a floor, for a canvas to draw under it (the floor below, F2,
- * 2026-11-22; display only, nothing stored): the nearest floor before it in level order with a
- * lower story elevation. None for a floor without an elevation, or the lowest (U1). Floors share
- * one coordinate frame, so its outlines lie where they are drawn.
+ * 2026-11-22; display only, nothing stored): the nearest of `buildingPlanFloorsBelow`. Floors
+ * share one coordinate frame, so its outlines lie where they are drawn.
  * @param {object[]} floors the plan's floors
  * @param {object | undefined} floor the floor shown (one of `floors`)
  * @param {number} gridSize canvas units a metre
@@ -24,16 +44,7 @@ const elevationOf = (floor) => {
  *   in canvas units (a free wall drawn above stacks on them, 2026-11-23)
  */
 export function buildingPlanFloorBelow(floors, floor, gridSize) {
-  const elevation = floor ? elevationOf(floor) : null;
-  if (elevation == null) return null;
-  const levels = buildingPlanFloorsByLevel(floors, read);
-  const below = levels
-    .slice(0, levels.indexOf(floor))
-    .reverse()
-    .find((entry) => {
-      const other = elevationOf(entry);
-      return other != null && other < elevation;
-    });
+  const [below] = buildingPlanFloorsBelow(floors, floor);
   if (!below) return null;
   const pixels = (x, y) => ({ x: x * gridSize, y: y * gridSize });
   const columns = below.rooms.flatMap((room) =>

@@ -35,17 +35,19 @@ function betweenRooms({ wallId, shows, width }, faces) {
 }
 
 /**
- * @param {{ parts: object[] }} view `buildingPlan3dView`'s
+ * @param {{ parts: object[], level?: number }} view `buildingPlan3dView`'s, or
+ *   `buildingPlan3dStoreys`'
  * @param {object} camera
  * @returns {number[]} one for each of its parts: 1 whole, 0 not drawn, between them see-through
  */
 export function buildingPlan3dShownParts(view, camera) {
   const eye = buildingPlan3dCamera.eye(camera);
+  const height = eye[1] - (view.level ?? 0);
   const faces = view.parts.filter((part) => part.kind === 'wall' && part.shows.when === 'facing');
   /** The cosine between a face's front and the eye: under 0 from behind. */
   const towards = ({ point, normal }) => {
     const [x, y] = [eye[0] - point.x, eye[2] - point.y];
-    return (x * normal.x + y * normal.y) / (Math.hypot(x, eye[1], y) || 1);
+    return (x * normal.x + y * normal.y) / (Math.hypot(x, height, y) || 1);
   };
   const inFront = ({ shows }) => towards(shows) > 0;
   const facing = new Map();

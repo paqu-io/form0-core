@@ -32,15 +32,16 @@ function bared(stretch, { polygon, sill, head }) {
  * at an outer corner and where they touch another wall (for when that one is faded, or has a door
  * or window there), so a wall is a solid from wherever it is seen, their tops, their footprints for
  * when they are faded, the beams wider than them and their doors and windows. Not their other
- * outside faces: nothing is seen of a room through those.
+ * outside faces, unless `closed`: nothing is seen of a room through those.
  * @param {{ walls: object[], openings: object[] }} facts `floorFacts`', the walls shown
  * @param {object} floor
  * @param {{ level: Map<string, number>, unknown: number }} levels each room shown's floor level,
  *   and what a wall of unknown height is drawn to
  * @param {(id: string) => boolean} own whether an element is the one the view is about
+ * @param {boolean} [closed] with their other outside faces too
  * @returns {{ parts: object[], top: Map<string, number> }} `top`: the level each wall is drawn to
  */
-export function wallParts({ walls, openings }, floor, { level, unknown }, own) {
+export function wallParts({ walls, openings }, floor, { level, unknown }, own, closed = false) {
   const top = new Map(walls.map((wall) => [wall.id, wall.height ?? unknown]));
   const pieces = walls.flatMap((wall) =>
     [...wall.polygons, ...wall.sheets].map((points) => ({
@@ -68,7 +69,7 @@ export function wallParts({ walls, openings }, floor, { level, unknown }, own) {
     const wall = walls.find((entry) => entry.id === stretch.wallId);
     const touches = stretch.against.length > 0;
     const withWall = !inside(stretch) && (touches || stretch.step || isEnd(stretch));
-    if (!inside(stretch) && !withWall) continue;
+    if (!inside(stretch) && !withWall && !closed) continue;
     const add = (shown, when) => {
       const face = wallFace(shown, { wall, openings, stretches, own });
       parts.push({
@@ -95,7 +96,7 @@ export function wallParts({ walls, openings }, floor, { level, unknown }, own) {
         ],
       });
     };
-    add(stretch, withWall ? 'step' : 'facing');
+    add(stretch, withWall ? 'step' : inside(stretch) ? 'facing' : 'always');
     for (const opening of openings) {
       if (!stretch.against.includes(opening.wallId) || opening.head === null) continue;
       const seen = bared(stretch, opening);
