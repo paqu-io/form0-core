@@ -1,10 +1,11 @@
 import { cleanPoint, isPoint, outlineRefusal, polygonIssue } from '../geometry.js';
 import { SAME, along, lineFrame, offset } from './grid.js';
 import { deriveBuildingPlanPieces } from './pieces.js';
-import { signedArea } from './room-lines.js';
+import { roomLines, signedArea } from './room-lines.js';
 import { editRuns, prepareEnds } from './run-edits.js';
 import { cornerNeighbourRuns } from './corner-neighbours.js';
 import { dropPassedStations, snapStations } from './corner-stations.js';
+import { bendAfterTurn, dropPassedByBend } from './corner-bends.js';
 import { nameOf } from '../wall-children.js';
 import { isHeldWhole, keepHeldWhole } from './wall-beam-ends.js';
 import { openingPart, refusalError, said } from '../refusal-words.js';
@@ -23,12 +24,14 @@ function cornerRun(room, index, step) {
   const n = room.vertices.length;
   const at = (k) => room.vertices[(((index + k * step) % n) + n) % n];
   const corner = at(0);
+  // Vertices close together at a bend look straight one by one: the run stops where its line does.
+  const lineEnds = new Set(roomLines(room).flatMap(({ frame }) => [frame.start.id, frame.end.id]));
   let k = 1;
   if (!corner.physicalBoundaryId || corner.editingCutId)
     while (k < n - 1 && at(k).physicalBoundaryId && !at(k).editingCutId) {
       const frame = lineFrame(corner, at(k));
       if (!frame || Math.abs(offset(frame, at(k + 1))) > SAME) break;
-      if (along(frame, at(k + 1)) <= frame.length + SAME) break;
+      if (along(frame, at(k + 1)) <= frame.length + SAME || lineEnds.has(at(k).id)) break;
       k++;
     }
   return { ids: [...Array(k + 1).keys()].map((j) => at(j).id), fixed: at(k), corner };
@@ -36,11 +39,12 @@ function cornerRun(room, index, step) {
 
 /**
  * The plane map of a corner drag on one side: the run turns about its fixed end and stretches so
- * the corner reaches `point`; points beside the run keep their distance from it.
+ * the corner reaches `point`; points beside the run keep their distance from it. A bend at the
+ * fixed end may go to `bend` (`bendAfterTurn`).
  */
-function turnMap(fixed, corner, point) {
+function turnMap(fixed, corner, point, bend) {
   const before = lineFrame(fixed, corner);
-  const after = lineFrame(fixed, point);
+  const after = lineFrame(bend || fixed, point);
   if (!before || !after)
     refuse('invalid_room_geometry', 'This corner would collapse a wall. Try a smaller move.');
   const scale = after.length / before.length;
@@ -92,14 +96,16 @@ export function moveCorner(primary, operation, { createId, specifications }) {
   const corner = room.vertices[index];
   if (gap(corner, operation.point) <= SAME) return { result: {}, preferredRoomIds: all };
   const derived = deriveBuildingPlanPieces(primary, specifications);
-  const sides = [cornerRun(room, index, 1), cornerRun(room, index, -1)].map((run) => ({
-    ...run,
-    ...turnMap(run.fixed, corner, operation.point),
-    keepsLine: keepsLine(run.fixed, corner, operation.point),
-  }));
+  const sides = [cornerRun(room, index, 1), cornerRun(room, index, -1)].map((run) => {
+    const side = { ...run, keepsLine: keepsLine(run.fixed, corner, operation.point) };
+    const bend = bendAfterTurn(derived, room, { ...side, corner }, operation.point);
+    return { ...side, bend, ...turnMap(run.fixed, corner, operation.point, bend) };
+  });
 
   const runs = cornerNeighbourRuns(derived, room, sides);
   prepareEnds(derived, runs, primary.subjects);
+
+  for (const side of sides) if (side.bend) dropPassedByBend(primary, room, side);
 
   // The corner's own room: its runs turn; rows and openings keep their place from the end that
   // stayed. On a side whose line keeps its place, stations stay (or leave once passed).
@@ -117,6 +123,7 @@ export function moveCorner(primary, operation, { createId, specifications }) {
   for (const side of sides)
     for (const id of side.keepsLine ? [] : side.ids.slice(1, -1))
       moved.set(id, side.map(room.vertices.find((v) => v.id === id)));
+  for (const { fixed, bend } of sides) if (bend) moved.set(fixed.id, bend);
   moved.set(corner.id, operation.point);
   room.vertices = room.vertices.map((v) =>
     moved.has(v.id) ? { ...v, ...cleanPoint({ x: moved.get(v.id).x, y: moved.get(v.id).y }) } : v
