@@ -65,6 +65,7 @@ export function pieceMaterial(
   const linesByRoom = new Map(roomList.map((room) => [room.id, roomLines(room)]));
   const bySubject = new Map();
   const byPiece = new Map();
+  const corners = [];
   // Counter-clockwise, as today's footprints, so overlapping pieces never cancel in a union.
   const oriented = (polygon) => (signedArea(polygon) < 0 ? [...polygon].reverse() : polygon);
   const add = (piece, polygons) => {
@@ -132,7 +133,9 @@ export function pieceMaterial(
       if (!owner) continue;
       // A supplied cap stands on its source's axis, so openings there clip the corner too.
       const axes = [a, b].map(sourcePiece).filter(Boolean).map(axisOf).filter(Boolean);
-      add(owner, clipFor(polygon, [room.id, ...(a.roomIds || []), ...(b.roomIds || [])], axes));
+      const fill = clipFor(polygon, [room.id, ...(a.roomIds || []), ...(b.roomIds || [])], axes);
+      add(owner, fill);
+      corners.push({ roomId: room.id, pieces: [a, b].map(sourcePiece), polygons: fill });
     }
   }
 
@@ -167,5 +170,5 @@ export function pieceMaterial(
       );
       if (polygon) add(pieceA, [polygon]);
     }
-  return { bySubject, byPiece };
+  return { bySubject, byPiece, corners };
 }

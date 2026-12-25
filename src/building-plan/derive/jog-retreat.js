@@ -49,26 +49,42 @@ export function retreatStation(primary, derived, line, station, atEnd, gained, o
     pointAt(line.frame, near + sign * leans, outward),
   ];
   // Material of every piece (corner fills need both walls), then only other rooms' pieces count.
-  const { byPiece } = pieceMaterial(
+  const { byPiece, corners } = pieceMaterial(
     { rooms: primary.rooms, partitions: primary.partitions },
     { pieces: derived.pieces, caps: derived.caps }
   );
-  let limit = station;
-  for (const [piece, polygons] of byPiece) {
-    if (piece.partition || piece.lines.some((entry) => entry.roomId === line.roomId)) continue;
-    for (const polygon of polygons) {
+  const ours = (piece) => piece?.lines.some((entry) => entry.roomId === line.roomId);
+  const others = [...byPiece].filter(([piece]) => !piece.partition && !ours(piece));
+  // The block at another room's corner is that room's, whichever of its two walls it is drawn with:
+  // a shared wall has it at one end, the other room's own wall at the other.
+  const blocks = corners.filter(
+    ({ roomId, pieces }) => roomId !== line.roomId && pieces.some((piece) => !ours(piece))
+  );
+  const clearOf = (list, from) => {
+    let limit = from;
+    for (const polygon of list.flat()) {
       // The strip's part inside this material: strip minus (strip minus material).
       const outside = ops.difference(strip, [polygon]);
       const inside = outside.length
         ? ops.difference(strip, outside).filter((part) => ops.area([part]) > 1e-9)
         : [strip];
-      for (const part of inside)
-        for (const vertex of part) {
-          const value = along(line.frame, vertex);
-          limit = atEnd ? Math.min(limit, value) : Math.max(limit, value);
-        }
+      for (const vertex of inside.flat()) {
+        const value = along(line.frame, vertex);
+        limit = atEnd ? Math.min(limit, value) : Math.max(limit, value);
+      }
     }
-  }
+    return limit;
+  };
+  const beside = clearOf(
+    others.map(([, polygons]) => polygons),
+    station
+  );
+  const past = clearOf(
+    blocks.map(({ polygons }) => polygons),
+    beside
+  );
+  // A stretch no longer than that block is wide would be gone: its step stays at its end.
+  const limit = sign * (past - near) > leans + SAME ? past : beside;
   // Never step back past the stretch's other side of the search window.
   return atEnd ? Math.max(limit, near) : Math.min(limit, near);
 }
