@@ -108,8 +108,16 @@ function roomSideSlope(plan, floor, room, { from, to, keep }, measure, value, re
   // Each step keeps the command's other keys (pins, widths); openings to remove go on the chain.
   const { removeOpeningIds, ...kept } = rest;
   const step = (operation) => ({ ...kept, floorId: floor.id, roomId: room.id, ...operation });
-  const move = (point) =>
-    step({ type: 'move_corner', vertexId: moving.ref.vertexId, point: micron(point) });
+  // A bend kept stays where it is (G37), where a drag would slide it.
+  const holds = stays.station.bend ? { keepsBend: true } : {};
+  const move = (point, more) =>
+    step({
+      type: 'move_corner',
+      vertexId: moving.ref.vertexId,
+      point: micron(point),
+      ...holds,
+      ...more,
+    });
   const slide = (length) => step({ type: 'set_length', from, to, keep, length });
   const chain = (operations) => ({ ...rest, type: 'batch', floorId: floor.id, operations });
   const length = gap(K, target);
@@ -123,7 +131,7 @@ function roomSideSlope(plan, floor, room, { from, to, keep }, measure, value, re
       ? [slide(length)]
       : gap(turned, target) <= STILL
         ? [move(target)]
-        : [move(turned), slide(length)]);
+        : [move(turned, { towards: target }), slide(length)]);
   const slideFirst = slid && [slide(gap(K, slid)), move(target)];
   const [first, second] = [turn, slideFirst].filter(Boolean);
   if (!first) refuse('length_end_fixed', "This corner can't move along its side: keep it instead.");

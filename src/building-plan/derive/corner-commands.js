@@ -6,6 +6,7 @@ import { editRuns, prepareEnds } from './run-edits.js';
 import { cornerNeighbourRuns } from './corner-neighbours.js';
 import { dropPassedStations, snapStations } from './corner-stations.js';
 import { bendAfterTurn, dropPassedByBend } from './corner-bends.js';
+import { bendBesideTurned } from './turned-contact-end.js';
 import { nameOf } from '../wall-children.js';
 import { isHeldWhole, keepHeldWhole } from './wall-beam-ends.js';
 import { openingPart, refusalError, said } from '../refusal-words.js';
@@ -85,6 +86,9 @@ function respan(from, to, length, next, startFixed, endFixed, follow = false) {
  * line, its corner is where its own lines meet, and where its line goes on it makes a local
  * return. No widening and no seating: contacts form only where gaps are exact.
  *
+ * A typed run, rise or angle (`slope-commands.js`) adds `keepsBend`, when the end it keeps is a
+ * bend, and `towards`, where the corner is going when this is only the first of its two steps.
+ *
  * @returns {{result: Object, preferredRoomIds: string[]}}
  */
 export function moveCorner(primary, operation, { createId, specifications }) {
@@ -98,8 +102,11 @@ export function moveCorner(primary, operation, { createId, specifications }) {
   const derived = deriveBuildingPlanPieces(primary, specifications);
   const sides = [cornerRun(room, index, 1), cornerRun(room, index, -1)].map((run) => {
     const side = { ...run, keepsLine: keepsLine(run.fixed, corner, operation.point) };
-    const bend = bendAfterTurn(derived, room, { ...side, corner }, operation.point);
-    return { ...side, bend, ...turnMap(run.fixed, corner, operation.point, bend) };
+    const bend =
+      bendAfterTurn(derived, room, side, operation.point) ||
+      (operation.keepsBend ? null : bendBesideTurned(derived, room, side, operation.point));
+    const { towards } = operation;
+    return { ...side, bend, towards, ...turnMap(run.fixed, corner, operation.point, bend) };
   });
 
   const runs = cornerNeighbourRuns(derived, room, sides);

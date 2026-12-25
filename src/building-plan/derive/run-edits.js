@@ -5,6 +5,7 @@ import { deriveBuildingPlanPieces } from './pieces.js';
 import { anchorAt } from './line-spans.js';
 import { planEnd } from './face-plans.js';
 import { pastBend } from './shared-wall-bend.js';
+import { turnedContactEnd } from './turned-contact-end.js';
 import { endSituation } from './end-situations.js';
 
 /** The physical point of a run end. */
@@ -106,7 +107,10 @@ export function editRuns(primary, derived, runs, delta, { createId, specificatio
     const ends =
       run.fixedEnds ||
       [false, true].map((atEnd) => {
-        if (run.ownEnds?.[atEnd ? 1 : 0]) return run.ownEnds[atEnd ? 1 : 0];
+        const own = run.ownEnds?.[atEnd ? 1 : 0];
+        // A wrapped corner that slides along the neighbour's step may close it (`turnedContactEnd`).
+        const closes = own?.type === 'slide' && !own.point && run.map;
+        if (own && !(closes && turnedContactEnd(derived, primary, run, atEnd))) return own;
         const plan = planEnd(derived, run, atEnd, run.delta || delta, primary);
         return standing(run, seatJog ? seatJog(run, plan, atEnd) : plan, atEnd);
       });

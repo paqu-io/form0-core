@@ -22,6 +22,7 @@ import {
 } from './contact-bends.js';
 import { sharedWallStepEnd } from './shared-wall-step.js';
 import { planSharedBend } from './shared-wall-bend.js';
+import { turnedContactEnd } from './turned-contact-end.js';
 
 export { pieceAtLineEnd } from './junction-allowance.js';
 
@@ -188,6 +189,13 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
     anchor: subjectNear(on, target, target + sign),
     exposure: pieceAt(derived, on, target + sign * SAME * 2)?.exposure,
   });
+  // The other room's corner dragged where the shared wall ends (`turned-contact-end.js`).
+  const turned = map ? turnedContactEnd(derived, primary, run, atEnd) : null;
+  if (turned?.type === 'slide') return turned;
+  if (turned) {
+    const { beyond: own, ...plan } = turned;
+    return { ...plan, jogAnchor: choose(stayingAt(own, turned.at)) };
+  }
   if (situation.kind === 'slide') {
     // A return along another wall that the moved line closes (it lands on the parallel line
     // beyond) goes as a closed step does: what moved with the line continues the line beyond.

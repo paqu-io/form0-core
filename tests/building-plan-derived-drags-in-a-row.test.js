@@ -239,15 +239,15 @@ test('a typed length ends the row too', () => {
 });
 
 test('a drag refused as one goes on from where the wall is', () => {
-  // c1, Room 2's top-left corner up 0.4: refused in one drag, not from 0.2.
-  const once = opened('c1');
-  const corner = once.corner(1, 3, 3.2);
-  assert.equal(once.move(1, corner, 3, 2.8).status, 'conflict');
-  const p = opened('c1');
-  applied(p.move(1, corner, 3, 3), 'up 0.2');
-  applied(p.move(1, corner, 3, 2.8), 'up 0.2 more');
-  applied(p.move(1, corner, 3, 3.2), 'back');
-  assert.deepEqual(shown(p.floor()), shown(opened('c1').floor()));
+  // c0, the Bedroom's bottom-right corner (beside W8) up 0.8: refused in one drag, not from 0.4.
+  const once = opened('c0');
+  const corner = once.corner(0, 2.8, 3);
+  assert.equal(once.move(0, corner, 2.8, 2.2).status, 'conflict');
+  const p = opened('c0');
+  applied(p.move(0, corner, 2.8, 2.6), 'up 0.4');
+  applied(p.move(0, corner, 2.8, 2.2), 'up 0.4 more');
+  applied(p.move(0, corner, 2.8, 3), 'back');
+  assert.deepEqual(shown(p.floor()), shown(opened('c0').floor()));
 });
 
 test('each drag of a row is a step of its own for Undo', () => {
