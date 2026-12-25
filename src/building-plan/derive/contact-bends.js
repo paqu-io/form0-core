@@ -26,13 +26,13 @@ export const neighbourLine = (lines, line, step) => {
 };
 
 /** A station: a vertex marked as where a shared wall ends, not a Split point. */
-const isStation = (vertex) => Boolean(vertex?.physicalBoundaryId && !vertex.editingCutId);
+export const isStation = (vertex) => Boolean(vertex?.physicalBoundaryId && !vertex.editingCutId);
 
 /**
  * The room's vertex at one end of its line. Found by its place: a room edited earlier in the same
  * edit has new edges, its untouched vertices stay.
  */
-function vertexAt(primary, line, atEnd) {
+export function vertexAt(primary, line, atEnd) {
   const room = primary?.rooms.find((entry) => entry.id === line.roomId);
   const point = pointAt(line.frame, atEnd ? line.frame.length : 0);
   return room?.vertices.find((entry) => Math.hypot(entry.x - point.x, entry.y - point.y) <= SAME);
@@ -55,11 +55,11 @@ function contactReach(derived, line, atEnd) {
 }
 
 /**
- * Where a contact on `line` ends at that line's end (`atEnd`; or at the station `end` near it) at
- * the other room's corner: that room's line beyond its corner (its adjoining wall there), and that
- * wall's width. Null when it isn't a contact there, or the other room's line runs on.
+ * Across the contact that ends at `line`'s end (`atEnd`; or at the station `end` near it): the other
+ * room's stretch (`other`, on `otherLine`), and that room's line beyond its corner past it (its
+ * adjoining wall there), with that wall's width. Null when it isn't a contact there.
  */
-export function contactCorner(derived, line, atEnd, end = contactReach(derived, line, atEnd)) {
+export function facingCorner(derived, line, atEnd, end = contactReach(derived, line, atEnd)) {
   const touches = (entry) =>
     entry.roomId === line.roomId &&
     entry.index === line.index &&
@@ -77,6 +77,17 @@ export function contactCorner(derived, line, atEnd, end = contactReach(derived, 
   const otherAtEnd = near(other.to) < near(other.from);
   const corner = neighbourLine(derived.lines, otherLine, otherAtEnd ? 1 : -1);
   const width = pieceAtLineEnd(derived, corner, !otherAtEnd)?.width ?? 0;
+  return { corner, width, other, otherLine, otherAtEnd };
+}
+
+/**
+ * The other room's line beyond its corner, and its wall's width, where a contact on `line` ends at
+ * that corner (`facingCorner`). Null when it isn't a contact there, or the other room's line runs on.
+ */
+export function contactCorner(derived, line, atEnd, end) {
+  const found = facingCorner(derived, line, atEnd, end);
+  if (!found) return null;
+  const { corner, width, other, otherLine, otherAtEnd } = found;
   // The other room's stretch reaches its line's end there, past caps between, or past a block of
   // that room's own at the corner, no longer than its adjoining wall is wide.
   let reach = otherAtEnd ? other.to : other.from;

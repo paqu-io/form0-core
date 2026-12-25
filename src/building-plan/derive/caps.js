@@ -2,6 +2,7 @@ import { copyBuildingPlanData as copy, equalValue } from '../model.js';
 import { buildingPlanMaterialCovered, halfPlane, triangles } from '../footprints.js';
 import { SAME, bends, pointAt } from './grid.js';
 import {
+  endsAtBend,
   insideSharedEnd,
   movedWithWall,
   stretchesInLine,
@@ -296,10 +297,16 @@ export function separateCaps(primary, pieces, lines) {
   const walls = pieces.filter((piece) => !isCovered(piece));
   const partOf = (piece, wall) =>
     alike(piece, wall) || movedWithWall(primary, lineOf(piece.line), piece, walls);
+  // Beside a bend, a shared wall that faces outside again takes back the sliver past its old end.
+  const takenBack = (piece, wall) =>
+    endsAtBend(piece, lineOf(piece.line), lines) &&
+    leftAnotherRoom(subjectOf(wall), facingOf(piece.line.roomId));
   const inLine = stretchesInLine(
     [...open].map((candidate) => candidate.piece),
     pieces,
-    (piece, wall) => partOf(piece, wall) && !wasCapOf(primary, lineOf(piece.line), piece, wall)
+    (piece, wall) =>
+      partOf(piece, wall) &&
+      (!wasCapOf(primary, lineOf(piece.line), piece, wall) || takenBack(piece, wall))
   );
   // A stretch whose wall goes on elsewhere loses nothing, whatever that wall holds.
   const losesNothing = (piece, source) => wallGoesOn(piece, walls) || alike(piece, source);

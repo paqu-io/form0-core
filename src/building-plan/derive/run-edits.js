@@ -4,6 +4,7 @@ import { remapRoomSpans } from './span-remap.js';
 import { deriveBuildingPlanPieces } from './pieces.js';
 import { anchorAt } from './line-spans.js';
 import { planEnd } from './face-plans.js';
+import { pastBend } from './shared-wall-bend.js';
 import { endSituation } from './end-situations.js';
 
 /** The physical point of a run end. */
@@ -44,6 +45,9 @@ export function prepareEnds(derived, runs, subjects = null) {
       const partnerRun = run.partnerRuns?.[end.atEnd ? 1 : 0] || run.partnerRun;
       end.partner =
         partnerRun?.ends?.find((other) => samePlace(other.point, end.point, run.width)) || null;
+      // Whether the side past a bend at this end moves in the same edit (a thickness).
+      const past = pastBend(derived, end);
+      end.bendMoves = Boolean(past) && moving.has(key(past.other));
     }
 }
 
@@ -277,8 +281,8 @@ function refreshRun(primary, run, specifications) {
   if (run.ownEnds?.[1] && to <= from + SAME) from = 0;
   if (to - from <= SAME) return null;
   const next = { ...run, line, from, to };
-  const partner = run.ends.map((end) => end.partner);
+  const planned = run.ends.map(({ partner, bendMoves }) => ({ partner, bendMoves }));
   prepareEnds(fresh, [next], primary.subjects);
-  next.ends.forEach((end, index) => (end.partner = partner[index]));
+  next.ends.forEach((end, index) => Object.assign(end, planned[index]));
   return next;
 }

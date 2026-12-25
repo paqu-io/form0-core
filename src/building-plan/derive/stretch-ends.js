@@ -88,6 +88,8 @@ function settleCut(s, gone, foot) {
 export function reconnectEnd(s, end, atEnd) {
   const { room, plan, createId, frame, list, lineEntries, removed, jogs, oldEdges } = s;
   const { mapAt, unmapAt, onMovedLine, station, indexOf, atStation } = s;
+  // A bend between two shared walls is a station, where they end (`shared-wall-bend.js`).
+  const mark = ({ marks }) => (marks ? { physicalBoundaryId: createId() } : {});
   const corner = atEnd ? lineEntries.at(-1) : lineEntries[0];
   const position = indexOf(corner.vertex.id);
   const step = atEnd ? 1 : -1;
@@ -137,7 +139,7 @@ export function reconnectEnd(s, end, atEnd) {
     }
     if (!point) refuse('invalid_room_geometry', COLLAPSE);
     if (reversed) jogs.push(reversed);
-    corner.vertex = { ...corner.vertex, ...cleanPoint(point) };
+    corner.vertex = { ...corner.vertex, ...cleanPoint(point), ...mark(end) };
     corner.back = unmapAt(atEnd)(point);
     corner.out = end.out || point;
     leavePassed(s, corner, atEnd);
@@ -185,7 +187,7 @@ export function reconnectEnd(s, end, atEnd) {
       return;
     }
     const foot = {
-      vertex: { id: createId(), ...cleanPoint(end.foot) },
+      vertex: { id: createId(), ...cleanPoint(end.foot), ...mark(end) },
       back: end.foot,
       run: false,
     };

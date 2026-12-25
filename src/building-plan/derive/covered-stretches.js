@@ -98,6 +98,18 @@ export const wasCapOf = (primary, line, piece, wall) =>
     );
   });
 
+/** The stretch reaches an end of its line where the room's outline only bends. */
+export function endsAtBend(piece, line, lines) {
+  const own = lines
+    .filter(({ roomId }) => roomId === line.roomId)
+    .sort((a, b) => a.index - b.index);
+  const beside = (step) => own[(own.indexOf(line) + step + own.length) % own.length];
+  return (
+    (piece.line.from <= SAME && bends(line, beside(-1))) ||
+    (piece.line.to >= line.frame.length - SAME && bends(line, beside(1)))
+  );
+}
+
 /**
  * The stretch lies inside the end of the shared wall next to it (chunk 6, 2026-12-23): the room's
  * side wall at the corner beyond it, carried on across the shared wall, still meets the other room's

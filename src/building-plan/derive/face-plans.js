@@ -21,6 +21,7 @@ import {
   steppedBendEnd,
 } from './contact-bends.js';
 import { sharedWallStepEnd } from './shared-wall-step.js';
+import { planSharedBend } from './shared-wall-bend.js';
 
 export { pieceAtLineEnd } from './junction-allowance.js';
 
@@ -202,6 +203,11 @@ export function planEnd(derived, run, atEnd, delta, primary = null) {
     }
     // G4: a bend where a shared wall ends acts as that wall's end (`contact-bends.js`).
     const end = run.ends[atEnd ? 1 : 0];
+    // A bend between two shared walls, and a wall pushed out past such a bend.
+    const between = map ? null : planSharedBend(derived, primary, run, atEnd, moved, delta);
+    if (between?.type === 'slide') return between;
+    if (between)
+      return { ...between, jogAnchor: choose(stayingAt(situation.adjoining, between.at)) };
     // The shared wall dragged past the room's own wall beyond its end: that wall's step changes.
     const passed = map ? null : sharedWallStepEnd(derived, end, moved);
     if (passed) {

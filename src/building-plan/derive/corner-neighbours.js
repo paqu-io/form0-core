@@ -141,25 +141,12 @@ function wrapCorners(derived, runs) {
       const dragged = first.map(first.side.corner);
       const across = pointAt(movedFirst, along(movedFirst, dragged));
       const point = (!aligned && crossing(movedFirst.start, movedFirst.end, p, q)) || across;
-      first.to = end;
-      second.from = 0;
-      // The first stretch puts the corner in place; the second line has not moved yet, so its
-      // edge there reads back from the old corner. The second keeps its line and reads back
-      // against its frames from before the first.
       // When the second line keeps its place the corner simply slides along it (passing its
       // stations, or reversing a return); otherwise it goes straight to where it belongs.
       const placed = second.side.keepsLine
         ? { type: 'slide' }
         : { type: 'slide', point, out: corner };
-      first.ownEnds = [first.ownEnds?.[0] ?? null, placed];
-      second.ownEnds = [{ type: 'slide', point }, second.ownEnds?.[1] ?? null];
-      const frame = second.line.frame;
-      second.readBack = new Map(
-        second.line.edges.map((e) => [
-          e.id,
-          lineFrame(pointAt(frame, e.from), pointAt(frame, e.to)),
-        ])
-      );
+      meetAt(first, second, point, placed);
     }
   for (const { first, second, meet, point } of merges) {
     runs.splice(runs.indexOf(second), 1);
@@ -171,6 +158,23 @@ function wrapCorners(derived, runs) {
       ownEnds: [first.ownEnds?.[0] ?? null, second.ownEnds?.[1] ?? null],
     });
   }
+}
+
+/**
+ * Two moved stretches of one room, on lines that follow each other, whose common corner goes to
+ * `point`. The first puts the corner in place (`placed`); the second line has not moved yet, so its
+ * edge there reads back from the old corner (`out`). The second keeps its line and reads back against
+ * its frames from before the first.
+ */
+export function meetAt(first, second, point, placed) {
+  const { frame, edges } = second.line;
+  first.to = first.line.frame.length;
+  second.from = 0;
+  first.ownEnds = [first.ownEnds?.[0] ?? null, placed];
+  second.ownEnds = [{ type: 'slide', point }, second.ownEnds?.[1] ?? null];
+  second.readBack = new Map(
+    edges.map((e) => [e.id, lineFrame(pointAt(frame, e.from), pointAt(frame, e.to))])
+  );
 }
 
 /**
