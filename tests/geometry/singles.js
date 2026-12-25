@@ -33,12 +33,9 @@ export function singleDrags(name, slant, { distances = SINGLE_DISTANCES, turns =
     if (!sameButNames(start, state, names, true)) results.set(`start / ${turn}`, { state });
     return { turn, other, skipDoors: !sameButNames(start, state, names, false) };
   });
-  const tried = new Map();
-  for (const drag of dragsOf(start, names, distances)) {
-    const { key } = drag;
-    if (tried.has(key)) throw new Error(`${name} ${slant}: two drags are called ${key}`);
-    tried.set(key, drag);
-    const { back, saved, ...there } = tryDrag(plan, drag, { ways: true });
+  const tried = dragsOf(start, names, distances);
+  for (const [key, drag] of tried) {
+    const { back, saved, ...there } = tryDrag(plan, drag, { back: true, saved: true });
     results.set(key, there);
     for (const [step, result] of Object.entries({ back, saved }))
       if (result && (result.refusal || differences(start, result.state, { names }).length))

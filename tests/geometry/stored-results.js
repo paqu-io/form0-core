@@ -1,30 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname } from 'node:path';
+import { cut, linesOf, refusalsOf, writeLines, writeRefusals } from './expected-files.js';
 import { changeText, parseState, stateText } from './plan-state.js';
 
-// The stored results: `expected/<part>/<plan>-<slant>.txt`, a line per drag with what it changes on
-// the plan, and under it what the way back and the turned plans leave when that differs:
+// The single drags' stored results: `expected/singles/<plan>-<slant>.txt`, a line per drag with what
+// it changes on the plan, and under it what the way back and the turned plans leave when that differs:
 //   B 5,3 down 0.1 > B 0,0 W1 0.2; …
 //     saved > door1 4.054,3.1 W3.1
-// What is refused is only in `expected/refused.txt`, one line each, so that a new refusal is a line
-// in the commit:
-//   singles/two-c0: R2 5,2.8s left 0.1 > refused wall_clearance_conflict
-
-const pathOf = (name) => fileURLToPath(new URL(`./expected/${name}.txt`, import.meta.url));
-const linesOf = (name) => {
-  const path = pathOf(name);
-  return existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean) : [];
-};
-const write = (name, lines) => {
-  const path = pathOf(name);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${lines.join('\n')}\n`);
-};
-const cut = (line, by) => {
-  const at = line.indexOf(by);
-  return [line.slice(0, at), line.slice(at + by.length)];
-};
 
 /**
  * @returns {{ start: Object, results: Map<string, { refusal?: string, text?: string, state?: Object }> }
@@ -48,12 +28,7 @@ export function readStored(group, names) {
       key,
       text === 'gone' ? { refusal: text, text } : { text, state: parseState(text, names, start) }
     );
-  for (const line of linesOf('refused')) {
-    const [of, rest] = cut(line, ': ');
-    if (of !== group) continue;
-    const [key, refusal] = cut(rest, ' > ');
-    results.set(key, { refusal });
-  }
+  for (const [key, refusal] of refusalsOf(group)) results.set(key, { refusal });
   return { start, startText: cut(lines[0], ' > ')[1], results };
 }
 
@@ -69,7 +44,7 @@ export function writeStored(group, run, names, { stored, isSame, groups }) {
   const add = (key, indent, label) => {
     const result = run.results.get(key);
     if (!result) return;
-    if (isRefusal(result)) refused.push(`${group}: ${key} > ${result.refusal}`);
+    if (isRefusal(result)) refused.push([key, result.refusal]);
     else
       lines.push(
         `${indent}${label} > ${keep(key, result.refusal ?? changeText(run.start, result.state, names))}`
@@ -84,11 +59,6 @@ export function writeStored(group, run, names, { stored, isSame, groups }) {
     for (const step of steps)
       add(`${key} / ${step}`, isGone ? '' : '  ', isGone ? `${key} / ${step}` : step);
   }
-  write(group, lines);
-  const others = linesOf('refused').filter((line) => cut(line, ': ')[0] !== group);
-  const order = (line) => groups.indexOf(cut(line, ': ')[0]);
-  write(
-    'refused',
-    [...others, ...refused].sort((a, b) => order(a) - order(b))
-  );
+  writeLines(group, lines);
+  writeRefusals(group, refused, groups);
 }

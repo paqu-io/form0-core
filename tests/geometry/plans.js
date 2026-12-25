@@ -140,6 +140,18 @@ export const PLANS = {
   },
 };
 
+/**
+ * The plans whose drags are tried in pairs, a Save between: all but the corridor as drawn, which
+ * alone would take as long as the rest, and the example's two rooms slanted too.
+ */
+export const PAIR_PLANS = [
+  ...Object.keys(PLANS.two.slants).map((slant) => ['two', slant]),
+  ...['thin', 'usual', 'thick', 'own', 'row', 'stagger', 'corner', 'ell'].map((name) => [
+    name,
+    'square',
+  ]),
+];
+
 /** The plans `npm test` tries: each of the last fixes to the engine changed a drag on one. */
 export const QUICK_PLANS = [
   ['two', 'square'],

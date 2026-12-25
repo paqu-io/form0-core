@@ -583,3 +583,1482 @@ singles/corridor-down0.1: B 4.6,3.051 left 0.3 > refused wall_clearance_conflict
 singles/corridor-down0.1: B 4.6,3.051 right 0.3 > refused wall_clearance_conflict
 singles/corridor-down0.1: C 3,4.6 up 0.3 / saved > refused invalid_room_geometry
 singles/corridor-down0.1: D 3.2,4.6 up 0.1 / saved > refused wall_clearance_conflict
+pairs/two-square: B 5,3 up 0.1, then R2 5,3.1 down 0.1 > refused invalid_room_geometry
+pairs/two-square: B 5,3 up 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
+pairs/two-square: B 5,3 down 0.1, then B 3.004,3.06s right 0.1 > refused wall_clearance_conflict
+pairs/two-square: B 5,3 right 0.1, then R2 5.1,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/two-square: B 3,3s up 0.1, then B 3,2.9s left 0.1 > refused wall_clearance_conflict
+pairs/two-square: B 3,3s up 0.1, then B 3,2.9s right 0.1 > refused invalid_room_geometry
+pairs/two-square: B 3,3s up 0.1, then R2 3,3.1 left 0.1 > refused wall_clearance_conflict
+pairs/two-square: B 3,3s up 0.1, then R2 4.995,3.2s up 0.1 > refused wall_clearance_conflict
+pairs/two-square: B 3,3s up 0.1, then R2 4.995,3.2s right 0.1 > refused wall_clearance_conflict
+pairs/two-square: B 3,3s down 0.1, then B 3,3.1s up 0.1 > refused wall_clearance_conflict
+pairs/two-square: B 3,3s down 0.1, then B 3,3.1s left 0.1 > refused binding_thickness_mismatch
+pairs/two-square: B 3,3s down 0.1, then R2 5.005,3.2s right 0.1 > refused binding_thickness_mismatch
+pairs/two-square: B 0,3 up 0.1, then B 3.004,2.96s right 0.1 > refused wall_clearance_conflict
+pairs/two-square: B 0,3 down 0.1, then B 2.996,3.04s up 0.1 > refused binding_thickness_mismatch
+pairs/two-square: B wall 4,3 in 0.1, then B 2.8,2.9 down 0.1 > refused invalid_room_geometry
+pairs/two-square: B wall 4,3 in 0.1, then B 2.8,3 up 0.1 > refused invalid_room_geometry
+pairs/two-square: B wall 4,3 out 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/two-square: B wall 4,3 out 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
+pairs/two-square: B wall 4,3 out 0.1, then R2 5.2,3.3 up 0.1 > refused invalid_room_geometry
+pairs/two-square: B wall 4,3 out 0.1, then R2 5.2,3.2 down 0.1 > refused invalid_room_geometry
+pairs/two-square: B wall 1.5,3 in 0.1, then B 3,3s up 0.1 > refused invalid_room_geometry
+pairs/two-square: B wall 1.5,3 in 0.1, then B 3,2.9 down 0.1 > refused invalid_room_geometry
+pairs/two-square: B wall 1.5,3 out 0.1, then B 2.8,3 down 0.1 > refused invalid_room_geometry
+pairs/two-square: B wall 1.5,3 out 0.1, then B 2.8,3.1 up 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 3,3.2 up 0.1, then R2 4.996,3.14s left 0.1 > refused wall_clearance_conflict
+pairs/two-square: R2 3,3.2 down 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 3,3.2 down 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 3,3.2 left 0.1, then B 2.9,3s up 0.1 > refused wall_clearance_conflict
+pairs/two-square: R2 5,3.2s up 0.1, then B 2.995,3s left 0.1 > refused binding_thickness_mismatch
+pairs/two-square: R2 5,3.2s up 0.1, then R2 5,3.1s down 0.1 > refused wall_clearance_conflict
+pairs/two-square: R2 5,3.2s up 0.1, then R2 5,3.1s right 0.1 > refused binding_thickness_mismatch
+pairs/two-square: R2 5,3.2s down 0.1, then B 5,3.1 right 0.1 > refused wall_clearance_conflict
+pairs/two-square: R2 5,3.2s down 0.1, then B 3.005,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-square: R2 5,3.2s down 0.1, then B 3.005,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-square: R2 5,3.2s down 0.1, then R2 5,3.3s left 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 5,3.2s down 0.1, then R2 5,3.3s right 0.1 > refused wall_clearance_conflict
+pairs/two-square: R2 8,3.2 up 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-square: R2 8,3.2 down 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-square: R2 wall 4,3.2 in 0.1, then R2 5.2,3.3 up 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 wall 4,3.2 in 0.1, then R2 5.2,3.2 down 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 wall 4,3.2 out 0.1, then B 2.8,2.9 down 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 wall 4,3.2 out 0.1, then B 2.8,3 up 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 wall 4,3.2 out 0.1, then R2 5,3.1 down 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 wall 4,3.2 out 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 wall 6.5,3.2 in 0.1, then R2 5,3.2s down 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 wall 6.5,3.2 in 0.1, then R2 5,3.3 up 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 wall 6.5,3.2 out 0.1, then R2 5.2,3.2 up 0.1 > refused invalid_room_geometry
+pairs/two-square: R2 wall 6.5,3.2 out 0.1, then R2 5.2,3.1 down 0.1 > refused invalid_room_geometry
+pairs/two-c0: B 0,0 up 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 0,0 down 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 0,0 left 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 0,0 right 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 5,0 up 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 5,0 down 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 5,0 left 0.1, then R2 4.976,2.837s down 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 5,0 left 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 5,0 right 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 5,2.639 left 0.1, then R2 wall 3.938,2.719 out 0.1 > refused invalid_room_geometry
+pairs/two-c0: B 5,2.639 right 0.1, then B 5.1,2.639 down 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 5,2.639 right 0.1, then R2 5,2.828 down 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 5,2.639 right 0.1, then R2 5,2.828 left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 5,2.639 right 0.1, then R2 5,2.84 up 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 5,2.639 right 0.1, then R2 5,2.84 left 0.1 > refused facing_walls_overlap
+pairs/two-c0: B 5,2.639 right 0.1, then R2 5,2.84 right 0.1 > refused binding_thickness_mismatch
+pairs/two-c0: B 5,2.639 right 0.1, then R2 wall 6.5,3.02 out 0.1 > refused invalid_room_geometry
+pairs/two-c0: B 2.8,2.375 up 0.1, then R2 4.972,2.837s up 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 2.8,2.375 up 0.1, then R2 4.972,2.837s right 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 2.8,2.375 left 0.1, then R2 4.977,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 2.8,2.375 left 0.1, then R2 3,2.984s down 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 2.8,2.375 left 0.1, then R2 3,2.984s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 2.8,2.375 right 0.1, then R2 4.976,2.837s up 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 2.8,2.375 right 0.1, then R2 4.976,2.837s right 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 2.8,3 up 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 2.8,3 down 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 2.8,3 left 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 2.8,3 right 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 0,3 up 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 0,3 down 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 0,3 left 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B 0,3 right 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B wall 2.5,0 in 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B wall 2.5,0 out 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B wall 5,1.319 in 0.1, then R2 4.876,2.825s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B wall 5,1.319 out 0.1, then R2 5.076,2.849s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B wall 2.8,2.8 in 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B wall 2.8,2.8 out 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B wall 2.8,2.8 out 0.1, then R2 3,3.2 right 0.1 > refused invalid_room_geometry
+pairs/two-c0: B wall 2.8,2.8 out 0.1, then R2 3.1,3.2 left 0.1 > refused invalid_room_geometry
+pairs/two-c0: B wall 1.4,3 in 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B wall 1.4,3 out 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B wall 0,1.5 in 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: B wall 0,1.5 out 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,2.6 up 0.1, then R2 4.972,2.776s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,2.6 down 0.1, then R2 4.98,2.898s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,2.6 left 0.1, then R2 4.977,2.844s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,2.6 left 0.1, then R2 2.911,2.994s up 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,2.6 right 0.1, then R2 4.976,2.83s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 4.976,2.837s up 0.1, then B 4.99,2.538s up 0.1 > refused opening_cut_requires_confirmation
+pairs/two-c0: R2 4.976,2.837s up 0.1, then B 4.99,2.538s down 0.1 > refused invalid_room_geometry
+pairs/two-c0: R2 4.976,2.837s up 0.1, then B 4.99,2.538s right 0.1 > refused invalid_room_geometry
+pairs/two-c0: R2 4.976,2.837s up 0.1, then B wall 4.995,2.538 out 0.1 > refused invalid_room_geometry
+pairs/two-c0: R2 4.976,2.837s down 0.1, then R2 4.976,2.937s up 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 4.976,2.837s down 0.1, then R2 4.976,2.937s right 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 4.976,2.837s right 0.1, then B 2.8,2.376 up 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 4.976,2.837s right 0.1, then R2 5.076,2.837s up 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 4.976,2.837s right 0.1, then R2 5.076,2.837s right 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 8,3.2 up 0.1, then R2 4.98,2.798s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 8,3.2 down 0.1, then R2 4.972,2.876s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 8,3.2 left 0.1, then R2 4.976,2.842s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 8,3.2 right 0.1, then R2 4.977,2.833s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 8,6.2 up 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 8,6.2 down 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 8,6.2 left 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 8,6.2 right 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,6.2 up 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,6.2 down 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,6.2 left 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,6.2 right 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,6.2 right 0.1, then R2 3.011,2.994s up 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,3s left 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,3s right 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 3,3s right 0.1, then R2 3.1,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 wall 6.488,3.019 in 0.1, then R2 wall 4.97,2.887 in 0.1 > refused invalid_room_geometry
+pairs/two-c0: R2 wall 8,4.7 in 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 wall 8,4.7 out 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 wall 5.5,6.2 in 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 wall 5.5,6.2 out 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 wall 3,4.6 in 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 wall 3,4.6 in 0.1, then R2 3.1,3 left 0.1 > refused invalid_room_geometry
+pairs/two-c0: R2 wall 3,4.6 in 0.1, then R2 3,3s right 0.1 > refused invalid_room_geometry
+pairs/two-c0: R2 wall 3,4.6 out 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 wall 3,4.6 out 0.1, then R2 2.9,3.2 right 0.1 > refused invalid_room_geometry
+pairs/two-c0: R2 wall 3,4.6 out 0.1, then R2 3,3.2 left 0.1 > refused invalid_room_geometry
+pairs/two-c0: R2 wall 3,2.8 in 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 wall 3,2.8 in 0.1, then R2 3,3.2 right 0.1 > refused invalid_room_geometry
+pairs/two-c0: R2 wall 3,2.8 in 0.1, then R2 3.1,3.2 left 0.1 > refused invalid_room_geometry
+pairs/two-c0: R2 wall 3,2.8 out 0.1, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+pairs/two-c0: R2 wall 3,2.8 out 0.1, then R2 3,3s left 0.1 > refused invalid_room_geometry
+pairs/two-c0: R2 wall 3,2.8 out 0.1, then R2 2.9,3 right 0.1 > refused invalid_room_geometry
+pairs/two-c1: B 0,0 up 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 0,0 down 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 0,0 left 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 0,0 right 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 5,0 up 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 5,0 down 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 5,0 left 0.1, then R2 5.024,2.957s down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B 5,0 left 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 5,0 right 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 5,2.759 up 0.1, then R2 5,2.861 down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B 5,2.759 up 0.1, then R2 5,2.96 up 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B 5,2.759 left 0.1, then R2 5,2.96 left 0.1 > refused invalid_room_geometry
+pairs/two-c1: B 5,2.759 right 0.1, then B 5.1,2.759 right 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B 5,2.759 right 0.1, then B wall 5.05,1.379 out 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 5,2.759 right 0.1, then R2 5.2,2.948 left 0.1 > refused uncovered_edge
+pairs/two-c1: B 5,2.759 right 0.1, then R2 5.2,2.936 left 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B 5,2.759 right 0.1, then R2 wall 4.067,3.078 out 0.1 > refused invalid_room_geometry
+pairs/two-c1: B 5,2.759 right 0.1, then R2 wall 5.2,2.942 out 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 5,2.759 right 0.1, then R2 wall 6.6,2.768 in 0.1 > refused invalid_room_geometry
+pairs/two-c1: B 2.988,3s up 0.1, then B 0,3 down 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 2.988,3s up 0.1, then R2 5.019,2.958s left 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B 2.988,3s down 0.1, then B 2.988,3.1s up 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B 2.988,3s down 0.1, then B 2.988,3.1s left 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 2.988,3s left 0.1, then B 2.888,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B 2.988,3s left 0.1, then R2 5.023,2.957s left 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B 2.988,3s right 0.1, then B 3.088,3s up 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 2.988,3s right 0.1, then B 3.088,3s left 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 2.988,3s right 0.1, then R2 3.113,3.198s down 0.1 > refused opening_cut_requires_confirmation
+pairs/two-c1: B 2.988,3s right 0.1, then R2 3.113,3.198s right 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B 2.988,3s right 0.1, then R2 wall 3.057,3.206 out 0.1 > refused invalid_room_geometry
+pairs/two-c1: B 0,3 up 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 0,3 down 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 0,3 left 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B 0,3 right 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B wall 2.5,0 in 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B wall 2.5,0 out 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B wall 5,1.379 in 0.1, then R2 4.924,2.969s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B wall 5,1.379 out 0.1, then R2 5.124,2.945s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B wall 3.994,2.879 in 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-c1: B wall 1.494,3 in 0.1, then B 2.988,3s up 0.1 > refused invalid_room_geometry
+pairs/two-c1: B wall 1.494,3 in 0.1, then B 2.988,2.9 down 0.1 > refused invalid_room_geometry
+pairs/two-c1: B wall 1.494,3 in 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B wall 1.494,3 out 0.1, then B 2.988,3s up 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B wall 1.494,3 out 0.1, then B 2.8,3 down 0.1 > refused invalid_room_geometry
+pairs/two-c1: B wall 1.494,3 out 0.1, then B 2.8,3.1 up 0.1 > refused invalid_room_geometry
+pairs/two-c1: B wall 1.494,3 out 0.1, then B wall 3.994,2.879 out 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B wall 1.494,3 out 0.1, then B wall 2.894,3 out 0.1 > refused invalid_room_geometry
+pairs/two-c1: B wall 1.494,3 out 0.1, then R2 3,3.2 down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: B wall 1.494,3 out 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B wall 0,1.5 in 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: B wall 0,1.5 out 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 3,3.2 up 0.1, then B 2.8,2.919s down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 3,3.2 up 0.1, then B 2.8,2.919s right 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 3,3.2 up 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 3,3.2 left 0.1, then R2 5.023,2.95s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 3,3.2 right 0.1, then R2 5.024,2.964s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s up 0.1, then B 2.987,3s up 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s up 0.1, then B 2.987,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s up 0.1, then B 2.987,3s left 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s up 0.1, then B 2.987,3s right 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s up 0.1, then B wall 3.988,2.83 out 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s up 0.1, then R2 3,3.2 up 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s up 0.1, then R2 3.012,3.199s left 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s up 0.1, then R2 5.024,2.857s down 0.1 > refused facing_walls_overlap
+pairs/two-c1: R2 5.024,2.957s up 0.1, then R2 5.024,2.857s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s up 0.1, then R2 wall 3.006,3.199 out 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s down 0.1, then B 5,2.858 up 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s down 0.1, then B 2.998,2.999s up 0.1 > refused opening_cut_requires_confirmation
+pairs/two-c1: R2 5.024,2.957s down 0.1, then B 2.998,2.999s down 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s down 0.1, then B 2.998,2.999s right 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s down 0.1, then B 2.985,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s down 0.1, then B 2.985,3s right 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s down 0.1, then B wall 3.999,2.929 in 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s down 0.1, then B wall 3.999,2.929 out 0.1 > refused opening_cut_requires_confirmation
+pairs/two-c1: R2 5.024,2.957s down 0.1, then B wall 2.991,3 out 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s down 0.1, then B wall 1.492,3 in 0.1 > refused opening_cut_requires_confirmation
+pairs/two-c1: R2 5.024,2.957s down 0.1, then R2 3,3.2 up 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s down 0.1, then R2 3.012,3.199s up 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s down 0.1, then R2 3.012,3.199s down 0.1 > refused opening_cut_requires_confirmation
+pairs/two-c1: R2 5.024,2.957s down 0.1, then R2 3.012,3.199s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s down 0.1, then R2 5.024,3.057s left 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s down 0.1, then R2 wall 3.006,3.199 out 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s down 0.1, then R2 wall 4.013,3.128 out 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B 5,2.746 up 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B 5,2.746 down 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B 5,2.746 left 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B 5,2.746 right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B 4.899,2.759s up 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B 4.899,2.759s down 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B 4.899,2.759s left 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B 4.899,2.759s right 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B 2.988,3s up 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B 2.988,3s left 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B wall 4.949,2.752 out 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B wall 3.943,2.879 in 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s left 0.1, then B wall 3.943,2.879 out 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s left 0.1, then R2 3,3.2 left 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s left 0.1, then R2 3.012,3.199s left 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s left 0.1, then R2 3.013,3.198s up 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s left 0.1, then R2 3.013,3.198s down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s left 0.1, then R2 3.013,3.198s right 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s left 0.1, then R2 4.924,2.957s down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s left 0.1, then R2 4.924,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s left 0.1, then R2 8,2.6 up 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s left 0.1, then R2 wall 3.012,3.199 out 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 5.024,2.957s left 0.1, then R2 wall 3.968,3.078 in 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 5.024,2.957s left 0.1, then R2 wall 3.968,3.078 out 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 8,2.6 up 0.1, then R2 5.028,2.916s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 8,2.6 down 0.1, then R2 5.02,2.998s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 8,2.6 left 0.1, then R2 5.024,2.952s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 8,2.6 right 0.1, then R2 5.023,2.962s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 8,6.2 up 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 8,6.2 down 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 8,6.2 left 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 8,6.2 right 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 3,6.2 up 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 3,6.2 down 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 3,6.2 left 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 3,6.2 right 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 wall 4.018,3.078 out 0.1, then B 2.8,2.922s down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 wall 4.018,3.078 out 0.1, then B 2.8,2.922s right 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 wall 4.018,3.078 out 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 wall 4.018,3.078 out 0.1, then R2 5,2.859 down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 wall 6.512,2.779 in 0.1, then B 5,2.759 down 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 wall 6.512,2.779 in 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 wall 6.512,2.779 in 0.1, then R2 wall 5.03,3.007 in 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 wall 8,4.4 in 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 wall 8,4.4 out 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 wall 5.5,6.2 in 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 wall 5.5,6.2 out 0.1, then R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c1: R2 wall 3,4.7 in 0.1, then B 2.988,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 wall 3,4.7 out 0.1, then R2 3.012,3.199s right 0.1 > refused wall_clearance_conflict
+pairs/two-c1: R2 wall 3,4.7 out 0.1, then R2 wall 2.956,3.205 out 0.1 > refused invalid_room_geometry
+pairs/two-c2: B 0,0 up 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,0 up 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,0 up 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,0 down 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,0 down 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,0 down 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,0 left 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,0 left 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,0 left 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,0 right 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,0 right 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,0 right 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 up 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 up 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 up 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 down 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 down 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 down 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 left 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 left 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 left 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 right 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 right 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,0 right 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 up 0.1, then B 3.007,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 up 0.1, then B 3.007,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 down 0.1, then B 3.017,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 down 0.1, then B 3.017,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 left 0.1, then B 3.013,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 left 0.1, then B 3.013,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 left 0.1, then R2 wall 3.937,3.318 out 0.1 > refused invalid_room_geometry
+pairs/two-c2: B 5,3.239 right 0.1, then B 5.1,3.239 down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 right 0.1, then B 3.011,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 right 0.1, then B 3.011,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 right 0.1, then R2 5,3.428 down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 right 0.1, then R2 5,3.428 left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 right 0.1, then R2 5,3.44 up 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 5,3.239 right 0.1, then R2 5,3.44 right 0.1 > refused binding_thickness_mismatch
+pairs/two-c2: B 5,3.239 right 0.1, then R2 wall 6.5,3.62 out 0.1 > refused invalid_room_geometry
+pairs/two-c2: B 3.012,3s up 0.1, then B 3.024,3.001s up 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 3.012,3s up 0.1, then B wall 1.506,2.95 out 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 3.012,3s up 0.1, then R2 3,3.2 up 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 3.012,3s up 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 3.012,3s right 0.1, then B 3.024,3.001s up 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 3.012,3s right 0.1, then B 3.024,3.001s right 0.1 > refused binding_thickness_mismatch
+pairs/two-c2: B 3.012,3s right 0.1, then B 3.112,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 3.012,3s right 0.1, then B 0,3 down 0.1 > refused invalid_room_geometry
+pairs/two-c2: B 3.012,3s right 0.1, then B wall 4.012,3.12 in 0.1 > refused opening_cut_requires_confirmation
+pairs/two-c2: B 3.012,3s right 0.1, then B wall 3.068,3.001 in 0.1 > refused invalid_room_geometry
+pairs/two-c2: B 3.012,3s right 0.1, then B wall 3.068,3.001 out 0.1 > refused invalid_room_geometry
+pairs/two-c2: B 3.012,3s right 0.1, then B wall 1.556,3 in 0.1 > refused invalid_room_geometry
+pairs/two-c2: B 3.012,3s right 0.1, then B wall 1.556,3 out 0.1 > refused invalid_room_geometry
+pairs/two-c2: B 3.012,3s right 0.1, then R2 3,3.2 up 0.1 > refused invalid_room_geometry
+pairs/two-c2: B 3.012,3s right 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 3.012,3s right 0.1, then R2 wall 3.988,3.319 out 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 3.012,3s right 0.1, then R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 up 0.1, then B 3.015,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 up 0.1, then B 3.015,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 up 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 down 0.1, then B 3.009,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 down 0.1, then B 3.009,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 down 0.1, then B 3.009,3s right 0.1 > refused invalid_room_geometry
+pairs/two-c2: B 0,3 down 0.1, then R2 3,3.2 left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 down 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 down 0.1, then R2 wall 3.988,3.319 out 0.1 > refused invalid_room_geometry
+pairs/two-c2: B 0,3 left 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 left 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 left 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 right 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 right 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B 0,3 right 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 2.5,0 in 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 2.5,0 in 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 2.5,0 in 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 2.5,0 out 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 2.5,0 out 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 2.5,0 out 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 5,1.619 in 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 5,1.619 in 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 5,1.619 in 0.1, then R2 4.876,3.425s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 5,1.619 out 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 5,1.619 out 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 5,1.619 out 0.1, then R2 5.076,3.449s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 4.012,3.12 in 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-c2: B wall 4.012,3.12 out 0.1, then B 3,3.099s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 1.506,3 in 0.1, then B 3.012,3s up 0.1 > refused invalid_room_geometry
+pairs/two-c2: B wall 1.506,3 in 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 1.506,3 in 0.1, then B 3.012,2.9 down 0.1 > refused invalid_room_geometry
+pairs/two-c2: B wall 1.506,3 in 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 1.506,3 out 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 1.506,3 out 0.1, then B 2.8,3 down 0.1 > refused invalid_room_geometry
+pairs/two-c2: B wall 1.506,3 out 0.1, then B 2.8,3.1 up 0.1 > refused invalid_room_geometry
+pairs/two-c2: B wall 1.506,3 out 0.1, then B wall 4.012,3.12 out 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 1.506,3 out 0.1, then B wall 2.906,3 out 0.1 > refused invalid_room_geometry
+pairs/two-c2: B wall 1.506,3 out 0.1, then R2 3,3.2 down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 1.506,3 out 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 0,1.5 in 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 0,1.5 in 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 0,1.5 in 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 0,1.5 out 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 0,1.5 out 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: B wall 0,1.5 out 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 up 0.1, then B 2.8,2.87s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 up 0.1, then B 2.8,2.87s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 up 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 3,3.2 up 0.1, then R2 4.972,3.376s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 down 0.1, then B 3,3.099s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 down 0.1, then R2 4.98,3.498s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 left 0.1, then B 2.912,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 left 0.1, then B 2.912,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 left 0.1, then R2 4.977,3.444s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 right 0.1, then B 3.112,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 right 0.1, then B 3.112,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 right 0.1, then R2 4.976,3.43s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,3.2 right 0.1, then R2 wall 4.038,3.315 out 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 4.976,3.437s up 0.1, then B 4.99,3.138s up 0.1 > refused opening_cut_requires_confirmation
+pairs/two-c2: R2 4.976,3.437s up 0.1, then B 4.99,3.138s down 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 4.976,3.437s up 0.1, then B 4.99,3.138s right 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 4.976,3.437s up 0.1, then B 3.007,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 4.976,3.437s up 0.1, then B 3.007,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 4.976,3.437s up 0.1, then B wall 4.995,3.138 out 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 4.976,3.437s down 0.1, then B 3.017,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 4.976,3.437s down 0.1, then B 3.017,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 4.976,3.437s down 0.1, then R2 4.976,3.537s up 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 4.976,3.437s down 0.1, then R2 4.976,3.537s right 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 4.976,3.437s right 0.1, then B 3.011,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 4.976,3.437s right 0.1, then B 3.011,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 4.976,3.437s right 0.1, then R2 5.076,3.437s up 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 4.976,3.437s right 0.1, then R2 5.076,3.437s right 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 up 0.1, then B 3.01,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 up 0.1, then B 3.01,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 up 0.1, then R2 4.98,3.398s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 down 0.1, then B 3.014,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 down 0.1, then B 3.014,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 down 0.1, then R2 4.972,3.476s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 left 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 left 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 left 0.1, then R2 4.976,3.442s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 right 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 right 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,3.8 right 0.1, then R2 4.977,3.433s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 up 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 up 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 up 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 down 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 down 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 down 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 left 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 left 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 left 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 right 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 right 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 8,6.2 right 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 up 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 up 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 up 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 down 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 down 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 down 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 left 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 left 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 left 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 left 0.1, then R2 wall 3.988,3.319 out 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 3,6.2 right 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 right 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 3,6.2 right 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 3.988,3.319 out 0.1, then B 2.8,2.874s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 3.988,3.319 out 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 wall 6.488,3.619 in 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 6.488,3.619 in 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 6.488,3.619 in 0.1, then R2 wall 4.97,3.487 in 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 wall 6.488,3.619 out 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 6.488,3.619 out 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 8,5 in 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 8,5 in 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 8,5 in 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 8,5 out 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 8,5 out 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 8,5 out 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 5.5,6.2 in 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 5.5,6.2 in 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 5.5,6.2 in 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 5.5,6.2 out 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 5.5,6.2 out 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 5.5,6.2 out 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 3,4.7 in 0.1, then B 3.012,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 3,4.7 in 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 3,4.7 in 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-c2: R2 wall 3,4.7 out 0.1, then B 3.012,3s left 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 wall 3,4.7 out 0.1, then B 2.9,3s right 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 wall 3,4.7 out 0.1, then B wall 2.95,3 in 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 wall 3,4.7 out 0.1, then R2 2.9,3.2 up 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 wall 3,4.7 out 0.1, then R2 2.9,3.2 right 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 wall 3,4.7 out 0.1, then R2 3,3.2s left 0.1 > refused invalid_room_geometry
+pairs/two-c2: R2 wall 3,4.7 out 0.1, then R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 0,0 up 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 0,0 down 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 0,0 left 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 0,0 right 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 5,0 up 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 5,0 down 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 5,0 left 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 5,0 right 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 5,2.96 up 0.1, then B 2.993,3s left 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 5,2.96 up 0.1, then R2 5,3.06 down 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 5,2.96 left 0.1, then R2 5,3.16 left 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B 5,2.96 right 0.1, then B 5.1,2.96 right 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 5,2.96 right 0.1, then B wall 5.05,1.48 out 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 5,2.96 right 0.1, then R2 5.2,3.158 left 0.1 > refused invalid_binding
+pairs/two-up0.1: B 5,2.96 right 0.1, then R2 5.2,3.156 left 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 5,2.96 right 0.1, then R2 wall 4.053,3.18 out 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B 5,2.96 right 0.1, then R2 wall 5.2,3.157 out 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 2.998,3s up 0.1, then B 5,2.96 right 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 2.998,3s up 0.1, then B 2.998,2.9s right 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B 2.998,3s up 0.1, then R2 3,3.1 left 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 2.998,3s up 0.1, then R2 4.999,3.16s left 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B 2.998,3s down 0.1, then B 2.998,3.1s up 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 2.998,3s down 0.1, then B 2.998,3.1s left 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 2.998,3s down 0.1, then R2 5.009,3.16s right 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 2.998,3s left 0.1, then B 2.898,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 2.998,3s left 0.1, then B wall 5,1.48 out 0.1 > refused uncovered_edge
+pairs/two-up0.1: B 2.998,3s left 0.1, then R2 5.004,3.16s down 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 2.998,3s left 0.1, then R2 5.004,3.16s left 0.1 > refused uncovered_edge
+pairs/two-up0.1: B 2.998,3s right 0.1, then B 5,2.96 down 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 2.998,3s right 0.1, then B 3.098,3s up 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 2.998,3s right 0.1, then B wall 5,1.48 out 0.1 > refused uncovered_edge
+pairs/two-up0.1: B 2.998,3s right 0.1, then R2 3,3.202 left 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 2.998,3s right 0.1, then R2 3.102,3.2s up 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B 2.998,3s right 0.1, then R2 3.102,3.2s down 0.1 > refused opening_cut_requires_confirmation
+pairs/two-up0.1: B 2.998,3s right 0.1, then R2 wall 3.051,3.201 out 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B 0,3 down 0.1, then B 2.995,3s right 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B 0,3 left 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B 0,3 right 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B wall 2.5,0 in 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B wall 2.5,0 out 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B wall 5,1.48 in 0.1, then R2 4.904,3.162s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B wall 5,1.48 out 0.1, then R2 5.104,3.158s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B wall 3.999,2.98 in 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B wall 3.999,2.98 out 0.1, then B 3,3.1s up 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B wall 3.999,2.98 out 0.1, then B 3,3 down 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B wall 3.999,2.98 out 0.1, then R2 5.2,3.256 up 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B wall 3.999,2.98 out 0.1, then R2 5.2,3.156 down 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B wall 1.499,3 in 0.1, then B 2.998,3s up 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B wall 1.499,3 in 0.1, then B 2.998,2.9 down 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B wall 1.499,3 in 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B wall 1.499,3 out 0.1, then B 2.998,3s up 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B wall 1.499,3 out 0.1, then B 2.8,3 down 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B wall 1.499,3 out 0.1, then B 2.8,3.1 up 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B wall 1.499,3 out 0.1, then B wall 3.999,2.98 out 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B wall 1.499,3 out 0.1, then B wall 2.899,3 out 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: B wall 1.499,3 out 0.1, then R2 3,3.2 down 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: B wall 1.499,3 out 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B wall 0,1.5 in 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: B wall 0,1.5 out 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 3,3.2 up 0.1, then B 2.8,2.9s down 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 3,3.2 up 0.1, then B 2.8,3 up 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 3,3.2 up 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 3,3.2 left 0.1, then R2 5.004,3.159s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 3,3.2 right 0.1, then R2 5.004,3.161s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then B 5,2.86 up 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then B 5,2.86 down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then B 5,2.86 left 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then B 5,2.86 right 0.1 > refused uncovered_edge
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then B 2.994,3s up 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then B 2.994,3s left 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then B wall 3.992,2.93 in 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then B wall 3.992,2.93 out 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then R2 3,3.2 left 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then R2 3.002,3.2s left 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then R2 3.008,3.2s up 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then R2 3.008,3.2s down 0.1 > refused opening_cut_requires_confirmation
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then R2 3.008,3.2s right 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then R2 5.004,3.06s right 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then R2 wall 3.005,3.2 out 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then R2 wall 4.006,3.13 in 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s up 0.1, then R2 wall 4.006,3.13 out 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then B 5,2.958 down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then B 4.9,2.96s up 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then B 4.9,2.96s down 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then B 4.9,2.96s left 0.1 > refused opening_cut_requires_confirmation
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then B 4.9,2.96s right 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then B 2.998,3s up 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then B 2.998,3s left 0.1 > refused uncovered_edge
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then B 0,3 down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then B wall 4.95,2.959 out 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then B wall 3.949,2.98 in 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then R2 3,3.2 left 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then R2 4.904,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then R2 8,3.1 left 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s left 0.1, then R2 wall 3.953,3.18 out 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s right 0.1, then B 5,2.962 down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s right 0.1, then B 2.998,3s up 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s right 0.1, then B 2.998,3s left 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s right 0.1, then B 0,3 down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s right 0.1, then B wall 3.999,2.981 in 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s right 0.1, then R2 3,3.2 left 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 5.004,3.16s right 0.1, then R2 5.104,3.16s up 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: R2 5.004,3.16s right 0.1, then R2 wall 4.003,3.181 out 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 8,3.1 up 0.1, then R2 5.008,3.12s down 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: R2 8,3.1 left 0.1, then R2 5.004,3.159s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 8,3.1 right 0.1, then R2 5.004,3.161s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 8,6.2 up 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 8,6.2 down 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 8,6.2 left 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 8,6.2 right 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 3,6.2 up 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 3,6.2 down 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 3,6.2 left 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 3,6.2 right 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 wall 4.003,3.18 in 0.1, then R2 5.2,3.256 up 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 wall 4.003,3.18 in 0.1, then R2 5.2,3.156 down 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 wall 4.003,3.18 out 0.1, then B 2.8,2.904s down 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: R2 wall 4.003,3.18 out 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 wall 4.003,3.18 out 0.1, then R2 5,3.06 down 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 wall 4.003,3.18 out 0.1, then R2 5,3.06 left 0.1 > refused facing_walls_overlap
+pairs/two-up0.1: R2 wall 4.003,3.18 out 0.1, then R2 5,3.16 up 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 wall 6.502,3.13 in 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 wall 6.502,3.13 in 0.1, then R2 wall 5.005,3.21 in 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 wall 6.502,3.13 out 0.1, then R2 5.2,3.056 up 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 wall 8,4.65 in 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 wall 8,4.65 out 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 wall 5.5,6.2 in 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 wall 5.5,6.2 out 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/two-up0.1: R2 wall 3,4.7 in 0.1, then B 2.998,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: R2 wall 3,4.7 in 0.1, then R2 5.004,3.16s down 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: R2 wall 3,4.7 in 0.1, then R2 8,3.1 down 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 wall 3,4.7 out 0.1, then B 5,2.96 down 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: R2 wall 3,4.7 out 0.1, then B 2.998,3s up 0.1 > refused wall_clearance_conflict
+pairs/two-up0.1: R2 wall 3,4.7 out 0.1, then R2 3.002,3.2s up 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 wall 3,4.7 out 0.1, then R2 3.002,3.2s down 0.1 > refused opening_cut_requires_confirmation
+pairs/two-up0.1: R2 wall 3,4.7 out 0.1, then R2 8,3.1 down 0.1 > refused invalid_room_geometry
+pairs/two-up0.1: R2 wall 3,4.7 out 0.1, then R2 wall 2.951,3.201 out 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 0,0 up 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 0,0 down 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 0,0 left 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 0,0 right 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,0 up 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,0 down 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,0 left 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,0 right 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,3.04 up 0.1, then R2 5,3.14 down 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 5,3.04 up 0.1, then R2 5,3.24 up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 5,3.04 down 0.1, then B 3.007,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,3.04 down 0.1, then B 3.007,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,3.04 left 0.1, then R2 wall 3.948,3.22 out 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 5,3.04 right 0.1, then B 5.1,3.04 down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,3.04 right 0.1, then R2 3,3.2 up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,3.04 right 0.1, then R2 5,3.238 down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,3.04 right 0.1, then R2 5,3.238 left 0.1 > refused binding_thickness_mismatch
+pairs/two-down0.1: B 5,3.04 right 0.1, then R2 5,3.24 up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,3.04 right 0.1, then R2 5,3.24 left 0.1 > refused facing_walls_overlap
+pairs/two-down0.1: B 5,3.04 right 0.1, then R2 5,3.24 right 0.1 > refused binding_thickness_mismatch
+pairs/two-down0.1: B 5,3.04 right 0.1, then R2 8,3.3 up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 5,3.04 right 0.1, then R2 wall 6.5,3.27 out 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 3.002,3s up 0.1, then B wall 1.501,2.95 out 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s up 0.1, then R2 3,3.2 up 0.1 > refused binding_thickness_mismatch
+pairs/two-down0.1: B 3.002,3s up 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then B 5,3.04 up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then B 3.004,3s up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then B 3.004,3s right 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then B 3.002,3.1s down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then B 3.002,3.1s left 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 3.002,3s down 0.1, then B 3.002,3.1s right 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then B 0,3 down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then B wall 3.003,3.05 out 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then R2 3,3.2 up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then R2 3,3.2 left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then R2 4.996,3.24s up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then R2 8,3.3 up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then R2 wall 3.998,3.22 out 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s down 0.1, then R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s left 0.1, then B 3.004,3s right 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s left 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s left 0.1, then R2 4.996,3.24s right 0.1 > refused binding_thickness_mismatch
+pairs/two-down0.1: B 3.002,3s left 0.1, then R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s right 0.1, then B 5,3.04 up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 3.002,3s right 0.1, then B 3.004,3s up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s right 0.1, then B 3.004,3s right 0.1 > refused binding_thickness_mismatch
+pairs/two-down0.1: B 3.002,3s right 0.1, then B 3.102,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s right 0.1, then B 0,3 down 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 3.002,3s right 0.1, then B wall 3.053,3 in 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 3.002,3s right 0.1, then B wall 3.053,3 out 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 3.002,3s right 0.1, then B wall 1.551,3 in 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 3.002,3s right 0.1, then B wall 1.551,3 out 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 3.002,3s right 0.1, then R2 3,3.2 up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 3.002,3s right 0.1, then R2 4.996,3.24s up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 3.002,3s right 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 3.002,3s right 0.1, then R2 8,3.3 up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 3.002,3s right 0.1, then R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 0,3 up 0.1, then R2 4.996,3.24s down 0.1 > refused binding_thickness_mismatch
+pairs/two-down0.1: B 0,3 up 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 0,3 down 0.1, then B 2.999,3s right 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B 0,3 down 0.1, then R2 3,3.2 left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 0,3 down 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 0,3 left 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B 0,3 right 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B wall 2.5,0 in 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B wall 2.5,0 out 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B wall 5,1.52 in 0.1, then R2 4.896,3.238s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B wall 5,1.52 out 0.1, then R2 5.096,3.242s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B wall 4.002,3.02 in 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B wall 4.002,3.02 out 0.1, then B 3,3.1s up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B wall 4.002,3.02 out 0.1, then B 3,3 down 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B wall 4.002,3.02 out 0.1, then R2 5.2,3.344 up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B wall 4.002,3.02 out 0.1, then R2 5.2,3.244 down 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B wall 1.501,3 in 0.1, then B 3.002,3s up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B wall 1.501,3 in 0.1, then B 3.002,2.9 down 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B wall 1.501,3 in 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B wall 1.501,3 out 0.1, then B 2.8,3 down 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B wall 1.501,3 out 0.1, then B 2.8,3.1 up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B wall 1.501,3 out 0.1, then B wall 4.002,3.02 out 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B wall 1.501,3 out 0.1, then B wall 2.901,3 out 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: B wall 1.501,3 out 0.1, then R2 3,3.2 down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B wall 1.501,3 out 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B wall 0,1.5 in 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: B wall 0,1.5 out 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 3,3.2 up 0.1, then B 2.8,2.892s down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 3,3.2 up 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 3,3.2 up 0.1, then R2 4.992,3.18s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 3,3.2 down 0.1, then B 3,3.1s up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 3,3.2 down 0.1, then B 3,3 down 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 3,3.2 left 0.1, then R2 4.996,3.241s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 3,3.2 right 0.1, then R2 4.996,3.239s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 4.996,3.24s up 0.1, then B 4.99,2.94s up 0.1 > refused opening_cut_requires_confirmation
+pairs/two-down0.1: R2 4.996,3.24s up 0.1, then B 4.99,2.94s down 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 4.996,3.24s up 0.1, then B 4.99,2.94s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 4.996,3.24s up 0.1, then B wall 4.995,2.94 out 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 4.996,3.24s up 0.1, then R2 4.996,3.14s down 0.1 > refused invalid_binding_extent
+pairs/two-down0.1: R2 4.996,3.24s down 0.1, then B 5,3.14 right 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 4.996,3.24s down 0.1, then B 3.007,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 4.996,3.24s down 0.1, then B 3.007,3s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 4.996,3.24s down 0.1, then R2 4.996,3.34s up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 4.996,3.24s down 0.1, then R2 4.996,3.34s left 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 4.996,3.24s down 0.1, then R2 4.996,3.34s right 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 4.996,3.24s right 0.1, then R2 5.096,3.24s up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 8,3.3 down 0.1, then B 3.004,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 8,3.3 down 0.1, then R2 4.992,3.28s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 8,3.3 left 0.1, then R2 4.996,3.241s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 8,3.3 right 0.1, then R2 4.996,3.239s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 8,6.2 up 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 8,6.2 down 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 8,6.2 left 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 8,6.2 right 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 3,6.2 up 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 3,6.2 down 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 3,6.2 left 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 3,6.2 right 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 wall 3.998,3.22 in 0.1, then R2 5.2,3.344 up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 3.998,3.22 in 0.1, then R2 5.2,3.244 down 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 3.998,3.22 out 0.1, then B 2.8,2.896s down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 wall 3.998,3.22 out 0.1, then B 2.8,3 right 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 3.998,3.22 out 0.1, then R2 5,3.14 down 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 3.998,3.22 out 0.1, then R2 5,3.24 up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 6.498,3.27 in 0.1, then B 5,3.04 down 0.1 > refused binding_thickness_mismatch
+pairs/two-down0.1: R2 wall 6.498,3.27 in 0.1, then R2 wall 4.995,3.29 in 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 6.498,3.27 out 0.1, then B 5,3.04 up 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 wall 8,4.75 in 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 wall 8,4.75 out 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 wall 5.5,6.2 in 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 wall 5.5,6.2 out 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 wall 3,4.7 in 0.1, then B 3.002,3s down 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 wall 3,4.7 in 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/two-down0.1: R2 wall 3,4.7 in 0.1, then R2 8,3.3 up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 3,4.7 out 0.1, then B 3.002,3s left 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 3,4.7 out 0.1, then B 2.9,3s up 0.1 > refused binding_thickness_mismatch
+pairs/two-down0.1: R2 wall 3,4.7 out 0.1, then B 2.9,3s right 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 3,4.7 out 0.1, then B wall 2.95,3 in 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 3,4.7 out 0.1, then R2 2.9,3.2 up 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 3,4.7 out 0.1, then R2 2.9,3.2 right 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 3,4.7 out 0.1, then R2 3,3.2s left 0.1 > refused invalid_room_geometry
+pairs/two-down0.1: R2 wall 3,4.7 out 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 5,0 right 0.1, then B 5,3 down 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 5,3 up 0.1, then B 2.998,2.94s up 0.1 > refused binding_thickness_mismatch
+pairs/thin-square: B 5,3 up 0.1, then R2 5,3 down 0.1 > refused invalid_room_geometry
+pairs/thin-square: B 5,3 up 0.1, then R2 5,3.1s up 0.1 > refused invalid_room_geometry
+pairs/thin-square: B 5,3 down 0.1, then B 5,0 right 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 5,3 down 0.1, then B 3.002,3.06s right 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 5,3 down 0.1, then B wall 5,1.55 out 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 5,3 down 0.1, then R2 5.3,3.206 left 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 5,3 left 0.1, then B 4.9,3 down 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 3,3s up 0.1, then B 3,2.9s right 0.1 > refused invalid_room_geometry
+pairs/thin-square: B 3,3s up 0.1, then B wall 5,1.5 out 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 3,3s up 0.1, then R2 3,3 left 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 3,3s up 0.1, then R2 4.998,3.1s up 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 3,3s up 0.1, then R2 wall 3,4.55 out 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 3,3s down 0.1, then B 3,3.1s down 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 3,3s down 0.1, then R2 5.002,3.1s up 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 3,3s down 0.1, then R2 5.002,3.1s down 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 0,3 up 0.1, then B 3.002,2.96s right 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 0,3 up 0.1, then B wall 5,1.5 out 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 0,3 up 0.1, then R2 4.999,3.1s up 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B 0,3 down 0.1, then B 2.998,3.04s up 0.1 > refused binding_thickness_mismatch
+pairs/thin-square: B 0,3 down 0.1, then B 2.998,3.04s down 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B wall 4,3 in 0.1, then B 2.7,2.9 down 0.1 > refused invalid_room_geometry
+pairs/thin-square: B wall 4,3 in 0.1, then B 2.7,2.9 right 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B wall 4,3 in 0.1, then B 2.7,3 up 0.1 > refused invalid_room_geometry
+pairs/thin-square: B wall 4,3 out 0.1, then B 5,0 right 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B wall 4,3 out 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/thin-square: B wall 4,3 out 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
+pairs/thin-square: B wall 4,3 out 0.1, then B wall 4,3.1 in 0.1 > refused unanchored_opening
+pairs/thin-square: B wall 4,3 out 0.1, then R2 5.3,3.2 up 0.1 > refused invalid_room_geometry
+pairs/thin-square: B wall 4,3 out 0.1, then R2 5.3,3.2 left 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B wall 4,3 out 0.1, then R2 5.3,3.1 down 0.1 > refused invalid_room_geometry
+pairs/thin-square: B wall 1.5,3 in 0.1, then B 3,3s up 0.1 > refused invalid_room_geometry
+pairs/thin-square: B wall 1.5,3 in 0.1, then B 3,2.9 down 0.1 > refused invalid_room_geometry
+pairs/thin-square: B wall 1.5,3 in 0.1, then B wall 4,3 in 0.1 > refused unanchored_opening
+pairs/thin-square: B wall 1.5,3 out 0.1, then B 2.7,3 down 0.1 > refused invalid_room_geometry
+pairs/thin-square: B wall 1.5,3 out 0.1, then B 2.7,3 right 0.1 > refused wall_clearance_conflict
+pairs/thin-square: B wall 1.5,3 out 0.1, then B 2.7,3.1 up 0.1 > refused invalid_room_geometry
+pairs/thin-square: B wall 1.5,3 out 0.1, then R2 3,6.1 left 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 3,3.1 up 0.1, then B 2.7,2.894 right 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 3,3.1 up 0.1, then R2 4.998,3.04s left 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 3,3.1 up 0.1, then R2 3,6.1 left 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 3,3.1 up 0.1, then R2 wall 3,4.55 out 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 3,3.1 down 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 3,3.1 down 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 3,3.1 down 0.1, then R2 5.002,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/thin-square: R2 3,3.1 right 0.1, then R2 3.1,3.1 up 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 5,3.1s up 0.1, then B 2.998,3s up 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 5,3.1s up 0.1, then B 2.998,3s down 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 5,3.1s up 0.1, then R2 5,3s up 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 5,3.1s up 0.1, then R2 5,3s down 0.1 > refused opening_cut_requires_confirmation
+pairs/thin-square: R2 5,3.1s down 0.1, then B 5,3.1 right 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 5,3.1s down 0.1, then B 3.002,3s down 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 5,3.1s down 0.1, then B wall 5,1.55 out 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 5,3.1s down 0.1, then R2 5,3.2s left 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 5,3.1s down 0.1, then R2 wall 3,4.6 out 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 8,3.1 up 0.1, then R2 5.002,3.06s up 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 8,3.1 up 0.1, then R2 5.002,3.06s down 0.1 > refused binding_thickness_mismatch
+pairs/thin-square: R2 8,3.1 down 0.1, then B 3.001,3s down 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 8,3.1 down 0.1, then R2 4.998,3.14s left 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 8,3.1 down 0.1, then R2 wall 3,4.6 out 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 3,6.1 left 0.1, then R2 3,3.1 up 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 wall 4,3.1 in 0.1, then R2 5.3,3.2 up 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 wall 4,3.1 in 0.1, then R2 5.3,3.2 left 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 wall 4,3.1 in 0.1, then R2 5.3,3.1 down 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 wall 4,3.1 out 0.1, then B 2.7,2.9 down 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 wall 4,3.1 out 0.1, then B 2.7,2.9 right 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 wall 4,3.1 out 0.1, then B 2.7,3 up 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 wall 4,3.1 out 0.1, then R2 5,3 down 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 wall 4,3.1 out 0.1, then R2 5,3.1s up 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 wall 4,3.1 out 0.1, then R2 3,6.1 left 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 wall 6.5,3.1 in 0.1, then R2 5,3.1s down 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 wall 6.5,3.1 in 0.1, then R2 5,3.2 up 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 wall 6.5,3.1 out 0.1, then B 5,0 right 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 wall 6.5,3.1 out 0.1, then R2 5.3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/thin-square: R2 wall 6.5,3.1 out 0.1, then R2 5.3,3.1 left 0.1 > refused wall_clearance_conflict
+pairs/thin-square: R2 wall 6.5,3.1 out 0.1, then R2 5.3,3 down 0.1 > refused invalid_room_geometry
+pairs/usual-square: B 5,3 up 0.1, then R2 5,3.1 down 0.1 > refused invalid_room_geometry
+pairs/usual-square: B 5,3 up 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
+pairs/usual-square: B 5,3 down 0.1, then B 3.004,3.06s right 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 5,3 down 0.1, then R2 5.3,3.306 left 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 5,3 left 0.1, then B wall 3.95,3 out 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 3,3s up 0.1, then B 3,2.9s right 0.1 > refused invalid_room_geometry
+pairs/usual-square: B 3,3s up 0.1, then B wall 5,1.5 out 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 3,3s up 0.1, then R2 3,3.1 left 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 3,3s up 0.1, then R2 wall 3,4.65 out 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 3,3s down 0.1, then B 3,3.1s up 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 3,3s down 0.1, then B 3,3.1s down 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 3,3s down 0.1, then B 3,3.1s left 0.1 > refused binding_thickness_mismatch
+pairs/usual-square: B 3,3s down 0.1, then R2 5.005,3.2s up 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 3,3s down 0.1, then R2 5.005,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 3,3s down 0.1, then R2 5.005,3.2s left 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 3,3s down 0.1, then R2 5.005,3.2s right 0.1 > refused binding_thickness_mismatch
+pairs/usual-square: B 0,3 up 0.1, then B 3.004,2.96s right 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 0,3 up 0.1, then B wall 5,1.5 out 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B 0,3 down 0.1, then B 2.996,3.04s up 0.1 > refused binding_thickness_mismatch
+pairs/usual-square: B 0,3 down 0.1, then B 2.996,3.04s down 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B wall 4,3 in 0.1, then B 2.7,2.9 down 0.1 > refused invalid_room_geometry
+pairs/usual-square: B wall 4,3 in 0.1, then B 2.7,3 up 0.1 > refused invalid_room_geometry
+pairs/usual-square: B wall 4,3 out 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/usual-square: B wall 4,3 out 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
+pairs/usual-square: B wall 4,3 out 0.1, then R2 5.3,3.3 up 0.1 > refused invalid_room_geometry
+pairs/usual-square: B wall 4,3 out 0.1, then R2 5.3,3.3 left 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B wall 4,3 out 0.1, then R2 5.3,3.2 down 0.1 > refused invalid_room_geometry
+pairs/usual-square: B wall 1.5,3 in 0.1, then B 3,3s up 0.1 > refused invalid_room_geometry
+pairs/usual-square: B wall 1.5,3 in 0.1, then B 3,2.9 down 0.1 > refused invalid_room_geometry
+pairs/usual-square: B wall 1.5,3 out 0.1, then B 2.7,3 down 0.1 > refused invalid_room_geometry
+pairs/usual-square: B wall 1.5,3 out 0.1, then B 2.7,3 right 0.1 > refused wall_clearance_conflict
+pairs/usual-square: B wall 1.5,3 out 0.1, then B 2.7,3.1 up 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 3,3.2 up 0.1, then B 2.7,2.894 right 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 3,3.2 up 0.1, then R2 4.996,3.14s left 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 3,3.2 down 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 3,3.2 down 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 3,3.2 right 0.1, then R2 wall 4.05,3.2 out 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 5,3.2s up 0.1, then B 2.995,3s up 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 5,3.2s up 0.1, then B 2.995,3s down 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 5,3.2s up 0.1, then B 2.995,3s left 0.1 > refused binding_thickness_mismatch
+pairs/usual-square: R2 5,3.2s up 0.1, then R2 5,3.1s up 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 5,3.2s up 0.1, then R2 5,3.1s down 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 5,3.2s up 0.1, then R2 5,3.1s left 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 5,3.2s up 0.1, then R2 5,3.1s right 0.1 > refused binding_thickness_mismatch
+pairs/usual-square: R2 5,3.2s down 0.1, then B 5,3.1 right 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 5,3.2s down 0.1, then B wall 5,1.55 out 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 5,3.2s down 0.1, then R2 5,3.3s left 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 5,3.2s down 0.1, then R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 8,3.2 up 0.1, then R2 5.004,3.16s up 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 8,3.2 up 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/usual-square: R2 8,3.2 down 0.1, then R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 8,3.2 down 0.1, then R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 wall 4,3.2 in 0.1, then R2 5.3,3.3 up 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 wall 4,3.2 in 0.1, then R2 5.3,3.2 down 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 wall 4,3.2 out 0.1, then B 2.7,2.9 down 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 wall 4,3.2 out 0.1, then B 2.7,2.9 right 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 wall 4,3.2 out 0.1, then B 2.7,3 up 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 wall 4,3.2 out 0.1, then R2 5,3.1 down 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 wall 4,3.2 out 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 wall 6.5,3.2 in 0.1, then R2 5,3.2s down 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 wall 6.5,3.2 in 0.1, then R2 5,3.3 up 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 wall 6.5,3.2 out 0.1, then R2 5.3,3.2 up 0.1 > refused invalid_room_geometry
+pairs/usual-square: R2 wall 6.5,3.2 out 0.1, then R2 5.3,3.2 left 0.1 > refused wall_clearance_conflict
+pairs/usual-square: R2 wall 6.5,3.2 out 0.1, then R2 5.3,3.1 down 0.1 > refused invalid_room_geometry
+pairs/thick-square: B 5,3 up 0.1, then B wall 3.992,2.92 out 0.1 > refused invalid_room_geometry
+pairs/thick-square: B 5,3 up 0.1, then R2 5,3.3 down 0.1 > refused invalid_room_geometry
+pairs/thick-square: B 5,3 up 0.1, then R2 5,3.4s up 0.1 > refused invalid_room_geometry
+pairs/thick-square: B 3,3s up 0.1, then B 3,2.9s right 0.1 > refused invalid_room_geometry
+pairs/thick-square: B 3,3s down 0.1, then B 3,3.1s left 0.1 > refused binding_thickness_mismatch
+pairs/thick-square: B 3,3s down 0.1, then R2 5.01,3.4s right 0.1 > refused binding_thickness_mismatch
+pairs/thick-square: B 0,3 down 0.1, then B 2.992,3.04s up 0.1 > refused invalid_binding
+pairs/thick-square: B wall 4,3 in 0.1, then B 2.8,2.9 down 0.1 > refused invalid_room_geometry
+pairs/thick-square: B wall 4,3 in 0.1, then B 2.8,3 up 0.1 > refused invalid_room_geometry
+pairs/thick-square: B wall 4,3 out 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/thick-square: B wall 4,3 out 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
+pairs/thick-square: B wall 4,3 out 0.1, then R2 5.2,3.5 up 0.1 > refused invalid_room_geometry
+pairs/thick-square: B wall 4,3 out 0.1, then R2 5.2,3.4 down 0.1 > refused invalid_room_geometry
+pairs/thick-square: B wall 1.5,3 in 0.1, then B 3,3s up 0.1 > refused invalid_room_geometry
+pairs/thick-square: B wall 1.5,3 in 0.1, then B 3,2.9 down 0.1 > refused invalid_room_geometry
+pairs/thick-square: B wall 1.5,3 out 0.1, then B 2.8,3 down 0.1 > refused invalid_room_geometry
+pairs/thick-square: B wall 1.5,3 out 0.1, then B 2.8,3.1 up 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 3,3.4 down 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 3,3.4 down 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 3,3.4 down 0.1, then R2 wall 4.008,3.48 out 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 5,3.4s up 0.1, then B 2.99,3s left 0.1 > refused binding_thickness_mismatch
+pairs/thick-square: R2 5,3.4s up 0.1, then R2 5,3.3s down 0.1 > refused opening_cut_requires_confirmation
+pairs/thick-square: R2 5,3.4s up 0.1, then R2 5,3.3s right 0.1 > refused binding_thickness_mismatch
+pairs/thick-square: R2 5,3.4s down 0.1, then R2 5,3.5s left 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 wall 4,3.4 in 0.1, then R2 5.2,3.5 up 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 wall 4,3.4 in 0.1, then R2 5.2,3.4 down 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 wall 4,3.4 out 0.1, then B 2.8,2.9 down 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 wall 4,3.4 out 0.1, then B 2.8,3 up 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 wall 4,3.4 out 0.1, then R2 5,3.3 down 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 wall 4,3.4 out 0.1, then R2 5,3.4s up 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 wall 6.5,3.4 in 0.1, then R2 5,3.4s down 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 wall 6.5,3.4 in 0.1, then R2 5,3.5 up 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 wall 6.5,3.4 out 0.1, then R2 5.2,3.4 up 0.1 > refused invalid_room_geometry
+pairs/thick-square: R2 wall 6.5,3.4 out 0.1, then R2 5.2,3.3 down 0.1 > refused invalid_room_geometry
+pairs/own-square: B 5,3 up 0.1, then B wall 3.998,2.92 out 0.1 > refused invalid_room_geometry
+pairs/own-square: B 5,3 up 0.1, then R2 5,3.1 down 0.1 > refused invalid_room_geometry
+pairs/own-square: B 5,3 up 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
+pairs/own-square: B 5,3 down 0.1, then B 3.004,3.06s right 0.1 > refused wall_clearance_conflict
+pairs/own-square: B 3,3s up 0.1, then B 3,2.9s left 0.1 > refused wall_clearance_conflict
+pairs/own-square: B 3,3s up 0.1, then B 3,2.9s right 0.1 > refused invalid_room_geometry
+pairs/own-square: B 3,3s up 0.1, then R2 3,3.1 left 0.1 > refused wall_clearance_conflict
+pairs/own-square: B 3,3s up 0.1, then R2 4.995,3.2s up 0.1 > refused wall_clearance_conflict
+pairs/own-square: B 3,3s up 0.1, then R2 4.995,3.2s right 0.1 > refused wall_clearance_conflict
+pairs/own-square: B 3,3s up 0.1, then R2 wall 3,4.65 out 0.1 > refused wall_clearance_conflict
+pairs/own-square: B 3,3s down 0.1, then B 3,3.1s up 0.1 > refused wall_clearance_conflict
+pairs/own-square: B 3,3s down 0.1, then B 3,3.1s left 0.1 > refused binding_thickness_mismatch
+pairs/own-square: B 3,3s down 0.1, then R2 5.005,3.2s right 0.1 > refused binding_thickness_mismatch
+pairs/own-square: B 3,3s right 0.1, then B 3.1,3s up 0.1 > refused wall_clearance_conflict
+pairs/own-square: B 0,3 up 0.1, then B 3.004,2.96s right 0.1 > refused wall_clearance_conflict
+pairs/own-square: B 0,3 down 0.1, then B 3,3.04s up 0.1 > refused binding_thickness_mismatch
+pairs/own-square: B wall 4,3 in 0.1, then B 2.7,2.9 down 0.1 > refused invalid_room_geometry
+pairs/own-square: B wall 4,3 in 0.1, then B 2.7,3 up 0.1 > refused invalid_room_geometry
+pairs/own-square: B wall 4,3 out 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/own-square: B wall 4,3 out 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
+pairs/own-square: B wall 4,3 out 0.1, then R2 5.2,3.3 up 0.1 > refused invalid_room_geometry
+pairs/own-square: B wall 4,3 out 0.1, then R2 5.2,3.2 down 0.1 > refused invalid_room_geometry
+pairs/own-square: B wall 1.5,3 in 0.1, then B 3,3s up 0.1 > refused invalid_room_geometry
+pairs/own-square: B wall 1.5,3 in 0.1, then B 3,2.9 down 0.1 > refused invalid_room_geometry
+pairs/own-square: B wall 1.5,3 out 0.1, then B 2.7,3 down 0.1 > refused invalid_room_geometry
+pairs/own-square: B wall 1.5,3 out 0.1, then B 2.7,3 right 0.1 > refused wall_clearance_conflict
+pairs/own-square: B wall 1.5,3 out 0.1, then B 2.7,3.1 up 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 3,3.2 up 0.1, then B 2.7,2.894 right 0.1 > refused wall_clearance_conflict
+pairs/own-square: R2 3,3.2 down 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 3,3.2 down 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 3,3.2 down 0.1, then B 0,3 down 0.1 > refused invalid_binding_extent
+pairs/own-square: R2 3,3.2 left 0.1, then B 3,3s up 0.1 > refused wall_clearance_conflict
+pairs/own-square: R2 3,3.2 right 0.1, then R2 wall 4.05,3.2 out 0.1 > refused wall_clearance_conflict
+pairs/own-square: R2 5,3.2s up 0.1, then B 2.995,3s left 0.1 > refused binding_thickness_mismatch
+pairs/own-square: R2 5,3.2s up 0.1, then R2 5,3.1s down 0.1 > refused wall_clearance_conflict
+pairs/own-square: R2 5,3.2s up 0.1, then R2 5,3.1s right 0.1 > refused binding_thickness_mismatch
+pairs/own-square: R2 5,3.2s down 0.1, then B 3.005,3s left 0.1 > refused wall_clearance_conflict
+pairs/own-square: R2 5,3.2s down 0.1, then R2 5,3.3s left 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 5,3.2s down 0.1, then R2 5,3.3s right 0.1 > refused wall_clearance_conflict
+pairs/own-square: R2 5,3.2s down 0.1, then R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+pairs/own-square: R2 8,3.2 up 0.1, then R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+pairs/own-square: R2 8,3.2 down 0.1, then R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+pairs/own-square: R2 wall 4,3.2 in 0.1, then R2 5.2,3.3 up 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 wall 4,3.2 in 0.1, then R2 5.2,3.2 down 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 wall 4,3.2 out 0.1, then B 2.7,2.9 down 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 wall 4,3.2 out 0.1, then B 2.7,2.9 right 0.1 > refused wall_clearance_conflict
+pairs/own-square: R2 wall 4,3.2 out 0.1, then B 2.7,3 up 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 wall 4,3.2 out 0.1, then R2 5,3.1 down 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 wall 4,3.2 out 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 wall 6.5,3.2 in 0.1, then R2 5,3.2s down 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 wall 6.5,3.2 in 0.1, then R2 5,3.3 up 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 wall 6.5,3.2 out 0.1, then R2 5.2,3.2 up 0.1 > refused invalid_room_geometry
+pairs/own-square: R2 wall 6.5,3.2 out 0.1, then R2 5.2,3.1 down 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A 0,1 up 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 up 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 up 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 up 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 down 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 down 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 down 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 down 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 left 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 left 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 left 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 left 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 right 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 right 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 right 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,1 right 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 up 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 up 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 up 0.1, then B 4.2,0.9s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 up 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 down 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 down 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 down 0.1, then B 4.2,1.1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 down 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 left 0.1, then A 3.98,3.407s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 left 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 left 0.1, then B 4.1,1 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A 4,1 left 0.1, then B 4.2,1s left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A 4,1 left 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 right 0.1, then A 4.02,3.393s up 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 right 0.1, then A 4.02,3.393s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 right 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,1 right 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,3.4s right 0.1, then A 4.1,3.4s left 0.1 > refused binding_thickness_mismatch
+pairs/stagger-square: A 4,3.4s right 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,3.4s right 0.1, then B 4.2,0.996s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,3.4s right 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 up 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 up 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 up 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 up 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 down 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 down 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 down 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 down 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 left 0.1, then A 3.92,3.393s up 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 left 0.1, then A 3.92,3.393s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 left 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 left 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 right 0.1, then A 4.08,3.407s left 0.1 > refused uncovered_edge
+pairs/stagger-square: A 4,4 right 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 right 0.1, then B 4.2,0.997s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 4,4 right 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 up 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 up 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 up 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 up 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 down 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 down 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 down 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 down 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 left 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 left 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 left 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 left 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 right 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 right 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 right 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A 0,4 right 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,1 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,1 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,1 in 0.1, then B 4.2,1.1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,1 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,1 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,1 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,1 out 0.1, then B 4.2,0.9s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,1 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 4,2.2 in 0.1, then A 3.9,3.6 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A wall 4,2.2 in 0.1, then A 4,3.6 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A wall 4,2.2 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 4,2.2 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 4,2.2 out 0.1, then A 4.1,3.4 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A wall 4,2.2 out 0.1, then A 4,3.4s right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A wall 4,2.2 out 0.1, then B 4.3,0.8 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A wall 4,2.2 out 0.1, then B 4.2,0.8 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A wall 4,2.2 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 4,2.2 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 4,3.7 in 0.1, then A 4,3.4s left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A wall 4,3.7 in 0.1, then A 3.9,3.4 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A wall 4,3.7 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 4,3.7 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 4,3.7 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 4,3.7 out 0.1, then A 4,3.6 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A wall 4,3.7 out 0.1, then A 4.1,3.6 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: A wall 4,3.7 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 4,3.7 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 4,3.7 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,4 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,4 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,4 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,4 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,4 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,4 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,4 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 2,4 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 0,2.5 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 0,2.5 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 0,2.5 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 0,2.5 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 0,2.5 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 0,2.5 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 0,2.5 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: A wall 0,2.5 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 up 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 up 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 up 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 up 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 down 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 down 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 down 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 down 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 left 0.1, then A 4,3.403s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 left 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 left 0.1, then B 4.129,0.994s right 0.1 > refused binding_thickness_mismatch
+pairs/stagger-square: B 4.2,0 left 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 right 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 right 0.1, then B 4.27,1.006s down 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 right 0.1, then B 4.27,1.006s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,0 right 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 up 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 up 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 up 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 up 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 down 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 down 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 down 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 down 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 left 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 left 0.1, then B 8.135,1.206s down 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 left 0.1, then B 8.135,1.206s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 left 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 right 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 right 0.1, then B 8.265,1.194s left 0.1 > refused uncovered_edge
+pairs/stagger-square: B 8.2,0 right 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,0 right 0.1, then C 8.4,3.403s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,1.2s right 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,1.2s right 0.1, then B 8.3,1.2s left 0.1 > refused binding_thickness_mismatch
+pairs/stagger-square: B 8.2,1.2s right 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,1.2s right 0.1, then C 8.4,3.405s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 up 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 up 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 up 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 up 0.1, then C 8.4,3.3s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 down 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 down 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 down 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 down 0.1, then C 8.4,3.5s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 left 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 left 0.1, then B 8.165,1.194s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 left 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 left 0.1, then C 8.4,3.4s left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B 8.2,3.4 left 0.1, then C 8.3,3.4 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B 8.2,3.4 right 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 right 0.1, then B 8.235,1.206s down 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 right 0.1, then B 8.235,1.206s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 8.2,3.4 right 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 up 0.1, then A 4,3.3s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 up 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 up 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 up 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 down 0.1, then A 4,3.5s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 down 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 down 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 down 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 left 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 left 0.1, then B 4.17,1.006s down 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 left 0.1, then B 4.17,1.006s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 left 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 right 0.1, then A 4.1,3.4 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B 4.2,3.4 right 0.1, then A 4,3.4s right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B 4.2,3.4 right 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 right 0.1, then B 4.229,0.994s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,3.4 right 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,1s left 0.1, then A 4,3.404s left 0.1 > refused invalid_binding
+pairs/stagger-square: B 4.2,1s left 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B 4.2,1s left 0.1, then B 4.1,1s right 0.1 > refused binding_thickness_mismatch
+pairs/stagger-square: B 4.2,1s left 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,0 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,0 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,0 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,0 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,0 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,0 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,0 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,0 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 8.2,0.6 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 8.2,0.6 in 0.1, then B 8.1,1.2 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 8.2,0.6 in 0.1, then B 8.2,1.2s left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 8.2,0.6 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 8.2,0.6 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 8.2,0.6 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 8.2,0.6 out 0.1, then B 8.3,1 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 8.2,0.6 out 0.1, then B 8.2,1 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 8.2,0.6 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 8.2,0.6 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 8.2,2.3 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 8.2,2.3 in 0.1, then B 8.2,1 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 8.2,2.3 in 0.1, then B 8.1,1 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 8.2,2.3 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 8.2,2.3 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 8.2,2.3 out 0.1, then B 8.2,1.2s right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 8.2,2.3 out 0.1, then B 8.3,1.2 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 8.2,2.3 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 8.2,2.3 out 0.1, then C 8.4,3.6 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 8.2,2.3 out 0.1, then C 8.5,3.6 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 6.2,3.4 in 0.1, then A 4,3.3s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,3.4 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,3.4 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,3.4 in 0.1, then C 8.4,3.3s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,3.4 out 0.1, then A 4,3.5s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,3.4 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,3.4 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 6.2,3.4 out 0.1, then C 8.4,3.5s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 4.2,2.2 in 0.1, then B 4.3,0.8 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 4.2,2.2 in 0.1, then B 4.2,0.8 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 4.2,2.2 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 4.2,2.2 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 4.2,2.2 out 0.1, then A 3.9,3.6 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 4.2,2.2 out 0.1, then A 4,3.6 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 4.2,2.2 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 4.2,2.2 out 0.1, then B 4.1,1 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 4.2,2.2 out 0.1, then B 4.2,1s left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 4.2,2.2 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 4.2,0.5 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 4.2,0.5 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 4.2,0.5 in 0.1, then B 4.2,1s right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 4.2,0.5 in 0.1, then B 4.3,1 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 4.2,0.5 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 4.2,0.5 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 4.2,0.5 out 0.1, then B 4.2,0.8 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 4.2,0.5 out 0.1, then B 4.1,0.8 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: B wall 4.2,0.5 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: B wall 4.2,0.5 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 up 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 up 0.1, then B 8.2,1.1s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 up 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 up 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 down 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 down 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 down 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 left 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 left 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 left 0.1, then C 8.373,3.393s up 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 left 0.1, then C 8.373,3.393s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 right 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 right 0.1, then B 8.2,1.2s right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: C 8.4,1.2 right 0.1, then B 8.3,1.2 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: C 8.4,1.2 right 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,1.2 right 0.1, then C 8.426,3.407s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 up 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 up 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 up 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 up 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 down 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 down 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 down 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 down 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 left 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 left 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 left 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 left 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 right 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 right 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 right 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,1.2 right 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 up 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 up 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 up 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 up 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 down 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 down 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 down 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 down 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 left 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 left 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 left 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 left 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 right 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 right 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 right 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 12.4,4.2 right 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 up 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 up 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 up 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 up 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 down 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 down 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 down 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 down 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 left 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 left 0.1, then B 8.2,1.197s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 left 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 left 0.1, then C 8.326,3.407s right 0.1 > refused invalid_binding_extent
+pairs/stagger-square: C 8.4,4.2 right 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 right 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 right 0.1, then C 8.473,3.393s up 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,4.2 right 0.1, then C 8.473,3.393s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,3.4s left 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,3.4s left 0.1, then B 8.2,1.195s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,3.4s left 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C 8.4,3.4s left 0.1, then C 8.3,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,1.2 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,1.2 in 0.1, then B 8.2,1.3s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,1.2 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,1.2 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,1.2 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,1.2 out 0.1, then B 8.2,1.1s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,1.2 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,1.2 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 12.4,2.7 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 12.4,2.7 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 12.4,2.7 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 12.4,2.7 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 12.4,2.7 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 12.4,2.7 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 12.4,2.7 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 12.4,2.7 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,4.2 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,4.2 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,4.2 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,4.2 in 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,4.2 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,4.2 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,4.2 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 10.4,4.2 out 0.1, then C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 8.4,3.8 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 8.4,3.8 in 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 8.4,3.8 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 8.4,3.8 in 0.1, then C 8.5,3.4 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: C wall 8.4,3.8 in 0.1, then C 8.4,3.4s right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: C wall 8.4,3.8 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 8.4,3.8 out 0.1, then B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 8.4,3.8 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 8.4,3.8 out 0.1, then C 8.3,3.6 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: C wall 8.4,3.8 out 0.1, then C 8.4,3.6 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: C wall 8.4,2.3 in 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 8.4,2.3 in 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 8.4,2.3 in 0.1, then C 8.4,3.6 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: C wall 8.4,2.3 in 0.1, then C 8.5,3.6 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: C wall 8.4,2.3 out 0.1, then A 4,3.4s left 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 8.4,2.3 out 0.1, then B 8.2,1 left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: C wall 8.4,2.3 out 0.1, then B 8.1,1 right 0.1 > refused invalid_room_geometry
+pairs/stagger-square: C wall 8.4,2.3 out 0.1, then B 4.2,1s right 0.1 > refused wall_clearance_conflict
+pairs/stagger-square: C wall 8.4,2.3 out 0.1, then C 8.4,3.4s left 0.1 > refused invalid_room_geometry
+pairs/stagger-square: C wall 8.4,2.3 out 0.1, then C 8.3,3.4 right 0.1 > refused invalid_room_geometry
+pairs/corner-square: A 5,3 up 0.1, then C 5,3.1 down 0.1 > refused invalid_room_geometry
+pairs/corner-square: A 5,3 up 0.1, then C 5,3.2s up 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 4.1,3 in 0.1, then A 3,2.9 down 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 4.1,3 in 0.1, then A 3,3s up 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 4.1,3 out 0.1, then A 3.2,3.1 up 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 4.1,3 out 0.1, then A 3.2,3.1 left 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 4.1,3 out 0.1, then A 3.2,3s down 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 4.1,3 out 0.1, then C 5.2,3.3 up 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 4.1,3 out 0.1, then C 5.2,3.2 down 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 1.5,3 in 0.1, then A 3.2,3s up 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 1.5,3 in 0.1, then A 3.2,2.9 down 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 1.5,3 out 0.1, then A 3,3s down 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 1.5,3 out 0.1, then A 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/corner-square: A wall 1.5,3 out 0.1, then A 3,3.1 right 0.1 > refused invalid_room_geometry
+pairs/corner-square: B 0,3.2 up 0.1, then A 3.003,3s up 0.1 > refused wall_clearance_conflict
+pairs/corner-square: B 0,3.2 up 0.1, then A 3.003,3s down 0.1 > refused wall_clearance_conflict
+pairs/corner-square: B 0,3.2 up 0.1, then A wall 1.505,2.95 in 0.1 > refused invalid_room_geometry
+pairs/corner-square: B 0,3.2 up 0.1, then B 3,3.2 up 0.1 > refused invalid_room_geometry
+pairs/corner-square: B 0,3.2 up 0.1, then B wall 1.498,3.15 out 0.1 > refused invalid_room_geometry
+pairs/corner-square: B 0,3.2 up 0.1, then C 5,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/corner-square: B 0,3.2 down 0.1, then A 2.997,3s down 0.1 > refused wall_clearance_conflict
+pairs/corner-square: B 0,3.2 down 0.1, then A wall 1.497,3.05 in 0.1 > refused invalid_room_geometry
+pairs/corner-square: B 0,3.2 down 0.1, then B 3,3.2 up 0.1 > refused invalid_room_geometry
+pairs/corner-square: B 0,3.2 down 0.1, then B wall 1.503,3.25 out 0.1 > refused invalid_room_geometry
+pairs/corner-square: B 0,3.2 down 0.1, then B wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+pairs/corner-square: B 0,3.2 down 0.1, then C 3.2,3.2 right 0.1 > refused wall_clearance_conflict
+pairs/corner-square: B 0,3.2 down 0.1, then C 8,3.2 up 0.1 > refused wall_clearance_conflict
+pairs/corner-square: B 3,3.2 up 0.1, then A wall 1.497,2.95 out 0.1 > refused invalid_room_geometry
+pairs/corner-square: B 3,3.2 down 0.1, then A 3,3s down 0.1 > refused invalid_room_geometry
+pairs/corner-square: B 3,3.2 down 0.1, then A 3,3.1 up 0.1 > refused invalid_room_geometry
+pairs/corner-square: B 3,3.2 down 0.1, then A 3,3.1 right 0.1 > refused invalid_room_geometry
+pairs/corner-square: B wall 1.5,3.2 out 0.1, then A 3.2,3s up 0.1 > refused invalid_room_geometry
+pairs/corner-square: B wall 1.5,3.2 out 0.1, then A 3.2,2.9 down 0.1 > refused invalid_room_geometry
+pairs/corner-square: C 3.2,3.2 up 0.1, then A 3.204,2.9s up 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 3.2,3.2 up 0.1, then A 3.204,2.9s right 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 3.2,3.2 up 0.1, then A wall 4.102,2.919 out 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 3.2,3.2 up 0.1, then C 3.2,3.1 down 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 3.2,3.2 up 0.1, then C 3.2,3.1 left 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 3.2,3.2 up 0.1, then C 4.996,3.137s left 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 3.2,3.2 down 0.1, then A 3.2,3.1 up 0.1 > refused invalid_room_geometry
+pairs/corner-square: C 3.2,3.2 down 0.1, then A 3.2,3.1 left 0.1 > refused invalid_room_geometry
+pairs/corner-square: C 3.2,3.2 down 0.1, then A 3.2,3s down 0.1 > refused invalid_room_geometry
+pairs/corner-square: C 5,3.2s up 0.1, then A 3.194,3s up 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 5,3.2s up 0.1, then A 3.194,3s down 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 5,3.2s up 0.1, then A 3.194,3s left 0.1 > refused binding_thickness_mismatch
+pairs/corner-square: C 5,3.2s up 0.1, then C 5,3.1s down 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 5,3.2s up 0.1, then C 5,3.1s right 0.1 > refused binding_thickness_mismatch
+pairs/corner-square: C 5,3.2s down 0.1, then A 5,3.1 right 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 5,3.2s down 0.1, then A 3.206,3s down 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 5,3.2s down 0.1, then A 3.206,3s left 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 5,3.2s down 0.1, then B 0,3.2 up 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 5,3.2s down 0.1, then B 3,3.2 left 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 5,3.2s down 0.1, then C 5,3.3s left 0.1 > refused invalid_room_geometry
+pairs/corner-square: C 5,3.2s down 0.1, then C 5,3.3s right 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 5,3.2s down 0.1, then C wall 3.2,4.7 out 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 8,3.2 up 0.1, then A 3.198,3s up 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 8,3.2 up 0.1, then A 3.198,3s down 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 8,3.2 up 0.1, then B 0,3.2 down 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 8,3.2 up 0.1, then C 5.004,3.162s down 0.1 > refused binding_thickness_mismatch
+pairs/corner-square: C 8,3.2 down 0.1, then A 3.202,3s down 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 8,3.2 down 0.1, then B 3,3.2 left 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 8,3.2 down 0.1, then C 4.996,3.237s left 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C 8,3.2 down 0.1, then C wall 3.2,4.7 out 0.1 > refused wall_clearance_conflict
+pairs/corner-square: C wall 4.1,3.2 in 0.1, then C 5.2,3.3 up 0.1 > refused invalid_room_geometry
+pairs/corner-square: C wall 4.1,3.2 in 0.1, then C 5.2,3.2 down 0.1 > refused invalid_room_geometry
+pairs/corner-square: C wall 4.1,3.2 out 0.1, then A 3,2.9 down 0.1 > refused invalid_room_geometry
+pairs/corner-square: C wall 4.1,3.2 out 0.1, then A 3,3s up 0.1 > refused invalid_room_geometry
+pairs/corner-square: C wall 4.1,3.2 out 0.1, then C 5,3.1 down 0.1 > refused invalid_room_geometry
+pairs/corner-square: C wall 4.1,3.2 out 0.1, then C 5,3.2s up 0.1 > refused invalid_room_geometry
+pairs/corner-square: C wall 6.5,3.2 in 0.1, then C 5,3.2s down 0.1 > refused invalid_room_geometry
+pairs/corner-square: C wall 6.5,3.2 in 0.1, then C 5,3.3 up 0.1 > refused invalid_room_geometry
+pairs/corner-square: C wall 6.5,3.2 out 0.1, then C 5.2,3.2 up 0.1 > refused invalid_room_geometry
+pairs/corner-square: C wall 6.5,3.2 out 0.1, then C 5.2,3.1 down 0.1 > refused invalid_room_geometry
+pairs/ell-square: L 0,0 up 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 0,0 down 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 0,0 left 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 0,0 right 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 6,0 up 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 6,0 down 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 6,0 left 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 6,0 right 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 6,3 up 0.1, then R 6,3.1 down 0.1 > refused invalid_room_geometry
+pairs/ell-square: L 6,3 up 0.1, then R 6,3.2s up 0.1 > refused invalid_room_geometry
+pairs/ell-square: L 6,3 right 0.1, then R 6.1,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,3 down 0.1, then R 6.003,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,3 left 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,3 left 0.1, then R 3.2,5.993s up 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,3 left 0.1, then R 3.2,5.993s right 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,3 right 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,6 up 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,6 up 0.1, then R 3.2,5.9s right 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,6 down 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,6 left 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,6 right 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,6 right 0.1, then R 3.3,5.993s up 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 3,6 right 0.1, then R 3.3,5.993s right 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 0,6 up 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 0,6 down 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 0,6 down 0.1, then R 3.2,6s right 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 0,6 left 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L 0,6 right 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L wall 3,0 in 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L wall 3,0 out 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L wall 6,1.5 in 0.1, then R 5.9,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L wall 6,1.5 out 0.1, then R 6.1,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L wall 4.6,3 out 0.1, then R 6.2,3.3 up 0.1 > refused invalid_room_geometry
+pairs/ell-square: L wall 4.6,3 out 0.1, then R 6.2,3.2 down 0.1 > refused invalid_room_geometry
+pairs/ell-square: L wall 3,4.6 in 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L wall 3,4.6 out 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L wall 1.5,6 in 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L wall 1.5,6 in 0.1, then R 3.2,5.9s right 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L wall 1.5,6 out 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L wall 0,3 in 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: L wall 0,3 out 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,3.2 up 0.1, then R 5.995,3.17s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,3.2 up 0.1, then R 5.995,3.17s left 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,3.2 down 0.1, then R 6.005,3.23s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,3.2 left 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,3.2 left 0.1, then R 3.193,5.993s up 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,3.2 left 0.1, then R 3.193,5.993s right 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,3.2 right 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 7.2,3.2 up 0.1, then R 6.005,3.13s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 7.2,3.2 down 0.1, then R 5.995,3.27s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 7.2,3.2 down 0.1, then R 5.995,3.27s left 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 7.2,3.2 left 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 7.2,3.2 right 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 7.2,6.2 up 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 7.2,6.2 down 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 7.2,6.2 left 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 7.2,6.2 right 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,6.2 up 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,6.2 down 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,6.2 down 0.1, then R 3.2,6s right 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,6.2 left 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,6.2 right 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,6.2 right 0.1, then R 3.293,5.993s up 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R 3.2,6.2 right 0.1, then R 3.293,5.993s right 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R wall 4.6,3.2 in 0.1, then R 6.2,3.3 up 0.1 > refused invalid_room_geometry
+pairs/ell-square: R wall 4.6,3.2 in 0.1, then R 6.2,3.2 down 0.1 > refused invalid_room_geometry
+pairs/ell-square: R wall 4.6,3.2 out 0.1, then R 6,3.1 down 0.1 > refused invalid_room_geometry
+pairs/ell-square: R wall 4.6,3.2 out 0.1, then R 6,3.2s up 0.1 > refused invalid_room_geometry
+pairs/ell-square: R wall 6.6,3.2 in 0.1, then R 6,3.2s down 0.1 > refused invalid_room_geometry
+pairs/ell-square: R wall 6.6,3.2 in 0.1, then R 6,3.3 up 0.1 > refused invalid_room_geometry
+pairs/ell-square: R wall 6.6,3.2 out 0.1, then R 6.2,3.2 up 0.1 > refused invalid_room_geometry
+pairs/ell-square: R wall 6.6,3.2 out 0.1, then R 6.2,3.1 down 0.1 > refused invalid_room_geometry
+pairs/ell-square: R wall 7.2,4.7 in 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R wall 7.2,4.7 out 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R wall 5.2,6.2 in 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R wall 5.2,6.2 out 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R wall 5.2,6.2 out 0.1, then R 3.2,6s right 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R wall 3.2,4.6 in 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+pairs/ell-square: R wall 3.2,4.6 out 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict

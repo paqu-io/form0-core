@@ -42,7 +42,7 @@ function openSession(prefix) {
   let serial = 0;
   return (snapshot) =>
     createBuildingPlanSession({
-      ...(snapshot && { snapshot: structuredClone(snapshot) }),
+      ...(snapshot && { snapshot }),
       properties: meta.properties,
       createId: () => `${prefix}-${String(++serial).padStart(4, '0')}`,
       editingPolicy: { inheritedChangePolicy: 'apply', sharedWallDrag: 'widen' },
@@ -53,7 +53,10 @@ function openSession(prefix) {
 function planOn(session, { floorId, open, prefix, turned, doorIds }) {
   const { to } = turned;
   session.beginScope({ id: 'entry' });
-  const floor = () => session.getSnapshot().floors[0];
+  // Read once between two changes: a session copies the plan it gives and the one it gets.
+  let snapshot = null;
+  const read = () => (snapshot ??= session.getSnapshot());
+  const floor = () => read().floors[0];
   const faceAt = (index, [x, y]) => {
     const room = floor().rooms[index];
     const point = to({ x, y });
@@ -76,12 +79,16 @@ function planOn(session, { floorId, open, prefix, turned, doorIds }) {
     floor,
     faceAt,
     wallAt: (index, at) => floor().walls.find((wall) => wall.id === faceAt(index, at).wallId),
-    apply: (operation) => session.apply({ floorId, ...operation }, ENTRY),
+    apply(operation) {
+      snapshot = null;
+      return session.apply({ floorId, ...operation }, ENTRY);
+    },
     validate: () => session.validate(),
     /** Save, and the plan opened again. */
     save() {
       session.acceptScope('entry');
-      session = open(session.getSnapshot());
+      session = open(read());
+      snapshot = null;
       session.beginScope({ id: 'entry' });
     },
     /** The plan as it stands, saved and opened again on its own; this one stays as it is. */
@@ -89,7 +96,7 @@ function planOn(session, { floorId, open, prefix, turned, doorIds }) {
       const next = `${prefix}c`;
       const openCopy = openSession(next);
       const options = { floorId, open: openCopy, prefix: next, turned, doorIds };
-      return planOn(openCopy(session.getSnapshot()), options);
+      return planOn(openCopy(read()), options);
     },
     cornerCommand(index, [x, y], [dx, dy]) {
       const room = floor().rooms[index];

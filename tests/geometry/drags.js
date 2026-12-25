@@ -6,8 +6,7 @@ import { hasHandle, lengthOf, readState } from './plan-state.js';
 const DIRECTIONS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const place = ({ x, y }) => `${+x.toFixed(3)},${+y.toFixed(3)}`;
 
-/** Every corner four ways and every wall both ways, by each distance. */
-export function dragsOf(state, names, distances) {
+function listDrags(state, names, distances) {
   return state.rooms.flatMap(({ sides }, room) => {
     const corners = sides
       .filter((_, i) => hasHandle(sides, i))
@@ -44,6 +43,18 @@ export function dragsOf(state, names, distances) {
     });
     return [...corners, ...walls];
   });
+}
+
+/** @returns {Map<string, Object>} every corner four ways and every wall both ways, by each distance */
+export function dragsOf(state, names, distances) {
+  const drags = new Map();
+  for (const drag of listDrags(state, names, distances)) {
+    // Two corners less than a millimetre apart.
+    let { key } = drag;
+    for (let i = 2; drags.has(key); i++) key = `${drag.key} (${i})`;
+    drags.set(key, { ...drag, key });
+  }
+  return drags;
 }
 
 const commandOf = (plan, { kind, room, at, by }) =>
@@ -86,17 +97,29 @@ function goBack(plan, drag, first) {
   return outcome(plan, refusalOf(plan, command));
 }
 
-/**
- * One drag from a saved plan, which stays as it is.
- * @returns {{ refusal?: string, state?: Object, back?: Object, saved?: Object }} the state it leaves;
- *   with `ways`, also what the way back leaves, and the way back after a Save. After a Save a shared
- *   wall dragged back moves only its own room, by design: not tried.
- */
-export function tryDrag(plan, drag, { ways = false } = {}) {
+/** One drag in a copy of a saved plan. */
+export function dragOnce(plan, drag) {
   const dragged = plan.copy();
   const command = commandOf(dragged, drag);
-  const there = outcome(dragged, refusalOf(dragged, command));
-  if (!ways || there.refusal) return there;
-  const saved = drag.shared ? null : goBack(dragged.copy(), drag, command);
-  return { ...there, back: goBack(dragged, drag, command), ...(saved && { saved }) };
+  return { dragged, command, there: outcome(dragged, refusalOf(dragged, command)) };
+}
+
+/**
+ * One drag from a saved plan, which stays as it is.
+ * @param {Object} [options]
+ * @param {boolean} [options.back] also dragged back at once
+ * @param {boolean} [options.saved] also dragged back after a Save. A shared wall isn't: it then moves
+ *   only its own room, by design.
+ * @returns {{ refusal?: string, state?: Object, back?: Object, saved?: Object }} the state it leaves,
+ *   and what each way back leaves
+ */
+export function tryDrag(plan, drag, { back = false, saved = false } = {}) {
+  const { dragged, command, there } = dragOnce(plan, drag);
+  if (there.refusal) return there;
+  const reopened = saved && !drag.shared && dragged.copy();
+  return {
+    ...there,
+    ...(back && { back: goBack(dragged, drag, command) }),
+    ...(reopened && { saved: goBack(reopened, drag, command) }),
+  };
 }

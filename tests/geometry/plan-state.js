@@ -46,6 +46,7 @@ export function readState(plan) {
   };
 }
 
+export const isSameState = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const lengthOf = ({ a, b }) => far(a, b);
 
 /** Points on a straight wall beside a wall's end: the canvas gives them no handle. */
