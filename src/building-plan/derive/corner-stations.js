@@ -78,6 +78,24 @@ export function dropPassedStations(primary, room, side, point) {
   }
 }
 
+/** Shared walls lie on one side only of this place on the room's line. */
+function endsContact(derived, line, station) {
+  const beside = [1, -1].map((side) =>
+    derived.pieces.some(
+      ({ partition, lines }) =>
+        !partition &&
+        lines.length > 1 &&
+        lines.some(
+          ({ roomId, index, from, to }) =>
+            roomId === line.roomId &&
+            index === line.index &&
+            Math.abs((side > 0 ? from : to) - station) <= SAME
+        )
+    )
+  );
+  return beside[0] !== beside[1];
+}
+
 /**
  * Shared extents transform together: an automatic station of the corner's runs that bounded a
  * shared wall moves along its line to where that wall now ends (the neighbour's corner seen from
@@ -101,6 +119,8 @@ export function snapStations(primary, room, sides, specifications) {
     );
     if (!line) continue;
     const here = along(line.frame, vertex);
+    // Where a shared wall ends already, it stays: two can end a wall's width apart (a corridor).
+    if (endsContact(derived, line, here)) continue;
     let best = null;
     for (const piece of derived.pieces) {
       if (piece.lines.length < 2) continue;
