@@ -1,0 +1,585 @@
+singles/two-square: B 3,3s up 0.3 / saved > refused overlapping_rooms
+singles/two-square: B 3,3s down 0.1 / saved > refused wall_clearance_conflict
+singles/two-square: B 3,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/two-square: R2 5,3.2s up 0.1 / saved > refused wall_clearance_conflict
+singles/two-square: R2 5,3.2s up 0.3 / saved > refused wall_clearance_conflict
+singles/two-square: R2 5,3.2s down 0.3 / saved > refused overlapping_rooms
+singles/two-c0: B 2.8,3 right 0.3 / saved > refused invalid_room_geometry
+singles/two-c0: R2 3,2.6 down 0.3 / mirrored > refused invalid_room_geometry
+singles/two-c0: R2 3,2.6 right 0.3 / mirrored > refused invalid_room_geometry
+singles/two-c0: R2 4.976,2.837s down 0.1 / saved > refused wall_clearance_conflict
+singles/two-c0: R2 4.976,2.837s down 0.3 / saved > refused overlapping_rooms
+singles/two-c0: R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+singles/two-c0: R2 4.976,2.837s left 0.3 > refused wall_clearance_conflict
+singles/two-c0: R2 3,3s right 0.3 / saved > refused overlapping_rooms
+singles/two-c1: B 5,2.759 left 0.3 / saved > refused wall_clearance_conflict
+singles/two-c1: B 5,2.759 right 0.3 > refused wall_clearance_conflict
+singles/two-c1: B 2.988,3s up 0.3 / saved > refused wall_clearance_conflict
+singles/two-c1: B 2.988,3s down 0.1 / saved > refused wall_clearance_conflict
+singles/two-c1: B 2.988,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/two-c1: B 2.988,3s right 0.1 / saved > refused binding_thickness_mismatch
+singles/two-c1: B 2.988,3s right 0.3 / saved > refused binding_thickness_mismatch
+singles/two-c1: R2 5.024,2.957s up 0.1 / saved > refused facing_walls_overlap
+singles/two-c1: R2 5.024,2.957s down 0.3 > refused wall_clearance_conflict
+singles/two-c1: R2 5.024,2.957s left 0.1 / saved > refused binding_thickness_mismatch
+singles/two-c1: R2 5.024,2.957s left 0.3 / saved > refused binding_thickness_mismatch
+singles/two-c1: R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+singles/two-c1: R2 5.024,2.957s right 0.3 > refused uncovered_edge
+singles/two-c2: B 3.012,3s down 0.1 > refused wall_clearance_conflict
+singles/two-c2: B 3.012,3s down 0.3 > refused overlapping_rooms
+singles/two-c2: B 3.012,3s left 0.1 > refused wall_clearance_conflict
+singles/two-c2: B 3.012,3s left 0.3 > refused wall_clearance_conflict
+singles/two-c2: R2 4.976,3.437s down 0.1 / saved > refused wall_clearance_conflict
+singles/two-c2: R2 4.976,3.437s down 0.3 / saved > refused overlapping_rooms
+singles/two-c2: R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+singles/two-c2: R2 4.976,3.437s left 0.3 > refused wall_clearance_conflict
+singles/two-up0.1: B 5,2.96 left 0.3 / saved > refused wall_clearance_conflict
+singles/two-up0.1: B 5,2.96 right 0.3 > refused wall_clearance_conflict
+singles/two-up0.1: B 2.998,3s up 0.3 / saved > refused overlapping_rooms
+singles/two-up0.1: B 2.998,3s down 0.1 / saved > refused wall_clearance_conflict
+singles/two-up0.1: B 2.998,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/two-up0.1: B 2.998,3s right 0.3 / saved > refused binding_thickness_mismatch
+singles/two-up0.1: R2 5.004,3.16s up 0.3 / saved > refused facing_walls_overlap
+singles/two-up0.1: R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+singles/two-up0.1: R2 5.004,3.16s down 0.3 / saved > refused overlapping_rooms
+singles/two-up0.1: R2 5.004,3.16s right 0.3 > refused binding_thickness_mismatch
+singles/two-down0.1: B 3.002,3s down 0.3 > refused overlapping_rooms
+singles/two-down0.1: R2 4.996,3.24s up 0.1 / saved > refused invalid_binding_extent
+singles/two-down0.1: R2 4.996,3.24s up 0.3 / saved > refused wall_clearance_conflict
+singles/two-down0.1: R2 4.996,3.24s down 0.1 / saved > refused wall_clearance_conflict
+singles/two-down0.1: R2 4.996,3.24s down 0.3 / saved > refused overlapping_rooms
+singles/two-down0.1: R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+singles/two-down0.1: R2 4.996,3.24s left 0.3 > refused wall_clearance_conflict
+singles/thin-square: B 3,3s up 0.3 / saved > refused overlapping_rooms
+singles/thin-square: B 3,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/thin-square: R2 5,3.1s up 0.1 / saved > refused opening_cut_requires_confirmation
+singles/thin-square: R2 5,3.1s up 0.3 / saved > refused wall_clearance_conflict
+singles/thin-square: R2 5,3.1s down 0.3 / saved > refused overlapping_rooms
+singles/thin-c0: B 5,2.639 left 0.3 / saved > refused wall_clearance_conflict
+singles/thin-c0: B 5,2.639 right 0.3 > refused wall_clearance_conflict
+singles/thin-c0: B 2.7,2.363 right 0.1 > refused wall_clearance_conflict
+singles/thin-c0: B 2.7,2.363 right 0.3 > refused wall_clearance_conflict
+singles/thin-c0: B 2.7,3 right 0.1 > refused wall_clearance_conflict
+singles/thin-c0: B 2.7,3 right 0.3 > refused wall_clearance_conflict
+singles/thin-c0: B wall 2.7,2.682 in 0.1 > refused facing_walls_overlap
+singles/thin-c0: B wall 2.7,2.682 out 0.1 > refused wall_clearance_conflict
+singles/thin-c0: B wall 2.7,2.682 out 0.3 > refused wall_clearance_conflict
+singles/thin-c0: R2 3,2.5 left 0.1 > refused wall_clearance_conflict
+singles/thin-c0: R2 3,2.5 left 0.3 > refused wall_clearance_conflict
+singles/thin-c0: R2 3,2.5 right 0.3 / saved > refused wall_clearance_conflict
+singles/thin-c0: R2 4.988,2.739s down 0.3 / saved > refused overlapping_rooms
+singles/thin-c0: R2 4.988,2.739s left 0.1 > refused wall_clearance_conflict
+singles/thin-c0: R2 4.988,2.739s left 0.3 > refused wall_clearance_conflict
+singles/thin-c0: R2 3,6.1 left 0.1 > refused wall_clearance_conflict
+singles/thin-c0: R2 3,6.1 left 0.3 > refused wall_clearance_conflict
+singles/thin-c0: R2 wall 3,4.3 in 0.1 > refused facing_walls_overlap
+singles/thin-c0: R2 wall 3,4.3 out 0.1 > refused wall_clearance_conflict
+singles/thin-c0: R2 wall 3,4.3 out 0.3 > refused wall_clearance_conflict
+singles/thin-c1: B 5,2.759 right 0.3 > refused wall_clearance_conflict
+singles/thin-c1: B 2.994,3s up 0.3 / saved > refused wall_clearance_conflict
+singles/thin-c1: B 2.994,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/thin-c1: B 2.994,3s right 0.1 / saved > refused binding_thickness_mismatch
+singles/thin-c1: B 2.994,3s right 0.3 > refused wall_clearance_conflict
+singles/thin-c1: R2 5.012,2.859s up 0.1 > refused wall_clearance_conflict
+singles/thin-c1: R2 5.012,2.859s up 0.3 > refused wall_clearance_conflict
+singles/thin-c1: R2 5.012,2.859s down 0.1 > refused wall_clearance_conflict
+singles/thin-c1: R2 5.012,2.859s down 0.3 > refused wall_clearance_conflict
+singles/thin-c1: R2 5.012,2.859s left 0.1 > refused wall_clearance_conflict
+singles/thin-c1: R2 5.012,2.859s left 0.3 > refused wall_clearance_conflict
+singles/thin-c1: R2 5.012,2.859s right 0.1 > refused binding_thickness_mismatch
+singles/thin-c1: R2 5.012,2.859s right 0.3 > refused binding_thickness_mismatch
+singles/thin-c1: R2 wall 3,4.6 out 0.3 > refused wall_clearance_conflict
+singles/thin-c2: B 5,3.239 left 0.3 / saved > refused wall_clearance_conflict
+singles/thin-c2: B 5,3.239 right 0.3 > refused wall_clearance_conflict
+singles/thin-c2: B 3.006,3s down 0.3 > refused overlapping_rooms
+singles/thin-c2: R2 4.988,3.339s up 0.3 / saved > refused wall_clearance_conflict
+singles/thin-c2: R2 4.988,3.339s down 0.3 / saved > refused overlapping_rooms
+singles/thin-c2: R2 4.988,3.339s left 0.1 > refused wall_clearance_conflict
+singles/thin-c2: R2 4.988,3.339s left 0.3 > refused wall_clearance_conflict
+singles/thin-c2: R2 wall 3,4.6 out 0.1 > refused wall_clearance_conflict
+singles/thin-c2: R2 wall 3,4.6 out 0.3 > refused wall_clearance_conflict
+singles/thin-up0.1: B 5,2.96 right 0.3 > refused wall_clearance_conflict
+singles/thin-up0.1: B 2.999,3s up 0.1 / saved > refused wall_clearance_conflict
+singles/thin-up0.1: B 2.999,3s up 0.3 / saved > refused overlapping_rooms
+singles/thin-up0.1: B 2.999,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/thin-up0.1: B 2.999,3s right 0.3 > refused wall_clearance_conflict
+singles/thin-up0.1: R2 5.002,3.06s up 0.1 > refused wall_clearance_conflict
+singles/thin-up0.1: R2 5.002,3.06s up 0.3 > refused wall_clearance_conflict
+singles/thin-up0.1: R2 5.002,3.06s down 0.1 > refused binding_thickness_mismatch
+singles/thin-up0.1: R2 5.002,3.06s down 0.3 > refused binding_thickness_mismatch
+singles/thin-up0.1: R2 5.002,3.06s left 0.3 > refused wall_clearance_conflict
+singles/thin-up0.1: R2 wall 3,4.6 out 0.3 > refused wall_clearance_conflict
+singles/thin-down0.1: B 5,3.04 left 0.3 / saved > refused wall_clearance_conflict
+singles/thin-down0.1: B 5,3.04 right 0.3 > refused wall_clearance_conflict
+singles/thin-down0.1: B 3.001,3s down 0.1 > refused wall_clearance_conflict
+singles/thin-down0.1: B 3.001,3s down 0.3 > refused overlapping_rooms
+singles/thin-down0.1: R2 4.998,3.14s up 0.1 / saved > refused binding_thickness_mismatch
+singles/thin-down0.1: R2 4.998,3.14s up 0.3 / saved > refused wall_clearance_conflict
+singles/thin-down0.1: R2 4.998,3.14s down 0.1 / saved > refused wall_clearance_conflict
+singles/thin-down0.1: R2 4.998,3.14s down 0.3 / saved > refused overlapping_rooms
+singles/thin-down0.1: R2 4.998,3.14s left 0.1 > refused wall_clearance_conflict
+singles/thin-down0.1: R2 4.998,3.14s left 0.3 > refused wall_clearance_conflict
+singles/thin-down0.1: R2 wall 3,4.6 out 0.1 > refused wall_clearance_conflict
+singles/thin-down0.1: R2 wall 3,4.6 out 0.3 > refused wall_clearance_conflict
+singles/usual-square: B 3,3s up 0.3 / saved > refused overlapping_rooms
+singles/usual-square: B 3,3s down 0.1 / saved > refused wall_clearance_conflict
+singles/usual-square: B 3,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/usual-square: R2 5,3.2s up 0.1 / saved > refused wall_clearance_conflict
+singles/usual-square: R2 5,3.2s up 0.3 / saved > refused wall_clearance_conflict
+singles/usual-square: R2 5,3.2s down 0.3 / saved > refused overlapping_rooms
+singles/usual-c0: B 5,2.639 left 0.3 / saved > refused wall_clearance_conflict
+singles/usual-c0: B 5,2.639 right 0.3 > refused wall_clearance_conflict
+singles/usual-c0: B 2.7,2.363 right 0.1 > refused wall_clearance_conflict
+singles/usual-c0: B 2.7,2.363 right 0.3 > refused wall_clearance_conflict
+singles/usual-c0: B 2.7,3 right 0.1 > refused wall_clearance_conflict
+singles/usual-c0: B 2.7,3 right 0.3 > refused wall_clearance_conflict
+singles/usual-c0: B wall 2.7,2.681 in 0.1 > refused facing_walls_overlap
+singles/usual-c0: B wall 2.7,2.681 out 0.3 > refused wall_clearance_conflict
+singles/usual-c0: R2 3,2.6 left 0.1 > refused wall_clearance_conflict
+singles/usual-c0: R2 3,2.6 left 0.3 > refused wall_clearance_conflict
+singles/usual-c0: R2 3,2.6 right 0.3 / saved > refused wall_clearance_conflict
+singles/usual-c0: R2 4.976,2.837s down 0.3 / saved > refused overlapping_rooms
+singles/usual-c0: R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
+singles/usual-c0: R2 4.976,2.837s left 0.3 > refused wall_clearance_conflict
+singles/usual-c0: R2 3,6.2 left 0.1 > refused wall_clearance_conflict
+singles/usual-c0: R2 3,6.2 left 0.3 > refused wall_clearance_conflict
+singles/usual-c0: R2 wall 3,4.4 in 0.1 > refused facing_walls_overlap
+singles/usual-c0: R2 wall 3,4.4 out 0.3 > refused wall_clearance_conflict
+singles/usual-c1: B 5,2.759 right 0.3 > refused wall_clearance_conflict
+singles/usual-c1: B 2.988,3s up 0.3 / saved > refused wall_clearance_conflict
+singles/usual-c1: B 2.988,3s down 0.1 / saved > refused wall_clearance_conflict
+singles/usual-c1: B 2.988,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/usual-c1: B 2.988,3s right 0.1 / saved > refused binding_thickness_mismatch
+singles/usual-c1: B 2.988,3s right 0.3 > refused wall_clearance_conflict
+singles/usual-c1: R2 5.024,2.957s up 0.1 > refused wall_clearance_conflict
+singles/usual-c1: R2 5.024,2.957s up 0.3 > refused wall_clearance_conflict
+singles/usual-c1: R2 5.024,2.957s down 0.1 > refused wall_clearance_conflict
+singles/usual-c1: R2 5.024,2.957s down 0.3 > refused wall_clearance_conflict
+singles/usual-c1: R2 5.024,2.957s left 0.1 > refused wall_clearance_conflict
+singles/usual-c1: R2 5.024,2.957s left 0.3 > refused wall_clearance_conflict
+singles/usual-c1: R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+singles/usual-c1: R2 5.024,2.957s right 0.3 > refused uncovered_edge
+singles/usual-c1: R2 wall 3,4.7 out 0.3 > refused wall_clearance_conflict
+singles/usual-c2: B 5,3.239 left 0.3 / saved > refused wall_clearance_conflict
+singles/usual-c2: B 5,3.239 right 0.3 > refused wall_clearance_conflict
+singles/usual-c2: B 3.012,3s down 0.3 > refused overlapping_rooms
+singles/usual-c2: R2 4.976,3.437s up 0.3 / saved > refused wall_clearance_conflict
+singles/usual-c2: R2 4.976,3.437s down 0.3 / saved > refused overlapping_rooms
+singles/usual-c2: R2 4.976,3.437s left 0.1 > refused wall_clearance_conflict
+singles/usual-c2: R2 4.976,3.437s left 0.3 > refused wall_clearance_conflict
+singles/usual-c2: R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+singles/usual-c2: R2 wall 3,4.7 out 0.3 > refused wall_clearance_conflict
+singles/usual-up0.1: B 5,2.96 right 0.3 > refused wall_clearance_conflict
+singles/usual-up0.1: B 2.998,3s up 0.3 / saved > refused overlapping_rooms
+singles/usual-up0.1: B 2.998,3s down 0.1 / saved > refused wall_clearance_conflict
+singles/usual-up0.1: B 2.998,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/usual-up0.1: B 2.998,3s right 0.3 > refused wall_clearance_conflict
+singles/usual-up0.1: R2 5.004,3.16s up 0.1 > refused wall_clearance_conflict
+singles/usual-up0.1: R2 5.004,3.16s up 0.3 > refused wall_clearance_conflict
+singles/usual-up0.1: R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+singles/usual-up0.1: R2 5.004,3.16s down 0.3 > refused wall_clearance_conflict
+singles/usual-up0.1: R2 5.004,3.16s left 0.3 > refused wall_clearance_conflict
+singles/usual-up0.1: R2 5.004,3.16s right 0.3 > refused binding_thickness_mismatch
+singles/usual-up0.1: R2 wall 3,4.7 out 0.3 > refused wall_clearance_conflict
+singles/usual-down0.1: B 5,3.04 left 0.3 / saved > refused wall_clearance_conflict
+singles/usual-down0.1: B 5,3.04 right 0.3 > refused wall_clearance_conflict
+singles/usual-down0.1: B 3.002,3s down 0.3 > refused overlapping_rooms
+singles/usual-down0.1: R2 4.996,3.24s up 0.1 / saved > refused invalid_binding_extent
+singles/usual-down0.1: R2 4.996,3.24s up 0.3 / saved > refused wall_clearance_conflict
+singles/usual-down0.1: R2 4.996,3.24s down 0.3 / saved > refused overlapping_rooms
+singles/usual-down0.1: R2 4.996,3.24s left 0.1 > refused wall_clearance_conflict
+singles/usual-down0.1: R2 4.996,3.24s left 0.3 > refused wall_clearance_conflict
+singles/usual-down0.1: R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+singles/usual-down0.1: R2 wall 3,4.7 out 0.3 > refused wall_clearance_conflict
+singles/thick-square: B 3,3s down 0.3 / saved > refused invalid_room_geometry
+singles/thick-square: R2 5,3.4s up 0.1 / saved > refused opening_cut_requires_confirmation
+singles/thick-square: R2 5,3.4s up 0.3 / saved > refused invalid_room_geometry
+singles/thick-c0: B 2.8,2.373 right 0.1 > refused wall_clearance_conflict
+singles/thick-c0: B 2.8,2.373 right 0.3 > refused wall_clearance_conflict
+singles/thick-c0: B 2.8,3 right 0.1 > refused wall_clearance_conflict
+singles/thick-c0: B 2.8,3 right 0.3 > refused overlapping_rooms
+singles/thick-c0: B wall 2.8,2.687 in 0.1 > refused facing_walls_overlap
+singles/thick-c0: B wall 2.8,2.687 out 0.1 > refused wall_clearance_conflict
+singles/thick-c0: B wall 2.8,2.687 out 0.3 > refused overlapping_rooms
+singles/thick-c0: R2 3,2.8 left 0.1 > refused wall_clearance_conflict
+singles/thick-c0: R2 3,2.8 left 0.3 > refused overlapping_rooms
+singles/thick-c0: R2 4.952,3.034s down 0.3 / saved > refused wall_clearance_conflict
+singles/thick-c0: R2 3,6.4 left 0.1 > refused wall_clearance_conflict
+singles/thick-c0: R2 3,6.4 left 0.3 > refused wall_clearance_conflict
+singles/thick-c0: R2 wall 3,4.6 in 0.1 > refused facing_walls_overlap
+singles/thick-c0: R2 wall 3,4.6 out 0.1 > refused wall_clearance_conflict
+singles/thick-c0: R2 wall 3,4.6 out 0.3 > refused overlapping_rooms
+singles/thick-c1: B 2.976,3s right 0.1 / saved > refused binding_thickness_mismatch
+singles/thick-c1: B 2.976,3s right 0.3 / saved > refused invalid_room_geometry
+singles/thick-c1: R2 5.048,3.154s left 0.1 / saved > refused binding_thickness_mismatch
+singles/thick-c1: R2 5.048,3.154s left 0.3 / saved > refused uncovered_edge
+singles/thick-c1: R2 5.048,3.154s right 0.1 > refused binding_thickness_mismatch
+singles/thick-c1: R2 5.048,3.154s right 0.3 > refused uncovered_edge
+singles/thick-c2: B 3.024,3s down 0.3 > refused wall_clearance_conflict
+singles/thick-c2: R2 4.952,3.634s down 0.3 / saved > refused wall_clearance_conflict
+singles/thick-up0.1: B 2.996,3s right 0.3 / saved > refused binding_thickness_mismatch
+singles/thick-up0.1: R2 5.008,3.36s left 0.3 / saved > refused binding_thickness_mismatch
+singles/thick-up0.1: R2 5.008,3.36s right 0.3 > refused binding_thickness_mismatch
+singles/thick-down0.1: R2 4.992,3.44s down 0.3 / saved > refused wall_clearance_conflict
+singles/own-square: B 3,3s up 0.3 / saved > refused overlapping_rooms
+singles/own-square: B 3,3s down 0.1 / saved > refused wall_clearance_conflict
+singles/own-square: B 3,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/own-square: B 3,3s left 0.1 / saved > refused invalid_room_geometry
+singles/own-square: B 3,3s left 0.3 / saved > refused invalid_room_geometry
+singles/own-square: B 3,3s right 0.3 > refused wall_clearance_conflict
+singles/own-square: R2 3,3.2 left 0.3 > refused wall_clearance_conflict
+singles/own-square: R2 5,3.2s up 0.1 / saved > refused wall_clearance_conflict
+singles/own-square: R2 5,3.2s up 0.3 / saved > refused wall_clearance_conflict
+singles/own-square: R2 5,3.2s down 0.3 / saved > refused overlapping_rooms
+singles/own-square: R2 5,3.2s right 0.3 / saved > refused invalid_room_geometry
+singles/own-c0: R2 3,2.6 down 0.3 / mirrored > refused invalid_room_geometry
+singles/own-c0: R2 4.976,2.837s down 0.1 / saved > refused wall_clearance_conflict
+singles/own-c0: R2 4.976,2.837s down 0.3 / saved > refused overlapping_rooms
+singles/own-c1: B 5,2.759 left 0.1 / saved > refused conflicting_wall_properties
+singles/own-c1: B 5,2.759 left 0.3 / saved > refused conflicting_wall_properties
+singles/own-c1: B 5,2.759 right 0.3 > refused wall_clearance_conflict
+singles/own-c1: B 2.988,3s up 0.3 / saved > refused wall_clearance_conflict
+singles/own-c1: B 2.988,3s down 0.1 / saved > refused wall_clearance_conflict
+singles/own-c1: B 2.988,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/own-c1: B 2.988,3s right 0.3 > refused wall_clearance_conflict
+singles/own-c1: R2 5.024,2.957s up 0.1 / saved > refused facing_walls_overlap
+singles/own-c1: R2 5.024,2.957s down 0.3 > refused wall_clearance_conflict
+singles/own-c1: R2 5.024,2.957s left 0.1 / saved > refused binding_thickness_mismatch
+singles/own-c1: R2 5.024,2.957s left 0.3 / saved > refused binding_thickness_mismatch
+singles/own-c1: R2 5.024,2.957s right 0.1 > refused binding_thickness_mismatch
+singles/own-c1: R2 5.024,2.957s right 0.3 > refused uncovered_edge
+singles/own-c1: R2 wall 3,4.7 out 0.3 > refused wall_clearance_conflict
+singles/own-c2: B 3.012,3s down 0.3 > refused overlapping_rooms
+singles/own-c2: B 3.012,3s left 0.1 > refused wall_clearance_conflict
+singles/own-c2: B 3.012,3s left 0.3 > refused wall_clearance_conflict
+singles/own-c2: R2 4.976,3.437s down 0.1 / saved > refused wall_clearance_conflict
+singles/own-c2: R2 4.976,3.437s down 0.3 / saved > refused overlapping_rooms
+singles/own-c2: R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+singles/own-c2: R2 wall 3,4.7 out 0.3 > refused wall_clearance_conflict
+singles/own-up0.1: B 5,2.96 left 0.1 / saved > refused conflicting_wall_properties
+singles/own-up0.1: B 5,2.96 left 0.3 / saved > refused conflicting_wall_properties
+singles/own-up0.1: B 5,2.96 right 0.3 > refused wall_clearance_conflict
+singles/own-up0.1: B 2.998,3s up 0.3 / saved > refused overlapping_rooms
+singles/own-up0.1: B 2.998,3s down 0.1 / saved > refused wall_clearance_conflict
+singles/own-up0.1: B 2.998,3s down 0.3 / saved > refused wall_clearance_conflict
+singles/own-up0.1: B 2.998,3s right 0.3 > refused wall_clearance_conflict
+singles/own-up0.1: R2 5.004,3.16s up 0.3 / saved > refused facing_walls_overlap
+singles/own-up0.1: R2 5.004,3.16s down 0.1 > refused binding_thickness_mismatch
+singles/own-up0.1: R2 5.004,3.16s down 0.3 / saved > refused overlapping_rooms
+singles/own-up0.1: R2 5.004,3.16s right 0.3 > refused binding_thickness_mismatch
+singles/own-up0.1: R2 wall 3,4.7 out 0.3 > refused wall_clearance_conflict
+singles/own-down0.1: B 3.002,3s down 0.3 > refused overlapping_rooms
+singles/own-down0.1: R2 4.996,3.24s up 0.3 / saved > refused wall_clearance_conflict
+singles/own-down0.1: R2 4.996,3.24s down 0.1 / saved > refused wall_clearance_conflict
+singles/own-down0.1: R2 4.996,3.24s down 0.3 / saved > refused overlapping_rooms
+singles/own-down0.1: R2 wall 3,4.7 out 0.1 > refused wall_clearance_conflict
+singles/own-down0.1: R2 wall 3,4.7 out 0.3 > refused wall_clearance_conflict
+singles/row-in: A 3.996,0 down 0.3 / saved > refused wall_clearance_conflict
+singles/row-in: B 4.8,3 up 0.3 / saved > refused wall_clearance_conflict
+singles/row-out: A 3.396,3 up 0.3 / saved > refused wall_clearance_conflict
+singles/row-out: B 4.2,0 down 0.3 / saved > refused wall_clearance_conflict
+singles/row-in0.1: A 4,0 down 0.3 / saved > refused wall_clearance_conflict
+singles/row-in0.1: B 4.3,3 up 0.3 / saved > refused wall_clearance_conflict
+singles/row-out0.1: A 3.9,3 up 0.3 / saved > refused wall_clearance_conflict
+singles/row-out0.1: B 4.2,0 down 0.3 / saved > refused wall_clearance_conflict
+singles/row-both: A 3.996,0 down 0.3 / saved > refused wall_clearance_conflict
+singles/row-both: B 7.6,3 up 0.3 / saved > refused wall_clearance_conflict
+singles/row-both: B 4.8,3 up 0.3 / saved > refused wall_clearance_conflict
+singles/row-both: C 8.404,0 down 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-square: A 4,3.4s left 0.1 > refused wall_clearance_conflict
+singles/stagger-square: A 4,3.4s left 0.3 > refused wall_clearance_conflict
+singles/stagger-square: A 4,3.4s right 0.1 / saved > refused binding_thickness_mismatch
+singles/stagger-square: A 4,3.4s right 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-square: B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+singles/stagger-square: B 8.2,1.2s left 0.3 > refused wall_clearance_conflict
+singles/stagger-square: B 8.2,1.2s right 0.1 / saved > refused binding_thickness_mismatch
+singles/stagger-square: B 8.2,1.2s right 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-square: B 8.2,3.4 right 0.3 / saved > refused invalid_room_geometry
+singles/stagger-square: B 4.2,1s left 0.1 / saved > refused binding_thickness_mismatch
+singles/stagger-square: B 4.2,1s left 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-square: B 4.2,1s right 0.1 > refused wall_clearance_conflict
+singles/stagger-square: B 4.2,1s right 0.3 > refused wall_clearance_conflict
+singles/stagger-square: C 8.4,1.2 left 0.3 / saved > refused invalid_room_geometry
+singles/stagger-square: C 8.4,3.4s left 0.1 / saved > refused wall_clearance_conflict
+singles/stagger-square: C 8.4,3.4s left 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-square: C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+singles/stagger-square: C 8.4,3.4s right 0.3 > refused wall_clearance_conflict
+singles/stagger-in: A 4.173,1 up 0.3 > refused wall_clearance_conflict
+singles/stagger-in: A 4.173,1 down 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-in: B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+singles/stagger-in: B 8.2,1.2s left 0.3 > refused wall_clearance_conflict
+singles/stagger-in: B 8.2,1.2s right 0.1 / saved > refused binding_thickness_mismatch
+singles/stagger-in: B 8.2,1.2s right 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-in: B 8.2,3.4 right 0.3 / saved > refused invalid_room_geometry
+singles/stagger-in: B 4.8,3.4 up 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-in: B 4.37,0.965s down 0.1 / saved > refused binding_thickness_mismatch
+singles/stagger-in: B 4.37,0.965s down 0.3 / saved > refused binding_thickness_mismatch
+singles/stagger-in: B 4.37,0.965s right 0.1 > refused wall_clearance_conflict
+singles/stagger-in: B 4.37,0.965s right 0.3 > refused wall_clearance_conflict
+singles/stagger-in: C 8.4,1.2 left 0.3 / saved > refused invalid_room_geometry
+singles/stagger-in: C 8.4,3.4s left 0.1 / saved > refused wall_clearance_conflict
+singles/stagger-in: C 8.4,3.4s left 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-in: C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+singles/stagger-in: C 8.4,3.4s right 0.3 > refused wall_clearance_conflict
+singles/stagger-out: A 4,3.6 up 0.3 / saved > refused invalid_room_geometry
+singles/stagger-out: B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+singles/stagger-out: B 8.2,1.2s left 0.3 > refused wall_clearance_conflict
+singles/stagger-out: B 8.2,1.2s right 0.1 / saved > refused binding_thickness_mismatch
+singles/stagger-out: B 8.2,1.2s right 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-out: B 8.2,3.4 right 0.3 / saved > refused invalid_room_geometry
+singles/stagger-out: B 4,3.4s up 0.3 / saved > refused overlapping_rooms
+singles/stagger-out: B 3.6,3.4 up 0.3 / mirrored > refused invalid_room_geometry
+singles/stagger-out: B 3.6,3.4 right 0.3 / mirrored > refused invalid_room_geometry
+singles/stagger-out: B 4.017,1.035s down 0.1 > refused wall_clearance_conflict
+singles/stagger-out: B 4.017,1.035s down 0.3 > refused wall_clearance_conflict
+singles/stagger-out: B 4.017,1.035s right 0.1 > refused wall_clearance_conflict
+singles/stagger-out: B 4.017,1.035s right 0.3 > refused wall_clearance_conflict
+singles/stagger-out: C 8.4,1.2 left 0.3 / saved > refused invalid_room_geometry
+singles/stagger-out: C 8.4,3.4s left 0.1 / saved > refused wall_clearance_conflict
+singles/stagger-out: C 8.4,3.4s left 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-out: C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+singles/stagger-out: C 8.4,3.4s right 0.3 > refused wall_clearance_conflict
+singles/stagger-in0.1: A 4.029,1 up 0.3 > refused wall_clearance_conflict
+singles/stagger-in0.1: A 4.029,1 down 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-in0.1: A 4.1,3.4 left 0.1 > refused invalid_room_geometry
+singles/stagger-in0.1: A 4,3.4s right 0.1 > refused invalid_room_geometry
+singles/stagger-in0.1: A 4,3.4s right 0.3 > refused wall_clearance_conflict
+singles/stagger-in0.1: A wall 4,3.7 out 0.3 / saved > refused invalid_room_geometry
+singles/stagger-in0.1: B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+singles/stagger-in0.1: B 8.2,1.2s left 0.3 > refused wall_clearance_conflict
+singles/stagger-in0.1: B 8.2,1.2s right 0.1 / saved > refused binding_thickness_mismatch
+singles/stagger-in0.1: B 8.2,1.2s right 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-in0.1: B 8.2,3.4 right 0.3 / saved > refused invalid_room_geometry
+singles/stagger-in0.1: B 4.3,3.4 up 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-in0.1: B 4.229,0.994s up 0.3 > refused binding_thickness_mismatch
+singles/stagger-in0.1: B 4.229,0.994s right 0.1 > refused wall_clearance_conflict
+singles/stagger-in0.1: B 4.229,0.994s right 0.3 > refused wall_clearance_conflict
+singles/stagger-in0.1: C 8.4,1.2 left 0.3 / saved > refused invalid_room_geometry
+singles/stagger-in0.1: C 8.4,3.4s left 0.1 / saved > refused wall_clearance_conflict
+singles/stagger-in0.1: C 8.4,3.4s left 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-in0.1: C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+singles/stagger-in0.1: C 8.4,3.4s right 0.3 > refused wall_clearance_conflict
+singles/stagger-out0.1: A 3.894,3.6 up 0.3 > refused wall_clearance_conflict
+singles/stagger-out0.1: A 3.894,3.6 left 0.3 / saved > refused invalid_room_geometry
+singles/stagger-out0.1: A 4,3.6 up 0.3 > refused wall_clearance_conflict
+singles/stagger-out0.1: A wall 3.947,3.6 out 0.3 > refused wall_clearance_conflict
+singles/stagger-out0.1: B 8.2,1.2s left 0.1 > refused wall_clearance_conflict
+singles/stagger-out0.1: B 8.2,1.2s left 0.3 > refused wall_clearance_conflict
+singles/stagger-out0.1: B 8.2,1.2s right 0.1 / saved > refused binding_thickness_mismatch
+singles/stagger-out0.1: B 8.2,1.2s right 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-out0.1: B 8.2,3.4 right 0.3 / saved > refused invalid_room_geometry
+singles/stagger-out0.1: B 4.1,3.4 down 0.3 > refused wall_clearance_conflict
+singles/stagger-out0.1: B 4.17,1.006s down 0.1 > refused wall_clearance_conflict
+singles/stagger-out0.1: B 4.17,1.006s down 0.3 > refused wall_clearance_conflict
+singles/stagger-out0.1: B 4.17,1.006s right 0.1 > refused wall_clearance_conflict
+singles/stagger-out0.1: B 4.17,1.006s right 0.3 > refused wall_clearance_conflict
+singles/stagger-out0.1: B wall 6.15,3.4 out 0.3 > refused wall_clearance_conflict
+singles/stagger-out0.1: C 8.4,1.2 left 0.3 / saved > refused invalid_room_geometry
+singles/stagger-out0.1: C 8.4,3.4s left 0.1 / saved > refused wall_clearance_conflict
+singles/stagger-out0.1: C 8.4,3.4s left 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-out0.1: C 8.4,3.4s right 0.1 > refused wall_clearance_conflict
+singles/stagger-out0.1: C 8.4,3.4s right 0.3 > refused wall_clearance_conflict
+singles/stagger-both: A 4.173,1 up 0.3 > refused wall_clearance_conflict
+singles/stagger-both: A 4.173,1 down 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-both: B 7.994,1.165s down 0.1 / saved > refused binding_thickness_mismatch
+singles/stagger-both: B 7.994,1.165s down 0.3 / saved > refused binding_thickness_mismatch
+singles/stagger-both: B 7.994,1.165s left 0.1 > refused wall_clearance_conflict
+singles/stagger-both: B 7.994,1.165s left 0.3 > refused wall_clearance_conflict
+singles/stagger-both: B 7.6,3.4 up 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-both: B 4.8,3.4 up 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-both: B 4.37,0.965s down 0.1 / saved > refused binding_thickness_mismatch
+singles/stagger-both: B 4.37,0.965s down 0.3 / saved > refused binding_thickness_mismatch
+singles/stagger-both: B 4.37,0.965s right 0.1 > refused wall_clearance_conflict
+singles/stagger-both: B 4.37,0.965s right 0.3 > refused wall_clearance_conflict
+singles/stagger-both: C 8.191,1.2 up 0.3 > refused wall_clearance_conflict
+singles/stagger-both: C 8.191,1.2 down 0.3 / saved > refused wall_clearance_conflict
+singles/stagger-both: C 8.191,1.2 left 0.3 / saved > refused invalid_room_geometry
+singles/corner-square: B 3,3.2 up 0.3 / saved > refused invalid_room_geometry
+singles/corner-square: C 3.2,3.2 up 0.1 / saved > refused wall_clearance_conflict
+singles/corner-square: C 5,3.2s up 0.1 / saved > refused wall_clearance_conflict
+singles/corner-square: C 5,3.2s up 0.3 / saved > refused invalid_room_geometry
+singles/corner-square: C 5,3.2s down 0.3 / saved > refused overlapping_rooms
+singles/corner-up: A 5,2.773 left 0.3 / saved > refused wall_clearance_conflict
+singles/corner-up: A 5,2.773 right 0.3 > refused wall_clearance_conflict
+singles/corner-up: A 3.188,3s up 0.1 > refused wall_clearance_conflict
+singles/corner-up: A 3.188,3s up 0.3 > refused wall_clearance_conflict
+singles/corner-up: A 3.188,3s down 0.1 > refused wall_clearance_conflict
+singles/corner-up: A 3.188,3s down 0.3 > refused wall_clearance_conflict
+singles/corner-up: A 3.188,3s left 0.3 > refused invalid_room_geometry
+singles/corner-up: A 3.188,3s right 0.1 / saved > refused binding_thickness_mismatch
+singles/corner-up: A 3.188,3s right 0.3 / saved > refused invalid_room_geometry
+singles/corner-up: A wall 4.094,2.887 in 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-up: A wall 4.094,2.887 in 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-up: B 0,3.2 down 0.3 > refused opening_cut_requires_confirmation
+singles/corner-up: B 3,3.2 up 0.3 / saved > refused invalid_room_geometry
+singles/corner-up: B 3,3.2 down 0.1 / saved > refused invalid_room_geometry
+singles/corner-up: B 3,3.2 down 0.3 / saved > refused invalid_room_geometry
+singles/corner-up: C 3.2,3.2 up 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-up: C 3.2,3.2 up 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-up: C 3.2,3.2 left 0.3 > refused invalid_room_geometry
+singles/corner-up: C 3.2,3.2 right 0.3 / saved > refused invalid_room_geometry
+singles/corner-up: C 5.025,2.972s up 0.1 / saved > refused facing_walls_overlap
+singles/corner-up: C 5.025,2.972s down 0.3 > refused wall_clearance_conflict
+singles/corner-up: C 5.025,2.972s left 0.1 / saved > refused binding_thickness_mismatch
+singles/corner-up: C 5.025,2.972s left 0.3 / saved > refused binding_thickness_mismatch
+singles/corner-up: C 5.025,2.972s right 0.1 > refused binding_thickness_mismatch
+singles/corner-up: C 5.025,2.972s right 0.3 > refused uncovered_edge
+singles/corner-up: C wall 4.119,3.085 out 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-up: C wall 4.119,3.085 out 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-down: A 3.212,3s down 0.1 > refused wall_clearance_conflict
+singles/corner-down: A 3.212,3s down 0.3 > refused overlapping_rooms
+singles/corner-down: A 3.212,3s left 0.1 > refused wall_clearance_conflict
+singles/corner-down: A 3.212,3s left 0.3 > refused invalid_room_geometry
+singles/corner-down: A wall 4.112,3.112 in 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-down: A wall 4.112,3.112 in 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-down: A wall 1.5,3 out 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-down: A wall 1.5,3 out 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-down: B 0,3.2 up 0.1 > refused wall_clearance_conflict
+singles/corner-down: B 0,3.2 up 0.3 > refused wall_clearance_conflict
+singles/corner-down: B 3,3.2 up 0.3 / saved > refused invalid_room_geometry
+singles/corner-down: B 3,3.2 left 0.1 > refused wall_clearance_conflict
+singles/corner-down: B 3,3.2 left 0.3 > refused wall_clearance_conflict
+singles/corner-down: B 3,3.2 right 0.3 > refused wall_clearance_conflict
+singles/corner-down: B wall 3,4.7 out 0.3 > refused wall_clearance_conflict
+singles/corner-down: C 3.2,3.2 up 0.1 / saved > refused wall_clearance_conflict
+singles/corner-down: C 3.2,3.2 up 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-down: C 3.2,3.2 up 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-down: C 3.2,3.2 left 0.3 > refused invalid_room_geometry
+singles/corner-down: C 3.2,3.2 right 0.3 / saved > refused invalid_room_geometry
+singles/corner-down: C 4.975,3.422s down 0.1 / saved > refused wall_clearance_conflict
+singles/corner-down: C 4.975,3.422s down 0.3 / saved > refused overlapping_rooms
+singles/corner-down: C 4.975,3.422s left 0.1 > refused wall_clearance_conflict
+singles/corner-down: C 4.975,3.422s left 0.3 > refused wall_clearance_conflict
+singles/corner-down: C wall 4.088,3.311 out 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-down: C wall 4.088,3.311 out 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-down: C wall 3.2,4.7 out 0.1 > refused wall_clearance_conflict
+singles/corner-down: C wall 3.2,4.7 out 0.3 > refused wall_clearance_conflict
+singles/corner-up0.1: A 5,2.962 left 0.3 / saved > refused wall_clearance_conflict
+singles/corner-up0.1: A 5,2.962 right 0.3 > refused wall_clearance_conflict
+singles/corner-up0.1: A 3.198,3s up 0.1 > refused wall_clearance_conflict
+singles/corner-up0.1: A 3.198,3s up 0.3 > refused wall_clearance_conflict
+singles/corner-up0.1: A 3.198,3s down 0.1 > refused wall_clearance_conflict
+singles/corner-up0.1: A 3.198,3s down 0.3 > refused wall_clearance_conflict
+singles/corner-up0.1: A 3.198,3s left 0.3 > refused invalid_room_geometry
+singles/corner-up0.1: A 3.198,3s right 0.3 / saved > refused binding_thickness_mismatch
+singles/corner-up0.1: A wall 4.099,2.981 in 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-up0.1: A wall 4.099,2.981 in 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-up0.1: B 0,3.2 down 0.1 > refused wall_clearance_conflict
+singles/corner-up0.1: B 0,3.2 down 0.3 > refused wall_clearance_conflict
+singles/corner-up0.1: B 3,3.2 up 0.3 / saved > refused invalid_room_geometry
+singles/corner-up0.1: B 3,3.2 down 0.1 / saved > refused invalid_room_geometry
+singles/corner-up0.1: B 3,3.2 down 0.3 / saved > refused invalid_room_geometry
+singles/corner-up0.1: C 3.2,3.2 up 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-up0.1: C 3.2,3.2 up 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-up0.1: C 3.2,3.2 left 0.3 > refused invalid_room_geometry
+singles/corner-up0.1: C 3.2,3.2 right 0.3 / saved > refused invalid_room_geometry
+singles/corner-up0.1: C 5.004,3.162s down 0.1 > refused binding_thickness_mismatch
+singles/corner-up0.1: C 5.004,3.162s down 0.3 / saved > refused overlapping_rooms
+singles/corner-up0.1: C 5.004,3.162s left 0.3 / saved > refused binding_thickness_mismatch
+singles/corner-up0.1: C 5.004,3.162s right 0.3 > refused binding_thickness_mismatch
+singles/corner-up0.1: C wall 4.103,3.181 out 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-up0.1: C wall 4.103,3.181 out 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-down0.1: A 3.202,3s down 0.1 > refused wall_clearance_conflict
+singles/corner-down0.1: A 3.202,3s down 0.3 > refused overlapping_rooms
+singles/corner-down0.1: A 3.202,3s left 0.3 > refused invalid_room_geometry
+singles/corner-down0.1: A wall 4.102,3.019 in 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-down0.1: A wall 4.102,3.019 in 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-down0.1: B 3,3.2 up 0.3 / saved > refused invalid_room_geometry
+singles/corner-down0.1: B 3,3.2 left 0.1 > refused wall_clearance_conflict
+singles/corner-down0.1: B 3,3.2 left 0.3 > refused wall_clearance_conflict
+singles/corner-down0.1: B 3,3.2 right 0.3 > refused wall_clearance_conflict
+singles/corner-down0.1: B wall 3,4.7 out 0.3 > refused wall_clearance_conflict
+singles/corner-down0.1: C 3.2,3.2 up 0.1 / saved > refused wall_clearance_conflict
+singles/corner-down0.1: C 3.2,3.2 up 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-down0.1: C 3.2,3.2 up 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-down0.1: C 3.2,3.2 left 0.3 > refused invalid_room_geometry
+singles/corner-down0.1: C 3.2,3.2 right 0.3 / saved > refused invalid_room_geometry
+singles/corner-down0.1: C 4.996,3.237s up 0.3 / saved > refused wall_clearance_conflict
+singles/corner-down0.1: C 4.996,3.237s down 0.1 / saved > refused wall_clearance_conflict
+singles/corner-down0.1: C 4.996,3.237s down 0.3 / saved > refused overlapping_rooms
+singles/corner-down0.1: C 4.996,3.237s left 0.1 > refused wall_clearance_conflict
+singles/corner-down0.1: C 4.996,3.237s left 0.3 > refused wall_clearance_conflict
+singles/corner-down0.1: C wall 4.098,3.219 out 0.1 / mirrored > refused invalid_room_geometry
+singles/corner-down0.1: C wall 4.098,3.219 out 0.3 / mirrored > refused invalid_room_geometry
+singles/corner-down0.1: C wall 3.2,4.7 out 0.1 > refused wall_clearance_conflict
+singles/corner-down0.1: C wall 3.2,4.7 out 0.3 > refused wall_clearance_conflict
+singles/corner-left: B 0,3.2 up 0.3 > refused invalid_room_geometry
+singles/corner-left: B 2.396,6.2 up 0.3 / saved > refused wall_clearance_conflict
+singles/corner-left: B wall 1.498,3.2 out 0.1 > refused invalid_room_geometry
+singles/corner-left: B wall 1.498,3.2 out 0.3 > refused invalid_room_geometry
+singles/corner-left: C 3.2,3.2 up 0.3 > refused wall_clearance_conflict
+singles/corner-left: C 3.2,3.2 down 0.3 > refused wall_clearance_conflict
+singles/corner-left: C 5,3.2s up 0.1 / saved > refused wall_clearance_conflict
+singles/corner-left: C 5,3.2s up 0.3 / saved > refused invalid_room_geometry
+singles/corner-left: C 5,3.2s down 0.3 / saved > refused overlapping_rooms
+singles/corner-right: B 0,3.2 up 0.3 > refused invalid_room_geometry
+singles/corner-right: B 2.996,3.2 up 0.3 > refused wall_clearance_conflict
+singles/corner-right: B 2.996,3.2 down 0.3 > refused wall_clearance_conflict
+singles/corner-right: C 5,3.2s up 0.1 / saved > refused wall_clearance_conflict
+singles/corner-right: C 5,3.2s up 0.3 / saved > refused invalid_room_geometry
+singles/corner-right: C 5,3.2s down 0.3 / saved > refused overlapping_rooms
+singles/corner-right: C 3.8,6.2 up 0.3 / saved > refused wall_clearance_conflict
+singles/ell-square: R 3.2,3.2 down 0.3 / mirrored > refused invalid_room_geometry
+singles/ell-square: R 3.2,3.2 left 0.3 / saved > refused invalid_room_geometry
+singles/ell-square: R 3.2,3.2 right 0.3 > refused invalid_room_geometry
+singles/ell-square: R 6,3.2s down 0.1 > refused wall_clearance_conflict
+singles/ell-square: R 6,3.2s down 0.3 > refused wall_clearance_conflict
+singles/ell-up: L 6,2.578 left 0.3 / saved > refused wall_clearance_conflict
+singles/ell-up: L 6,2.578 right 0.3 > refused wall_clearance_conflict
+singles/ell-up: R 3.2,3.2 down 0.3 / mirrored > refused invalid_room_geometry
+singles/ell-up: R 6.03,2.776s down 0.1 > refused wall_clearance_conflict
+singles/ell-up: R 6.03,2.776s down 0.3 > refused wall_clearance_conflict
+singles/ell-down: R 3.2,3.2 down 0.3 / mirrored > refused invalid_room_geometry
+singles/ell-down: R 3.2,3.2 right 0.3 / mirrored > refused invalid_room_geometry
+singles/ell-down: R 5.97,3.616s down 0.1 > refused wall_clearance_conflict
+singles/ell-down: R 5.97,3.616s down 0.3 > refused wall_clearance_conflict
+singles/ell-down: R 5.97,3.616s left 0.1 > refused wall_clearance_conflict
+singles/ell-down: R 5.97,3.616s left 0.3 > refused wall_clearance_conflict
+singles/ell-up0.1: L 6,2.93 left 0.3 / saved > refused wall_clearance_conflict
+singles/ell-up0.1: L 6,2.93 right 0.3 > refused wall_clearance_conflict
+singles/ell-up0.1: R 3.2,3.2 down 0.3 / mirrored > refused invalid_room_geometry
+singles/ell-up0.1: R 6.005,3.13s down 0.1 > refused wall_clearance_conflict
+singles/ell-up0.1: R 6.005,3.13s down 0.3 > refused wall_clearance_conflict
+singles/ell-down0.1: R 3.2,3.2 down 0.3 / mirrored > refused invalid_room_geometry
+singles/ell-down0.1: R 3.2,3.2 right 0.3 / mirrored > refused invalid_room_geometry
+singles/ell-down0.1: R 5.995,3.27s down 0.1 > refused wall_clearance_conflict
+singles/ell-down0.1: R 5.995,3.27s down 0.3 > refused wall_clearance_conflict
+singles/ell-down0.1: R 5.995,3.27s left 0.1 > refused wall_clearance_conflict
+singles/ell-down0.1: R 5.995,3.27s left 0.3 > refused wall_clearance_conflict
+singles/corridor-square: A 4.4,3 down 0.1 / saved > refused wall_clearance_conflict
+singles/corridor-square: B 4.6,3 down 0.3 / saved > refused invalid_room_geometry
+singles/corridor-square: C 3,4.6 up 0.3 / saved > refused invalid_room_geometry
+singles/corridor-square: D 3.2,4.6 up 0.1 / saved > refused wall_clearance_conflict
+singles/corridor-up: K 0,3.2 right 0.3 / saved > refused wall_clearance_conflict
+singles/corridor-up: A 4.4,2.706 left 0.3 > refused wall_clearance_conflict
+singles/corridor-up: A 4.4,2.706 right 0.3 > refused wall_clearance_conflict
+singles/corridor-up: B 9,2.4 left 0.3 / saved > refused wall_clearance_conflict
+singles/corridor-up: B 4.6,2.693 down 0.3 / saved > refused invalid_room_geometry
+singles/corridor-up: C 3,4.6 up 0.3 / saved > refused invalid_room_geometry
+singles/corridor-up: D 3.2,4.6 up 0.1 / saved > refused wall_clearance_conflict
+singles/corridor-down: K 9,3.6 left 0.3 / saved > refused wall_clearance_conflict
+singles/corridor-down: A 4.4,3.195 down 0.1 / saved > refused wall_clearance_conflict
+singles/corridor-down: A 0,3 right 0.3 / saved > refused wall_clearance_conflict
+singles/corridor-down: B 4.6,3.204 down 0.3 / saved > refused invalid_room_geometry
+singles/corridor-down: B 4.6,3.204 left 0.3 > refused wall_clearance_conflict
+singles/corridor-down: B 4.6,3.204 right 0.3 > refused wall_clearance_conflict
+singles/corridor-down: C 3,4.6 up 0.3 / saved > refused invalid_room_geometry
+singles/corridor-down: D 3.2,4.6 up 0.1 / saved > refused wall_clearance_conflict
+singles/corridor-up0.1: K 0,3.2 right 0.3 / saved > refused wall_clearance_conflict
+singles/corridor-up0.1: K 9,3.1 left 0.3 / saved > refused facing_walls_overlap
+singles/corridor-up0.1: A 4.4,2.951 down 0.1 / saved > refused wall_clearance_conflict
+singles/corridor-up0.1: A 4.4,2.951 left 0.3 > refused wall_clearance_conflict
+singles/corridor-up0.1: A 4.4,2.951 right 0.3 > refused wall_clearance_conflict
+singles/corridor-up0.1: B 9,2.9 left 0.3 / saved > refused wall_clearance_conflict
+singles/corridor-up0.1: B 4.6,2.949 down 0.3 / saved > refused invalid_room_geometry
+singles/corridor-up0.1: C 3,4.6 up 0.3 / saved > refused invalid_room_geometry
+singles/corridor-up0.1: D 3.2,4.6 up 0.1 / saved > refused wall_clearance_conflict
+singles/corridor-down0.1: K 0,3.2 right 0.3 / saved > refused facing_walls_overlap
+singles/corridor-down0.1: K 9,3.3 left 0.3 / saved > refused wall_clearance_conflict
+singles/corridor-down0.1: A 4.4,3.049 down 0.1 / saved > refused wall_clearance_conflict
+singles/corridor-down0.1: A 0,3 right 0.3 / saved > refused wall_clearance_conflict
+singles/corridor-down0.1: B 4.6,3.051 down 0.3 / saved > refused invalid_room_geometry
+singles/corridor-down0.1: B 4.6,3.051 left 0.3 > refused wall_clearance_conflict
+singles/corridor-down0.1: B 4.6,3.051 right 0.3 > refused wall_clearance_conflict
+singles/corridor-down0.1: C 3,4.6 up 0.3 / saved > refused invalid_room_geometry
+singles/corridor-down0.1: D 3.2,4.6 up 0.1 / saved > refused wall_clearance_conflict
