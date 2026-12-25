@@ -9,6 +9,7 @@ import {
   validateBuildingPlanSnapshot,
 } from '../src/index.js';
 import { buildingPlanCanvasSnapshot } from '../src/building-plan/canvas-controller.js';
+import { wallCornerPolygon } from '../src/building-plan/corner-profiles.js';
 import { at, segmentFrame, pointInPolygon } from '../src/building-plan/geometry.js';
 
 function fixture(editingPolicy) {
@@ -559,4 +560,33 @@ test('thickness-spaced return alignment confirms a partially cut opening and rem
   assert.equal(f.session.getSnapshot().floors[0].walls.flatMap((w) => w.doors).length, 1);
   f.session.undo();
   assert.deepEqual(f.session.getSnapshot(), before);
+});
+
+test('a corner between walls of unequal thickness at a shallow bend does not cross itself', () => {
+  // A thin wall along x, then a thicker one turning 6.8 degrees: the thin wall's outer face meets
+  // the thick wall's end, not its outer face 0.85 m farther along.
+  const frame = (tangent) => ({ tangent, normal: { x: -tangent.y, y: tangent.x } });
+  const turn = Math.atan(0.12);
+  const straight = frame({ x: 1, y: 0 });
+  const slanted = frame({ x: Math.cos(turn), y: Math.sin(turn) });
+  const point = { x: 0, y: 0 };
+  const area = (polygon) =>
+    Math.abs(
+      polygon.reduce((sum, p, i) => {
+        const q = polygon[(i + 1) % polygon.length];
+        return sum + p.x * q.y - q.x * p.y;
+      }, 0) / 2
+    );
+  for (const [a, b] of [
+    [0.2, 0.3],
+    [0.3, 0.2],
+  ]) {
+    const polygon = wallCornerPolygon(straight, slanted, point, a, b, 1);
+    const thin = Math.min(a, b);
+    assert.equal(polygon.length, 3, JSON.stringify(polygon));
+    assert.ok(polygon.every((p) => Math.hypot(p.x, p.y) <= thin / Math.cos(turn) + 1e-9));
+    assert.ok(Math.abs(area(polygon) - (thin * thin * Math.tan(turn)) / 2) < 1e-6);
+  }
+  const equal = wallCornerPolygon(straight, slanted, point, 0.2, 0.2, 1);
+  assert.equal(equal.length, 4, 'equal walls meet in a mitre, as before');
 });

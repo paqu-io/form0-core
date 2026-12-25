@@ -8,6 +8,7 @@ import { junctionFollowers } from './junction-follow.js';
 import { snapStations } from './corner-stations.js';
 import { standingEndsFollow } from './standing-ends.js';
 import { shiftPartitions } from './partition-thickness.js';
+import { bendsMeet } from './shared-wall-bend.js';
 
 const refuse = (code, message) => {
   throw Object.assign(new Error(message), { issues: [{ code, message }] });
@@ -154,6 +155,7 @@ export function changeThickness(primary, before, operation, { createId, specific
   shiftPartitions(primary, before, specifications);
   if (!moving.length) return { result: { carvedRoomIds: [] }, preferredRoomIds: all };
   prepareEnds(derived, [...moving, ...staying], primary.subjects);
+  bendsMeet(derived, moving);
   // Ends paired at the current width; jogs keep clear of the wall at its new width.
   for (const run of moving) run.width = run.next;
   const across = [...moving, ...staying].map((run) => run.partnerRun?.roomId).filter(Boolean);
