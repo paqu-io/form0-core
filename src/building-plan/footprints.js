@@ -17,6 +17,7 @@ import { wallCornerPolygon } from './corner-profiles.js';
 import { freeWallSegmentBodies } from './free-wall-body.js';
 import { roomPart, said } from './refusal-words.js';
 import { TOLERANCE } from './derive/grid.js';
+import { thickEnds, trimBand } from './thick-ends.js';
 
 const EPS = GEOMETRY_EPSILON;
 /**
@@ -157,6 +158,7 @@ export function buildingPlanFootprints(
   const boundaryRooms = new Map(floor.walls.map((wall) => [wall.id, new Set()]));
   // Free walls' bodies, their ends cut along what they stop on (4a-3b).
   const freeBodies = freeWallSegmentBodies(floor);
+  const trims = thickEnds(floor);
   for (const room of floor.rooms)
     for (const face of room.faces) if (!face.freePath) boundaryRooms.get(face.wallId).add(room.id);
   for (const wall of floor.walls) {
@@ -177,12 +179,14 @@ export function buildingPlanFootprints(
       const thickness = buildingPlanSegmentThickness(wall, segment);
       if (inset && frame.length <= inset * 2) continue;
       if (thickness > 0) {
-        const polygon =
-          freeBodies.get(`${wall.id}:${segment.id}`) ||
-          rect(frame, inset, frame.length - inset, thickness / 2 - inset);
-        entry.polygons.push(polygon);
-        clipsByPolygon.set(polygon, network.roomsForSegment(wall, segment));
-        axesByPolygon.set(polygon, [frame]);
+        const key = `${wall.id}:${segment.id}`;
+        const band =
+          freeBodies.get(key) || rect(frame, inset, frame.length - inset, thickness / 2 - inset);
+        for (const polygon of trimBand(band, trims.get(key), halfPlane, inset)) {
+          entry.polygons.push(polygon);
+          clipsByPolygon.set(polygon, network.roomsForSegment(wall, segment));
+          axesByPolygon.set(polygon, [frame]);
+        }
       } else
         entry.schematicSegments.push({
           id: segment.id,

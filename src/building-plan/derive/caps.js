@@ -1,6 +1,7 @@
 import { copyBuildingPlanData as copy, equalValue } from '../model.js';
 import { buildingPlanMaterialCovered, halfPlane, triangles } from '../footprints.js';
 import { SAME, bends, pointAt } from './grid.js';
+import { stripWidth } from './strip-width.js';
 import {
   endsAtBend,
   insideSharedEnd,
@@ -219,7 +220,8 @@ export function separateCaps(primary, pieces, lines) {
         (Math.abs(cut.station - to) <= SAME && !atEnd)
     );
     if (innerCut || hostsOpening(primary, piece, line)) continue;
-    const band = withoutNextRun(bandOf(line, from, to, piece.width), line, from, to, lines);
+    const width = stripWidth(piece, pieces);
+    const band = withoutNextRun(bandOf(line, from, to, width), line, from, to, lines);
     candidates.push({ piece, line, band });
   }
   if (!candidates.length) return { pieces, caps: [] };

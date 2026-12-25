@@ -126,7 +126,7 @@ test('W3 of another thickness than the shared wall clears the corner too', () =>
         const set = p.session.apply({
           floorId: p.floorId,
           type: 'set_property',
-          subject: { type: 'wall', id: wall.id },
+          wallId: wall.id,
           property: 'wall_thickness',
           value: thickness,
         });
@@ -134,7 +134,9 @@ test('W3 of another thickness than the shared wall clears the corner too', () =>
         applied(p, 0, BOTTOM_LEFT, [0, distance], slant, thickness, distance);
         const text = told(p, slant, thickness, distance);
         assert.ok(isShared(p), text);
-        assert.ok(clearance(p, thickness) > -0.00016, text);
+        // Thicker than the shared wall, W3's end is trimmed along Room 2's side instead (`applied`
+        // checks that no wall runs into a room; building-plan-derived-thick-outside-walls).
+        if (thickness <= 0.2) assert.ok(clearance(p, thickness) > -0.00016, text);
       }
 });
 
