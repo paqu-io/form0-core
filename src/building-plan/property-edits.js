@@ -18,6 +18,12 @@ export function propertyKey(key) {
 
 /** The subject a property or value operation addresses: node, wall, side, room or floor. */
 export function operationSubject(floor, operation, specification = {}) {
+  // An address it doesn't know would otherwise fall through to the whole floor.
+  if (operation.subject !== undefined)
+    failOperation(
+      'invalid_subject',
+      'Address the element with wallId, faceId, roomId or nodeKey, not subject.'
+    );
   if (operation.nodeKey && !['walls', 'physical_walls', 'wall_sides'].includes(operation.nodeKey)) {
     const subject = nodeSubjects(floor, operation.nodeKey).find(
       ({ subject }) => subject.id === (operation.elementId || operation.roomId || floor.id)

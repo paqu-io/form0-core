@@ -42,7 +42,7 @@ test('after a small slant the floor takes other edits, and the wall stays shared
   const edits = {
     'W1’s material': (p) => ({
       type: 'set_property',
-      subject: { type: 'wall', id: p.floor().walls.find((w) => w.autoLabel === 'W1').id },
+      wallId: p.floor().walls.find((w) => w.autoLabel === 'W1').id,
       property: 'material',
       value: 'brick',
     }),

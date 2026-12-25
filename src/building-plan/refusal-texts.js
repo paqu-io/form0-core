@@ -100,6 +100,7 @@ export const ENGLISH_ONLY_MESSAGES = Object.freeze([
   'This BuildingPlan field is read-only.',
   'A valid declared property name is required.',
   'Physical properties belong to one complete wall piece in version 2.',
+  'Address the element with wallId, faceId, roomId or nodeKey, not subject.',
   'Choose a declared property.',
   'Choose a declared BuildingPlan source field.',
   'This property does not accept inherited defaults.',
