@@ -1,5 +1,6 @@
 import { copyBuildingPlanData as copy } from '../model.js';
-import { SAME, along, offset, pointAt } from './grid.js';
+import { GAP_TOLERANCE, SAME, along, offset, pointAt } from './grid.js';
+import { resolutionFloor, resolveWallThickness } from './thickness.js';
 import { deriveBuildingPlanPieces } from './pieces.js';
 import { sameAnswers } from './subject-joins.js';
 
@@ -41,6 +42,11 @@ export function stopLengthenedRows(before, primary, specifications, createId, re
             if (stretch[1] - stretch[0] <= SAME) continue;
             const held = heldBefore(before, was, now, other, line, stretch);
             if (held.has(anchor.subjectId)) continue;
+            for (const id of [...held.keys()]) {
+              if (fits(primary, specifications, id, piece)) continue;
+              held.delete(id);
+              giveWay(primary, now, id, other, line, stretch, createId);
+            }
             const subject = primary.subjects.get(anchor.subjectId);
             const unlike = [...held].some(
               ([id, sideId]) =>
@@ -53,6 +59,39 @@ export function stopLengthenedRows(before, primary, specifications, createId, re
   for (const anchor of [...primary.anchors, ...followers]) {
     delete anchor.followed;
     delete anchor.parts;
+  }
+}
+
+/**
+ * Whether a wall can continue over a contact: it would be as thick as the contact is wide. One with
+ * another thickness of its own can't, and the row follows (the shared wall runs on).
+ */
+function fits(primary, specifications, subjectId, piece) {
+  const subject = primary.subjects.get(subjectId);
+  const { value } = resolveWallThickness(
+    resolutionFloor(primary),
+    specifications,
+    subject,
+    piece.roomIds
+  );
+  return !(value > 0) || Math.abs(value - piece.width) <= GAP_TOLERANCE;
+}
+
+/** The other room's row of `subjectId` leaves the stretch: the wall running on has it. */
+function giveWay(primary, now, subjectId, other, line, stretch, createId) {
+  const facing = now.lines.find(
+    (entry) => entry.roomId === other.roomId && entry.index === other.index
+  );
+  const across = stretch
+    .map((station) => along(facing.frame, pointAt(line.frame, station)))
+    .sort((x, y) => x - y);
+  for (const { faceId } of facing.anchors.filter(
+    (entry) =>
+      entry.subjectId === subjectId &&
+      Math.min(entry.to, across[1]) - Math.max(entry.from, across[0]) > SAME
+  )) {
+    const row = primary.anchors.find((entry) => entry.faceId === faceId);
+    if (row) stopRow(primary, row, across, facing, createId);
   }
 }
 
