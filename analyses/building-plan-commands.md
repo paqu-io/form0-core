@@ -1,7 +1,7 @@
 # The plan's commands
 
 Where the commands for a form and its building plan stand, what was decided and what comes next. Kept up to date with
-each unit. Branch `feat/building-plan-commands`, from `experiment/building-plan-model`; code in
+each unit. Merged into `experiment/building-plan-model` on 2026-12-26, from `feat/building-plan-commands`; code in
 `src/building-plan/commands/`.
 
 ## Direction
@@ -148,15 +148,11 @@ All 55 recorded steps leave the same plans (`tests/building-plan-commands-protot
 - The same rules for a form's answers: the fields that changed, appeared or went, with their values; `inspect` by section or
   row. Not designed yet: to align with the user first.
 - The plan's commands go by the open entry through `scopeId`; undo then stays in it, and what is open can't be removed.
-- form0-cli has form0-core 0.11.0 installed, without the plan's editor. To run on this branch: `CORE=` the worktree, with
-  `NODE_OPTIONS="--import .../form0-building-plan-20261102/s4/local-core.mjs"`.
+- form0-cli has form0-core 0.11.0 installed, without the plan's editor. To run on the local form0-core:
+  `NODE_OPTIONS="--import .../form0-building-plan-20261102/s4/local-core.mjs"` (`CORE=` for another folder than the main one).
 - `try-core-commands.mjs` shows one way to do the typed line, the short ids and the printing. A hand test, not a model.
-
-## When this branch is merged
-
-Only `package.json` conflicts with `experiment/building-plan-model` as of `851c95f` (both add tests to the same line).
 
 ## Trying it by hand
 
-`node .local-test-harnesses/form0-command-first/try-core-commands.mjs` (beside the repositories) types the commands on this
-branch's code; `help` lists them, `--imperial` makes the form imperial. Nothing is saved.
+`node .local-test-harnesses/form0-command-first/try-core-commands.mjs` (beside the repositories) types the commands on the
+local form0-core; `help` lists them, `--imperial` makes the form imperial. Nothing is saved.
