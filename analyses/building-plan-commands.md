@@ -170,7 +170,7 @@ the line. Nothing in the commands knows about the terminal, so they can move to 
 
 | | |
 |---|---|
-| `inspect` | the fields asked now, a field, a section, `problems`, or `last` |
+| `inspect` | the fields visible now, a field, a section, a list, a row, `problems`, or `last` |
 | `set` | one field with the rest of the line as typed, or several: `a=1 b="x y"` |
 | `clear` | a field |
 | `add_row` | to a list (`add row findings finding_count=2`); it opens, and is in the form after `save_row` |
@@ -210,7 +210,40 @@ Found on the way:
 - The session has no value for a status nobody chose, but the record is saved with the first one, so that one is shown.
 - A record made before the plan's current format isn't opened: core refuses it ("requires a versioned model identity").
 
+- `preview` (`p`), as in the prototype: the form as its author made it, every field with its type, hidden ones too. The
+  terminal's only, as `help` is.
+- **The words are core's**: required, read-only, hidden, visible (2026-12-26, the user).
+
 Left out for now: photos, videos, signatures, form links, rows without an id, sending to a connector.
+
+## An AI that fills forms (form0-cli, later)
+
+Agreed in the earlier notes (`reform-backend-nestjs/docs/building-plan-command-first-record-editing.md` and its next-chat
+prompt), kept here from 2026-12-26. It comes after unit e, once a script has proved the commands.
+
+Today `form0 ai` only changes **schemas**: it reads the authoring context, proposes a batch of changes, and a person applies
+it (`src/ai/pi-session.js`, tools `form0_authoring_context` and `form0_propose_mutations`). That stays as it is. For records:
+
+- **New tools beside those**, over these commands and the same session, made from their definitions (`FORM_COMMANDS`,
+  `BUILDING_PLAN_COMMANDS`). Reuse the AI's session and providers, not the schema tools.
+- **The AI sends and reads plain data**, never typed lines, terminal text or shell commands. The answers are the same data a
+  script gets; the short lines on the screen are only the terminal's.
+- It waits for each answer. **A question that needs a person goes to the person**, with its choices: the AI doesn't guess.
+- **Saving stays a step of its own**, asked for explicitly.
+- `preview` is for people. An AI reads the fields and their order through `inspect`.
+- A picture of the plan only if reading it as data proves not enough.
+
+To settle before it is switched on: **what of a record may go to a provider** (today a form can refuse the cloud or ask
+first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
+
+What it needs from the commands:
+
+- [x] Commands and answers as plain data, apart from the terminal (units a and b).
+- [ ] The plan's commands with the same shape (unit c), with short ids an AI can use too.
+- [ ] JSON Lines, and the empty lists left out of an answer (unit e): a form's answers are short on the screen, but as data
+      about as long as the prototype's (5,372 characters against 5,133 for 14 commands).
+- [ ] Every field of the form as data, hidden ones too, with types and choices: `preview` has them only as lines.
+- [ ] The commands' descriptions, which are in the locale files, given with their definitions.
 
 ## Trying it by hand
 
