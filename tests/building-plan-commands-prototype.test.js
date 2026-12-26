@@ -11,9 +11,6 @@ const { plans } = JSON.parse(
   readFileSync(new URL('./fixtures/building-plan-prototype-commands.json', import.meta.url), 'utf8')
 );
 
-/** The prototype's commands not here yet: a plan is compared up to the first. */
-const NOT_YET = new Set(['set', 'reset', 'edit']);
-
 const round = (value) => Number(value.toFixed(6)) + 0;
 const at = ({ x, y }) => [round(x), round(y)];
 const optionsOf = (words) =>
@@ -42,12 +39,21 @@ function shape(editor, floorId, names) {
     width: round(width),
     height: round(height),
   });
+  const { floor_lintel_band: band, ...answers } = floor.values;
   return {
+    lintel:
+      band?.choice?.[0]?.value === 'yes'
+        ? {
+            underside: answers.floor_lintel_band_underside,
+            depth: answers.floor_lintel_band_depth,
+          }
+        : null,
     rooms: floor.rooms.map((room) => ({ name: nameOf(room.id), outline: room.vertices.map(at) })),
     walls: floor.walls
       .map((wall) => ({
         axis: wall.segments.map(({ start, end }) => [at(start), at(end)]),
         thickness: round(wall.properties.wall_thickness),
+        ownThickness: wall.provenance.wall_thickness.mode === 'override',
         rooms: floor.rooms
           .filter((room) => room.faces.some((face) => face.wallId === wall.id))
           .map((room) => nameOf(room.id))
@@ -64,7 +70,7 @@ function shape(editor, floorId, names) {
 }
 
 /** A prototype's command line as a command. */
-function commandFor([verb, target, ...words], { idOf, names, floor }) {
+function commandFor([verb, target, ...words], { idOf, names, floor, question }) {
   const options = optionsOf([target, ...words]);
   const number = (name, otherwise) => Number(options[name] ?? otherwise);
   const wall = options.face && idOf(options.face);
@@ -114,10 +120,47 @@ function commandFor([verb, target, ...words], { idOf, names, floor }) {
       };
     case 'split wall':
       return { command: 'split_wall', wall, offset: number('offset') };
+    // Where the prototype had a command for each answer, there is one for the form's fields.
+    case 'set lintel':
+      return {
+        command: 'set',
+        element: floor,
+        values: {
+          floor_lintel_band: 'yes',
+          floor_lintel_band_underside: Number(words[0]),
+          floor_lintel_band_depth: 0.25,
+        },
+      };
+    case 'set wall-thickness':
+      return {
+        command: 'set',
+        element: wall,
+        values: { wall_thickness: number('to') },
+        anchor: options.anchor,
+      };
+    case 'reset wall-thickness':
+      return { command: 'reset', element: wall, field: 'wall_thickness', anchor: options.anchor };
+    case 'edit window': {
+      const fields = {
+        sill: 'window_sill_height',
+        width: 'window_width',
+        height: 'window_height',
+      };
+      const values = Object.fromEntries(
+        Object.entries(fields)
+          .filter(([name]) => options[name])
+          .map(([name, field]) => [field, number(name)])
+      );
+      return { command: 'set', element: idOf(words[0]), values };
+    }
+    case 'remove window':
+      return { command: 'remove', element: idOf(words[0]) };
     case 'rejoin wall':
       return { command: 'rejoin_wall', cut: names.get(options.cut.id) };
     default:
-      return { command: verb };
+      return verb === 'answer'
+        ? { command: verb, question: question.id, choice: words[0] }
+        : { command: verb };
   }
 }
 
@@ -134,8 +177,8 @@ for (const [title, steps] of Object.entries(plans))
     const { run, editor, plan } = planByCommands();
     const names = new Map();
     let floor = null;
+    let question = null;
     for (const { command: words, as, status, issues, plan: recorded } of steps) {
-      if (NOT_YET.has(words[0])) return;
       const line = words
         .map((word) => (typeof word === 'string' ? word : JSON.stringify(word)))
         .join(' ');
@@ -152,7 +195,8 @@ for (const [title, steps] of Object.entries(plans))
                 wall.room === names.get(word.face) &&
                 wall.sharedWith.includes(names.get(word.sharedWith))
             ).id;
-      const answer = await run(commandFor(words, { idOf, names, floor }));
+      const answer = await run(commandFor(words, { idOf, names, floor, question }));
+      question = answer.question;
       // The prototype refused an edit that cuts a door; a command asks, as the canvas does.
       const asks = issues.includes('opening_cut_requires_confirmation');
       assert.equal(answer.status, asks ? 'needs_answer' : (STATUS[status] ?? status), line);
@@ -163,11 +207,9 @@ for (const [title, steps] of Object.entries(plans))
       );
       if (words[1] === 'floor' && words[0] === 'add') floor = answer.id;
       if (as) names.set(as, answer.id?.split(':').at(-1));
-      const { lintel, walls, ...rest } = recorded;
-      const expected = { ...rest, walls: walls.map(({ ownThickness, ...wall }) => wall) };
-      assert.deepEqual(shape(editor, floor, names), expected, line);
+      assert.deepEqual(shape(editor, floor, names), recorded, line);
       compared++;
     }
   });
 
-test('the comparison covers what the prototype could do so far', () => assert.equal(compared, 39));
+test('every step of the prototype is compared', () => assert.equal(compared, 55));

@@ -1,6 +1,7 @@
 import { cleanLength as clean } from '../geometry.js';
 import { newOpeningHeights } from '../opening-heights.js';
 import { offsetFromOtherEnd, segmentLength } from '../opening-sides.js';
+import { resetOperation, setOperation } from './answer-operations.js';
 import { checkedAnswers } from './field-answers.js';
 import { findElement, findFloor, refuseElement } from './find-element.js';
 
@@ -21,13 +22,10 @@ const seated = (attach) =>
 /** A new element's answers: plain values, and on a floor the values its rooms and walls follow. */
 function newAnswers(meta, nodeKey, answers, roles) {
   const takes = ({ binding }) => !binding || roles.includes(binding.role);
-  const { values, issues } = checkedAnswers(
-    meta.repeatablesByNodeKey[nodeKey],
-    answers || {},
-    takes
-  );
+  const node = meta.repeatablesByNodeKey[nodeKey];
+  const { answers: checked, issues } = checkedAnswers(node, answers || {}, takes);
   if (issues.length) throw Object.assign(new Error(issues[0].message), { issues });
-  return values;
+  return Object.fromEntries(checked.map(({ entry, value }) => [entry.originalDataName, value]));
 }
 
 /** A wall of its room's outline; a free wall inside a room is another command's. */
@@ -63,24 +61,26 @@ function createOpening(kind, { wall: id, offset, width, height, sill }, plan) {
 }
 
 const OPERATIONS = {
-  add_floor: ({ values }, plan, meta) => ({
+  set: setOperation,
+  reset: resetOperation,
+  add_floor: ({ values }, { meta }) => ({
     type: 'create_floor',
     values: newAnswers(meta, 'floors', values, ['value', 'provider']),
   }),
-  add_room: ({ floor, rectangle, attach, values }, plan, meta) => ({
+  add_room: ({ floor, rectangle, attach, values }, { plan, meta }) => ({
     type: 'create_room',
     floorId: findFloor(plan, floor).id,
     rectangle,
     values: newAnswers(meta, 'rooms', values, ['value']),
     ...seated(attach),
   }),
-  add_door: (command, plan) => createOpening('door', command, plan),
-  add_window: (command, plan) => createOpening('window', command, plan),
-  move_room: ({ room: id, by, attach }, plan) => {
+  add_door: (command, { plan }) => createOpening('door', command, plan),
+  add_window: (command, { plan }) => createOpening('window', command, plan),
+  move_room: ({ room: id, by, attach }, { plan }) => {
     const { floor, room } = findElement(plan, id, ['room']);
     return { type: 'move_room', floorId: floor.id, roomId: room.id, delta: by, ...seated(attach) };
   },
-  move_wall: ({ wall: id, by }, plan) => {
+  move_wall: ({ wall: id, by }, { plan }) => {
     const { floor, face } = outsideWall(plan, id);
     return {
       type: 'resize_face',
@@ -90,21 +90,21 @@ const OPERATIONS = {
       distance: by,
     };
   },
-  resize_room: ({ room: id, rectangle }, plan) => {
+  resize_room: ({ room: id, rectangle }, { plan }) => {
     const { floor, room } = findElement(plan, id, ['room']);
     return { type: 'resize_room', floorId: floor.id, roomId: room.id, rectangle };
   },
-  split_wall: ({ wall: id, offset }, plan) => {
+  split_wall: ({ wall: id, offset }, { plan }) => {
     const { floor, face } = findElement(plan, id, ['wall']);
     return { type: 'split_face', floorId: floor.id, faceId: face.id, offset };
   },
-  rejoin_wall: ({ cut }, plan) => ({
+  rejoin_wall: ({ cut }, { plan }) => ({
     type: 'rejoin_cut',
     floorId: findElement(plan, cut, ['cut']).floor.id,
     cutId: cut,
   }),
-  remove: ({ element }, plan) => {
-    const { floor, wall, opening } = findElement(plan, element, ['door', 'window']);
+  remove: ({ element }, { plan }) => {
+    const { floor, wall, opening } = findElement(plan, element, ['door', 'window', 'wall_beam']);
     return {
       type: 'remove_opening',
       floorId: floor.id,
@@ -116,10 +116,9 @@ const OPERATIONS = {
 
 /**
  * @param {object} command `{ command, ...arguments }`, its arguments checked
- * @param {object} plan the plan as it is
- * @param {object} meta the plan's metadata (its fields)
+ * @param {{ plan: object, meta: object, record: object }} context the plan as it is, with its
+ *   fields and the record it is kept in
  * @returns {object} core's operation
  * @throws a refusal: an id nothing has, an answer its field doesn't take
  */
-export const operationFor = (command, plan, meta) =>
-  OPERATIONS[command.command](command, plan, meta);
+export const operationFor = (command, context) => OPERATIONS[command.command](command, context);

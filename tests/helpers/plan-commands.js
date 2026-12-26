@@ -27,12 +27,15 @@ export const FLOOR_ANSWERS = Object.freeze({
   floor_exterior_wall_thickness: 0.2,
 });
 
-export const planMeta = () =>
-  expandBuildingPlanSchema({ form: { name: 'Plan', elements: [section] } }).buildingPlanMeta[0];
+/** `overrides`: what the form's author adds to the plan's elements (`node_overrides`). */
+export function planMeta(overrides = {}) {
+  const elements = [{ ...section, node_overrides: overrides }];
+  return expandBuildingPlanSchema({ form: { name: 'Plan', elements } }).buildingPlanMeta[0];
+}
 
 /** `run(command)`, with the editor under it; `inspect(what)` gives what is read. */
-export function planByCommands({ record, readOnly, ...options } = {}) {
-  const meta = planMeta();
+export function planByCommands({ record, readOnly, overrides, ...options } = {}) {
+  const meta = planMeta(overrides);
   const editor = createBuildingPlanEditor({
     record: record || { values: {}, repeatable: {} },
     meta,

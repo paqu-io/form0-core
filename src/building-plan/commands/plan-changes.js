@@ -1,4 +1,5 @@
 import { equalValue } from '../model.js';
+import { WALL_CHILDREN, wallChildren } from '../wall-children.js';
 import { VIEW_KINDS, floorView } from './plan-view.js';
 
 /**
@@ -33,17 +34,26 @@ function elements(plan, t) {
 }
 
 function answersOf(floor, kind, id) {
-  if (kind === 'room') return floor.rooms.find((room) => room.id === id).values;
+  const answers = (subject) => ({ ...subject?.values, ...subject?.properties });
+  if (kind === 'room') return answers(floor.rooms.find((room) => room.id === id));
   if (kind === 'wall') {
     const face = floor.rooms.flatMap((room) => room.faces).find((entry) => entry.id === id);
     const wall = floor.walls.find((entry) => entry.id === face.wallId);
     const side = (wall.sides || []).find((entry) => entry.id === face.sideId);
-    return { ...wall.values, ...wall.properties, ...side?.values, ...side?.properties };
+    // What is outside an exterior wall is answered on it too, under names of its own.
+    const outside = (wall.sides || []).find(({ roomId }) => !roomId);
+    const outsideAnswers = Object.entries(answers(outside)).map(([name, value]) => [
+      `${name}_outside`,
+      value,
+    ]);
+    return { ...answers(wall), ...answers(side), ...Object.fromEntries(outsideAnswers) };
   }
-  return floor.walls
-    .flatMap((wall) => [...wall.doors, ...wall.windows])
-    .concat(floor.rooms.flatMap((room) => [...room.columns, ...room.beams]))
-    .find((entry) => entry.id === id)?.values;
+  return answers(
+    floor.walls
+      .flatMap(wallChildren)
+      .concat(floor.rooms.flatMap((room) => [...room.columns, ...room.beams]))
+      .find((entry) => entry.id === id)
+  );
 }
 
 /** Answers `shown` already gives in its own words. */
@@ -57,8 +67,15 @@ const SHOWN_ANSWERS = new Set([
   'wall_height',
   'door_label',
   'window_label',
+  'wall_beam_label',
+  ...WALL_CHILDREN.flatMap(({ fields }) => fields.map(([name]) => name)),
   'column_label',
+  'column_width',
+  'column_depth',
   'beam_label',
+  'beam_length',
+  'beam_width',
+  'beam_depth',
 ]);
 
 function differences(before, after) {
@@ -66,9 +83,14 @@ function differences(before, after) {
     [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
       (key) => !equalValue(a[key] ?? null, b[key] ?? null)
     );
+  // A wall that gains or loses a neighbour has no outside any more, or a new one: `sharedWith`.
+  const compared = (name) =>
+    !name.endsWith('_outside') || (name in before.answers && name in after.answers);
   return [
     ...differ(before.shown, after.shown),
-    ...differ(before.answers, after.answers).filter((name) => !SHOWN_ANSWERS.has(name)),
+    ...differ(before.answers, after.answers).filter(
+      (name) => !SHOWN_ANSWERS.has(name) && compared(name)
+    ),
   ];
 }
 

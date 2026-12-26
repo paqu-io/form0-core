@@ -1,8 +1,10 @@
 import { cleanLength as clean, distance, polygonArea, roomBounds } from '../geometry.js';
 import { buildingPlanFaceSegments } from '../model.js';
 import { offsetSeenFrom } from '../opening-sides.js';
+import { bandOf } from '../band-rows.js';
 import { roomPart, sayRoomName } from '../room-names.js';
 import { buildingPlanFloorTitle } from '../row-title.js';
+import { nameOf, spanOf } from '../wall-children.js';
 
 /**
  * The plan as the commands show it: `inspect`'s answer, and what an edit's changes are read from
@@ -50,36 +52,55 @@ function wallView(floor, room, face) {
   };
 }
 
-const faceHolds = (face, opening) =>
-  face.bindings.some(
-    ({ segmentId, interval }) =>
-      segmentId === opening.segmentId &&
-      opening.offset >= interval[0] - EPSILON &&
-      opening.offset + opening.width <= interval[1] + EPSILON
-  );
+/** Whether a face covers an opening, or some of a beam (a band runs the length of its wall). */
+const faceHolds = (face, child) =>
+  face.bindings.some(({ segmentId, interval: [from, to] }) => {
+    if (segmentId !== child.segmentId) return false;
+    const end = child.offset + spanOf(child);
+    return child.type === 'beam'
+      ? Math.min(end, to) - Math.max(child.offset, from) > EPSILON
+      : child.offset >= from - EPSILON && end <= to + EPSILON;
+  });
 
-/** The id a room sees a door or window by, on its wall. */
+/** The id a room sees a door, window or wall beam by, on its wall. */
 export const openingIdFrom = (faceId, openingId) => `${faceId}:${openingId}`;
 
-function openingView(floor, wall, opening) {
-  return {
-    id: opening.id,
-    name: opening.values?.[`${opening.type}_label`] || '',
-    width: opening.width,
-    height: opening.height,
-    ...(opening.type === 'window' ? { sill: opening.sillHeight } : {}),
-    sides: floor.rooms.flatMap((room) =>
-      room.faces
-        .filter((face) => face.wallId === wall.id && faceHolds(face, opening))
-        .map((face) => ({
-          id: openingIdFrom(face.id, opening.id),
-          room: room.id,
-          wall: face.id,
-          offset: clean(offsetSeenFrom(face, opening, wall.segments)),
-        }))
-    ),
-  };
-}
+/** Each room that sees it, with the face it sees it on. */
+export const openingSides = (floor, wall, child) =>
+  floor.rooms.flatMap((room) =>
+    room.faces
+      .filter((face) => face.wallId === wall.id && faceHolds(face, child))
+      .map((face) => ({ room, face }))
+  );
+
+const sidesView = (floor, wall, child) =>
+  openingSides(floor, wall, child).map(({ room, face }) => ({
+    id: openingIdFrom(face.id, child.id),
+    room: room.id,
+    wall: face.id,
+    offset: clean(offsetSeenFrom(face, { ...child, width: spanOf(child) }, wall.segments)),
+  }));
+
+const openingView = (floor, wall, opening) => ({
+  id: opening.id,
+  name: opening.values?.[`${opening.type}_label`] || '',
+  width: opening.width,
+  height: opening.height,
+  ...(opening.type === 'window' ? { sill: opening.sillHeight } : {}),
+  sides: sidesView(floor, wall, opening),
+});
+
+/** A beam on a wall, or a wall's ring beam, lintel or sill band (`band`). */
+const wallBeamView = (floor, wall, beam) => ({
+  id: beam.id,
+  name: beam.values?.wall_beam_label || nameOf(beam),
+  ...(bandOf(beam) ? { band: bandOf(beam) } : {}),
+  length: beam.length,
+  width: beam.width ?? null,
+  depth: beam.depth ?? null,
+  underside: beam.underside ?? null,
+  sides: sidesView(floor, wall, beam),
+});
 
 /** Where walls were split, by the split's id, once for each room it is seen in. */
 function cutViews(floor) {
@@ -116,14 +137,15 @@ export function floorSummary(floor, index) {
  * @param {(text: string) => string} t the plan's language (room names chosen from the list)
  */
 export function floorView(floor, index, t) {
-  const openings = (list) =>
-    floor.walls.flatMap((wall) => wall[list].map((opening) => openingView(floor, wall, opening)));
+  const onWalls = (list, view) =>
+    floor.walls.flatMap((wall) => (wall[list] || []).map((child) => view(floor, wall, child)));
   return {
     ...floorSummary(floor, index),
     rooms: floor.rooms.map((room) => roomView(floor, room, t)),
     walls: floor.rooms.flatMap((room) => room.faces.map((face) => wallView(floor, room, face))),
-    doors: openings('doors'),
-    windows: openings('windows'),
+    doors: onWalls('doors', openingView),
+    windows: onWalls('windows', openingView),
+    wallBeams: onWalls('beams', wallBeamView),
     columns: inRooms(floor, 'columns', ({ values, position, width, height }) => ({
       name: values?.column_label || '',
       position: position && point(position),
@@ -147,6 +169,7 @@ export const VIEW_KINDS = Object.freeze({
   walls: 'wall',
   doors: 'door',
   windows: 'window',
+  wallBeams: 'wall_beam',
   columns: 'column',
   beams: 'beam',
   cuts: 'cut',

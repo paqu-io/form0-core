@@ -1,8 +1,9 @@
 import { refusalError, roomPart, openingPart, said, wallPart } from '../refusal-words.js';
+import { wallChildren } from '../wall-children.js';
 import { VIEW_KINDS } from './plan-view.js';
 
 /**
- * The element an id names, in the plan's own terms. A door or window goes by its own id or by the
+ * The element an id names, in the plan's own terms. What is on a wall goes by its own id or by the
  * one a room sees it by (`<wall>:<opening>`), which also says which wall it is seen on.
  */
 
@@ -12,12 +13,13 @@ function onWalls(floor, id) {
   const [first, second] = id.split(':');
   const openingId = second ?? first;
   for (const wall of floor.walls)
-    for (const opening of [...wall.doors, ...wall.windows]) {
+    for (const opening of wallChildren(wall)) {
       if (opening.id !== openingId) continue;
       const faces = floor.rooms.flatMap((room) => room.faces.map((face) => ({ room, face })));
       const seen = second && faces.find(({ face }) => face.id === first && face.wallId === wall.id);
       if (second && !seen) return null;
-      return { kind: opening.type, floor, wall, opening, ...(seen || {}) };
+      const kind = opening.type === 'beam' ? 'wall_beam' : opening.type;
+      return { kind, floor, wall, opening, ...(seen || {}) };
     }
   return null;
 }

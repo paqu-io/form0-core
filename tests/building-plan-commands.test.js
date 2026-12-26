@@ -136,6 +136,14 @@ test('an edit’s answer names everything it touched, once each', async () => {
   assert.equal(new Set(moved.changed.map(({ id }) => id)).size, moved.changed.length);
   assert.deepEqual([moved.created, moved.removed], [[], []]);
 
+  // A wall that gets a neighbour has no outside any more: said once, as `sharedWith`.
+  const joined = await run({ command: 'add_room', rectangle: box(0, 3.2, 5.3, 2) });
+  assert.deepEqual(
+    joined.changed.map(({ kind, what }) => [kind, what]),
+    [['wall', ['sharedWith']]]
+  );
+  await run({ command: 'undo' });
+
   // Pulled in, the shared wall becomes two: the answer says so, not only "applied".
   await run({ command: 'undo' });
   const pulled = await run({ command: 'move_wall', wall: wallOfA, by: -0.5 });
@@ -188,15 +196,18 @@ test('an edit that would cut a door asks first; until then nothing is done', asy
 });
 
 test('an edit to where things are is unchanged; one the answer can’t itemize is still applied', async () => {
-  const { run, editor, floor, A, wallOfA } = await twoRooms();
+  const { run, editor, floor, A } = await twoRooms();
   const still = await run({ command: 'move_room', room: A, by: { x: 0, y: 0 } });
   assert.deepEqual([still.status, still.changed], ['unchanged', []]);
-  // A beam on a wall, added on the canvas, is not in what `inspect` shows.
-  const { wallId } = editor.getSnapshot().floors[0].rooms[0].faces.find(({ id }) => id === wallOfA);
-  const beam = { kind: 'beam', offset: 0.5, length: 1, width: 0.2, depth: 0.2, underside: 2.5 };
-  const added = editor.apply({ type: 'create_opening', floorId: floor, wallId, ...beam });
-  assert.equal(added.status, 'applied');
-  assert.equal((await run({ command: 'undo' })).status, 'applied');
+  // A column turned on the canvas: `inspect` doesn't show which way a column is turned.
+  const element = { position: { x: 1, y: 1 }, width: 0.3, height: 0.4, rotation: 0 };
+  const column = { floorId: floor, roomId: A, collection: 'columns' };
+  const made = editor.apply({ type: 'create_element', ...column, element }).created.id;
+  const turned = { ...element, rotation: 45 };
+  const turn = { type: 'update_element', ...column, elementId: made, element: turned };
+  assert.equal(editor.apply(turn).status, 'applied');
+  const undone = await run({ command: 'undo' });
+  assert.deepEqual([undone.status, undone.changed], ['applied', []]);
 });
 
 test('a question ends when the plan is edited elsewhere', async () => {
@@ -309,7 +320,7 @@ test('refusals and questions are in the plan’s language', async () => {
 
 test('each definition says enough for a help text or a tool', () => {
   const types = ['id', 'length', 'point', 'rectangle', 'yesNo', 'text', 'oneOf', 'values'];
-  assert.equal(new Set(BUILDING_PLAN_COMMANDS.map(({ name }) => name)).size, 14);
+  assert.equal(new Set(BUILDING_PLAN_COMMANDS.map(({ name }) => name)).size, 16);
   for (const command of BUILDING_PLAN_COMMANDS) {
     assert.match(command.name, /^[a-z]+(_[a-z]+)?$/);
     assert.ok(command.description.endsWith('.'), command.name);

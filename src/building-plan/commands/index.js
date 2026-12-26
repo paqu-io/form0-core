@@ -37,8 +37,8 @@ const CUT = 'opening_cut_requires_confirmation';
  *
  * @param {object} options
  * @param {object} options.editor `createBuildingPlanEditor`'s, or a host's session that has its
- *   `getSnapshot`, `getState` and `isUIRequestCurrent`, and its `preview`, `apply`, `undo`, `redo`
- *   and `resolveUIRequest`, which may return promises
+ *   `getSnapshot`, `getRecord`, `getState` and `isUIRequestCurrent`, and its `preview`, `apply`,
+ *   `undo`, `redo` and `resolveUIRequest`, which may return promises
  * @param {object} [options.meta] the plan's metadata; the editor's own
  * @param {(floorId: string | null) => string | null} [options.scopeId] the open entry an edit of
  *   this floor belongs to, as the canvas's `scopeId`
@@ -170,8 +170,9 @@ export function createBuildingPlanCommands({
     const issues = argumentIssues(definition, command);
     if (issues.length) return refused(command, issues);
     const before = editor.getSnapshot();
+    const context = { plan: before, meta, record: editor.getRecord() };
     if (command.command === 'inspect')
-      return answer(command, 'unchanged', inspectPlan(command, before, t));
+      return answer(command, 'unchanged', inspectPlan(command, context, t));
     // An edit made elsewhere since (on the canvas) ends the question, as it ends the canvas's.
     if (open && !open.isCurrent()) open = null;
     if (command.command === 'answer') {
@@ -185,7 +186,7 @@ export function createBuildingPlanCommands({
       const options = { scopeId: historyScope(command.command, before) };
       return settle(await editor[command.command](options), { command, before });
     }
-    const operation = operationFor(command, before, meta);
+    const operation = operationFor(command, context);
     const options = { scopeId: scopeId(operation.floorId ?? null) };
     const result = await editor.apply(operation, options);
     return settle(result, { command, operation, options, before });

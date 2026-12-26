@@ -2,23 +2,15 @@ import { normalizeFieldValue } from '../../utilities/field-value-normalization.j
 import { validateFieldValue } from '../../schema/field-value-registry.js';
 import { planIssue } from '../model.js';
 import { said } from '../refusal-words.js';
+import { expectedAnswer, takesAnswers } from './element-fields.js';
 
 /**
  * Answers given to a command by the name of their field in the form (`room_name`), checked before
  * core sees them: an operation stores any name and any value it is given.
  *
  * A choice is its id, or `{ other: 'text' }` where the field takes one; a length is in metres,
- * whatever unit the form shows it in.
+ * whatever unit the form shows it in; null empties an answer.
  */
-
-const NOT_ANSWERED = new Set([
-  'CalculatedField',
-  'LabelField',
-  'TitleField',
-  'Section',
-  'RepeatableSection',
-  'BuildingPlanSection',
-]);
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -28,66 +20,55 @@ const withOther = (value) =>
     ? { choice: [], other: [{ label: value.other }] }
     : value;
 
-/** What a field takes, for whoever gave it something else. */
-function expected({ type, choices, allow_other: other, min, max, format }) {
-  return {
-    type,
-    ...(choices ? { choices: choices.map(({ value, label }) => ({ value, label })) } : {}),
-    ...(other ? { other: true } : {}),
-    ...(min != null ? { min } : {}),
-    ...(max != null ? { max } : {}),
-    ...(format === 'integer' ? { integer: true } : {}),
-  };
-}
-
 const shownValue = (value) => (typeof value === 'string' ? value : JSON.stringify(value));
+
+/** The field of `node` a command names, or the issue that there is none to answer. */
+export function namedField(node, name, takes = () => true) {
+  const fields = node.fields.filter((entry) => takesAnswers(entry) && takes(entry));
+  const entry = fields.find(({ originalDataName }) => originalDataName === name);
+  if (entry) return { entry, issue: null };
+  const text = said('There is no field {field} to set here.', { field: name });
+  const issue = planIssue('unknown_field', text, null, {
+    field: name,
+    fields: fields.map(({ originalDataName }) => originalDataName),
+  });
+  return { entry: null, issue };
+}
 
 /**
  * @param {object} node the element's node in the plan's metadata
  * @param {Record<string, unknown>} answers by the field's name
- * @param {(field: object) => boolean} takes whether this command can set the field
- * @returns {{ values: Record<string, unknown>, issues: object[] }} the answers as core keeps them
+ * @param {(entry: object) => boolean} [takes] whether this command can set the field
+ * @returns {{ answers: Array<{ entry: object, value: unknown }>, issues: object[] }} the answers as
+ *   core keeps them
  */
 export function checkedAnswers(node, answers, takes) {
-  const settable = node.fields.filter(
-    (field) => !NOT_ANSWERED.has(field.type) && !field.field.read_only && takes(field)
-  );
-  const values = {};
+  const checked = [];
   const issues = [];
   for (const [name, given] of Object.entries(answers)) {
-    const field = settable.find((entry) => entry.originalDataName === name);
-    if (!field) {
-      issues.push(
-        planIssue(
-          'unknown_field',
-          said('There is no field {field} to set here.', { field: name }),
-          null,
-          {
-            fields: settable.map((entry) => entry.originalDataName),
-          }
-        )
-      );
+    const { entry, issue } = namedField(node, name, takes);
+    if (issue) {
+      issues.push(issue);
       continue;
     }
     let value = null;
     let wrong = false;
     try {
-      value = normalizeFieldValue(field.field, withOther(given));
-      wrong = Boolean(validateFieldValue(field.field, value));
+      value = normalizeFieldValue(entry.field, withOther(given));
+      wrong = Boolean(validateFieldValue(entry.field, value));
     } catch (error) {
       if (!(error instanceof TypeError)) throw error;
       wrong = true;
     }
-    if (wrong)
+    if (wrong) {
+      const text = said('{value} is not an answer for {field}.', {
+        value: shownValue(given),
+        field: name,
+      });
       issues.push(
-        planIssue(
-          'invalid_answer',
-          said('{value} is not an answer for {field}.', { value: shownValue(given), field: name }),
-          null,
-          { field: name, expected: expected(field.field) }
-        )
+        planIssue('invalid_answer', text, null, { field: name, expected: expectedAnswer(entry) })
       );
-    else values[name] = value;
+    } else checked.push({ entry, value });
   }
-  return { values, issues };
+  return { answers: checked, issues };
 }

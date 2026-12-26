@@ -35,6 +35,12 @@ const ATTACH = {
   type: 'yesNo',
   description: 'Seat the room against a neighbour within 0.25 m. Otherwise it goes exactly there.',
 };
+const ANCHOR = {
+  name: 'anchor',
+  type: 'oneOf',
+  choices: ['room_face', 'midline'],
+  description: "What stays when a wall's thickness changes; the side in this room if not given.",
+};
 const OPENING = [
   WALL,
   {
@@ -48,13 +54,15 @@ const OPENING = [
 export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
     name: 'inspect',
-    description: 'Reads the plan: its floors, one floor with all its elements, or one element.',
+    description:
+      "Reads the plan: its floors, one floor with all its elements, one element, or an element's fields.",
     arguments: [
       {
         name: 'what',
         type: 'oneOf',
-        choices: ['floors', 'plan', 'element'],
-        description: 'What to read: a floor (plan) if not given, or the element given.',
+        choices: ['floors', 'plan', 'element', 'fields'],
+        description:
+          "What to read; if not given, the element given, else a floor (plan). The element's fields are what set takes, with their answers.",
       },
       FLOOR,
       id('element', 'The element to read.'),
@@ -122,6 +130,27 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
     arguments: [id('room', 'The room.', { required: true }), RECTANGLE],
   },
   {
+    name: 'set',
+    description: "Answers an element's fields, all in one edit: a room's name, a wall's thickness.",
+    arguments: [
+      id('element', 'The element: a floor, a room, a wall or anything in a room.', {
+        required: true,
+      }),
+      { ...values('Each answer by the name of its field, from inspect fields.'), required: true },
+      ANCHOR,
+    ],
+  },
+  {
+    name: 'reset',
+    description:
+      "Takes back an element's own answer, so it follows the floor's or the room's again.",
+    arguments: [
+      id('element', 'The element.', { required: true }),
+      { name: 'field', type: 'text', required: true, description: 'The name of the field.' },
+      ANCHOR,
+    ],
+  },
+  {
     name: 'split_wall',
     description: 'Splits a wall in two at a point.',
     arguments: [
@@ -142,8 +171,8 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   },
   {
     name: 'remove',
-    description: 'Removes a door or a window.',
-    arguments: [id('element', 'The door or window.', { required: true })],
+    description: 'Removes a door, a window or a beam on a wall.',
+    arguments: [id('element', 'What to remove.', { required: true })],
   },
   { name: 'undo', description: 'Takes back the last edit.', arguments: [] },
   { name: 'redo', description: 'Makes again the last edit taken back.', arguments: [] },

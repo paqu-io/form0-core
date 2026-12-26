@@ -32,6 +32,13 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     'This question is no longer open.': 'Cette question n’est plus ouverte.',
     'Answer with one of these: {choices}.': 'Répondez par l’un de ces choix : {choices}.',
     'This question also needs a text.': 'Cette question demande aussi un texte.',
+    '{field} depends on the room it is seen from: use the id one of the rooms sees.':
+      '{field} dépend de la pièce d’où on le voit : utilisez l’identifiant vu depuis l’une des pièces.',
+    '{field} does not apply here: the form does not show it.':
+      '{field} ne s’applique pas ici : le formulaire ne l’affiche pas.',
+    '{field} can only be read here.': '{field} est ici en lecture seule.',
+    '{field} follows no other answer, so it can’t be reset.':
+      '{field} ne suit aucune autre réponse et ne peut donc pas être réinitialisé.',
   },
   it: {
     'There is no command {command}.': 'Il comando {command} non esiste.',
@@ -63,6 +70,13 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     'This question is no longer open.': 'Questa domanda non è più aperta.',
     'Answer with one of these: {choices}.': 'Rispondi con una di queste scelte: {choices}.',
     'This question also needs a text.': 'Questa domanda richiede anche un testo.',
+    '{field} depends on the room it is seen from: use the id one of the rooms sees.':
+      '{field} dipende dalla stanza da cui si guarda: usa l’identificativo visto da una delle stanze.',
+    '{field} does not apply here: the form does not show it.':
+      '{field} non si applica qui: il modulo non lo mostra.',
+    '{field} can only be read here.': '{field} qui è in sola lettura.',
+    '{field} follows no other answer, so it can’t be reset.':
+      '{field} non segue nessun’altra risposta, quindi non può essere ripristinato.',
   },
   es: {
     'There is no command {command}.': 'No existe el comando {command}.',
@@ -94,5 +108,12 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     'This question is no longer open.': 'Esta pregunta ya no está abierta.',
     'Answer with one of these: {choices}.': 'Responde con una de estas opciones: {choices}.',
     'This question also needs a text.': 'Esta pregunta también necesita un texto.',
+    '{field} depends on the room it is seen from: use the id one of the rooms sees.':
+      '{field} depende de la habitación desde la que se ve: usa el identificador visto desde una de ellas.',
+    '{field} does not apply here: the form does not show it.':
+      '{field} no se aplica aquí: el formulario no lo muestra.',
+    '{field} can only be read here.': '{field} es aquí de solo lectura.',
+    '{field} follows no other answer, so it can’t be reset.':
+      '{field} no sigue ninguna otra respuesta, así que no se puede restablecer.',
   },
 });
