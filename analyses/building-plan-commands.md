@@ -22,9 +22,16 @@ Order of work:
      (`6ed3356`).
    - e. remove a room or a floor, rooms from corners, `inspect problems`. **Done** (`d93d7a7`).
    - f. lengths with their unit. **Done** (`52bac39`).
-3. form0-cli: `form0 form fill <schema>`, with the form commands. **Next**, see "For form0-cli". Can't ship until
-   form0-core is released.
+3. form0-cli: `form0 form fill <schema>`, in five units (see "The form's commands").
+   - a. the form's own fields, questions, `save`, `--open`. **Done** (`47abf41`, on `feat/form-fill`).
+   - b. rows, also nested ones. **In progress.**
+   - c. the plan: core's commands, short ids, units. With a small addition in core (which unit the form shows for a field).
+   - d. drafts (`save --draft`), and a warning when leaving with unsaved changes.
+   - e. JSON Lines for scripts, with the prototype's walkthroughs as tests.
 4. The prototype retires.
+5. The missing plan commands (columns, beams, free walls, moving a corner; the list below).
+6. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
+   `form fill` before that, since the released 0.11.0 has no plan editor.
 
 Later: columns, beams and free walls (add, move, remove), moving a corner, pins, where a wall can be rejoined, the form's
 session moved to form0-core, an AI mode.
@@ -136,23 +143,67 @@ All 55 recorded steps leave the same plans (`tests/building-plan-commands-protot
 - Core takes a room 1 mm wide.
 - After a split, a door may be seen on another wall of the room, so its `<wall>:<opening>` id changes; its own id stays.
 - `set_length` and `set_distance` don't take free walls, columns or beams yet; core's `set_length` does.
-- Form commands, for the form0-cli step: photos, videos, signatures, form links and the record's status have no command;
-  dates, times and yes/no are untested; rows without an id can't be reached; an unfinished draft can't be saved and resumed.
 
 ## For form0-cli
 
 - One list of commands for its help and completion: `BUILDING_PLAN_COMMANDS`, each argument with its type. It turns a typed
   line into `{ command, ...arguments }`, runs it, prints the answer, and does nothing else about the plan.
-- Its own work: **short ids** (`#12` for a uuid), the form's units (above), and the form's commands (`set`, `clear`, rows,
-  `answer`, `save`) over its existing session, `src/server/preview-events/`, with the same shape of answer.
-- The same rules for a form's answers: the fields that changed, appeared or went, with their values; `inspect` by section or
-  row. Not designed yet: to align with the user first.
-- The plan's commands go by the open entry through `scopeId`; undo then stays in it, and what is open can't be removed.
+- Its own work: **short ids** (`#12` for a uuid), the form's units (above), and the form's commands (next section).
+- **One plan editor for the whole plan.** The preview's session makes one per opened floor, and `createBuildingPlanCommands`
+  expects one for all. The session gets a small addition: a whole-plan editor whose floors are written into the record.
+  Tried in a script: works for a new record and a reopened one; not yet for writing into a session already going. Floors
+  are then never opened as rows, so `scopeId` isn't needed.
+- **`inspect problems` is about the plan's geometry**, and doesn't list the answers a plan still needs (14 in the try, while
+  it said none). form0-cli joins it with the record's own check.
 - form0-cli has form0-core 0.11.0 installed, without the plan's editor. To run on the local form0-core:
   `NODE_OPTIONS="--import .../form0-building-plan-20261102/s4/local-core.mjs"` (`CORE=` for another folder than the main one).
 - `try-core-commands.mjs` shows one way to do the typed line, the short ids and the printing. A hand test, not a model.
+
+## The form's commands (form0-cli)
+
+Aligned with the user on 2026-12-26. Code in form0-cli, `src/form-fill/` (terminal in `src/commands/form-fill.js`), over the
+preview's session.
+
+**Text becomes data first.** `typed-line.js` turns a line into a plain command, `set count 2` into
+`{ command: 'set', values: { count: 2 } }`; everything after that takes and gives plain data. A script, an app or an AI skips
+the line. Nothing in the commands knows about the terminal, so they can move to core with the session.
+
+| | |
+|---|---|
+| `inspect` | the fields asked now, a field, a section, `problems`, or `last` |
+| `set` | one field with the rest of the line as typed, or several: `a=1 b="x y"` |
+| `clear` | a field |
+| `answer` | the open question, with a text when it asks for one, or `cancel` |
+| `save` | to a new file, or the one opened or saved before |
+
+The answer has the plan's shape, with `shown` and `hidden` (fields that appeared or went), `notices` (the form's alerts) and
+`problems` (how many things stop a save).
+
+Decided:
+
+- **Wrong values.** A wrong type or an unknown choice is refused, and nothing in that command is set. A number out of its
+  range is kept, with an issue, and stops the save.
+- **Rows stay open until `save row`**, also when filled in one line.
+- **`save` never writes over another file.** After `--open`, plain `save` goes back to that file; `save --draft` (unit d)
+  keeps unfinished work.
+- **Undo is for the plan only**, for now, and says what it took back.
+- Several values are set one after the other, as a person would. A question stops there, and what wasn't set is said. With a
+  question open, only `inspect` and `answer` run.
+
+Found on the way:
+
+- The session writes a reopened record as if it were new: its creation date, author, project and version went. form0-cli puts
+  them back (`record-details.js`), and gives the record its form's id. **The same on a row is still lost** (a `created_by`
+  another app put there; form0's own dates stay): for unit b.
+- The session has no value for a status nobody chose, but the record is saved with the first one, so that one is shown.
+- A record made before the plan's current format isn't opened: core refuses it ("requires a versioned model identity").
+
+Left out for now: photos, videos, signatures, form links, rows without an id, sending to a connector.
 
 ## Trying it by hand
 
 `node .local-test-harnesses/form0-command-first/try-core-commands.mjs` (beside the repositories) types the commands on the
 local form0-core; `help` lists them, `--imperial` makes the form imperial. Nothing is saved.
+
+The form's commands, from `.worktrees/form-fill/form0-cli`:
+`NODE_OPTIONS="--import .../s4/local-core.mjs" node bin/form0.js form fill <schema> [--open <record>]`.
