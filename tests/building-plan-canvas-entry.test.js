@@ -10,14 +10,35 @@ const ENTRY = new URL('../src/building-plan/canvas/index.js', import.meta.url);
 const ENGINE = /\/src\/(index\.js|security\/|builtins\/|engine\/form-engine\.js)/;
 // What only a browser has: the web's canvas and mobile's both use this entry. `window` is left
 // out: here it is a building's.
-const BROWSER_ONLY = ['document', 'HTMLElement', 'CustomEvent', 'getComputedStyle', 'matchMedia'];
+const BROWSER_ONLY = [
+  'document',
+  'HTMLElement',
+  'CustomEvent',
+  'getComputedStyle',
+  'matchMedia',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+];
+// What only an element or its events have: the canvas object is asked instead (`index.js`).
+const ELEMENT_ONLY = [
+  ...BROWSER_ONLY,
+  'dispatchEvent',
+  'addEventListener',
+  'getBoundingClientRect',
+  'setPointerCapture',
+  'releasePointerCapture',
+  'preventDefault',
+  'style',
+];
 
-const names = (node, found = new Set()) => {
-  if (Array.isArray(node)) for (const entry of node) names(entry, found);
+const collect = (node, found = { names: new Set(), members: new Set() }) => {
+  if (Array.isArray(node)) for (const entry of node) collect(entry, found);
   else if (node && typeof node === 'object') {
-    if (node.type === 'Identifier') found.add(node.name);
-    for (const [key, value] of Object.entries(node))
-      if (typeof value === 'object' && !(key === 'property' && !node.computed)) names(value, found);
+    if (node.type === 'Identifier') found.names.add(node.name);
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'property' && !node.computed) found.members.add(value?.name);
+      else if (typeof value === 'object') collect(value, found);
+    }
   }
   return found;
 };
@@ -31,8 +52,9 @@ test('the canvas entry has no circular import, no package, no form engine and no
     assert.doesNotMatch(url.href, ENGINE);
     const tree = parse(readFileSync(url, 'utf8'), { ecmaVersion: 'latest', sourceType: 'module' });
     if (url.href.startsWith(new URL('./', ENTRY).href)) {
-      const used = names(tree);
-      for (const name of BROWSER_ONLY) assert.ok(!used.has(name), `${name} in ${url.href}`);
+      const { names, members } = collect(tree);
+      for (const name of BROWSER_ONLY) assert.ok(!names.has(name), `${name} in ${url.href}`);
+      for (const name of ELEMENT_ONLY) assert.ok(!members.has(name), `.${name} in ${url.href}`);
     }
     for (const { source } of tree.body) {
       if (!source) continue;
@@ -41,7 +63,7 @@ test('the canvas entry has no circular import, no package, no form engine and no
     }
   };
   visit(ENTRY);
-  assert.ok(done.size > 40);
+  assert.ok(done.size > 50);
 });
 
 test('the plan draws on any 2D context, without a browser', () => {
