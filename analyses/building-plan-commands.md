@@ -20,7 +20,8 @@ Order of work:
    - c. `set_length` and `set_distance`. **Done** (`dadd120`).
    - d. short answers: alike changes counted, old and new values, an outline by default. **Done**
      (`6ed3356`).
-   - e. remove a room or a floor, rooms from corners, `inspect problems`. **Next.**
+   - e. remove a room or a floor, rooms from corners, `inspect problems`. **Done** (`d93d7a7`).
+   - f. lengths typed with their unit. **Agreed, next; see "Units".**
 3. form0-cli: `form0 form fill <schema>`, with the form commands. Can't ship until form0-core is released.
 4. The prototype retires.
 
@@ -41,6 +42,23 @@ session moved to form0-core, an AI mode.
 - Lengths are metres everywhere, also where the form shows millimetres.
 - **Answers are short by default, and everything stays readable on request** (below).
 
+## Units
+
+`measurement_system` (`si` or `imperial`) is the form's, one for the whole form, not the BuildingPlanSection's. Now:
+
+- A command takes and gives lengths as numbers of **metres**, in either system, as the plan stores them. `inspect fields`
+  says `unit: 'm'`, and leaves out the unit the form's label shows (mm for a thickness, ft or in when imperial).
+- **Sentences** (refusals, questions, problems) are in the form's units: "2 m" or "6.56 ft".
+
+Agreed with the user (2026-12-26):
+
+- In core, a length can also be a text **with its unit** (`"12' 6\""`, `"420 cm"`, `"300 mm"`), read by the canvas's own
+  parser (`parseBuildingPlanLength`), so that nobody, an AI least of all, converts by hand. A bare number stays metres; a
+  text without a unit is refused, since "12" would be metres in one form and feet in another.
+- The parser reads feet and inches in an imperial form only, and rounds there to the sixteenth of an inch (420 cm becomes
+  4.200525 m). To settle: whether a command reads both in any form, and rounds a metric length to the millimetre.
+- In form0-cli, what is typed without a unit is in the form's (metres, or feet), and answers are printed in the form's.
+
 ## What a command answers
 
 One shape for all: `status` (`applied`, `unchanged`, `refused`, `needs_answer`), `id` of what was made, `created`,
@@ -59,9 +77,10 @@ What `inspect` reads, from little to much:
 
 | | |
 |---|---|
-| nothing given | an `outline`: a floor's rooms with place, size and area, and how many of the rest |
+| nothing given | an `outline`: a floor's rooms with place, size and area, how many of the rest, and how many problems |
 | an `element` | that element, with what is in it: a room with its walls, doors, columns |
 | `what: fields` | what `set` takes on an element, with its answers |
+| `what: problems` | what to fix before the plan is saved: all floors, or the floor or element given |
 | `what: last` | all that the last command touched, one by one, with every id and value; reading doesn't change it |
 | `what: plan` | a whole floor, with every element |
 
@@ -74,21 +93,30 @@ On a floor of 30 rooms and 120 walls, in characters of JSON:
 | Give the floor a lintel band | 23,959 | 381 |
 | `inspect` with nothing given | 34,260 | 3,626 |
 | A refused clear height (71 doors) | 25,180 | 327 |
+| Remove the floor | | 317 |
+
+`inspect problems` isn't counted: 71 problems are 24,534 characters, those of one room 1,513. The outline says how many.
 
 Still to do, in form0-cli: **short ids** in the terminal and for an AI (`#12` for a uuid; core keeps the real ones), and the
 same rules for the form's commands: the fields that changed, appeared or went; `inspect` by section or row.
 
 ## Commands so far
 
-`inspect` (`outline`, `plan`, `floors`, `element`, `fields`, `last`), `add_floor`, `add_room`, `add_door`, `add_window`, `move_room`,
-`move_wall`, `resize_room`, `set`, `reset`, `set_length`, `set_distance`, `split_wall`, `rejoin_wall`, `remove` (a door, a
-window, a beam on a wall), `undo`, `redo`, `answer`. Their arguments and texts are in `commands/definitions.js`, which a
-host's help and an AI's tools are made from.
+`inspect` (`outline`, `plan`, `floors`, `element`, `fields`, `problems`, `last`), `add_floor`, `add_room`, `add_door`,
+`add_window`, `move_room`, `move_wall`, `resize_room`, `set`, `reset`, `set_length`, `set_distance`, `split_wall`,
+`rejoin_wall`, `remove` (a floor, a room, a door, a window, a beam on a wall), `undo`, `redo`, `answer`. Their arguments
+and texts are in `commands/definitions.js`, which a host's help and an AI's tools are made from.
 
 - `set_length`: a wall's length, corner to corner inside the room. The left end stays, or the right one with `keep`, or when
   the other can't move. A wall that is only a part of its side of the room is refused, with the whole side's length;
   `whole_side` sets that one. Core has no way to type a part's own length (its split point doesn't move).
 - `set_distance`: a door or window from its wall's left or right end, or from another door or window. The one named moves.
+
+- `add_room`: a `rectangle`, or `corners` for any other shape, in order, either way round; the first one again at the end is
+  taken as closing the outline. One of the two, never both.
+- `remove`: a room goes with everything in it, but a wall shared with a neighbour stays the neighbour's, with its doors.
+  Nothing asks first: the answer lists what went, and `undo` brings it back. What is open in the form (its entry, or one
+  inside it) is refused until it is saved or cancelled, since the entry would be left about nothing.
 
 ## Differences from the prototype, on purpose
 
@@ -102,10 +130,17 @@ All 55 recorded steps leave the same plans (`tests/building-plan-commands-protot
 
 - A question in a Section its author hides can still be set: the plan's metadata has the fields, not their Sections.
 - Core takes a negative interior wall thickness on a floor that no wall follows.
+- Undo brings a removed room back with every answer, but its rows have new ids and lose what the host kept beside the
+  answers (a creation date): core's undo, also on the canvas.
+- Core takes a room 1 mm wide.
 - After a split, a door may be seen on another wall of the room, so its `<wall>:<opening>` id changes; its own id stays.
 - `set_length` and `set_distance` don't take free walls, columns or beams yet; core's `set_length` does.
 - Form commands, for the form0-cli step: photos, videos, signatures, form links and the record's status have no command;
   dates, times and yes/no are untested; rows without an id can't be reached; an unfinished draft can't be saved and resumed.
+
+## When this branch is merged
+
+Only `package.json` conflicts with `experiment/building-plan-model` as of `851c95f` (both add tests to the same line).
 
 ## Trying it by hand
 
