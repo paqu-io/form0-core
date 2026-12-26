@@ -8,15 +8,16 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     'This command needs {argument}.': 'Cette commande a besoin de {argument}.',
     'This command does not take {argument}.': 'Cette commande n’accepte pas {argument}.',
     '{argument} must be an id.': '{argument} doit être un identifiant.',
-    '{argument} must be a number of metres.': '{argument} doit être un nombre de mètres.',
-    '{argument} must be a point: its x and y in metres.':
-      '{argument} doit être un point : x et y en mètres.',
-    '{argument} must be three corners or more, each with its x and y in metres.':
-      '{argument} doit donner au moins trois coins, chacun avec x et y en mètres.',
+    '{argument} must be a number of metres, or a length with its unit (4.2 m, 12 ft 6 in).':
+      '{argument} doit être un nombre de mètres, ou une longueur avec son unité (4,2 m, 12 ft 6 in).',
+    '{argument} must be a point: its x and y in metres, or with their unit.':
+      '{argument} doit être un point : x et y en mètres, ou avec leur unité.',
+    '{argument} must be three corners or more, each with its x and y in metres, or with their unit.':
+      '{argument} doit donner au moins trois coins, chacun avec x et y en mètres, ou avec leur unité.',
     'This command needs one of these, and only one: {arguments}.':
       'Cette commande a besoin d’un seul de ces arguments : {arguments}.',
-    '{argument} must be a rectangle: its x, y, width and height in metres.':
-      '{argument} doit être un rectangle : x, y, width et height en mètres.',
+    '{argument} must be a rectangle: its x, y, width and height in metres, or with their unit.':
+      '{argument} doit être un rectangle : x, y, width et height en mètres, ou avec leur unité.',
     '{argument} must be yes or no.': '{argument} doit être oui ou non.',
     '{argument} must be text.': '{argument} doit être un texte.',
     '{argument} must give each answer by the name of its field.':
@@ -53,15 +54,16 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     'This command needs {argument}.': 'A questo comando serve {argument}.',
     'This command does not take {argument}.': 'Questo comando non accetta {argument}.',
     '{argument} must be an id.': '{argument} deve essere un identificativo.',
-    '{argument} must be a number of metres.': '{argument} deve essere un numero di metri.',
-    '{argument} must be a point: its x and y in metres.':
-      '{argument} deve essere un punto: x e y in metri.',
-    '{argument} must be three corners or more, each with its x and y in metres.':
-      '{argument} deve dare almeno tre angoli, ciascuno con x e y in metri.',
+    '{argument} must be a number of metres, or a length with its unit (4.2 m, 12 ft 6 in).':
+      '{argument} deve essere un numero di metri, o una lunghezza con la sua unità (4,2 m, 12 ft 6 in).',
+    '{argument} must be a point: its x and y in metres, or with their unit.':
+      '{argument} deve essere un punto: x e y in metri, o con la loro unità.',
+    '{argument} must be three corners or more, each with its x and y in metres, or with their unit.':
+      '{argument} deve dare almeno tre angoli, ciascuno con x e y in metri, o con la loro unità.',
     'This command needs one of these, and only one: {arguments}.':
       'A questo comando serve uno solo di questi argomenti: {arguments}.',
-    '{argument} must be a rectangle: its x, y, width and height in metres.':
-      '{argument} deve essere un rettangolo: x, y, width e height in metri.',
+    '{argument} must be a rectangle: its x, y, width and height in metres, or with their unit.':
+      '{argument} deve essere un rettangolo: x, y, width e height in metri, o con la loro unità.',
     '{argument} must be yes or no.': '{argument} deve essere sì o no.',
     '{argument} must be text.': '{argument} deve essere un testo.',
     '{argument} must give each answer by the name of its field.':
@@ -99,15 +101,16 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     'This command needs {argument}.': 'Este comando necesita {argument}.',
     'This command does not take {argument}.': 'Este comando no acepta {argument}.',
     '{argument} must be an id.': '{argument} debe ser un identificador.',
-    '{argument} must be a number of metres.': '{argument} debe ser un número de metros.',
-    '{argument} must be a point: its x and y in metres.':
-      '{argument} debe ser un punto: x e y en metros.',
-    '{argument} must be three corners or more, each with its x and y in metres.':
-      '{argument} debe dar al menos tres esquinas, cada una con x e y en metros.',
+    '{argument} must be a number of metres, or a length with its unit (4.2 m, 12 ft 6 in).':
+      '{argument} debe ser un número de metros, o una longitud con su unidad (4,2 m, 12 ft 6 in).',
+    '{argument} must be a point: its x and y in metres, or with their unit.':
+      '{argument} debe ser un punto: x e y en metros, o con su unidad.',
+    '{argument} must be three corners or more, each with its x and y in metres, or with their unit.':
+      '{argument} debe dar al menos tres esquinas, cada una con x e y en metros, o con su unidad.',
     'This command needs one of these, and only one: {arguments}.':
       'Este comando necesita uno solo de estos argumentos: {arguments}.',
-    '{argument} must be a rectangle: its x, y, width and height in metres.':
-      '{argument} debe ser un rectángulo: x, y, width y height en metros.',
+    '{argument} must be a rectangle: its x, y, width and height in metres, or with their unit.':
+      '{argument} debe ser un rectángulo: x, y, width y height en metros, o con su unidad.',
     '{argument} must be yes or no.': '{argument} debe ser sí o no.',
     '{argument} must be text.': '{argument} debe ser un texto.',
     '{argument} must give each answer by the name of its field.':

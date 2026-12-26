@@ -8,6 +8,7 @@ import { argumentIssues } from './command-arguments.js';
 import { BUILDING_PLAN_COMMANDS, planCommand } from './definitions.js';
 import { seenSubject } from './find-element.js';
 import { inspectPlan } from './inspect.js';
+import { withMetres } from './lengths.js';
 import { operationFor } from './operations.js';
 import { planChanges } from './plan-changes.js';
 import { openingIdFrom } from './plan-view.js';
@@ -183,14 +184,15 @@ export function createBuildingPlanCommands({
     return entries.length === 0 || entries.includes(owner) ? owner : entries[0];
   }
 
-  async function execute(command) {
-    const definition = planCommand(command?.command);
+  async function execute(given) {
+    const definition = planCommand(given?.command);
     if (!definition)
       throw refusalError(
         'unknown_command',
-        said('There is no command {command}.', { command: String(command?.command ?? '') }),
+        said('There is no command {command}.', { command: String(given?.command ?? '') }),
         { commands: BUILDING_PLAN_COMMANDS.map((entry) => entry.name) }
       );
+    const command = withMetres(definition, given);
     const issues = argumentIssues(definition, command);
     if (issues.length) return refused(command, issues);
     const before = editor.getSnapshot();

@@ -3,15 +3,16 @@
  * building plan and draw it. One list, so a host's help, its completion and an AI's tools say the
  * same. Each has its arguments as data; turning a typed line into them is the host's work.
  *
- * Lengths are metres and y points down, as in the plan. Elements go by the canvas's ids: a wall is
+ * Lengths are metres and y points down, as in the plan; one can also be given as a text with its
+ * unit ("420 cm", "12 ft 6 in"), read by `lengths.js`. Elements go by the canvas's ids: a wall is
  * a wall as one room sees it, so a wall two rooms share has two ids. A door or window has an id for
  * each room that sees it, and one of its own (`id` in what `inspect` gives), taken where the side
  * it is seen from makes no difference.
  *
- * Argument types: `id` (`words` it may be instead), `length` (metres; `min`, `above`), `point` ({ x, y }), `rectangle`
- * ({ x, y, width, height }), `corners` (three `point`s or more), `yesNo`, `text`, `oneOf`
- * (`choices`), `values` (answers by their field's name). `either`: arguments of which a command
- * takes one, and only one.
+ * Argument types: `id` (`words` it may be instead), `length` (`min`, `above`), `point` ({ x, y }),
+ * `rectangle` ({ x, y, width, height }), `corners` (three `point`s or more), `yesNo`, `text`,
+ * `oneOf` (`choices`), `values` (answers by their field's name). `either`: arguments of which a
+ * command takes one, and only one.
  */
 
 const id = (name, description, more = {}) => ({ name, type: 'id', description, ...more });

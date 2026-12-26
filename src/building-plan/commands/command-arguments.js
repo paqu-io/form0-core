@@ -19,11 +19,14 @@ const isPlace = (value) => onlyHas(value, ['x', 'y']) && isPoint(value);
 /** What each type is, and the sentence for a value that isn't. */
 const TYPES = {
   id: [(value) => isText(value) && value !== '', '{argument} must be an id.'],
-  length: [isNumber, '{argument} must be a number of metres.'],
-  point: [isPlace, '{argument} must be a point: its x and y in metres.'],
+  length: [
+    isNumber,
+    '{argument} must be a number of metres, or a length with its unit (4.2 m, 12 ft 6 in).',
+  ],
+  point: [isPlace, '{argument} must be a point: its x and y in metres, or with their unit.'],
   corners: [
     (value) => Array.isArray(value) && value.length >= 3 && value.every(isPlace),
-    '{argument} must be three corners or more, each with its x and y in metres.',
+    '{argument} must be three corners or more, each with its x and y in metres, or with their unit.',
   ],
   rectangle: [
     (value) =>
@@ -33,7 +36,7 @@ const TYPES = {
       isNumber(value.height) &&
       value.width > 0 &&
       value.height > 0,
-    '{argument} must be a rectangle: its x, y, width and height in metres.',
+    '{argument} must be a rectangle: its x, y, width and height in metres, or with their unit.',
   ],
   yesNo: [(value) => typeof value === 'boolean', '{argument} must be yes or no.'],
   text: [isText, '{argument} must be text.'],
