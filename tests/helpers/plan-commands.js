@@ -48,7 +48,7 @@ export function planByCommands({ record, readOnly, overrides, ...options } = {})
     editor,
     commands,
     run,
-    plan: async (floor) => (await run({ command: 'inspect', floor })).plan,
+    plan: async (floor) => (await run({ command: 'inspect', what: 'plan', floor })).plan,
     element: async (id) => (await run({ command: 'inspect', element: id })).element,
   };
 }

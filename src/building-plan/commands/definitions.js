@@ -62,14 +62,14 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
     name: 'inspect',
     description:
-      "Reads the plan: its floors, one floor with all its elements, one element, or an element's fields.",
+      'Reads the plan, as little or as much of it as asked. An edit answers with what it changed, and counts elements that changed alike.',
     arguments: [
       {
         name: 'what',
         type: 'oneOf',
-        choices: ['floors', 'plan', 'element', 'fields'],
+        choices: ['outline', 'plan', 'floors', 'element', 'fields', 'last'],
         description:
-          "What to read; if not given, the element given, else a floor (plan). The element's fields are what set takes, with their answers.",
+          "outline: a floor's rooms, and how many of the rest. plan: a floor with every element. floors: all the floors. element: one element, with what is in it. fields: what set takes on it, with its answers. last: all that the last command touched, one by one. If not given, the element given, else the outline.",
       },
       FLOOR,
       id('element', 'The element to read.'),

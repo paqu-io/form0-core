@@ -2,7 +2,7 @@ import { refusalError, said } from '../refusal-words.js';
 import { answersPlace } from './answer-operations.js';
 import { elementFields } from './element-fields.js';
 import { findElement, findFloor } from './find-element.js';
-import { VIEW_KINDS, floorSummary, floorView } from './plan-view.js';
+import { VIEW_KINDS, floorOutline, floorSummary, floorView } from './plan-view.js';
 
 const inRoom = (view, id) =>
   Object.fromEntries(
@@ -33,11 +33,13 @@ function elementView(plan, id, t) {
 }
 
 /**
- * What `inspect` reads, added to its answer: `floors`, `plan` (one floor with all its elements),
- * `element`, or `fields` (an element's, for `set`).
+ * What `inspect` reads, added to its answer: `floors`, `outline` (one floor's rooms, and how many
+ * of the rest), `plan` (one floor with all its elements), `element`, `fields` (an element's, for
+ * `set`) or `last` (the last command's answer, with every element it touched).
  */
 export function inspectPlan({ what, floor, element }, context, t) {
-  const { plan } = context;
+  const { plan, last } = context;
+  if (what === 'last') return { last };
   if (what === 'floors') return { floors: plan.floors.map(floorSummary) };
   if (element == null && ['element', 'fields'].includes(what))
     throw refusalError(
@@ -49,5 +51,6 @@ export function inspectPlan({ what, floor, element }, context, t) {
     return { fields: elementFields(answersPlace(element, [], context), context, t) };
   if (element != null) return { element: elementView(plan, element, t) };
   const shown = findFloor(plan, floor);
-  return { plan: floorView(shown, plan.floors.indexOf(shown), t) };
+  const [name, view] = what === 'plan' ? ['plan', floorView] : ['outline', floorOutline];
+  return { [name]: view(shown, plan.floors.indexOf(shown), t) };
 }

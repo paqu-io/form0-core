@@ -21,10 +21,12 @@ function roomView(floor, room, t) {
   return {
     id: room.id,
     name: sayRoomName(roomPart(room, floor.rooms), t),
-    corners: room.vertices.map(point),
+    x: clean(bounds.x),
+    y: clean(bounds.y),
     width: clean(bounds.width),
     height: clean(bounds.height),
     area: clean(Math.abs(polygonArea(room.vertices))),
+    corners: room.vertices.map(point),
   };
 }
 
@@ -164,6 +166,21 @@ export function floorView(floor, index, t) {
       depth: height,
     })),
     cuts: cutViews(floor),
+  };
+}
+
+/** A floor's rooms without their corners, and how many there are of everything else. */
+export function floorOutline(floor, index, t) {
+  const view = floorView(floor, index, t);
+  const { rooms, ...lists } = view;
+  return {
+    ...floorSummary(floor, index),
+    rooms: rooms.map(({ corners, ...room }) => room),
+    counts: Object.fromEntries(
+      Object.keys(VIEW_KINDS)
+        .filter((list) => list in lists)
+        .map((list) => [list, lists[list].length])
+    ),
   };
 }
 

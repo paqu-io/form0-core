@@ -96,7 +96,7 @@ export function expectedAnswer({ field, originalDataName }, t = (text) => text) 
 }
 
 /** A stored answer as a command gives it: a choice by its id, one written in as `{ other }`. */
-function plainAnswer(value) {
+export function plainAnswer(value) {
   if (value == null || typeof value !== 'object') return value ?? null;
   const others = value.other || [];
   if (Array.isArray(value.choice))

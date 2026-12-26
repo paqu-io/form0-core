@@ -1,0 +1,106 @@
+import { equalValue } from '../model.js';
+
+/**
+ * An answer kept short however large the plan is (2026-12-26): a floor's height can change 120
+ * walls, and whoever reads the answer, a person or an AI that pays for every word, needs "120
+ * walls: height 3 to 2.7". What is left out is in `inspect last`, element by element.
+ */
+
+/** As many of a kind are listed one by one: the walls of a room just added, by their ids. */
+const LISTED = 8;
+/** As many of those that changed exactly alike, before one entry says it for all. */
+const LISTED_ALIKE = 3;
+const LONG_TEXT = 100;
+
+const isShort = (value) =>
+  value == null ||
+  ['number', 'boolean'].includes(typeof value) ||
+  (typeof value === 'string' && value.length <= LONG_TEXT) ||
+  (typeof value.other === 'string' && value.other.length <= LONG_TEXT);
+
+/** The entries in groups by `key`, in the order they came. */
+function alike(entries, key) {
+  const groups = new Map();
+  for (const entry of entries) {
+    const name = JSON.stringify(key(entry));
+    if (groups.has(name)) groups.get(name).push(entry);
+    else groups.set(name, [entry]);
+  }
+  return [...groups.values()];
+}
+
+/** What differs, with its values; a shape, a list or a long text is only named. */
+const shortDifference = ({ from, to, ...named }) =>
+  isShort(from) && isShort(to) ? { ...named, from, to } : named;
+
+/**
+ * What differs in a group: each thing once, with how many it differs in where not in all, and its
+ * values where they are the same in each.
+ */
+function differencesIn(group) {
+  return alike(
+    group.flatMap(({ id, what }) => what.map((entry) => ({ id, ...entry }))),
+    ({ field }) => field
+  ).map((entries) => {
+    const [{ field, from, to }] = entries;
+    const count = new Set(entries.map(({ id }) => id)).size;
+    const same = entries.every((entry) => equalValue([entry.from, entry.to], [from, to]));
+    const named = { field, ...(count < group.length ? { count } : {}) };
+    return same ? shortDifference({ ...named, from, to }) : named;
+  });
+}
+
+const counted = (group) => ({
+  kind: group[0].kind,
+  count: group.length,
+  ...(group.length <= LISTED ? { ids: group.map(({ id }) => id) } : {}),
+  ...(group[0].what ? { what: differencesIn(group) } : {}),
+});
+
+const listed = ({ what, ...entry }) =>
+  what ? { ...entry, what: what.map(shortDifference) } : entry;
+
+/** A list with the elements of a kind counted past the first few, but for the ones `named`. */
+function shortList(entries, named) {
+  const own = entries.filter(({ id }) => named.has(id));
+  const others = entries.filter(({ id }) => !named.has(id));
+  return [
+    ...own.map(listed),
+    ...alike(others, ({ kind }) => kind).flatMap((group) => {
+      if (group.length > LISTED) return [counted(group)];
+      return alike(group, ({ id, what }) => what ?? id).flatMap((same) =>
+        same.length > LISTED_ALIKE ? [counted(same)] : same.map(listed)
+      );
+    }),
+  ];
+}
+
+/** A reason that many elements share is said once, with the elements when they are few. */
+function shortIssues(issues) {
+  return alike(issues, ({ code, message }) => [code, message]).map((group) => {
+    if (group.length === 1) return group[0];
+    const [{ code, message }] = group;
+    const subjects = group.map(({ subject }) => subject).filter(Boolean);
+    const few = subjects.length && subjects.length <= LISTED;
+    return { code, message, count: group.length, ...(few ? { subjects } : {}) };
+  });
+}
+
+/**
+ * @param {object} answer a command's, with everything it touched
+ * @param {object} [command] what was asked: an element it names is always listed by itself
+ */
+export function shortAnswer(answer, command) {
+  const named = new Set(
+    Object.values(command || {})
+      .filter((value) => typeof value === 'string')
+      .map((value) => value.split(':').at(-1))
+  );
+  return {
+    ...answer,
+    created: shortList(answer.created, named),
+    changed: shortList(answer.changed, named),
+    removed: shortList(answer.removed, named),
+    issues: shortIssues(answer.issues),
+  };
+}

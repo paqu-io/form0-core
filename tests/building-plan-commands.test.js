@@ -9,6 +9,7 @@ import { FLOOR_ANSWERS, planByCommands, twoRooms } from './helpers/plan-commands
 
 const codes = (answer) => answer.issues.map(({ code }) => code);
 const kinds = (list) => list.map(({ kind }) => kind).sort();
+const names = (what) => what.map(({ field }) => field);
 const box = (x, y, width, height) => ({ x, y, width, height });
 
 test('every answer has the same shape, and says what the edit made', async () => {
@@ -124,7 +125,7 @@ test('inspect reads the floors, one floor, and one element with what is on it', 
   const which = await run({ command: 'inspect' });
   assert.deepEqual([which.status, codes(which)], ['refused', ['choose_floor']]);
   assert.equal(which.issues[0].floors.length, 2);
-  assert.equal((await run({ command: 'inspect', floor })).plan.rooms.length, 2);
+  assert.equal((await run({ command: 'inspect', floor })).outline.rooms.length, 2);
 });
 
 test('an edit’s answer names everything it touched, once each', async () => {
@@ -132,14 +133,14 @@ test('an edit’s answer names everything it touched, once each', async () => {
   const moved = await run({ command: 'move_wall', wall: wallOfA, by: 0.3 });
   const rooms = moved.changed.filter(({ kind }) => kind === 'room');
   assert.deepEqual(rooms.map(({ id }) => id).sort(), [A, B].sort());
-  assert.deepEqual(rooms[0].what, ['corners', 'width', 'area']);
+  assert.deepEqual(names(rooms[0].what), ['width', 'area', 'corners']);
   assert.equal(new Set(moved.changed.map(({ id }) => id)).size, moved.changed.length);
   assert.deepEqual([moved.created, moved.removed], [[], []]);
 
   // A wall that gets a neighbour has no outside any more: said once, as `sharedWith`.
   const joined = await run({ command: 'add_room', rectangle: box(0, 3.2, 5.3, 2) });
   assert.deepEqual(
-    joined.changed.map(({ kind, what }) => [kind, what]),
+    joined.changed.map(({ kind, what }) => [kind, names(what)]),
     [['wall', ['sharedWith']]]
   );
   await run({ command: 'undo' });
@@ -149,7 +150,7 @@ test('an edit’s answer names everything it touched, once each', async () => {
   const pulled = await run({ command: 'move_wall', wall: wallOfA, by: -0.5 });
   assert.equal(pulled.status, 'applied');
   assert.ok(
-    pulled.changed.some(({ kind, what }) => kind === 'wall' && what.includes('sharedWith')),
+    pulled.changed.some(({ kind, what }) => kind === 'wall' && names(what).includes('sharedWith')),
     JSON.stringify(pulled.changed)
   );
 });
@@ -296,7 +297,7 @@ test('edits go to the open entry of their floor, and undo stays in it', async ()
 test('a plan that can’t be edited refuses an edit, and is still read', async () => {
   const drawn = await twoRooms();
   const { run } = planByCommands({ record: drawn.editor.getRecord(), readOnly: true });
-  assert.equal((await run({ command: 'inspect' })).plan.rooms.length, 2);
+  assert.equal((await run({ command: 'inspect' })).outline.rooms.length, 2);
   const answer = await run({ command: 'add_floor' });
   assert.deepEqual([answer.status, codes(answer)], ['refused', ['readonly']]);
 });

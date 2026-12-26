@@ -1,5 +1,7 @@
+import { cleanLength as clean } from '../geometry.js';
 import { equalValue } from '../model.js';
 import { WALL_CHILDREN, wallChildren } from '../wall-children.js';
+import { plainAnswer } from './element-fields.js';
 import { VIEW_KINDS, floorView } from './plan-view.js';
 
 /**
@@ -78,18 +80,38 @@ const SHOWN_ANSWERS = new Set([
   'beam_depth',
 ]);
 
+const plain = (value) => (typeof value === 'number' ? clean(value) : plainAnswer(value));
+
+/** What is not the same in `a` and `b`, by name, before and after. */
+const differ = (a = {}, b = {}) =>
+  [...new Set([...Object.keys(a), ...Object.keys(b)])]
+    .map((field) => ({ field, from: plain(a[field]), to: plain(b[field]) }))
+    .filter(({ from, to }) => !equalValue(from, to));
+
+/** Seen from the same rooms as before: how far from the left end of its wall, in each. */
+function sideDifferences({ from, to }) {
+  const same = from.length === to.length && from.every(({ id }, index) => id === to[index].id);
+  if (!same) return [{ field: 'sides', from, to }];
+  return to
+    .map(({ wall, offset }, index) => ({
+      field: 'offset',
+      wall,
+      from: from[index].offset,
+      to: offset,
+    }))
+    .filter((side) => side.from !== side.to);
+}
+
 function differences(before, after) {
-  const differ = (a = {}, b = {}) =>
-    [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
-      (key) => !equalValue(a[key] ?? null, b[key] ?? null)
-    );
   // A wall that gains or loses a neighbour has no outside any more, or a new one: `sharedWith`.
   const compared = (name) =>
     !name.endsWith('_outside') || (name in before.answers && name in after.answers);
   return [
-    ...differ(before.shown, after.shown),
+    ...differ(before.shown, after.shown).flatMap((entry) =>
+      entry.field === 'sides' ? sideDifferences(entry) : [entry]
+    ),
     ...differ(before.answers, after.answers).filter(
-      (name) => !SHOWN_ANSWERS.has(name) && compared(name)
+      ({ field }) => !SHOWN_ANSWERS.has(field) && compared(field)
     ),
   ];
 }
@@ -105,8 +127,9 @@ const entry = (id, { kind, name, room }) => ({
  * @param {object} before the plan before the edit
  * @param {object} after the plan after it
  * @param {(text: string) => string} t the plan's language
- * @returns {{ created: object[], changed: object[], removed: object[] }} `changed`'s `what` names
- *   what differs, as `inspect` shows it or by its field's name
+ * @returns {{ created: object[], changed: object[], removed: object[] }} `changed`'s `what`: each
+ *   thing that differs, named as `inspect` shows it or by its field's name, before and after
+ *   (`{ field, from, to }`; an offset with the `wall` it is along)
  */
 export function planChanges(before, after, t) {
   const old = elements(before, t);

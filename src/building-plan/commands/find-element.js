@@ -108,6 +108,16 @@ export function sidesOf({ floor, room, face, wall, opening }, differs = null) {
   );
 }
 
+/**
+ * What an issue is about, by an id a command takes: core names a wall by the one both its rooms
+ * share, or by one of its sides, and a command by the wall a room sees.
+ */
+export function seenSubject(plan, subject) {
+  const faces = plan.floors.flatMap(({ rooms }) => rooms.flatMap((room) => room.faces));
+  const face = faces.find(({ wallId, sideId }) => [wallId, sideId].includes(subject?.id));
+  return face ? { type: 'wall', id: face.id } : subject;
+}
+
 /** The floor a command names, or the plan's only one. */
 export function findFloor(plan, id) {
   if (id != null) return findElement(plan, id, ['floor']).floor;

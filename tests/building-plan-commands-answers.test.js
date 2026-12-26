@@ -8,7 +8,8 @@ import { FLOOR_ANSWERS, planByCommands, twoRooms } from './helpers/plan-commands
 const codes = (answer) => answer.issues.map(({ code }) => code);
 const set = (element, values, more) => ({ command: 'set', element, values, ...more });
 const reset = (element, field, more) => ({ command: 'reset', element, field, ...more });
-const what = (answer, id) => answer.changed.find((entry) => entry.id === id)?.what;
+const what = (answer, id) =>
+  answer.changed.find((entry) => entry.id === id)?.what.map(({ field }) => field);
 
 /** `twoRooms` with an element's fields by name. */
 async function drawn() {
@@ -161,7 +162,7 @@ test('the outside of a wall is answered only where there is an outside', async (
   const outer = walls.find((entry) => entry.room === A && !entry.sharedWith.length).id;
   const answer = await run(set(outer, outside));
   assert.deepEqual(
-    answer.changed.map(({ id, what: which }) => [id, which]),
+    answer.changed.map(({ id }) => [id, what(answer, id)]),
     [[outer, ['wall_plaster_outside']]]
   );
 });

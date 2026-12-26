@@ -3,8 +3,10 @@ import { openingCutQuestion } from '../opening-cut-question.js';
 import { planIssue } from '../model.js';
 import { buildingPlanTranslator } from '../presentation.js';
 import { buildingPlanIssueWords, refusalError, said } from '../refusal-words.js';
+import { shortAnswer } from './answer-summary.js';
 import { argumentIssues } from './command-arguments.js';
 import { BUILDING_PLAN_COMMANDS, planCommand } from './definitions.js';
+import { seenSubject } from './find-element.js';
 import { inspectPlan } from './inspect.js';
 import { operationFor } from './operations.js';
 import { planChanges } from './plan-changes.js';
@@ -19,6 +21,16 @@ function madeBy(command, { created }) {
   return { id: opening ? openingIdFrom(command.wall, created.id) : created.id };
 }
 
+const lastOf = ({ command, status, id, created, changed, removed, issues }) => ({
+  command,
+  status,
+  ...(id ? { id } : {}),
+  created,
+  changed,
+  removed,
+  issues,
+});
+
 const NOTHING = { created: [], changed: [], removed: [] };
 const CUT = 'opening_cut_requires_confirmation';
 
@@ -30,8 +42,11 @@ const CUT = 'opening_cut_requires_confirmation';
  * - `status`: `applied`; `unchanged` (nothing to do, or only read); `refused` (nothing was done,
  *   `issues` say why); `needs_answer` (nothing is done until `question` is answered with `answer`);
  * - `id`: what the command made, for the next one;
- * - `created`, `changed`, `removed`: every element the edit touched (`plan-changes.js`);
- * - `issues`: `{ code, message, ... }`, in the plan's language and units;
+ * - `created`, `changed`, `removed`: the elements the edit touched (`plan-changes.js`), never the
+ *   whole plan; many that changed alike are one entry with their `count` (`answer-summary.js`), and
+ *   `inspect last` has them all;
+ * - `issues`: `{ code, message, ... }`, in the plan's language and units; one that many elements
+ *   share has their `count`;
  * - `question`: `{ id, title, message, choices: [{ id, label }], input }`, or null;
  * - `revision`: the plan's, after the command; and what `inspect` read.
  *
@@ -57,7 +72,9 @@ export function createBuildingPlanCommands({
   const words = buildingPlanIssueWords({ locale, measurementSystem });
   // The question open, with what continues when it is answered.
   let open = null;
-  let last = Promise.resolve();
+  let running = Promise.resolve();
+  // The last command's answer in full; reading the plan leaves it.
+  let last = null;
 
   const answer = (command, status, more = {}) => ({
     command: command?.command ?? null,
@@ -68,8 +85,15 @@ export function createBuildingPlanCommands({
     ...more,
     revision: editor.getState().revision,
   });
-  const refused = (command, issues) =>
-    answer(command, 'refused', { issues: words.issues(issues || []) });
+  const refused = (command, issues) => {
+    const plan = editor.getSnapshot();
+    const seen = words
+      .issues(issues || [])
+      .map((issue) =>
+        issue.subject ? { ...issue, subject: seenSubject(plan, issue.subject) } : issue
+      );
+    return answer(command, 'refused', { issues: seen });
+  };
   const asking = (command, issues = []) =>
     answer(command, 'needs_answer', { issues: words.issues(issues), question: open.question });
 
@@ -170,7 +194,7 @@ export function createBuildingPlanCommands({
     const issues = argumentIssues(definition, command);
     if (issues.length) return refused(command, issues);
     const before = editor.getSnapshot();
-    const context = { plan: before, meta, record: editor.getRecord() };
+    const context = { plan: before, meta, record: editor.getRecord(), last };
     if (command.command === 'inspect')
       return answer(command, 'unchanged', inspectPlan(command, context, t));
     // An edit made elsewhere since (on the canvas) ends the question, as it ends the canvas's.
@@ -200,15 +224,15 @@ export function createBuildingPlanCommands({
      * @returns {Promise<object>} its answer, above; a mistake in the command is an answer too
      */
     run(command) {
-      const run = last.then(async () => {
-        try {
-          return await execute(command);
-        } catch (error) {
+      const run = running.then(async () => {
+        const full = await execute(command).catch((error) => {
           if (!error.issues) throw error;
           return refused(command, error.issues);
-        }
+        });
+        if (command?.command !== 'inspect') last = lastOf(full);
+        return shortAnswer(full, command);
       });
-      last = run.catch(() => {});
+      running = run.catch(() => {});
       return run;
     },
   };
