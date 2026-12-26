@@ -36,14 +36,18 @@ function wallView(floor, room, face) {
     : buildingPlanFaceSegments(floor, room, face).map((part) =>
         part.direction > 0 ? part : { ...part, start: part.end, end: part.start }
       );
+  const ends = [parts[0].start, parts.at(-1).end].map(point);
+  // The outline's way round, turned to left to right for a room given anticlockwise.
+  const [start, end] = face.freePath || polygonArea(room.vertices) > 0 ? ends : ends.reverse();
+  const thickness = wall.properties?.wall_thickness;
   return {
     id: face.id,
     name: wall.values?.wall_label || wall.autoLabel || '',
     room: room.id,
-    start: point(parts[0].start),
-    end: point(parts.at(-1).end),
+    start,
+    end,
     length: clean(parts.reduce((sum, part) => sum + distance(part.start, part.end), 0)),
-    thickness: wall.properties?.wall_thickness ?? null,
+    thickness: thickness == null ? null : clean(thickness),
     height: wall.properties?.wall_height ?? null,
     sharedWith: floor.rooms
       .filter((other) => other !== room && other.faces.some((entry) => entry.wallId === wall.id))

@@ -320,7 +320,7 @@ test('refusals and questions are in the plan’s language', async () => {
 
 test('each definition says enough for a help text or a tool', () => {
   const types = ['id', 'length', 'point', 'rectangle', 'yesNo', 'text', 'oneOf', 'values'];
-  assert.equal(new Set(BUILDING_PLAN_COMMANDS.map(({ name }) => name)).size, 16);
+  assert.equal(new Set(BUILDING_PLAN_COMMANDS.map(({ name }) => name)).size, 18);
   for (const command of BUILDING_PLAN_COMMANDS) {
     assert.match(command.name, /^[a-z]+(_[a-z]+)?$/);
     assert.ok(command.description.endsWith('.'), command.name);

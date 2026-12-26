@@ -6,8 +6,7 @@ import { wallChildForType } from '../wall-children.js';
 import { ROW_KINDS, elementRow, rowOperation } from './element-rows.js';
 import { followsAnother, whatStops } from './element-fields.js';
 import { checkedAnswers, namedField } from './field-answers.js';
-import { findElement } from './find-element.js';
-import { openingIdFrom, openingSides } from './plan-view.js';
+import { findElement, sidesOf } from './find-element.js';
 
 /**
  * `set` and `reset`: an element's answers, by the names of its fields. One command for a room's
@@ -27,20 +26,15 @@ const seenFromASide = ({ type }) => [wallChildForType(type).offset, ...swingFiel
  */
 export function answersPlace(id, names, context) {
   const found = findElement(context.plan, id, ROW_KINDS);
-  const { floor, wall, opening, face } = found;
+  const { opening, face } = found;
   if (!opening || face) return { ...elementRow(found, context), bySide: [] };
-  const sides = openingSides(floor, wall, opening);
-  const bySide = sides.length > 1 ? seenFromASide(opening) : [];
-  const field = names.find((name) => bySide.includes(name));
-  if (field)
-    throw refusalError(
-      'choose_side',
-      said('{field} depends on the room it is seen from: use the id one of the rooms sees.', {
-        field,
-      }),
-      { ids: sides.map((side) => openingIdFrom(side.face.id, opening.id)) }
-    );
+  const seen = seenFromASide(opening);
+  const sides = sidesOf(
+    found,
+    names.find((name) => seen.includes(name))
+  );
   const reference = sides.find((side) => side.face.bindings[0].side === 1) ?? sides[0];
+  const bySide = sides.length > 1 ? seen : [];
   return { ...elementRow({ ...found, ...reference }, context), bySide };
 }
 

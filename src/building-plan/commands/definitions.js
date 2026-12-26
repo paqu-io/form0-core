@@ -8,7 +8,7 @@
  * each room that sees it, and one of its own (`id` in what `inspect` gives), taken where the side
  * it is seen from makes no difference.
  *
- * Argument types: `id`, `length` (metres; `min`, `above`), `point` ({ x, y }), `rectangle`
+ * Argument types: `id` (`words` it may be instead), `length` (metres; `min`, `above`), `point` ({ x, y }), `rectangle`
  * ({ x, y, width, height }), `yesNo`, `text`, `oneOf` (`choices`), `values` (answers by their
  * field's name).
  */
@@ -40,6 +40,13 @@ const ANCHOR = {
   type: 'oneOf',
   choices: ['room_face', 'midline'],
   description: "What stays when a wall's thickness changes; the side in this room if not given.",
+};
+const SHARED_WALL = {
+  name: 'shared_wall',
+  type: 'oneOf',
+  choices: ['widen', 'move_wall'],
+  description:
+    "What a wall shared with a neighbour does when it goes away from it: gets thicker (widen), or moves whole and the neighbour grows (move_wall). The form's own setting if not given.",
 };
 const OPENING = [
   WALL,
@@ -122,6 +129,7 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
         required: true,
         description: 'How far: out of the room when positive, into it when negative.',
       },
+      SHARED_WALL,
     ],
   },
   {
@@ -148,6 +156,40 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
       id('element', 'The element.', { required: true }),
       { name: 'field', type: 'text', required: true, description: 'The name of the field.' },
       ANCHOR,
+    ],
+  },
+  {
+    name: 'set_length',
+    description: "Gives a wall a length: the wall next to it, at the end that doesn't stay, moves.",
+    arguments: [
+      WALL,
+      size('length', 'Inside the room, from corner to corner.', { required: true }),
+      {
+        name: 'keep',
+        type: 'oneOf',
+        choices: ['left', 'right'],
+        description: 'The end that stays, seen from the room. The left one, if the other can move.',
+      },
+      {
+        name: 'whole_side',
+        type: 'yesNo',
+        description:
+          'For a wall that is only a part of its side of the room: the length is the whole side’s.',
+      },
+      SHARED_WALL,
+    ],
+  },
+  {
+    name: 'set_distance',
+    description: "Moves a door or a window to a distance from its wall's end or from another one.",
+    arguments: [
+      id('element', 'The door or window, which moves.', { required: true }),
+      id(
+        'from',
+        "What stays: left or right, the end of its wall seen from the room; or another door's or window's id.",
+        { required: true, words: ['left', 'right'] }
+      ),
+      { name: 'length', type: 'length', min: 0, required: true, description: 'Between the two.' },
     ],
   },
   {

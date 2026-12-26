@@ -1,6 +1,6 @@
 import { refusalError, roomPart, openingPart, said, wallPart } from '../refusal-words.js';
 import { wallChildren } from '../wall-children.js';
-import { VIEW_KINDS } from './plan-view.js';
+import { VIEW_KINDS, openingIdFrom, openingSides } from './plan-view.js';
 
 /**
  * The element an id names, in the plan's own terms. What is on a wall goes by its own id or by the
@@ -82,6 +82,30 @@ export function findElement(plan, id, kinds = null) {
     });
   if (kinds && !kinds.includes(found.kind)) throw refuseElement(found, id);
   return found;
+}
+
+/** A wall of its room's outline; a free wall inside a room is another command's. */
+export function outsideWall(plan, id) {
+  const found = findElement(plan, id, ['wall']);
+  if (found.face.freePath) throw refuseElement(found, id);
+  return found;
+}
+
+/**
+ * The rooms, with their walls, that what is on a wall is seen from: the one its id names, or each
+ * that sees it. `differs`: what the command gives that differs by room, so that one has to be named.
+ */
+export function sidesOf({ floor, room, face, wall, opening }, differs = null) {
+  if (face) return [{ room, face }];
+  const sides = openingSides(floor, wall, opening);
+  if (differs == null || sides.length < 2) return sides;
+  throw refusalError(
+    'choose_side',
+    said('{field} depends on the room it is seen from: use the id one of the rooms sees.', {
+      field: differs,
+    }),
+    { ids: sides.map((side) => openingIdFrom(side.face.id, opening.id)) }
+  );
 }
 
 /** The floor a command names, or the plan's only one. */

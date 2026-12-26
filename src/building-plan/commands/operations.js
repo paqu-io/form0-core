@@ -3,7 +3,8 @@ import { newOpeningHeights } from '../opening-heights.js';
 import { offsetFromOtherEnd, segmentLength } from '../opening-sides.js';
 import { resetOperation, setOperation } from './answer-operations.js';
 import { checkedAnswers } from './field-answers.js';
-import { findElement, findFloor, refuseElement } from './find-element.js';
+import { findElement, findFloor, outsideWall } from './find-element.js';
+import { setDistanceOperation, setLengthOperation } from './length-operations.js';
 
 /**
  * Each command that edits, as one of core's operations: the same ones the canvas sends, so a plan
@@ -26,13 +27,6 @@ function newAnswers(meta, nodeKey, answers, roles) {
   const { answers: checked, issues } = checkedAnswers(node, answers || {}, takes);
   if (issues.length) throw Object.assign(new Error(issues[0].message), { issues });
   return Object.fromEntries(checked.map(({ entry, value }) => [entry.originalDataName, value]));
-}
-
-/** A wall of its room's outline; a free wall inside a room is another command's. */
-function outsideWall(plan, id) {
-  const found = findElement(plan, id, ['wall']);
-  if (found.face.freePath) throw refuseElement(found, id);
-  return found;
 }
 
 /**
@@ -63,6 +57,8 @@ function createOpening(kind, { wall: id, offset, width, height, sill }, plan) {
 const OPERATIONS = {
   set: setOperation,
   reset: resetOperation,
+  set_length: setLengthOperation,
+  set_distance: setDistanceOperation,
   add_floor: ({ values }, { meta }) => ({
     type: 'create_floor',
     values: newAnswers(meta, 'floors', values, ['value', 'provider']),
@@ -80,7 +76,7 @@ const OPERATIONS = {
     const { floor, room } = findElement(plan, id, ['room']);
     return { type: 'move_room', floorId: floor.id, roomId: room.id, delta: by, ...seated(attach) };
   },
-  move_wall: ({ wall: id, by }, { plan }) => {
+  move_wall: ({ wall: id, by, shared_wall: sharedWallDrag }, { plan }) => {
     const { floor, face } = outsideWall(plan, id);
     return {
       type: 'resize_face',
@@ -88,6 +84,7 @@ const OPERATIONS = {
       faceId: face.id,
       edgeId: face.bindings[0].edgeId,
       distance: by,
+      ...(sharedWallDrag ? { sharedWallDrag } : {}),
     };
   },
   resize_room: ({ room: id, rectangle }, { plan }) => {
