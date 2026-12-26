@@ -48,7 +48,14 @@ function answersOf(floor, kind, id) {
       `${name}_outside`,
       value,
     ]);
-    return { ...answers(wall), ...answers(side), ...Object.fromEntries(outsideAnswers) };
+    // One nobody labelled has core's own label in its row, until that is emptied.
+    const { wall_label: label = wall.autoLabel, ...own } = answers(wall);
+    return {
+      wall_label: label,
+      ...own,
+      ...answers(side),
+      ...Object.fromEntries(outsideAnswers),
+    };
   }
   return answers(
     floor.walls
@@ -106,12 +113,15 @@ function differences(before, after) {
   // A wall that gains or loses a neighbour has no outside any more, or a new one: `sharedWith`.
   const compared = (name) =>
     !name.endsWith('_outside') || (name in before.answers && name in after.answers);
+  const shown = differ(before.shown, after.shown);
+  // A label emptied, or typed as the one the wall already goes by, leaves its name as it was.
+  const isTold = (field) =>
+    SHOWN_ANSWERS.has(field) &&
+    (!field.endsWith('_label') || shown.some((entry) => entry.field === 'name'));
   return [
-    ...differ(before.shown, after.shown).flatMap((entry) =>
-      entry.field === 'sides' ? sideDifferences(entry) : [entry]
-    ),
+    ...shown.flatMap((entry) => (entry.field === 'sides' ? sideDifferences(entry) : [entry])),
     ...differ(before.answers, after.answers).filter(
-      ({ field }) => !SHOWN_ANSWERS.has(field) && compared(field)
+      ({ field }) => !isTold(field) && compared(field)
     ),
   ];
 }

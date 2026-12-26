@@ -112,10 +112,26 @@ export function sidesOf({ floor, room, face, wall, opening }, differs = null) {
  * What an issue is about, by an id a command takes: core names a wall by the one both its rooms
  * share, or by one of its sides, and a command by the wall a room sees.
  */
-export function seenSubject(plan, subject) {
+function seenSubject(plan, subject) {
   const faces = plan.floors.flatMap(({ rooms }) => rooms.flatMap((room) => room.faces));
   const face = faces.find(({ wallId, sideId }) => [wallId, sideId].includes(subject?.id));
   return face ? { type: 'wall', id: face.id } : subject;
+}
+
+/**
+ * A refusal, about what is in the plan. Core also names the room it was asked to add, which isn't;
+ * when that one is placed too near another, the other's wall is what there is to see.
+ */
+export function seenIssue(plan, issue) {
+  const { subject, ...rest } = issue;
+  if (!subject) return issue;
+  const isThere = ({ id }) => id == null || plan.floors.some((floor) => onFloor(floor, id));
+  const seen = seenSubject(plan, subject);
+  if (isThere(seen)) return { ...issue, subject: seen };
+  const wall = seenSubject(plan, { id: issue.wallId });
+  if (issue.code !== 'wall_clearance_conflict' || !wall.id || !isThere(wall)) return rest;
+  const words = said('This is too close to another room: leave space for the wall between them.');
+  return { ...rest, ...words, subject: wall };
 }
 
 /** The floor a command names, or the plan's only one. */

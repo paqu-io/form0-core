@@ -46,6 +46,8 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} can only be read here.': '{field} est ici en lecture seule.',
     '{field} follows no other answer, so it can’t be reset.':
       '{field} ne suit aucune autre réponse et ne peut donc pas être réinitialisé.',
+    'This is too close to another room: leave space for the wall between them.':
+      'C’est trop près d’une autre pièce : laissez la place du mur entre les deux.',
     'This wall is only a part of its side of the room: a length can be set for the whole side.':
       'Ce mur n’est qu’une partie de son côté de la pièce : la longueur se donne pour le côté entier.',
   },
@@ -93,6 +95,8 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} can only be read here.': '{field} qui è in sola lettura.',
     '{field} follows no other answer, so it can’t be reset.':
       '{field} non segue nessun’altra risposta, quindi non può essere ripristinato.',
+    'This is too close to another room: leave space for the wall between them.':
+      'È troppo vicino a un’altra stanza: lascia lo spazio del muro tra le due.',
     'This wall is only a part of its side of the room: a length can be set for the whole side.':
       'Questo muro è solo una parte del suo lato della stanza: la lunghezza si imposta per tutto il lato.',
   },
@@ -140,6 +144,8 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} can only be read here.': '{field} es aquí de solo lectura.',
     '{field} follows no other answer, so it can’t be reset.':
       '{field} no sigue ninguna otra respuesta, así que no se puede restablecer.',
+    'This is too close to another room: leave space for the wall between them.':
+      'Está demasiado cerca de otra habitación: deja sitio para el muro entre las dos.',
     'This wall is only a part of its side of the room: a length can be set for the whole side.':
       'Este muro es solo una parte de su lado de la habitación: la longitud se indica para todo el lado.',
   },

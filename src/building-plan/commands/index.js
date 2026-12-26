@@ -6,7 +6,7 @@ import { buildingPlanIssueWords, refusalError, said } from '../refusal-words.js'
 import { shortAnswer } from './answer-summary.js';
 import { argumentIssues } from './command-arguments.js';
 import { BUILDING_PLAN_COMMANDS, planCommand } from './definitions.js';
-import { seenSubject } from './find-element.js';
+import { seenIssue } from './find-element.js';
 import { inspectPlan } from './inspect.js';
 import { withMetres } from './lengths.js';
 import { operationFor } from './operations.js';
@@ -48,7 +48,8 @@ const CUT = 'opening_cut_requires_confirmation';
  *   `inspect last` has them all;
  * - `issues`: `{ code, message, ... }`, in the plan's language and units; one that many elements
  *   share has their `count`;
- * - `question`: `{ id, title, message, choices: [{ id, label }], input }`, or null;
+ * - `question`: the one that is open, `{ id, title, message, choices: [{ id, label }], input }`, or
+ *   null; reading the plan, or an answer it doesn't have, leaves it open;
  * - `revision`: the plan's, after the command; and what `inspect` read.
  *
  * @param {object} options
@@ -82,21 +83,17 @@ export function createBuildingPlanCommands({
     status,
     ...NOTHING,
     issues: [],
-    question: null,
+    question: open?.question ?? null,
     ...more,
     revision: editor.getState().revision,
   });
   const refused = (command, issues) => {
     const plan = editor.getSnapshot();
-    const seen = words
-      .issues(issues || [])
-      .map((issue) =>
-        issue.subject ? { ...issue, subject: seenSubject(plan, issue.subject) } : issue
-      );
-    return answer(command, 'refused', { issues: seen });
+    const seen = (issues || []).map((issue) => seenIssue(plan, issue));
+    return answer(command, 'refused', { issues: words.issues(seen) });
   };
   const asking = (command, issues = []) =>
-    answer(command, 'needs_answer', { issues: words.issues(issues), question: open.question });
+    answer(command, 'needs_answer', { issues: words.issues(issues) });
 
   /** A door or window the edit would cut: core's question, asked as the canvas asks it (G34). */
   async function askCut(command, operation, cut, options) {

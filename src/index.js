@@ -183,3 +183,4 @@ export {
   createBuildingPlanCommands,
   BUILDING_PLAN_COMMANDS,
 } from './building-plan/commands/index.js';
+export { buildingPlanShownUnit } from './building-plan/commands/shown-units.js';

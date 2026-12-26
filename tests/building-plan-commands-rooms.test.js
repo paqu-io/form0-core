@@ -59,6 +59,18 @@ test('a room by corners sits against its neighbour when asked, as a rectangle do
   assert.ok(room.walls.some(({ sharedWith }) => sharedWith.length === 1));
 });
 
+test('a room too near another is refused about the wall that is there, not the room that is not', async () => {
+  const { run, element } = await onAFloor();
+  const rectangle = { x: 0, y: 0, width: 5, height: 3 };
+  const { id } = await run({ command: 'add_room', rectangle });
+  const near = await run({ command: 'add_room', rectangle: { ...rectangle, x: 5 } });
+  assert.match(near.issues[0].message, /too close to another room/);
+  const wall = (await element(id)).walls.find(({ start, end }) => start.x === 5 && end.x === 5);
+  assert.deepEqual(near.issues[0].subject, { type: 'wall', id: wall.id });
+  await run({ command: 'add_room', rectangle: { ...rectangle, x: 5.2 } });
+  assert.equal((await element(wall.id)).sharedWith.length, 1);
+});
+
 test('corners that make no room are refused, and so are none, or a rectangle too', async () => {
   const { run, editor } = await onAFloor();
   const before = editor.getSnapshot();

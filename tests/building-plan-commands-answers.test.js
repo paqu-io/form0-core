@@ -322,3 +322,18 @@ test('labels of fields and choices are in the plan’s language', async () => {
   assert.equal(name.label, 'Nombre');
   assert.equal(name.choices.find(({ value }) => value === 'ground_floor').label, 'Planta baja');
 });
+
+test('a label emptied is said, though the wall goes by the same name', async () => {
+  const { run, wallOfA } = await twoRooms();
+  const set = (wall_label) => run({ command: 'set', element: wallOfA, values: { wall_label } });
+  const what = ({ changed }) => changed.find(({ id }) => id === wallOfA).what;
+  // Core's own label, in its row though nobody typed it.
+  assert.deepEqual(what(await set(null)), [{ field: 'wall_label', from: 'W2', to: null }]);
+  const [{ to: label }] = what(await set('Party wall'));
+  assert.equal(label, 'Party wall');
+  assert.deepEqual(
+    what(await set('W2')).map(({ field }) => field),
+    ['name']
+  );
+  assert.deepEqual(what(await set(null)), [{ field: 'wall_label', from: 'W2', to: null }]);
+});
