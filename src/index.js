@@ -178,3 +178,7 @@ export {
 } from './building-plan/length-text.js';
 export { buildingPlanColumnLengths } from './building-plan/column-lengths.js';
 export { buildingPlanLinearLengths } from './building-plan/linear-lengths.js';
+export {
+  createBuildingPlanCommands,
+  BUILDING_PLAN_COMMANDS,
+} from './building-plan/commands/index.js';

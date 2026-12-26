@@ -1,3 +1,4 @@
+import { COMMAND_REFUSAL_TEXTS } from './commands/refusal-texts-commands.js';
 import { REFUSAL_TEXTS_ES } from './refusal-texts-es.js';
 import { REFUSAL_TEXTS_FR } from './refusal-texts-fr.js';
 import { REFUSAL_TEXTS_IT } from './refusal-texts-it.js';
@@ -10,9 +11,9 @@ import { REFUSAL_TEXTS_IT } from './refusal-texts-it.js';
  * worded by `refusal-words.js`. One file per language, each kept under 300 lines.
  */
 export const REFUSAL_TEXTS = Object.freeze({
-  fr: REFUSAL_TEXTS_FR,
-  it: REFUSAL_TEXTS_IT,
-  es: REFUSAL_TEXTS_ES,
+  fr: { ...REFUSAL_TEXTS_FR, ...COMMAND_REFUSAL_TEXTS.fr },
+  it: { ...REFUSAL_TEXTS_IT, ...COMMAND_REFUSAL_TEXTS.it },
+  es: { ...REFUSAL_TEXTS_ES, ...COMMAND_REFUSAL_TEXTS.es },
 });
 
 /**
@@ -22,9 +23,15 @@ export const REFUSAL_TEXTS = Object.freeze({
  * binding invariants, an id that no longer exists). For the developer integrating form0, like a
  * TypeError; translated, they would hinder bug reports.
  * `tests/building-plan-refusal-texts.test.js` reads every sentence in the plan code: each is
- * translated or listed here.
+ * translated or listed here. The commands' descriptions are for whoever builds on them (a host's
+ * own help is in its catalog).
  */
-export const ENGLISH_ONLY_FILES = Object.freeze(['export.js', 'records.js', 'editing-policy.js']);
+export const ENGLISH_ONLY_FILES = Object.freeze([
+  'export.js',
+  'records.js',
+  'editing-policy.js',
+  'commands/definitions.js',
+]);
 
 export const ENGLISH_ONLY_MESSAGES = Object.freeze([
   // An operation's arguments.

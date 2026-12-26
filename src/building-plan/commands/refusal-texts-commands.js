@@ -1,0 +1,98 @@
+/**
+ * What a command refuses by itself, in French, Italian and Spanish: merged with the other refusals
+ * (`refusal-texts.js`), keyed by the English sentence.
+ */
+export const COMMAND_REFUSAL_TEXTS = Object.freeze({
+  fr: {
+    'There is no command {command}.': 'La commande {command} n’existe pas.',
+    'This command needs {argument}.': 'Cette commande a besoin de {argument}.',
+    'This command does not take {argument}.': 'Cette commande n’accepte pas {argument}.',
+    '{argument} must be an id.': '{argument} doit être un identifiant.',
+    '{argument} must be a number of metres.': '{argument} doit être un nombre de mètres.',
+    '{argument} must be a point: its x and y in metres.':
+      '{argument} doit être un point : x et y en mètres.',
+    '{argument} must be a rectangle: its x, y, width and height in metres.':
+      '{argument} doit être un rectangle : x, y, width et height en mètres.',
+    '{argument} must be yes or no.': '{argument} doit être oui ou non.',
+    '{argument} must be text.': '{argument} doit être un texte.',
+    '{argument} must give each answer by the name of its field.':
+      '{argument} doit donner chaque réponse par le nom de son champ.',
+    '{argument} must be one of these: {choices}.':
+      '{argument} doit être l’une de ces valeurs : {choices}.',
+    '{argument} must be more than {limit}.': '{argument} doit être supérieur à {limit}.',
+    '{argument} must be at least {limit}.': '{argument} doit être au moins {limit}.',
+    'There is no field {field} to set here.': 'Il n’y a pas de champ {field} à remplir ici.',
+    '{value} is not an answer for {field}.': '{value} n’est pas une réponse pour {field}.',
+    'Nothing in the plan has the id {id}.': 'Aucun élément du plan n’a l’identifiant {id}.',
+    'This command does not work on {element}.': 'Cette commande ne s’applique pas à {element}.',
+    'The plan has several floors: say which one.': 'Le plan a plusieurs étages : dites lequel.',
+    'The plan has no floor yet: add one first.':
+      'Le plan n’a pas encore d’étage : ajoutez-en un d’abord.',
+    'Answer the open question first.': 'Répondez d’abord à la question ouverte.',
+    'This question is no longer open.': 'Cette question n’est plus ouverte.',
+    'Answer with one of these: {choices}.': 'Répondez par l’un de ces choix : {choices}.',
+    'This question also needs a text.': 'Cette question demande aussi un texte.',
+  },
+  it: {
+    'There is no command {command}.': 'Il comando {command} non esiste.',
+    'This command needs {argument}.': 'A questo comando serve {argument}.',
+    'This command does not take {argument}.': 'Questo comando non accetta {argument}.',
+    '{argument} must be an id.': '{argument} deve essere un identificativo.',
+    '{argument} must be a number of metres.': '{argument} deve essere un numero di metri.',
+    '{argument} must be a point: its x and y in metres.':
+      '{argument} deve essere un punto: x e y in metri.',
+    '{argument} must be a rectangle: its x, y, width and height in metres.':
+      '{argument} deve essere un rettangolo: x, y, width e height in metri.',
+    '{argument} must be yes or no.': '{argument} deve essere sì o no.',
+    '{argument} must be text.': '{argument} deve essere un testo.',
+    '{argument} must give each answer by the name of its field.':
+      '{argument} deve dare ogni risposta con il nome del suo campo.',
+    '{argument} must be one of these: {choices}.':
+      '{argument} deve essere uno di questi valori: {choices}.',
+    '{argument} must be more than {limit}.': '{argument} deve essere maggiore di {limit}.',
+    '{argument} must be at least {limit}.': '{argument} deve essere almeno {limit}.',
+    'There is no field {field} to set here.': 'Qui non c’è un campo {field} da compilare.',
+    '{value} is not an answer for {field}.': '{value} non è una risposta per {field}.',
+    'Nothing in the plan has the id {id}.':
+      'Nessun elemento della pianta ha l’identificativo {id}.',
+    'This command does not work on {element}.': 'Questo comando non si applica a {element}.',
+    'The plan has several floors: say which one.': 'La pianta ha più piani: indica quale.',
+    'The plan has no floor yet: add one first.':
+      'La pianta non ha ancora un piano: aggiungine prima uno.',
+    'Answer the open question first.': 'Rispondi prima alla domanda aperta.',
+    'This question is no longer open.': 'Questa domanda non è più aperta.',
+    'Answer with one of these: {choices}.': 'Rispondi con una di queste scelte: {choices}.',
+    'This question also needs a text.': 'Questa domanda richiede anche un testo.',
+  },
+  es: {
+    'There is no command {command}.': 'No existe el comando {command}.',
+    'This command needs {argument}.': 'Este comando necesita {argument}.',
+    'This command does not take {argument}.': 'Este comando no acepta {argument}.',
+    '{argument} must be an id.': '{argument} debe ser un identificador.',
+    '{argument} must be a number of metres.': '{argument} debe ser un número de metros.',
+    '{argument} must be a point: its x and y in metres.':
+      '{argument} debe ser un punto: x e y en metros.',
+    '{argument} must be a rectangle: its x, y, width and height in metres.':
+      '{argument} debe ser un rectángulo: x, y, width y height en metros.',
+    '{argument} must be yes or no.': '{argument} debe ser sí o no.',
+    '{argument} must be text.': '{argument} debe ser un texto.',
+    '{argument} must give each answer by the name of its field.':
+      '{argument} debe dar cada respuesta por el nombre de su campo.',
+    '{argument} must be one of these: {choices}.':
+      '{argument} debe ser uno de estos valores: {choices}.',
+    '{argument} must be more than {limit}.': '{argument} debe ser mayor que {limit}.',
+    '{argument} must be at least {limit}.': '{argument} debe ser al menos {limit}.',
+    'There is no field {field} to set here.': 'Aquí no hay un campo {field} que rellenar.',
+    '{value} is not an answer for {field}.': '{value} no es una respuesta para {field}.',
+    'Nothing in the plan has the id {id}.':
+      'Ningún elemento del plano tiene el identificador {id}.',
+    'This command does not work on {element}.': 'Este comando no se aplica a {element}.',
+    'The plan has several floors: say which one.': 'El plano tiene varias plantas: indica cuál.',
+    'The plan has no floor yet: add one first.':
+      'El plano aún no tiene ninguna planta: añade una primero.',
+    'Answer the open question first.': 'Responde primero a la pregunta abierta.',
+    'This question is no longer open.': 'Esta pregunta ya no está abierta.',
+    'Answer with one of these: {choices}.': 'Responde con una de estas opciones: {choices}.',
+    'This question also needs a text.': 'Esta pregunta también necesita un texto.',
+  },
+});

@@ -1,0 +1,163 @@
+/**
+ * The plan's commands (2026-12-26): what a person types in the CLI, or an AI calls, to read a
+ * building plan and draw it. One list, so a host's help, its completion and an AI's tools say the
+ * same. Each has its arguments as data; turning a typed line into them is the host's work.
+ *
+ * Lengths are metres and y points down, as in the plan. Elements go by the canvas's ids: a wall is
+ * a wall as one room sees it, so a wall two rooms share has two ids. A door or window has an id for
+ * each room that sees it, and one of its own (`id` in what `inspect` gives), taken where the side
+ * it is seen from makes no difference.
+ *
+ * Argument types: `id`, `length` (metres; `min`, `above`), `point` ({ x, y }), `rectangle`
+ * ({ x, y, width, height }), `yesNo`, `text`, `oneOf` (`choices`), `values` (answers by their
+ * field's name).
+ */
+
+const id = (name, description, more = {}) => ({ name, type: 'id', description, ...more });
+const size = (name, description, more = {}) => ({
+  name,
+  type: 'length',
+  above: 0,
+  description,
+  ...more,
+});
+const values = (description) => ({ name: 'values', type: 'values', description });
+const FLOOR = id('floor', 'The floor; not needed when the plan has only one.');
+const WALL = id('wall', 'The wall, as the room it is seen from sees it.', { required: true });
+const RECTANGLE = {
+  name: 'rectangle',
+  type: 'rectangle',
+  required: true,
+  description: "The room's inside, from its top left corner.",
+};
+const ATTACH = {
+  name: 'attach',
+  type: 'yesNo',
+  description: 'Seat the room against a neighbour within 0.25 m. Otherwise it goes exactly there.',
+};
+const OPENING = [
+  WALL,
+  {
+    name: 'offset',
+    type: 'length',
+    min: 0,
+    description: "From the wall's left end, seen from its room. In the middle if not given.",
+  },
+];
+
+export const BUILDING_PLAN_COMMANDS = Object.freeze([
+  {
+    name: 'inspect',
+    description: 'Reads the plan: its floors, one floor with all its elements, or one element.',
+    arguments: [
+      {
+        name: 'what',
+        type: 'oneOf',
+        choices: ['floors', 'plan', 'element'],
+        description: 'What to read: a floor (plan) if not given, or the element given.',
+      },
+      FLOOR,
+      id('element', 'The element to read.'),
+    ],
+  },
+  {
+    name: 'add_floor',
+    description: 'Adds a floor.',
+    arguments: [values("The floor's answers, such as floor_name and floor_elevation.")],
+  },
+  {
+    name: 'add_room',
+    description: 'Adds a rectangular room, with its walls.',
+    arguments: [FLOOR, RECTANGLE, ATTACH, values("The room's answers, such as room_name.")],
+  },
+  {
+    name: 'add_door',
+    description: "Adds a door to a wall, opening into the wall's room.",
+    arguments: [
+      ...OPENING,
+      size('width', '0.9 m if not given.'),
+      size('height', "2 m, or up to the wall's lintel band, if not given."),
+    ],
+  },
+  {
+    name: 'add_window',
+    description: "Adds a window to a wall, opening into the wall's room.",
+    arguments: [
+      ...OPENING,
+      size('width', '1.2 m if not given.'),
+      size('height', "1.2 m, or as the wall's bands allow, if not given."),
+      {
+        name: 'sill',
+        type: 'length',
+        min: 0,
+        description: "The sill's height above the floor; 0.9 m if not given.",
+      },
+    ],
+  },
+  {
+    name: 'move_room',
+    description: 'Moves a room with everything in it.',
+    arguments: [
+      id('room', 'The room.', { required: true }),
+      { name: 'by', type: 'point', required: true, description: 'How far, along x and y.' },
+      ATTACH,
+    ],
+  },
+  {
+    name: 'move_wall',
+    description: "Moves one of a room's walls, which makes the room larger or smaller.",
+    arguments: [
+      WALL,
+      {
+        name: 'by',
+        type: 'length',
+        required: true,
+        description: 'How far: out of the room when positive, into it when negative.',
+      },
+    ],
+  },
+  {
+    name: 'resize_room',
+    description: 'Gives a room a new place and size.',
+    arguments: [id('room', 'The room.', { required: true }), RECTANGLE],
+  },
+  {
+    name: 'split_wall',
+    description: 'Splits a wall in two at a point.',
+    arguments: [
+      WALL,
+      {
+        name: 'offset',
+        type: 'length',
+        above: 0,
+        required: true,
+        description: "The point, from the wall's left end seen from its room.",
+      },
+    ],
+  },
+  {
+    name: 'rejoin_wall',
+    description: 'Joins again the two parts of a wall that was split.',
+    arguments: [id('cut', 'The split, from what inspect gives.', { required: true })],
+  },
+  {
+    name: 'remove',
+    description: 'Removes a door or a window.',
+    arguments: [id('element', 'The door or window.', { required: true })],
+  },
+  { name: 'undo', description: 'Takes back the last edit.', arguments: [] },
+  { name: 'redo', description: 'Makes again the last edit taken back.', arguments: [] },
+  {
+    name: 'answer',
+    description: 'Answers the question an edit asked. The edit is only made then.',
+    arguments: [
+      id('question', "The question's id.", { required: true }),
+      { name: 'choice', type: 'text', required: true, description: 'The id of the choice.' },
+      { name: 'text', type: 'text', description: 'What to write, when the question asks for it.' },
+    ],
+  },
+]);
+
+/** @param {unknown} name @returns {(typeof BUILDING_PLAN_COMMANDS)[number] | null} */
+export const planCommand = (name) =>
+  BUILDING_PLAN_COMMANDS.find((entry) => entry.name === name) ?? null;

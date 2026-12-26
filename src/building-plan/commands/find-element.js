@@ -1,0 +1,94 @@
+import { refusalError, roomPart, openingPart, said, wallPart } from '../refusal-words.js';
+import { VIEW_KINDS } from './plan-view.js';
+
+/**
+ * The element an id names, in the plan's own terms. A door or window goes by its own id or by the
+ * one a room sees it by (`<wall>:<opening>`), which also says which wall it is seen on.
+ */
+
+const LISTS = Object.entries(VIEW_KINDS).filter(([, kind]) => ['column', 'beam'].includes(kind));
+
+function onWalls(floor, id) {
+  const [first, second] = id.split(':');
+  const openingId = second ?? first;
+  for (const wall of floor.walls)
+    for (const opening of [...wall.doors, ...wall.windows]) {
+      if (opening.id !== openingId) continue;
+      const faces = floor.rooms.flatMap((room) => room.faces.map((face) => ({ room, face })));
+      const seen = second && faces.find(({ face }) => face.id === first && face.wallId === wall.id);
+      if (second && !seen) return null;
+      return { kind: opening.type, floor, wall, opening, ...(seen || {}) };
+    }
+  return null;
+}
+
+function onFloor(floor, id) {
+  if (floor.id === id) return { kind: 'floor', floor };
+  for (const room of floor.rooms) {
+    if (room.id === id) return { kind: 'room', floor, room };
+    const face = room.faces.find((entry) => entry.id === id);
+    if (face)
+      return {
+        kind: 'wall',
+        floor,
+        room,
+        face,
+        wall: floor.walls.find((entry) => entry.id === face.wallId),
+      };
+    for (const [list, kind] of LISTS) {
+      const item = (room[list] || []).find((entry) => entry.id === id);
+      if (item) return { kind, floor, room, item };
+    }
+    if (
+      [...room.vertices, ...room.faces.flatMap((entry) => entry.freePath || [])].some(
+        (place) => place.editingCutId === id
+      )
+    )
+      return { kind: 'cut', floor, room };
+  }
+  return onWalls(floor, id);
+}
+
+/** An element by its name, for a refusal; a floor or a split has none of its own to say. */
+function partOf({ kind, floor, room, wall, opening, item }, id) {
+  if (kind === 'room') return roomPart(room, floor.rooms);
+  if (kind === 'wall') return wallPart(wall.values?.wall_label || wall.autoLabel);
+  if (opening) return openingPart(opening);
+  return item?.values?.[`${kind}_label`] || id;
+}
+
+/** This command does not work on `element` (one of the wrong kind, as a rule). */
+export const refuseElement = (element, id) =>
+  refusalError(
+    'wrong_element',
+    said('This command does not work on {element}.', { element: partOf(element, id) }),
+    { subject: { type: element.kind, id } }
+  );
+
+/**
+ * @param {object} plan
+ * @param {string} id
+ * @param {string[] | null} [kinds] the kinds the command works on; any when none
+ * @throws a refusal when nothing has the id, or it is of another kind
+ */
+export function findElement(plan, id, kinds = null) {
+  let found = null;
+  for (const floor of plan.floors) found ??= onFloor(floor, id);
+  if (!found)
+    throw refusalError('unknown_element', said('Nothing in the plan has the id {id}.', { id }), {
+      subject: { id },
+    });
+  if (kinds && !kinds.includes(found.kind)) throw refuseElement(found, id);
+  return found;
+}
+
+/** The floor a command names, or the plan's only one. */
+export function findFloor(plan, id) {
+  if (id != null) return findElement(plan, id, ['floor']).floor;
+  if (plan.floors.length === 1) return plan.floors[0];
+  throw plan.floors.length
+    ? refusalError('choose_floor', 'The plan has several floors: say which one.', {
+        floors: plan.floors.map((floor) => floor.id),
+      })
+    : refusalError('no_floor', 'The plan has no floor yet: add one first.');
+}
