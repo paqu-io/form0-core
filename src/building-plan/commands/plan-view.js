@@ -1,6 +1,7 @@
 import { cleanLength as clean, distance, polygonArea, roomBounds } from '../geometry.js';
 import { buildingPlanFaceSegments } from '../model.js';
 import { offsetSeenFrom } from '../opening-sides.js';
+import { buildingPlanProblems } from '../plan-problems.js';
 import { bandOf } from '../band-rows.js';
 import { roomPart, sayRoomName } from '../room-names.js';
 import { buildingPlanFloorTitle } from '../row-title.js';
@@ -169,7 +170,10 @@ export function floorView(floor, index, t) {
   };
 }
 
-/** A floor's rooms without their corners, and how many there are of everything else. */
+/**
+ * A floor's rooms without their corners, how many there are of everything else, and how many
+ * problems to fix before it is saved.
+ */
 export function floorOutline(floor, index, t) {
   const view = floorView(floor, index, t);
   const { rooms, ...lists } = view;
@@ -181,6 +185,7 @@ export function floorOutline(floor, index, t) {
         .filter((list) => list in lists)
         .map((list) => [list, lists[list].length])
     ),
+    problems: buildingPlanProblems(floor).length,
   };
 }
 

@@ -1,4 +1,5 @@
 import { refusalError, said } from '../refusal-words.js';
+import { getBuildingPlanProblems } from '../plan-problems.js';
 import { answersPlace } from './answer-operations.js';
 import { elementFields } from './element-fields.js';
 import { findElement, findFloor } from './find-element.js';
@@ -32,14 +33,47 @@ function elementView(plan, id, t) {
   return { kind, floor: floor.id, ...element, ...inside };
 }
 
+/** Whether a problem is about an element: on it, or on a wall of a room or a wall it names. */
+function concerns({ kind, room, face, opening }, { segmentId, elements }) {
+  if (kind === 'floor') return true;
+  if (opening) return elements.some(({ id }) => id === opening.id);
+  const faces = { room: room?.faces, wall: [face] }[kind] || [];
+  return faces.some(({ bindings }) => bindings.some((part) => part.segmentId === segmentId));
+}
+
+/**
+ * What to fix before the plan is saved, though no edit was refused for it (`plan-problems.js`):
+ * the whole plan's, or those of the floor or the element named.
+ */
+function problemsView(plan, { floor, element }, speech) {
+  const named = element ?? floor;
+  const about = named == null ? null : findElement(plan, named, element ? null : ['floor']);
+  return (about ? [about.floor] : plan.floors).flatMap(({ id }) =>
+    getBuildingPlanProblems(plan, id, speech)
+      .filter((problem) => !about || concerns(about, problem))
+      .map(({ code, message, wallName, elements }) => ({
+        code,
+        message,
+        floor: id,
+        wallName,
+        elements: elements.map(({ type, id: elementId, name }) => ({
+          kind: type === 'beam' ? 'wall_beam' : type,
+          id: elementId,
+          name,
+        })),
+      }))
+  );
+}
+
 /**
  * What `inspect` reads, added to its answer: `floors`, `outline` (one floor's rooms, and how many
  * of the rest), `plan` (one floor with all its elements), `element`, `fields` (an element's, for
- * `set`) or `last` (the last command's answer, with every element it touched).
+ * `set`), `problems` or `last` (the last command's answer, with every element it touched).
  */
 export function inspectPlan({ what, floor, element }, context, t) {
-  const { plan, last } = context;
+  const { plan, last, speech } = context;
   if (what === 'last') return { last };
+  if (what === 'problems') return { problems: problemsView(plan, { floor, element }, speech) };
   if (what === 'floors') return { floors: plan.floors.map(floorSummary) };
   if (element == null && ['element', 'fields'].includes(what))
     throw refusalError(

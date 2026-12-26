@@ -9,8 +9,9 @@
  * it is seen from makes no difference.
  *
  * Argument types: `id` (`words` it may be instead), `length` (metres; `min`, `above`), `point` ({ x, y }), `rectangle`
- * ({ x, y, width, height }), `yesNo`, `text`, `oneOf` (`choices`), `values` (answers by their
- * field's name).
+ * ({ x, y, width, height }), `corners` (three `point`s or more), `yesNo`, `text`, `oneOf`
+ * (`choices`), `values` (answers by their field's name). `either`: arguments of which a command
+ * takes one, and only one.
  */
 
 const id = (name, description, more = {}) => ({ name, type: 'id', description, ...more });
@@ -27,8 +28,13 @@ const WALL = id('wall', 'The wall, as the room it is seen from sees it.', { requ
 const RECTANGLE = {
   name: 'rectangle',
   type: 'rectangle',
-  required: true,
   description: "The room's inside, from its top left corner.",
+};
+const CORNERS = {
+  name: 'corners',
+  type: 'corners',
+  description:
+    "For a room that isn't a rectangle, instead of rectangle: the corners of its inside, in order, either way round.",
 };
 const ATTACH = {
   name: 'attach',
@@ -67,9 +73,9 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
       {
         name: 'what',
         type: 'oneOf',
-        choices: ['outline', 'plan', 'floors', 'element', 'fields', 'last'],
+        choices: ['outline', 'plan', 'floors', 'element', 'fields', 'problems', 'last'],
         description:
-          "outline: a floor's rooms, and how many of the rest. plan: a floor with every element. floors: all the floors. element: one element, with what is in it. fields: what set takes on it, with its answers. last: all that the last command touched, one by one. If not given, the element given, else the outline.",
+          "outline: a floor's rooms, and how many of the rest. plan: a floor with every element. floors: all the floors. element: one element, with what is in it. fields: what set takes on it, with its answers. problems: what to fix before the plan is saved, on all floors, or on the floor or the element given. last: all that the last command touched, one by one. If not given, the element given, else the outline.",
       },
       FLOOR,
       id('element', 'The element to read.'),
@@ -82,8 +88,15 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   },
   {
     name: 'add_room',
-    description: 'Adds a rectangular room, with its walls.',
-    arguments: [FLOOR, RECTANGLE, ATTACH, values("The room's answers, such as room_name.")],
+    description: 'Adds a room, with its walls: a rectangle, or any shape by its corners.',
+    arguments: [
+      FLOOR,
+      RECTANGLE,
+      CORNERS,
+      ATTACH,
+      values("The room's answers, such as room_name."),
+    ],
+    either: ['rectangle', 'corners'],
   },
   {
     name: 'add_door',
@@ -135,7 +148,7 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
     name: 'resize_room',
     description: 'Gives a room a new place and size.',
-    arguments: [id('room', 'The room.', { required: true }), RECTANGLE],
+    arguments: [id('room', 'The room.', { required: true }), { ...RECTANGLE, required: true }],
   },
   {
     name: 'set',
@@ -213,7 +226,8 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   },
   {
     name: 'remove',
-    description: 'Removes a door, a window or a beam on a wall.',
+    description:
+      'Removes a floor or a room with everything in it, or a door, a window or a beam on a wall. A wall shared with a neighbour stays, as the neighbour’s.',
     arguments: [id('element', 'What to remove.', { required: true })],
   },
   { name: 'undo', description: 'Takes back the last edit.', arguments: [] },

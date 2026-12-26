@@ -194,7 +194,9 @@ export function createBuildingPlanCommands({
     const issues = argumentIssues(definition, command);
     if (issues.length) return refused(command, issues);
     const before = editor.getSnapshot();
-    const context = { plan: before, meta, record: editor.getRecord(), last };
+    const speech = { locale, measurementSystem };
+    const { scopes = [] } = editor.getState();
+    const context = { plan: before, meta, record: editor.getRecord(), scopes, last, speech };
     if (command.command === 'inspect')
       return answer(command, 'unchanged', inspectPlan(command, context, t));
     // An edit made elsewhere since (on the canvas) ends the question, as it ends the canvas's.

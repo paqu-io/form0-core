@@ -1,10 +1,11 @@
-import { cleanLength as clean } from '../geometry.js';
+import { cleanLength as clean, samePoint } from '../geometry.js';
 import { newOpeningHeights } from '../opening-heights.js';
 import { offsetFromOtherEnd, segmentLength } from '../opening-sides.js';
 import { resetOperation, setOperation } from './answer-operations.js';
 import { checkedAnswers } from './field-answers.js';
 import { findElement, findFloor, outsideWall } from './find-element.js';
 import { setDistanceOperation, setLengthOperation } from './length-operations.js';
+import { removeOperation } from './remove-operation.js';
 
 /**
  * Each command that edits, as one of core's operations: the same ones the canvas sends, so a plan
@@ -19,6 +20,10 @@ const WINDOW_WIDTH = 1.2;
 
 const seated = (attach) =>
   attach ? { attach: true, attachmentTolerance: ATTACH_WITHIN } : { attach: false };
+
+/** Corners as core takes them: an outline closed by its first corner again is the same outline. */
+const outline = (corners) =>
+  samePoint(corners[0], corners.at(-1)) ? corners.slice(0, -1) : corners;
 
 /** A new element's answers: plain values, and on a floor the values its rooms and walls follow. */
 function newAnswers(meta, nodeKey, answers, roles) {
@@ -63,10 +68,10 @@ const OPERATIONS = {
     type: 'create_floor',
     values: newAnswers(meta, 'floors', values, ['value', 'provider']),
   }),
-  add_room: ({ floor, rectangle, attach, values }, { plan, meta }) => ({
+  add_room: ({ floor, rectangle, corners, attach, values }, { plan, meta }) => ({
     type: 'create_room',
     floorId: findFloor(plan, floor).id,
-    rectangle,
+    ...(corners ? { vertices: outline(corners) } : { rectangle }),
     values: newAnswers(meta, 'rooms', values, ['value']),
     ...seated(attach),
   }),
@@ -100,21 +105,13 @@ const OPERATIONS = {
     floorId: findElement(plan, cut, ['cut']).floor.id,
     cutId: cut,
   }),
-  remove: ({ element }, { plan }) => {
-    const { floor, wall, opening } = findElement(plan, element, ['door', 'window', 'wall_beam']);
-    return {
-      type: 'remove_opening',
-      floorId: floor.id,
-      wallId: wall.id,
-      openingId: opening.id,
-    };
-  },
+  remove: removeOperation,
 };
 
 /**
  * @param {object} command `{ command, ...arguments }`, its arguments checked
- * @param {{ plan: object, meta: object, record: object }} context the plan as it is, with its
- *   fields and the record it is kept in
+ * @param {{ plan: object, meta: object, record: object, scopes: object[] }} context the plan as
+ *   it is, with its fields, the record it is kept in and the entries open in the form
  * @returns {object} core's operation
  * @throws a refusal: an id nothing has, an answer its field doesn't take
  */

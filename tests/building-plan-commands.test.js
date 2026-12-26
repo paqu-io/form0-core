@@ -223,7 +223,7 @@ test('a question ends when the plan is edited elsewhere', async () => {
 });
 
 test('a mistake in a command is refused with every reason, and nothing is done', async () => {
-  const { run, editor, A } = await twoRooms();
+  const { run, editor, A, wallOfA } = await twoRooms();
   const before = editor.getSnapshot();
   const refusals = [
     [{ command: 'move_walls' }, ['unknown_command']],
@@ -236,7 +236,7 @@ test('a mistake in a command is refused with every reason, and nothing is done',
     [{ command: 'move_wall', wall: 'w1', by: 0.3 }, ['unknown_element']],
     [{ command: 'move_wall', wall: A, by: 0.3 }, ['wrong_element']],
     [{ command: 'move_room', room: A, by: { x: 1 } }, ['invalid_argument']],
-    [{ command: 'remove', element: A }, ['wrong_element']],
+    [{ command: 'remove', element: wallOfA }, ['wrong_element']],
     [{ command: 'inspect', what: 'roof' }, ['invalid_argument']],
     [
       { command: 'add_floor', values: { floor_name: 'cellar', nonsense: 1, floor_elevation: '0' } },
@@ -320,7 +320,17 @@ test('refusals and questions are in the plan’s language', async () => {
 });
 
 test('each definition says enough for a help text or a tool', () => {
-  const types = ['id', 'length', 'point', 'rectangle', 'yesNo', 'text', 'oneOf', 'values'];
+  const types = [
+    'id',
+    'length',
+    'point',
+    'rectangle',
+    'corners',
+    'yesNo',
+    'text',
+    'oneOf',
+    'values',
+  ];
   assert.equal(new Set(BUILDING_PLAN_COMMANDS.map(({ name }) => name)).size, 18);
   for (const command of BUILDING_PLAN_COMMANDS) {
     assert.match(command.name, /^[a-z]+(_[a-z]+)?$/);
@@ -329,5 +339,10 @@ test('each definition says enough for a help text or a tool', () => {
       assert.ok(types.includes(argument.type), `${command.name} ${argument.name}`);
       assert.ok(argument.description.endsWith('.'), `${command.name} ${argument.name}`);
     }
+    const names = command.arguments.map(({ name }) => name);
+    assert.ok(
+      (command.either || []).every((name) => names.includes(name)),
+      command.name
+    );
   }
 });

@@ -14,14 +14,16 @@ const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 
 const onlyHas = (value, keys) =>
   isObject(value) && Object.keys(value).every((k) => keys.includes(k));
+const isPlace = (value) => onlyHas(value, ['x', 'y']) && isPoint(value);
 
 /** What each type is, and the sentence for a value that isn't. */
 const TYPES = {
   id: [(value) => isText(value) && value !== '', '{argument} must be an id.'],
   length: [isNumber, '{argument} must be a number of metres.'],
-  point: [
-    (value) => onlyHas(value, ['x', 'y']) && isPoint(value),
-    '{argument} must be a point: its x and y in metres.',
+  point: [isPlace, '{argument} must be a point: its x and y in metres.'],
+  corners: [
+    (value) => Array.isArray(value) && value.length >= 3 && value.every(isPlace),
+    '{argument} must be three corners or more, each with its x and y in metres.',
   ],
   rectangle: [
     (value) =>
@@ -58,7 +60,7 @@ function problem({ name, type, choices, min, above }, value) {
 }
 
 /**
- * @param {{ arguments: object[] }} definition
+ * @param {{ arguments: object[], either?: string[] }} definition
  * @param {object} command `{ command, ...arguments }`; one given as null counts as not given
  * @returns {object[]} the issues, none when every argument is right
  */
@@ -78,8 +80,21 @@ export function argumentIssues(definition, command) {
         );
     if (issue) issues.push(issue);
   }
+  const given = (name) => own(command, name) && command[name] != null;
+  const { either } = definition;
+  if (either && either.filter(given).length !== 1)
+    issues.push(
+      planIssue(
+        'choose_argument',
+        said('This command needs one of these, and only one: {arguments}.', {
+          arguments: either.join(', '),
+        }),
+        null,
+        { arguments: either }
+      )
+    );
   for (const { name, required } of known)
-    if (required && (!own(command, name) || command[name] == null))
+    if (required && !given(name))
       issues.push(
         planIssue(
           'missing_argument',

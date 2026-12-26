@@ -1,0 +1,215 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FLOOR_ANSWERS, planByCommands, twoRooms } from './helpers/plan-commands.js';
+
+// Rooms of any shape by their corners, removing a room or a floor, and what is left to fix before
+// the plan is saved (2026-12-26).
+
+const codes = ({ issues }) => issues.map(({ code }) => code);
+const count = (list, kind) => list.filter((entry) => entry.kind === kind).length;
+const at = (...places) => places.map(([x, y]) => ({ x, y }));
+const set = (element, values) => ({ command: 'set', element, values });
+
+/** A record without its rows' ids: a row undo brings back is a new one, with the same answers. */
+const answersIn = (record) =>
+  JSON.parse(JSON.stringify(record, (key, value) => (key === 'id' ? undefined : value)));
+
+/** An L, 5 × 4 m with 3 × 2 m cut off its lower left; clockwise as drawn, y down. */
+const L = at([0, 0], [5, 0], [5, 4], [3, 4], [3, 2], [0, 2]);
+
+async function onAFloor(options) {
+  const drawn = planByCommands(options);
+  const floor = (await drawn.run({ command: 'add_floor', values: FLOOR_ANSWERS })).id;
+  return { ...drawn, floor };
+}
+
+test('a room of any shape is added by its corners, given either way round', async () => {
+  for (const corners of [L, [...L].reverse(), [...L, L[0]]]) {
+    const { run, element } = await onAFloor();
+    const values = { room_name: 'kitchen' };
+    const added = await run({ command: 'add_room', corners, values });
+    assert.equal(added.status, 'applied', JSON.stringify(added.issues));
+    assert.deepEqual([count(added.created, 'room'), count(added.created, 'wall')], [1, 6]);
+    const room = await element(added.id);
+    assert.deepEqual([room.name, room.width, room.height, room.area], ['Kitchen', 5, 4, 14]);
+    assert.equal(room.corners.length, 6);
+    // Each wall left to right as the room sees it: its top one from x 0, whichever way was given.
+    const top = room.walls.find(({ start, end }) => start.y === 0 && end.y === 0);
+    assert.deepEqual([top.start.x, top.end.x], [0, 5]);
+  }
+});
+
+test('walls that slope, and a corner that is none', async () => {
+  const { run, element } = await onAFloor();
+  const sloped = await run({ command: 'add_room', corners: at([0, 0], [4, 1], [3, 5], [0, 4]) });
+  assert.equal((await element(sloped.id)).walls.length, 4);
+  // A point along a straight wall makes no corner.
+  const corners = at([10, 0], [12, 0], [14, 0], [14, 3], [10, 3]);
+  const straight = await run({ command: 'add_room', corners });
+  assert.equal((await element(straight.id)).walls.length, 4);
+});
+
+test('a room by corners sits against its neighbour when asked, as a rectangle does', async () => {
+  const { run, element } = await onAFloor();
+  await run({ command: 'add_room', rectangle: { x: 0, y: 0, width: 5, height: 3 } });
+  const corners = L.map(({ x, y }) => ({ x: x + 5.3, y }));
+  const near = await run({ command: 'add_room', corners, attach: true });
+  const room = await element(near.id);
+  assert.equal(room.x, 5.2);
+  assert.ok(room.walls.some(({ sharedWith }) => sharedWith.length === 1));
+});
+
+test('corners that make no room are refused, and so are none, or a rectangle too', async () => {
+  const { run, editor } = await onAFloor();
+  const before = editor.getSnapshot();
+  const rectangle = { x: 0, y: 0, width: 5, height: 3 };
+  const refusals = [
+    [{ corners: at([0, 0], [4, 0], [1, 3], [3, 3]) }, ['invalid_operation']],
+    [{ corners: at([0, 0], [4, 0], [8, 0]) }, ['invalid_operation']],
+    [{ corners: at([0, 0], [4, 0]) }, ['invalid_argument']],
+    [{ corners: [...L, { x: 1 }] }, ['invalid_argument']],
+    [{ corners: '0,0 4,0 4,3' }, ['invalid_argument']],
+    [{}, ['choose_argument']],
+    [{ corners: L, rectangle }, ['choose_argument']],
+  ];
+  for (const [given, expected] of refusals) {
+    const answer = await run({ command: 'add_room', ...given });
+    const which = JSON.stringify(given);
+    assert.deepEqual([answer.status, codes(answer)], ['refused', expected], which);
+  }
+  const { issues } = await run({ command: 'add_room' });
+  assert.deepEqual(issues[0].arguments, ['rectangle', 'corners']);
+  assert.deepEqual(editor.getSnapshot(), before);
+});
+
+test('a room goes with its walls; the shared one and its door stay the neighbour’s', async () => {
+  const { run, plan, editor, A, B, wallOfA, wallOfB } = await twoRooms();
+  const door = (await run({ command: 'add_door', wall: wallOfA })).id.split(':')[1];
+  const outer = (await plan()).walls.find((wall) => wall.room === A && !wall.sharedWith.length).id;
+  const window = (await run({ command: 'add_window', wall: outer })).id.split(':')[1];
+  const before = [editor.getSnapshot(), answersIn(editor.getRecord())];
+
+  const { status, removed, changed } = await run({ command: 'remove', element: A });
+  assert.equal(status, 'applied');
+  assert.deepEqual(removed[0], { kind: 'room', id: A, name: 'Room 1' });
+  assert.deepEqual([count(removed, 'wall'), removed.length], [4, 6]);
+  assert.ok(removed.some(({ id }) => id === window));
+  assert.deepEqual(changed.map(({ id }) => id).sort(), [wallOfB, door].sort());
+  const left = await plan();
+  assert.deepEqual([left.rooms.map(({ id }) => id), left.walls.length], [[B], 4]);
+  assert.deepEqual(
+    left.doors[0].sides.map(({ room }) => room),
+    [B]
+  );
+  assert.equal((await run({ command: 'undo' })).status, 'applied');
+  assert.deepEqual([editor.getSnapshot(), answersIn(editor.getRecord())], before);
+});
+
+test('a floor goes with everything on it, and undo brings all of it back', async () => {
+  const { run, editor, floor, A, wallOfA } = await twoRooms();
+  await run({ command: 'add_door', wall: wallOfA });
+  await run(set(A, { room_name: 'kitchen' }));
+  const upper = { ...FLOOR_ANSWERS, floor_name: 'upper_floor', floor_upper_number: 1 };
+  const second = (await run({ command: 'add_floor', values: upper })).id;
+  const before = [editor.getSnapshot(), answersIn(editor.getRecord())];
+  const { removed, changed } = await run({ command: 'remove', element: floor });
+  assert.deepEqual(removed[0], { kind: 'floor', id: floor, name: 'Ground floor' });
+  assert.deepEqual(
+    ['room', 'wall', 'door'].map((kind) => count(removed, kind)),
+    [2, 8, 1]
+  );
+  assert.deepEqual(changed, []);
+  const { floors } = await run({ command: 'inspect', what: 'floors' });
+  assert.deepEqual(
+    floors.map(({ id }) => id),
+    [second]
+  );
+  await run({ command: 'undo' });
+  assert.deepEqual([editor.getSnapshot(), answersIn(editor.getRecord())], before);
+});
+
+test('what is open in the form is not removed, nor what it is in', async () => {
+  let entry = null;
+  // The way to a row, as the form opens it: each step a list, and which of its rows.
+  const drawn = await twoRooms({ scopeId: (floorId) => floorId && entry });
+  const { run, editor, meta, floor, A, B, wallOfA, wallOfB } = drawn;
+  const door = (await run({ command: 'add_door', wall: wallOfA })).id.split(':')[1];
+  const open = (...steps) => {
+    let row = editor.getRecord();
+    const path = steps.map(([nodeKey, holds = () => true]) => {
+      const repeatableKey = meta.repeatablesByNodeKey[nodeKey].preferredKey;
+      const index = row.repeatable[repeatableKey].findIndex(holds);
+      row = row.repeatable[repeatableKey][index];
+      return { repeatableKey, instanceId: row.id, index, identity: 'id' };
+    });
+    return editor.openRow({ path }).scopeId;
+  };
+  entry = open(['floors'], ['rooms']);
+  for (const element of [floor, A]) {
+    const answer = await run({ command: 'remove', element });
+    assert.deepEqual([answer.status, codes(answer)], ['refused', ['open_entry']]);
+  }
+  // Its neighbour, and what is in the room, can go.
+  for (const element of [door, B])
+    assert.equal((await run({ command: 'remove', element })).status, 'applied');
+  await run({ command: 'undo' });
+  await run({ command: 'undo' });
+  assert.equal(editor.acceptScope(entry).status, 'accepted');
+
+  // A door open in one room, and named by its own id, or as the other room sees it.
+  const doors = meta.repeatablesByNodeKey.face_doors.preferredKey;
+  const withDoor = (wall) => wall.repeatable[doors].length > 0;
+  entry = open(['floors'], ['rooms'], ['walls', withDoor], ['face_doors']);
+  assert.deepEqual(codes(await run({ command: 'remove', element: door })), ['open_entry']);
+  // The room next to it can go: the door stays.
+  assert.equal((await run({ command: 'remove', element: B })).status, 'applied');
+  await run({ command: 'undo' });
+  assert.ok((await run({ command: 'inspect', element: `${wallOfB}:${door}` })).element);
+});
+
+test('inspect problems lists what to fix before saving: of the plan, a floor or an element', async () => {
+  const { run, plan, floor, A, B, wallOfA, wallOfB } = await twoRooms({
+    measurementSystem: 'imperial',
+  });
+  const problems = async (more = {}) =>
+    (await run({ command: 'inspect', what: 'problems', ...more })).problems;
+  assert.deepEqual(await problems(), []);
+  const door = (await run({ command: 'add_door', wall: wallOfA })).id.split(':')[1];
+  const outer = (await plan()).walls.find((wall) => wall.room === A && !wall.sharedWith.length).id;
+  const window = (await run({ command: 'add_window', wall: outer })).id.split(':')[1];
+  const band = {
+    floor_lintel_band: 'yes',
+    floor_lintel_band_underside: 1.9,
+    floor_lintel_band_depth: 0.2,
+  };
+  const { question } = await run(set(floor, band));
+  await run({ command: 'answer', question: question.id, choice: 'keep' });
+
+  const all = await problems();
+  const about = (list) => list.map(({ elements }) => elements[0].id).sort();
+  assert.deepEqual(about(all), [door, window].sort());
+  const { message, elements, ...rest } = all.find((problem) => problem.elements[0].id === door);
+  assert.deepEqual(rest, { code: 'opening_into_band', floor, wallName: 'W2' });
+  assert.deepEqual(
+    elements.map(({ kind, name }) => [kind, name]),
+    [
+      ['door', 'Door 1'],
+      ['wall_beam', 'Lintel band'],
+    ]
+  );
+  // In the form's units, as its rows say it.
+  assert.match(message, /^Door 1's head \(.*ft\) is above Lintel band's underside \(.*ft\)\.$/);
+
+  assert.deepEqual(about(await problems({ floor })), about(all));
+  assert.deepEqual(about(await problems({ element: floor })), about(all));
+  assert.deepEqual(about(await problems({ element: A })), about(all));
+  for (const element of [B, wallOfB, door, elements[1].id])
+    assert.deepEqual(about(await problems({ element })), [door], element);
+  assert.deepEqual(about(await problems({ element: outer })), [window]);
+  assert.equal((await run({ command: 'inspect' })).outline.problems, 2);
+
+  await run(set(door, { door_height: 1.8 }));
+  assert.deepEqual(about(await problems()), [window]);
+  const wrong = await run({ command: 'inspect', what: 'problems', floor: A });
+  assert.deepEqual([wrong.status, codes(wrong)], ['refused', ['wrong_element']]);
+});

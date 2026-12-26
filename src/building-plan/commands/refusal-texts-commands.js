@@ -11,6 +11,10 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{argument} must be a number of metres.': '{argument} doit être un nombre de mètres.',
     '{argument} must be a point: its x and y in metres.':
       '{argument} doit être un point : x et y en mètres.',
+    '{argument} must be three corners or more, each with its x and y in metres.':
+      '{argument} doit donner au moins trois coins, chacun avec x et y en mètres.',
+    'This command needs one of these, and only one: {arguments}.':
+      'Cette commande a besoin d’un seul de ces arguments : {arguments}.',
     '{argument} must be a rectangle: its x, y, width and height in metres.':
       '{argument} doit être un rectangle : x, y, width et height en mètres.',
     '{argument} must be yes or no.': '{argument} doit être oui ou non.',
@@ -28,6 +32,8 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     'The plan has several floors: say which one.': 'Le plan a plusieurs étages : dites lequel.',
     'The plan has no floor yet: add one first.':
       'Le plan n’a pas encore d’étage : ajoutez-en un d’abord.',
+    'This is open in the form: save or cancel it first.':
+      'Ceci est ouvert dans le formulaire : enregistrez-le ou annulez-le d’abord.',
     'Answer the open question first.': 'Répondez d’abord à la question ouverte.',
     'This question is no longer open.': 'Cette question n’est plus ouverte.',
     'Answer with one of these: {choices}.': 'Répondez par l’un de ces choix : {choices}.',
@@ -50,6 +56,10 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{argument} must be a number of metres.': '{argument} deve essere un numero di metri.',
     '{argument} must be a point: its x and y in metres.':
       '{argument} deve essere un punto: x e y in metri.',
+    '{argument} must be three corners or more, each with its x and y in metres.':
+      '{argument} deve dare almeno tre angoli, ciascuno con x e y in metri.',
+    'This command needs one of these, and only one: {arguments}.':
+      'A questo comando serve uno solo di questi argomenti: {arguments}.',
     '{argument} must be a rectangle: its x, y, width and height in metres.':
       '{argument} deve essere un rettangolo: x, y, width e height in metri.',
     '{argument} must be yes or no.': '{argument} deve essere sì o no.',
@@ -68,6 +78,8 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     'The plan has several floors: say which one.': 'La pianta ha più piani: indica quale.',
     'The plan has no floor yet: add one first.':
       'La pianta non ha ancora un piano: aggiungine prima uno.',
+    'This is open in the form: save or cancel it first.':
+      'Questo è aperto nel modulo: prima salvalo o annullalo.',
     'Answer the open question first.': 'Rispondi prima alla domanda aperta.',
     'This question is no longer open.': 'Questa domanda non è più aperta.',
     'Answer with one of these: {choices}.': 'Rispondi con una di queste scelte: {choices}.',
@@ -90,6 +102,10 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{argument} must be a number of metres.': '{argument} debe ser un número de metros.',
     '{argument} must be a point: its x and y in metres.':
       '{argument} debe ser un punto: x e y en metros.',
+    '{argument} must be three corners or more, each with its x and y in metres.':
+      '{argument} debe dar al menos tres esquinas, cada una con x e y en metros.',
+    'This command needs one of these, and only one: {arguments}.':
+      'Este comando necesita uno solo de estos argumentos: {arguments}.',
     '{argument} must be a rectangle: its x, y, width and height in metres.':
       '{argument} debe ser un rectángulo: x, y, width y height en metros.',
     '{argument} must be yes or no.': '{argument} debe ser sí o no.',
@@ -108,6 +124,8 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     'The plan has several floors: say which one.': 'El plano tiene varias plantas: indica cuál.',
     'The plan has no floor yet: add one first.':
       'El plano aún no tiene ninguna planta: añade una primero.',
+    'This is open in the form: save or cancel it first.':
+      'Esto está abierto en el formulario: guárdalo o cancélalo primero.',
     'Answer the open question first.': 'Responde primero a la pregunta abierta.',
     'This question is no longer open.': 'Esta pregunta ya no está abierta.',
     'Answer with one of these: {choices}.': 'Responde con una de estas opciones: {choices}.',
