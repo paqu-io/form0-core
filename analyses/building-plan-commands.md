@@ -28,8 +28,8 @@ Order of work:
    - c. the plan: core's commands, short ids, units. **Done** (`79fb37e`, on `feat/form-fill`), with a small addition in core,
      `buildingPlanShownUnit` (`fdeeaca`).
      Then four small changes to how it is typed and read. **Done** (`da9da27`; see "Differences from the prototype").
-   - d. drafts (`save --draft`), and a warning when leaving with unsaved changes. **Built, waiting for the user's hand test**
-     (`feat/form-fill`, not committed).
+   - d. drafts (`save --draft`), and a warning when leaving with unsaved changes. **Done** (`ad50d3c`, on
+     `feat/form-fill`), the user's hand test still to come.
    - e. **Next:** JSON Lines for scripts, with the prototype's walkthroughs as tests.
 4. The prototype retires.
 5. The missing plan commands (columns, beams, free walls, moving a corner; the list below).
@@ -283,7 +283,7 @@ Known gaps:
 
 ### Drafts and leaving (unit d)
 
-- **`save --draft [file]`** saves whatever is left to fix, in the form or in the drawing. The file has the same shape as a
+- **`save --draft [file]`**, or `save draft`, saves whatever is left to fix, in the form or in the drawing. The file has the same shape as a
   finished record's, with `draft: true`, so `--open` takes both. The browser's preview prepares a draft as raw values
   instead, and still does; `--open` takes those too.
 - A plain `save` later checks the form as always, and makes the draft a finished record: the same file, id and creation
@@ -296,15 +296,15 @@ Known gaps:
 - Unsaved is what differs from when the form was opened or last saved: answers, rows (an open one too) and the plan. What was
   undone or answered back isn't a change.
 
-Two points for the user, in the hand test: whether `save draft` should mean `save --draft` (now it makes a file named `draft`),
-and where a plain `save` goes after a draft of a finished record (now to the draft's file, the last one saved to).
+Agreed (2026-12-26): `save draft` is `save --draft`, since `save row` is typed that way (a file of that name: `save --to draft`);
+and after a draft of a finished record, plain `save` goes to the draft's file, the last one saved to.
 
 Where it stands (2026-12-26):
 
-- Units a, b and c, the words above, `preview` and the four changes are committed on `feat/form-fill` (`47abf41`, `6ccf5e2`,
-  `d0c16c4`, `79fb37e`, `da9da27`). The user tried them by hand, except the four changes: agreed to commit those first.
-- Unit d is in the `feat/form-fill` worktree, **not committed**: the user tries it first.
-- **The hand test for both** is in `.local-test-harnesses/form0-command-first/HAND-TEST-FORM-FILL.md`, beside the repositories.
+- Units a to d, the words above, `preview` and the four changes are committed on `feat/form-fill` (`47abf41`, `6ccf5e2`,
+  `d0c16c4`, `79fb37e`, `da9da27`, `ad50d3c`).
+- **Still to be tried by hand by the user:** the four changes and unit d, committed ahead of it with their agreement. The steps are in
+  `.local-test-harnesses/form0-command-first/HAND-TEST-FORM-FILL.md`, beside the repositories.
 - Whole suites: core 1613 of 1613; form0-cli 439 of 441 with unit d, the two being the lockfile checks that fail on the
   worktree's linked `node_modules`.
 - `experiment/building-plan-model` (`99feb0c`) is merged into `feat/building-plan-commands`; since then it has tests and CI only
