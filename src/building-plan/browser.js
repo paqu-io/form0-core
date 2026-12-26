@@ -2,6 +2,7 @@
 export { createBuildingPlanSession } from './session.js';
 export { createBuildingPlanEditor } from './editor.js';
 export { BuildingPlanCanvasController, buildingPlanCanvasSnapshot } from './canvas-controller.js';
+export { buildingPlanEdits } from './canvas-scope.js';
 export {
   createBuildingPlanSnapshot,
   validateBuildingPlanSnapshot,

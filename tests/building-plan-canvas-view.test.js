@@ -7,28 +7,16 @@ import { PlanView } from '../src/building-plan/canvas/index.js';
 import { BuildingPlanCanvasController } from '../src/index.js';
 
 // The whole plan canvas in core (`canvas/view/plan-view.js`), opened as a frontend opens it but with
-// no browser: a context that only counts, frames run by hand, a pointer given as plain numbers.
+// no browser: a context that only counts, frames run by hand, a pointer given as plain numbers. What it tells and what may be edited:
+// `building-plan-canvas-frontend.test.js`.
 
 const VIEW = new URL('../src/building-plan/canvas/view/', import.meta.url);
-const EVERYTHING = {
-  canMove: true,
-  canMoveRoom: true,
-  canMoveStructural: true,
-  canResize: true,
-  canDrawRoom: true,
-  canDrawWall: true,
-  canDrawColumn: true,
-  canDrawBeam: true,
-  canDrawDoor: true,
-  canDrawWindow: true,
-};
 
 /** A plan view on a screen that isn't there, 800 × 600 at 2 pixels each; what it asks is kept. */
 class NoScreen extends PlanView {
   constructor(options) {
     super(options);
     this.drawn = [];
-    this.asked = [];
     this.frames = new Map();
     this.canvas = { width: 0, height: 0 };
     const measure = (text) => ({
@@ -46,9 +34,6 @@ class NoScreen extends PlanView {
     );
     this.setSize(800, 600, 2);
     this.start();
-  }
-  tell(name, detail) {
-    this.asked.push([name, detail]);
   }
   setCursor(name) {
     this.cursor = name;
@@ -77,7 +62,7 @@ class NoScreen extends PlanView {
   }
 }
 
-/** The example plan open on it, with a column in the Bedroom; `screen` turns metres into pixels. */
+/** The example plan open on it, its Bedroom for editing, with a column in it. */
 async function open() {
   const f = createBuildingPlanExample();
   let record = f.record;
@@ -86,9 +71,9 @@ async function open() {
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
-  controller.toolbarState = EVERYTHING;
   const view = new NoScreen({ controller });
   const bedroom = view.rooms[0];
+  view.open({ roomId: bedroom.id });
   const column = await controller.createColumn(bedroom.id, {
     centerU: 0.5,
     centerV: 0.5,
@@ -113,7 +98,8 @@ test('a plan opens, fits its size and is drawn, with no browser', async () => {
   assert.deepEqual([view.canvas.width, view.canvas.height], [1600, 1200]);
   assert.ok(view.drawn.includes('stroke'));
   assert.ok(view.drawn.includes(view.rooms[0].displayLabel), 'the room’s name');
-  // The whole plan inside the view.
+  // The whole plan inside the view, once the building is shown again.
+  view.open(null);
   for (const { points } of view.walls)
     for (const { x, y } of points.map((point) => view.worldToScreen(point)))
       assert.ok(x > 0 && x < 800 && y > 0 && y < 600, `${x}, ${y}`);
@@ -159,12 +145,12 @@ test('Esc gives a drag up, then leaves a tool, and else is not the plan’s', as
   assert.equal(view.columnDragState, null);
   await view.pointerUp(pointer({ x: start.x + 60, y: start.y }));
   assert.deepEqual(at(), start);
-  view.setMode('draw-wall');
+  view.setTool('draw-wall');
   assert.equal(view.escapeKey(), true);
   assert.equal(view.mode, 'select');
   assert.equal(view.escapeKey(), false);
   // A message goes with Esc on the plan last pressed only.
-  view.receiveIssues([{ code: 'x', message: 'No.' }]);
+  view.showIssues([{ code: 'x', message: 'No.' }]);
   assert.equal(view.escapeKey({ dismisses: false }), false);
   assert.equal(view.escapeKey(), true);
   assert.deepEqual(view.messages, []);
@@ -193,7 +179,7 @@ test('the wheel zooms where it is, and a drag with Shift pans', async () => {
 
 test('no two files of the view give it the same method, nor one of the class’s own', async () => {
   const owners = new Map(
-    ['constructor', 'start', 'destroy', 'setTheme', 'planTheme', 'setPresentation'].map((name) => [
+    Object.getOwnPropertyNames(class extends PlanView {}.prototype).map((name) => [
       name,
       'plan-view.js',
     ])

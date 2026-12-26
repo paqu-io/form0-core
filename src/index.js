@@ -58,6 +58,7 @@ export {
   BuildingPlanCanvasController,
   buildingPlanCanvasSnapshot,
 } from './building-plan/canvas-controller.js';
+export { buildingPlanEdits } from './building-plan/canvas-scope.js';
 export {
   BUILDING_PLAN_VERSION,
   BUILDING_PLAN_PROPERTIES,

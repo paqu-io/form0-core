@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { parse } from 'acorn';
 
-import * as canvas from '../src/building-plan/canvas/index.js';
+import * as canvas from '../src/building-plan/canvas/internals.js';
 
-const ENTRY = new URL('../src/building-plan/canvas/index.js', import.meta.url);
+const ENTRY = new URL('../src/building-plan/canvas/internals.js', import.meta.url);
 // What runs a form's code stays out of what a canvas loads.
 const ENGINE = /\/src\/(index\.js|security\/|builtins\/|engine\/form-engine\.js)/;
 // What only a browser has: the web's canvas and mobile's both use this entry. `window` is left

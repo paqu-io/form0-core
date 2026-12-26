@@ -79,7 +79,7 @@ export const GESTURES_METHODS = {
         this.insertionMark = null;
         this.render();
       }
-      // Kept before the previews: a refused one shows it (receiveIssues).
+      // Kept before the previews: a refused one shows it (`showIssues`).
       this.gestureGhost = refusalGhost(this);
       if (this.cornerDragState?.moved && this.cornerDragState.previewPoint) {
         const state = this.cornerDragState;
@@ -211,7 +211,7 @@ export const GESTURES_METHODS = {
       (DRAW_TYPED_MODES.includes(this.mode) && this.activePointerId == null);
     if (this.activePointerId != null || leaves) {
       this.pointerCancel();
-      if (leaves) this.setMode(MODE_SELECT);
+      if (leaves) this.setTool(MODE_SELECT);
       return true;
     }
     if (!this.messages.length || !dismisses) return false;

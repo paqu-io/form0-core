@@ -9,18 +9,7 @@ import { BuildingPlanCanvasController } from '../src/index.js';
 // One element is selected on a plan at a time (`view.selection`): its room, and a door's or a
 // window's wall, are worked out from it (`canvas/selected.js`).
 
-const ROOM_ENTRY = {
-  canMove: true,
-  canMoveStructural: true,
-  canResize: true,
-  canDrawWall: true,
-  canDrawColumn: true,
-  canDrawBeam: true,
-  canDrawDoor: true,
-  canDrawWindow: true,
-};
-
-/** The example's first room open for editing, a column in it; what `onSelect` is told is kept. */
+/** The example's first room open for editing, a column in it; the selections told are kept. */
 async function openRoom({ readOnly = false } = {}) {
   const f = createBuildingPlanExample();
   let record = f.record;
@@ -29,9 +18,8 @@ async function openRoom({ readOnly = false } = {}) {
     readRecord: () => record,
     writeRecord: (next) => ((record = next), true),
   });
-  controller.toolbarState = ROOM_ENTRY;
   const view = new PlanView({ controller, readOnly });
-  Object.assign(view, { tell() {}, setCursor() {}, holdPointer() {}, releasePointer() {} });
+  Object.assign(view, { setCursor() {}, holdPointer() {}, releasePointer() {} });
   view.canvas = { width: 0, height: 0 };
   const own = {
     measureText: (text) => ({
@@ -41,13 +29,13 @@ async function openRoom({ readOnly = false } = {}) {
     }),
   };
   view.ctx = new Proxy(own, { get: (target, key) => target[key] ?? (() => {}) });
-  const told = [];
-  view.onSelect = (picked) => told.push(picked && `${picked.collection}:${picked.entry.id}`);
   view.setSize(900, 700, 1);
   view.start();
+  const told = [];
+  view.on('selection', (picked) => told.push(picked && `${picked.collection}:${picked.id}`));
   const door = view.doors[0];
   const roomId = door.roomId;
-  controller.scope = { roomId };
+  view.open({ roomId });
   const { id: columnId } = await controller.createColumn(roomId, {
     centerU: 0.5,
     centerV: 0.5,
@@ -105,14 +93,14 @@ test('a door clicked lights its wall and its room; the room, its corner and noth
 
 test('chosen from a list, a door lights its wall as a click does; one only marked does not', async () => {
   const { view, door, roomId } = await openRoom();
-  assert.equal(view.selectElement(at('doors', door.id)), true);
+  assert.equal(view.select(at('doors', door.id)), true);
   assert.equal(litWallId(view), door.wallId);
   view.setHighlight(at('doors', door.id));
   assert.deepEqual(view.selection, at('doors', door.id));
   assert.equal(litWallId(view), null);
   view.setHighlight(null);
   assert.deepEqual(view.selection, at('rooms', roomId), 'the mark gone: its room');
-  assert.equal(view.selectElement(at('doors', 'none')), false);
+  assert.equal(view.select(at('doors', 'none')), false);
 });
 
 test('an element that is gone leaves its wall selected, or its room', async () => {
@@ -128,19 +116,19 @@ test('an element that is gone leaves its wall selected, or its room', async () =
     controller.emitUpdate();
     controller.getSnapshot = read;
   };
-  view.selectElement(at('doors', door.id));
+  view.select(at('doors', door.id));
   shows(without('doors', door.id));
   assert.deepEqual(view.selection, at('walls', door.wallId));
   shows(without('walls', door.wallId));
   assert.deepEqual(view.selection, at('rooms', roomId));
-  view.selectElement(at('columns', columnId));
+  view.select(at('columns', columnId));
   shows(without('columns', columnId));
   assert.deepEqual(view.selection, at('rooms', roomId));
 });
 
 test('a plan question sets the selection aside and gives it back', async () => {
   const { view, controller, door } = await openRoom();
-  view.selectElement(at('doors', door.id));
+  view.select(at('doors', door.id));
   view.openQuestion();
   controller.emitUpdate();
   assert.equal(view.selection, null);
@@ -151,9 +139,9 @@ test('a plan question sets the selection aside and gives it back', async () => {
 test('Split, Rejoin and Pin leave the element’s room selected', async () => {
   const { view, roomId, columnId } = await openRoom();
   for (const tool of ['split', 'rejoin', 'pin']) {
-    view.setMode('select');
-    view.selectElement(at('columns', columnId));
-    view.setMode(tool);
+    view.setTool('select');
+    view.select(at('columns', columnId));
+    view.setTool(tool);
     assert.deepEqual(view.selection, at('rooms', roomId), tool);
   }
 });
@@ -172,8 +160,8 @@ test('a door or window added to a shared wall is the one of the room it was adde
   if (there) await remove({ wallId: one.physicalWallId, openingId: there.subjectId });
   for (const wall of [one, other])
     for (const kind of ['door', 'window']) {
-      controller.scope = { roomId: wall.roomId };
-      view.selectElement(at('walls', wall.id));
+      view.open({ roomId: wall.roomId });
+      view.select(at('walls', wall.id));
       await view.addElement(kind);
       assert.equal(view.selection.collection, `${kind}s`);
       const added = view[`${kind}s`].find((entry) => entry.id === view.selection.id);

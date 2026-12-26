@@ -60,20 +60,24 @@ export const SNAPSHOT_METHODS = {
       else if (!this.questionView) this.selection = primaryRoom(this);
 
       this.applyHighlight();
-      if (this.fitPending && this.fitToContent({ render: false })) this.fitPending = false;
-      this.renderFloorTabs();
+      if (this.fitPending && this.fit({ render: false })) this.fitPending = false;
+      this.reportFloors();
       this.updateCursor();
       this.render();
     });
   },
 
-  renderFloorTabs() {
-    // Tabs in level order (core's `order`; today's engine: as added).
-    const floors = [...(this.floors || [])].sort(
+  /** Tells the floors to choose from (`reports.js`). */
+  reportFloors() {
+    // In level order (core's `order`; today's engine: as added).
+    const all = [...(this.floors || [])].sort(
       (a, b) => (a.order ?? a.index) - (b.order ?? b.index)
     );
-    this.onFloorTabs?.({
-      tabs: floors.map((floor) => ({
+    // With a floor or a room open, its own floor's only (2026-11-22); all if it isn't there yet.
+    const own = all.filter((floor) => floor.id === this.controller?.scope?.floorId);
+    this.tellIfNew('floors', {
+      floors: (own.length ? own : all).map((floor) => ({
+        id: floor.id ?? null,
         index: floor.index,
         label:
           floor.label ||
@@ -82,22 +86,25 @@ export const SNAPSHOT_METHODS = {
         active: floor.index === this.activeFloorIndex,
         // The floor's row, for the findings the plan page lists (1e, M2).
         rowId: floor.rowId ?? null,
-        id: floor.id ?? null,
       })),
       // The floor drawn under the one shown, named in the tab row (F2).
       below: this.floorBelow?.label || null,
     });
   },
 
-  handleFloorTabClick(index) {
-    if (index === this.activeFloorIndex) {
-      return;
-    }
+  /**
+   * Shows another floor of the building (`floors`, `reports.js`); a floor's or a room's own is shown
+   * by opening it (`open`).
+   * @param {string} floorId
+   */
+  showFloor(floorId) {
+    const index = this.floors.find((floor) => floor.id === floorId)?.index;
+    if (index === undefined || index === this.activeFloorIndex) return;
     this.selection = null;
     this.wallDragState = null;
     this.dismissMessages();
     this.activeFloorIndex = index;
-    this.renderFloorTabs();
+    this.reportFloors();
     if (this.controller && typeof this.controller.setActiveFloor === 'function') {
       this.controller.setActiveFloor(index);
     }

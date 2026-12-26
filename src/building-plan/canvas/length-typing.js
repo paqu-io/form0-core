@@ -14,7 +14,7 @@ import { formatAngle } from './slope-lengths.js';
 /**
  * Typing a length on the plan canvas (step 4, 4a): a click on a pill you can type opens its edit
  * (`length-edit.js`), the field over the pill types into it (the frontend's, told through
- * `canvas.tell('lengthEdit', …)`: null once it ends), the canvas draws its ends and keeps the
+ * `canvas.tell('lengthField', …)`: null once it ends), the canvas draws its ends and keeps the
  * status line. Enter applies, Esc cancels, Tab applies and opens the next length (T12); a press
  * elsewhere applies too (4a hand test: a refused value is dropped); the moving end's arrow swaps
  * the ends. Typing previews when it pauses. A diagonal's run, rise and angle (D11,
@@ -292,5 +292,5 @@ function reportLengthEdit(canvas) {
   const signature = JSON.stringify(detail);
   if (signature === canvas.lengthEditReported) return;
   canvas.lengthEditReported = signature;
-  canvas.tell('lengthEdit', detail);
+  canvas.tell('lengthField', detail);
 }
