@@ -18,19 +18,15 @@ export function columnRatios(centre, rect) {
 
 /**
  * Where a column's centre goes for `centre` (the pointer plus where it was grabbed), through
- * core. Null when it fits nowhere near. Without core's column snapping (an older core),
- * `fallback(centre)` as before.
+ * core. Null when it fits nowhere near.
  * @param {object} plan the plan canvas
  * @param {{ x: number, y: number }} centre
  * @param {{ roomId: string, columnId?: string | null, width: number, height: number,
  *   from?: { x: number, y: number } | null, only?: 'x' | 'y' | null }} column sizes in metres;
  *   `from`: where a dragged column last was; `only` (Shift, SM2): the axis a move keeps to
- * @param {(centre: { x: number, y: number }) => object} fallback
  */
-export function snapColumnCentre(plan, centre, column, fallback) {
-  const interaction = plan.controller?.interaction;
-  if (!interaction?.snapColumn) return fallback(centre);
-  return interaction.snapColumn(centre, {
+export function snapColumnCentre(plan, centre, column) {
+  return plan.controller.interaction.snapColumn(centre, {
     roomId: column.roomId,
     columnId: column.columnId ?? null,
     width: column.width,

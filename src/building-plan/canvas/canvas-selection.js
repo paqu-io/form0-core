@@ -122,7 +122,6 @@ export function pickElement(canvas, target) {
   canvas.pick = found ? { collection: target.collection, id: target.id } : null;
   if (!canvas.pick) for (const field of Object.values(HIGHLIGHT_FIELDS)) canvas[field] = null;
   applyMarks(canvas);
-  canvas.updateButtonStates?.();
   canvas.render();
   return found;
 }

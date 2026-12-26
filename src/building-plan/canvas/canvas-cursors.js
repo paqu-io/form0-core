@@ -83,8 +83,6 @@ export function hoverCursor(hover, can, { opens = false } = {}) {
       return can.canMove ? 'grab' : still;
     case 'room':
       return can.canMoveRoom ? 'grab' : still;
-    case 'room-handle':
-      return resize ? roomHandleCursor(hover.handle) : still;
     default:
       // Faded elements and the ground.
       return 'default';

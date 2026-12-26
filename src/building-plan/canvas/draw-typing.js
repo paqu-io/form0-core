@@ -130,7 +130,6 @@ export async function applyDraw(canvas) {
   select(canvas, edit.kind, created);
   endDraw(canvas);
   canvas.updateCursor?.();
-  canvas.updateButtonStates?.();
 }
 
 /** Esc, a press outside the plan, another tool: back to pointing, nothing drawn. */

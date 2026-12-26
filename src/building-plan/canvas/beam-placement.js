@@ -4,8 +4,7 @@
  * plumb, pulls to corners and ends, then lines (the room's faces, free walls' sides and
  * centrelines, columns' sides and centres, other beams' sides and centrelines), lines up with
  * corners and ends on the floor, else takes the 1 cm step; the beam's body stays in its room,
- * flush against a face it is pushed into. Without core's beam snapping (an older core), as
- * before: each end held in the room's box and put on a wall face within reach.
+ * flush against a face it is pushed into.
  */
 
 import { beamOutline } from '../beam-body.js';
@@ -17,18 +16,6 @@ const tidy = (point) => ({
   x: Math.round(point.x * 1000) / 1000,
   y: Math.round(point.y * 1000) / 1000,
 });
-
-/** Today's rule, without core's beam snapping: held in the room's box, onto a face near it. */
-function heldInBox(plan, point, roomId) {
-  const rect = plan.getRoomRect(roomId);
-  const held = rect
-    ? {
-        x: clamp(point.x, rect.x, rect.x + rect.width),
-        y: clamp(point.y, rect.y, rect.y + rect.height),
-      }
-    : { x: point.x, y: point.y };
-  return plan.snapPointToWall(held, roomId)?.point || held;
-}
 
 const shared = (plan, beam) => ({
   roomId: beam.roomId,
@@ -47,8 +34,7 @@ const shared = (plan, beam) => ({
  *   (none for a drawing's first point)
  */
 export function snapBeamEnd(plan, point, beam) {
-  const interaction = plan.controller?.interaction;
-  if (!interaction?.snapBeamEnd) return heldInBox(plan, point, beam.roomId);
+  const { interaction } = plan.controller;
   return tidy(interaction.snapBeamEnd(point, { ...shared(plan, beam), from: beam.from ?? null }));
 }
 
@@ -61,15 +47,7 @@ export function snapBeamEnd(plan, point, beam) {
  *   (Shift, SM2): the axis the move keeps to
  */
 export function snapBeamMove(plan, points, beam) {
-  const interaction = plan.controller?.interaction;
-  if (!interaction?.snapBeamTranslation) {
-    const rect = plan.getRoomRect(beam.roomId);
-    if (!rect) return points;
-    return points.map((point) => ({
-      x: clamp(point.x, rect.x, rect.x + rect.width),
-      y: clamp(point.y, rect.y, rect.y + rect.height),
-    }));
-  }
+  const { interaction } = plan.controller;
   return interaction
     .snapBeamTranslation(points, {
       ...shared(plan, beam),

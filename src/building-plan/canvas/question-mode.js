@@ -60,7 +60,6 @@ export function closeQuestion(canvas) {
   }
   canvas.notifyZoomChange();
   canvas.updateCursor();
-  canvas.updateButtonStates?.();
   canvas.render();
   moveView(canvas, { zoom: kept.zoom, pan: kept.pan });
 }
