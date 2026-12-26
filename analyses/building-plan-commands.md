@@ -27,8 +27,10 @@ Order of work:
    - b. rows, also nested ones. **Done** (`6ccf5e2`, on `feat/form-fill`).
    - c. the plan: core's commands, short ids, units. **Done** (`79fb37e`, on `feat/form-fill`), with a small addition in core,
      `buildingPlanShownUnit` (`fdeeaca`).
-   - d. **Next:** drafts (`save --draft`), and a warning when leaving with unsaved changes.
-   - e. JSON Lines for scripts, with the prototype's walkthroughs as tests.
+     Then four small changes to how it is typed and read. **Done** (`da9da27`; see "Differences from the prototype").
+   - d. drafts (`save --draft`), and a warning when leaving with unsaved changes. **Built, waiting for the user's hand test**
+     (`feat/form-fill`, not committed).
+   - e. **Next:** JSON Lines for scripts, with the prototype's walkthroughs as tests.
 4. The prototype retires.
 5. The missing plan commands (columns, beams, free walls, moving a corner; the list below).
 6. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
@@ -154,7 +156,16 @@ What is typed, compared on 2026-12-26 by typing the prototype's lines into `form
 | `--offset` on the wall's axis, a door 0.5 m from its start | from the left end as the room sees it, in the middle if not given | |
 | metres | the unit the form shows | |
 
-Missing, found by this comparison: `inspect doors` (also `rooms`, `walls`, `windows`: one kind of the plan at a time).
+Added after this comparison (agreed 2026-12-26):
+
+- `inspect doors`, `rooms`, `walls`, `windows`: one kind, of every floor, or of the floor, room or wall named. Typed, a list or
+  field of the form with that name comes first (`inspect --what rooms` for the plan's). Columns and beams come with their
+  commands.
+- What an id is of can be typed before it, as the answers show it: `remove door #7`, `inspect room #2`, `open findings #3`. If
+  it is something else, nothing is done.
+- A flag a command doesn't take is refused with those it takes.
+- The form opens in short: a line for each section, list and plan. `inspect` has the fields. `preview` stays apart: how the form
+  is made, not what is answered.
 
 ## Known gaps
 
@@ -198,7 +209,7 @@ the line. Nothing in the commands knows about the terminal, so they can move to 
 | `open_row`, `save_row`, `cancel_row` | a row there already, by its id; saving and cancelling are about the innermost open one |
 | `remove_row` | a row with those inside it, unless it is open |
 | `answer` | the open question, with a text when it asks for one, or `cancel` |
-| `save` | to a new file, or the one opened or saved before |
+| `save` | to a new file, or the one opened or saved before; with `draft`, unfinished work |
 
 The answer has the plan's shape, with `shown` and `hidden` (fields that appeared or went), `notices` (the form's alerts),
 `row` (the innermost open one) and `problems` (how many things stop that row from being saved, or the form when none is
@@ -219,8 +230,8 @@ Decided:
 - **Wrong values.** A wrong type or an unknown choice is refused, and nothing in that command is set. A number out of its
   range is kept, with an issue, and stops the save.
 - **Rows stay open until `save row`**, also when filled in one line.
-- **`save` never writes over another file.** After `--open`, plain `save` goes back to that file; `save --draft` (unit d)
-  keeps unfinished work.
+- **`save` never writes over another file.** After `--open`, plain `save` goes back to that file; `save --draft`
+  keeps unfinished work (below).
 - **Undo is for the plan only**, for now, and says what it took back.
 - Several values are set one after the other, as a person would. A question stops there, and what wasn't set is said. With a
   question open, only `inspect` and `answer` run.
@@ -266,15 +277,38 @@ Known gaps:
 - Only the form's first plan at its root: not a second one, nor one inside a row.
 - Events an author puts on the plan's own fields (on a floor's change, for example) don't run for edits by commands.
 - Core's descriptions of its commands are in English only, so `help` has them so in every language.
+- What core only names as changed is printed with its inner name: `wall #4 W2: sharedWith`, `door #7 Door 1: sides`, when a room is
+  put beside another.
 - Each plan command checks the whole form again: about 0.02 s on an empty plan, 0.12 s with 8 rooms.
+
+### Drafts and leaving (unit d)
+
+- **`save --draft [file]`** saves whatever is left to fix, in the form or in the drawing. The file has the same shape as a
+  finished record's, with `draft: true`, so `--open` takes both. The browser's preview prepares a draft as raw values
+  instead, and still does; `--open` takes those too.
+- A plain `save` later checks the form as always, and makes the draft a finished record: the same file, id and creation
+  date.
+- **A draft never replaces a finished record**: it asks for a file of its own.
+- A row still open is saved or cancelled first, since the session can't keep it. A row in the form was checked by `save row`.
+- The form's events run as for any save, with `isDraft`. If the form's own code fails, the draft isn't saved.
+- **Leaving with unsaved changes** warns once. `exit`, Ctrl+D and Ctrl+C right after it leave; any other command in between, and
+  it warns again. Piped lines just end, with a line saying that the last changes weren't saved.
+- Unsaved is what differs from when the form was opened or last saved: answers, rows (an open one too) and the plan. What was
+  undone or answered back isn't a change.
+
+Two points for the user, in the hand test: whether `save draft` should mean `save --draft` (now it makes a file named `draft`),
+and where a plain `save` goes after a draft of a finished record (now to the draft's file, the last one saved to).
 
 Where it stands (2026-12-26):
 
-- Units a, b and c, the words above and `preview` are committed on `feat/form-fill` (`47abf41`, `6ccf5e2`, `d0c16c4`,
-  `79fb37e`), tried by hand by the user. Whole suites: core 1613 of 1613; form0-cli 430 of 432, the two being the lockfile
-  checks that fail on the worktree's linked `node_modules`.
-- `experiment/building-plan-model` (`99feb0c`) is merged into `feat/building-plan-commands`. Nothing is pushed or merged back.
-- Next: unit d.
+- Units a, b and c, the words above, `preview` and the four changes are committed on `feat/form-fill` (`47abf41`, `6ccf5e2`,
+  `d0c16c4`, `79fb37e`, `da9da27`). The user tried them by hand, except the four changes: agreed to commit those first.
+- Unit d is in the `feat/form-fill` worktree, **not committed**: the user tries it first.
+- **The hand test for both** is in `.local-test-harnesses/form0-command-first/HAND-TEST-FORM-FILL.md`, beside the repositories.
+- Whole suites: core 1613 of 1613; form0-cli 439 of 441 with unit d, the two being the lockfile checks that fail on the
+  worktree's linked `node_modules`.
+- `experiment/building-plan-model` (`99feb0c`) is merged into `feat/building-plan-commands`; since then it has tests and CI only
+  (`5c3c9fe`). Nothing is pushed or merged back.
 
 ## An AI that fills forms (form0-cli, later)
 
@@ -311,5 +345,5 @@ What it needs from the commands:
 `node .local-test-harnesses/form0-command-first/try-core-commands.mjs` (beside the repositories) types the commands on the
 local form0-core; `help` lists them, `--imperial` makes the form imperial. Nothing is saved.
 
-The form's commands, from `.worktrees/form-fill/form0-cli`:
-`NODE_OPTIONS="--import .../s4/local-core.mjs" node bin/form0.js form fill <schema> [--open <record>]`.
+The form's commands: `bash .local-test-harnesses/form0-command-first/form-fill.sh <schema> [--open <record>]`, which runs the
+`feat/form-fill` worktree on the `feat/building-plan-commands` one.
