@@ -62,6 +62,28 @@ test('a wall’s thickness, the room beyond it, and a door count; a name is list
   assert.deepEqual(now(['W7 0.2', 'W9 0.2']), ['names']);
 });
 
+test('a wall’s answer counts, and one that is on no wall any more looks wrong', () => {
+  const answered = ['W3 0.2', 'W3 brick/paint 0.2'];
+  const was = { '': goes(DRAGGED, answered) };
+  assert.equal(stateText(was[''].state, names).includes('3,3s W3 brick/paint 0.2;'), true);
+  assert.deepEqual(kinds(was, was), []);
+  assert.deepEqual(kinds(was, { '': goes(DRAGGED, answered, ['W5 0.2', 'W5 brick 0.2']) }), [
+    'result',
+  ]);
+  const lost = { ...side({ '': goes(DRAGGED) }), start: goes(answered).state };
+  const [change] = changesBetween({ ...side(was), start: lost.start }, lost, { names });
+  assert.equal(change.kind, 'wrong');
+  assert.deepEqual(change.wrong, [
+    'the answer brick is on no wall any more',
+    'the answer paint is on no wall any more',
+  ]);
+});
+
+test('a Split point that is gone, with the outline as it was', () => {
+  const divided = { '': goes(DRAGGED, ['5,3 W3.1', '5,3x W3.1']) };
+  assert.deepEqual(kinds(divided, { '': goes(DRAGGED) }), ['result']);
+});
+
 test('an outline that starts at another corner is the same', () => {
   const turned = ['B 0,-0.1 W1 0.2; 5,0 W2 0.2; ', 'B 5,0 W2 0.2; '];
   const last = ['0,3 W4 0.2 |', '0,3 W4 0.2; 0,-0.1 W1 0.2 |'];

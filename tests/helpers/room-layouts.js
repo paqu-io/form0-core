@@ -3,8 +3,8 @@ import { createBuildingPlanSession } from '../../src/index.js';
 import { createBuildingPlanExample } from '../../examples/building-plan/create-example.js';
 import { planTurn } from './plan-turns.js';
 
-// Plans drawn from outlines, beyond the two-room example: thicknesses, doors, slants, mirrored or
-// turned. Places given and read stay as written in `rooms`, however the plan is laid on the page.
+// Plans drawn from outlines, beyond the two-room example: thicknesses, doors, answers, slants, mirrored
+// or turned. Places given and read stay as written in `rooms`, however the plan is laid on the page.
 
 const { meta } = createBuildingPlanExample();
 const choice = (value, label) => ({ choice: [{ value, label }], other: [] });
@@ -38,45 +38,61 @@ const asDrawnOnPage = (vertices, flipped) => {
 
 const ENTRY = { scopeId: 'entry' };
 
-function openSession(prefix) {
+function openSession(prefix, sharedWallDrag) {
   let serial = 0;
   return (snapshot) =>
     createBuildingPlanSession({
       ...(snapshot && { snapshot }),
       properties: meta.properties,
       createId: () => `${prefix}-${String(++serial).padStart(4, '0')}`,
-      editingPolicy: { inheritedChangePolicy: 'apply', sharedWallDrag: 'widen' },
+      editingPolicy: { inheritedChangePolicy: 'apply', sharedWallDrag },
     });
 }
 
 /** A plan in an open entry: drags go into it, as on the page, until `save`. */
-function planOn(session, { floorId, open, prefix, turned, doorIds }) {
+function planOn(session, { floorId, open, prefix, turned, doorIds, sharedWallDrag }) {
   const { to } = turned;
   session.beginScope({ id: 'entry' });
   // Read once between two changes: a session copies the plan it gives and the one it gets.
   let snapshot = null;
   const read = () => (snapshot ??= session.getSnapshot());
   const floor = () => read().floors[0];
-  const faceAt = (index, [x, y]) => {
+  /**
+   * The wall face there, within 0.02 m; `null` when none is. With `outwards` only one that faces that
+   * way: beside a step of a few millimetres the next wall can be nearer.
+   */
+  const findFace = (index, [x, y], outwards) => {
     const room = floor().rooms[index];
     const point = to({ x, y });
     const at = (id) => room.vertices.find((vertex) => vertex.id === id);
+    const ahead = outwards && to({ x: x + outwards[0], y: y + outwards[1] });
+    const facesThatWay = (a, b) =>
+      !outwards ||
+      Math.abs((b.x - a.x) * (ahead.x - point.x) + (b.y - a.y) * (ahead.y - point.y)) <
+        0.01 * far(a, b);
     const found = room.faces
       .flatMap((face) =>
         face.edgeIds.map((id) => {
           const edge = room.edges.find((entry) => entry.id === id);
-          return { face, off: distanceTo(point, at(edge.startId), at(edge.endId)) };
+          return { face, ends: [at(edge.startId), at(edge.endId)] };
         })
       )
+      .filter(({ ends }) => facesThatWay(...ends))
+      .map(({ face, ends }) => ({ face, off: distanceTo(point, ...ends) }))
       .sort((a, b) => a.off - b.off)[0];
-    assert.ok(found.off < 0.02, `a wall at ${x}, ${y} in room ${index}`);
-    return found.face;
+    return found?.off < 0.02 ? found.face : null;
+  };
+  const faceAt = (index, at) => {
+    const face = findFace(index, at);
+    assert.ok(face, `a wall at ${at} in room ${index}`);
+    return face;
   };
   return {
     floorId,
     turned,
     doorIds,
     floor,
+    findFace,
     faceAt,
     wallAt: (index, at) => floor().walls.find((wall) => wall.id === faceAt(index, at).wallId),
     apply(operation) {
@@ -94,8 +110,8 @@ function planOn(session, { floorId, open, prefix, turned, doorIds }) {
     /** The plan as it stands, saved and opened again on its own; this one stays as it is. */
     copy() {
       const next = `${prefix}c`;
-      const openCopy = openSession(next);
-      const options = { floorId, open: openCopy, prefix: next, turned, doorIds };
+      const openCopy = openSession(next, sharedWallDrag);
+      const options = { floorId, open: openCopy, prefix: next, turned, doorIds, sharedWallDrag };
       return planOn(openCopy(read()), options);
     },
     cornerCommand(index, [x, y], [dx, dy]) {
@@ -118,8 +134,14 @@ function planOn(session, { floorId, open, prefix, turned, doorIds }) {
       return this.apply(this.wallCommand(index, at, distance));
     },
     thickness(index, at, value) {
-      const wallId = faceAt(index, at).wallId;
-      return this.apply({ type: 'set_property', wallId, property: 'wall_thickness', value });
+      return this.answer(index, at, 'wall_thickness', value);
+    },
+    /** An answer of the wall there, or of its side in the room. */
+    answer(index, at, property, value) {
+      const { id: faceId, wallId } = faceAt(index, at);
+      const subject =
+        meta.properties[property]?.scope === 'physical_wall' ? { wallId } : { faceId };
+      return this.apply({ type: 'set_property', ...subject, property, value });
     },
     outline: (index) =>
       floor().rooms[index].vertices.map((vertex) => {
@@ -150,6 +172,10 @@ function planOn(session, { floorId, open, prefix, turned, doorIds }) {
  * @param {Array<[number, number, number]>} [options.doors] the middle on its wall, and the width
  * @param {Array<[number, [number, number], number]>} [options.own] walls with a thickness of their
  *   own: the room, a point on its side of the wall, the thickness
+ * @param {Array<[number, [number, number], { material?: string, finish?: string }]>} [options.answers]
+ *   walls with answers of their own: the room, a point on its side of the wall, the wall's material and
+ *   that side's finish
+ * @param {string} [options.sharedWallDrag] the editing policy; `widen` is the page's
  * @param {Array<[number, [number, number], [number, number]]>} [options.moved] corners dragged and
  *   saved once the plan is drawn: the room, the corner, by how much
  * @param {string} [options.turn] how the plan lies on the page (`plan-turns.js`); needs `width` and
@@ -162,6 +188,8 @@ export function layout({
   interior = 0.2,
   doors = [],
   own = [],
+  answers = [],
+  sharedWallDrag = 'widen',
   moved = [],
   mirror,
   turn = mirror == null ? 'asDrawn' : 'mirrored',
@@ -169,7 +197,7 @@ export function layout({
   height,
 }) {
   const turned = planTurn({ turn, width, height });
-  const open = openSession('id');
+  const open = openSession('id', sharedWallDrag);
   const session = open();
   const must = (result, told) => {
     assert.equal(result.status, 'applied', `${told} ${JSON.stringify(result.issues)}`);
@@ -206,9 +234,13 @@ export function layout({
     const door = { kind: 'door', offset, width: doorWidth, height: 2 };
     return apply({ type: 'create_opening', floorId, wallId: wall.id, ...door }).created.id;
   });
-  const plan = planOn(session, { floorId, open, prefix: 'id', turned, doorIds });
+  const options = { floorId, open, prefix: 'id', turned, doorIds, sharedWallDrag };
+  const plan = planOn(session, options);
   for (const [index, at, value] of own) must(plan.thickness(index, at, value), `thickness ${at}`);
-  if (own.length) plan.save();
+  for (const [index, at, given] of answers)
+    for (const [property, value] of Object.entries(given))
+      must(plan.answer(index, at, property, value), `${property} ${at}`);
+  if (own.length || answers.length) plan.save();
   for (const [index, at, by] of moved) {
     must(plan.corner(index, at, by), `corner ${at} by ${by}`);
     plan.save();

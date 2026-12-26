@@ -1,12 +1,13 @@
 import { parseArgs } from 'node:util';
 import { describeChanges } from './changes.js';
 import { pairsNotBack } from './pair-changes.js';
-import { PARTS } from './parts.js';
+import { PARTS, countOf } from './parts.js';
 import { PLANS } from './plans.js';
+import { readStored, writeStored } from './stored-results.js';
 
 // The geometry suite: every drag of its parts, beside the stored results. Fails on any change.
 //   npm run test:geometry                          all of it, one process
-//   npm run test:geometry -- --part singles        one part: singles or pairs
+//   npm run test:geometry -- --part singles        one part: singles, long, splits or pairs
 //   npm run test:geometry -- --plan two,own-c0     some plans, or one slant of a plan
 //   npm run test:geometry -- --all                 every change listed, not ten of a kind
 //   npm run test:geometry -- --update              the changes are meant: store them
@@ -60,7 +61,7 @@ function tryPlan(part, [name, slant]) {
   const since = performance.now();
   const { names } = PLANS[name];
   const group = `${part}/${idOf([name, slant])}`;
-  const { run: runPlan, count, read, compare, write } = PARTS[part];
+  const { run: runPlan, compare } = PARTS[part];
   let run;
   try {
     run = runPlan(name, slant, part === 'pairs' ? { back: values.back } : {});
@@ -70,15 +71,15 @@ function tryPlan(part, [name, slant]) {
     console.log(`${group}: the plan can't be drawn any more`);
     return;
   }
-  const { drags, refused } = count(run);
+  const { drags, refused } = countOf(run);
   total.drags += drags;
   total.refused += refused;
-  const stored = read(group, names);
+  const stored = readStored(group, names);
   const found = stored ? compare(stored, run, { names }) : [];
   const changed = new Set(found.map(({ key }) => key));
   if (!stored) total.unstored++;
   if (values.update && (!stored || found.length))
-    write(group, run, names, { stored, groups, isSame: (key) => !changed.has(key) });
+    writeStored(group, run, names, { stored, groups, isSame: (key) => !changed.has(key) });
   changes.push(...found.map((change) => ({ ...change, group })));
   if (values.back && part === 'pairs')
     notBack.push(...pairsNotBack(run, names).map((entry) => ({ ...entry, group })));

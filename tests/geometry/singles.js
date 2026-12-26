@@ -1,5 +1,5 @@
 import { differences } from './differences.js';
-import { dragsOf, tryDrag } from './drags.js';
+import { addResult, dragsOf, tryDrag } from './drags.js';
 import { PLANS, openPlan } from './plans.js';
 import { readState } from './plan-state.js';
 
@@ -7,6 +7,8 @@ import { readState } from './plan-state.js';
 // entry, back after a Save, and the same drag on the plan mirrored and turned a quarter.
 
 export const SINGLE_DISTANCES = [0.1, 0.3];
+/** The long part's: shorter than the walls are thick, about as thick, and past the next room's wall. */
+const OTHER_DISTANCES = [0.02, 0.05, 0.15, 0.2, 0.25, 0.5, 0.7, 1.1, 1.5, 1.9];
 export const TURNS = ['mirrored', 'quarter'];
 /** Turned plans are drawn from other numbers: their results are compared to 0.02 mm. */
 const TURNED = 2e-5;
@@ -17,11 +19,20 @@ const sameButNames = (a, b, names, skipDoors) =>
   );
 
 /**
+ * @param {Object} [options]
+ * @param {number[]} [options.distances] metres
+ * @param {string[]} [options.turns] the turned plans to try beside the plan as drawn
+ * @param {boolean} [options.saved] each drag is also dragged back after a Save
+ * @param {boolean} [options.halves] a shared wall is also dragged back in two goes
  * @returns {{ start: Object, tried: Map<string, Object>, results: Map<string, Object> }} `tried`: the
  *   drags by key. `results`: what each leaves; `<key> / back` and `<key> / saved` only when the plan
  *   doesn't return, `<key> / mirrored` and `<key> / quarter` only when it goes otherwise there.
  */
-export function singleDrags(name, slant, { distances = SINGLE_DISTANCES, turns = TURNS } = {}) {
+export function singleDrags(
+  name,
+  slant,
+  { distances = SINGLE_DISTANCES, turns = TURNS, saved = true, halves = false } = {}
+) {
   const { names } = PLANS[name];
   const plan = openPlan(name, slant);
   const start = readState(plan);
@@ -35,11 +46,8 @@ export function singleDrags(name, slant, { distances = SINGLE_DISTANCES, turns =
   });
   const tried = dragsOf(start, names, distances);
   for (const [key, drag] of tried) {
-    const { back, saved, ...there } = tryDrag(plan, drag, { back: true, saved: true });
-    results.set(key, there);
-    for (const [step, result] of Object.entries({ back, saved }))
-      if (result && (result.refusal || differences(start, result.state, { names }).length))
-        results.set(`${key} / ${step}`, result);
+    const there = tryDrag(plan, drag, { back: true, halves, saved });
+    addResult(results, key, there, start, names);
     for (const { turn, other, skipDoors } of turned) {
       if (results.has(`start / ${turn}`)) continue;
       const result = tryDrag(other, drag);
@@ -54,3 +62,7 @@ export function singleDrags(name, slant, { distances = SINGLE_DISTANCES, turns =
   }
   return { start, tried, results };
 }
+
+/** Single drags by other distances, and back at once, a shared wall in two goes too. */
+export const longDrags = (name, slant) =>
+  singleDrags(name, slant, { distances: OTHER_DISTANCES, turns: [], saved: false, halves: true });

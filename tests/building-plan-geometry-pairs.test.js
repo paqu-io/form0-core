@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pairChanges, pairsNotBack } from './geometry/pair-changes.js';
 import { parseState } from './geometry/plan-state.js';
+import { linesOfRun, parseStored } from './geometry/stored-results.js';
 
 // How the geometry suite compares a drag, a Save and the drags after it, on made-up results: no drag
 // is tried here.
@@ -28,6 +29,7 @@ const pairs = (there, left, up) => {
     tried: new Map([corner(FIRST, [5, 3], [0, 0.1])]),
     results: new Map([[FIRST, there]]),
     after: new Map(there.state ? [[FIRST, { start: there.state, tried, results }]] : []),
+    refusedApart: true,
   };
 };
 const goes = (...room3) => ({ state: room(...room3) });
@@ -63,6 +65,28 @@ test('a first drag refused now is one change; refused then and now is with the s
 test('a wall’s name on the first drag doesn’t repeat on every drag after it', () => {
   const named = (left) => goes(left, 3.1, 'W9');
   assert.deepEqual(told(pairs(named(0), named(-0.1), named(-0.2))), [[FIRST, 'names']]);
+});
+
+test('a refused first step is listed when its part stores it: a Split', () => {
+  const none = { start, results: new Map(), after: new Map() };
+  const now = { ...pairs(refused), refusedApart: false };
+  assert.deepEqual(
+    pairChanges(none, now, { names }).map(({ key, kind, now: is }) => [key, kind, is]),
+    [[FIRST, 'drags', refused.refusal]]
+  );
+});
+
+test('stored as text and read back, a run is the same', () => {
+  const run = pairs(goes(0, 3.1), goes(-0.1, 3.1), refused);
+  run.results.set(`${FIRST} / back`, goes(0, 3.05));
+  run.after.get(FIRST).results.set(`${LEFT} / back`, { refusal: 'gone' });
+  const { lines, refused: why } = linesOfRun(run, names);
+  assert.deepEqual(
+    lines.map((line) => line.split(' > ')[0]),
+    ['start', FIRST, '  back', `  ${LEFT}`, '    back']
+  );
+  assert.deepEqual(why, [[`${FIRST}, then ${UP}`, refused.refusal]]);
+  assert.deepEqual(pairChanges(parseStored(lines, why, names), run, { names }), []);
 });
 
 test('dragged back: another outline or a refusal, not a wall that is gone or a name', () => {

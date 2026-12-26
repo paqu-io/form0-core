@@ -12,6 +12,9 @@ const middle = ({ a, b }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const toSides = (point, sides) =>
   Math.min(Infinity, ...sides.map(({ a, b }) => distanceTo(point, a, b)));
 
+const answersIn = ({ rooms }) =>
+  new Set(rooms.flatMap(({ sides }) => sides.flatMap(({ answers }) => answers.split('/'))));
+
 /** The two sides a dragged corner turns, each up to the next real corner. */
 function turningSides(room, at) {
   const corners = cornersOf(room);
@@ -91,6 +94,10 @@ export function looksWrong(before, after, drag, names) {
       if (!isOld) say(`${name}'s ${side.wall} is very short`, `: ${metres(lengthOf(side))}`);
     }
   });
+
+  const answers = answersIn(after);
+  for (const answer of answersIn(before))
+    if (!answers.has(answer) && answer) say(`the answer ${answer} is on no wall any more`);
 
   for (const door of before.doors) {
     const now = after.doors.find(({ name }) => name === door.name);
