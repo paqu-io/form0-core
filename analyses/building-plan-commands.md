@@ -21,8 +21,9 @@ Order of work:
    - d. short answers: alike changes counted, old and new values, an outline by default. **Done**
      (`6ed3356`).
    - e. remove a room or a floor, rooms from corners, `inspect problems`. **Done** (`d93d7a7`).
-   - f. lengths typed with their unit. **Agreed, next; see "Units".**
-3. form0-cli: `form0 form fill <schema>`, with the form commands. Can't ship until form0-core is released.
+   - f. lengths with their unit. **Done** (`52bac39`).
+3. form0-cli: `form0 form fill <schema>`, with the form commands. **Next**, see "For form0-cli". Can't ship until
+   form0-core is released.
 4. The prototype retires.
 
 Later: columns, beams and free walls (add, move, remove), moving a corner, pins, where a wall can be rejoined, the form's
@@ -44,20 +45,20 @@ session moved to form0-core, an AI mode.
 
 ## Units
 
-`measurement_system` (`si` or `imperial`) is the form's, one for the whole form, not the BuildingPlanSection's. Now:
+`measurement_system` (`si` or `imperial`) is the form's, one for the whole form, not the BuildingPlanSection's.
 
-- A command takes and gives lengths as numbers of **metres**, in either system, as the plan stores them. `inspect fields`
-  says `unit: 'm'`, and leaves out the unit the form's label shows (mm for a thickness, ft or in when imperial).
+- **A number is metres**, in any form, as the plan stores it, and answers give metres. `inspect fields` says `unit: 'm'`,
+  and leaves out the unit the form's label shows (mm for a thickness, ft or in when imperial).
+- **A text says its own unit**, in any form: `"4.2 m"`, `"420 cm"`, `"300 mm"`, `"12' 6\""`, `"12 ft 6 in"`, `"-30 cm"`. Every
+  length a command takes, and every answer that is a measure of the plan (`commands/lengths.js`, on the canvas's parser).
+  Rounded to the millimetre, or to the sixteenth of an inch. A text without a unit is refused, since "12" would be metres
+  in one form and feet in another. An author's own number field takes numbers only.
 - **Sentences** (refusals, questions, problems) are in the form's units: "2 m" or "6.56 ft".
+- In form0-cli, agreed: what is typed without a unit is in the unit the form shows, and answers are printed in it.
 
-Agreed with the user (2026-12-26):
-
-- In core, a length can also be a text **with its unit** (`"12' 6\""`, `"420 cm"`, `"300 mm"`), read by the canvas's own
-  parser (`parseBuildingPlanLength`), so that nobody, an AI least of all, converts by hand. A bare number stays metres; a
-  text without a unit is refused, since "12" would be metres in one form and feet in another.
-- The parser reads feet and inches in an imperial form only, and rounds there to the sixteenth of an inch (420 cm becomes
-  4.200525 m). To settle: whether a command reads both in any form, and rounds a metric length to the millimetre.
-- In form0-cli, what is typed without a unit is in the form's (metres, or feet), and answers are printed in the form's.
+**A bare 300 for a thickness is 300 metres**, while the form's own field is in millimetres (inches when imperial). Agreed
+(2026-12-26): form0-cli reads a bare number as the field shows it (mm for a thickness, m for a length). Core sets no limit
+to a thickness: any number would be arbitrary, and the answer shows it ("thickness 0.2 to 300").
 
 ## What a command answers
 
@@ -138,6 +139,19 @@ All 55 recorded steps leave the same plans (`tests/building-plan-commands-protot
 - Form commands, for the form0-cli step: photos, videos, signatures, form links and the record's status have no command;
   dates, times and yes/no are untested; rows without an id can't be reached; an unfinished draft can't be saved and resumed.
 
+## For form0-cli
+
+- One list of commands for its help and completion: `BUILDING_PLAN_COMMANDS`, each argument with its type. It turns a typed
+  line into `{ command, ...arguments }`, runs it, prints the answer, and does nothing else about the plan.
+- Its own work: **short ids** (`#12` for a uuid), the form's units (above), and the form's commands (`set`, `clear`, rows,
+  `answer`, `save`) over its existing session, `src/server/preview-events/`, with the same shape of answer.
+- The same rules for a form's answers: the fields that changed, appeared or went, with their values; `inspect` by section or
+  row. Not designed yet: to align with the user first.
+- The plan's commands go by the open entry through `scopeId`; undo then stays in it, and what is open can't be removed.
+- form0-cli has form0-core 0.11.0 installed, without the plan's editor. To run on this branch: `CORE=` the worktree, with
+  `NODE_OPTIONS="--import .../form0-building-plan-20261102/s4/local-core.mjs"`.
+- `try-core-commands.mjs` shows one way to do the typed line, the short ids and the printing. A hand test, not a model.
+
 ## When this branch is merged
 
 Only `package.json` conflicts with `experiment/building-plan-model` as of `851c95f` (both add tests to the same line).
@@ -145,4 +159,4 @@ Only `package.json` conflicts with `experiment/building-plan-model` as of `851c9
 ## Trying it by hand
 
 `node .local-test-harnesses/form0-command-first/try-core-commands.mjs` (beside the repositories) types the commands on this
-branch's code; `help` lists them. Nothing is saved.
+branch's code; `help` lists them, `--imperial` makes the form imperial. Nothing is saved.
