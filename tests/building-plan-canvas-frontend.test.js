@@ -6,12 +6,14 @@ import { createBuildingPlanExample } from '../examples/building-plan/create-exam
 import * as stable from '../src/building-plan/canvas/index.js';
 import * as internals from '../src/building-plan/canvas/internals.js';
 import { BuildingPlanCanvasController, buildingPlanEdits } from '../src/index.js';
+import { hear, show } from './fixtures/building-plan-canvas-shown.js';
 
 // What another frontend counts on (`canvas/index.js`): the names, what the view tells and when, and
 // what may be edited with a floor or a room open. A name taken out or changed here breaks them.
 
 const { PLAN_REPORTS, PlanView, planText, waitingCommands } = stable;
 
+/** A `PlanView`'s methods. */
 const VIEW_NAMES = [
   ...['start', 'destroy', 'open', 'showFloor', 'on', 'setOptions'],
   ...['lengthFieldTyped', 'lengthFieldKey', 'lengthFieldLeft', 'flipOpening'],
@@ -25,38 +27,16 @@ const VIEW_NAMES = [
   ...['wheelZoom', 'dragKey', 'escapeKey', 'setSize'],
 ];
 
-/** The example plan (two rooms) on a view with no screen; `options` for the controller. */
-function show(options = {}, viewOptions = {}) {
-  const f = createBuildingPlanExample();
-  let record = f.record;
-  const controller = new BuildingPlanCanvasController({
-    meta: f.meta,
-    readRecord: () => record,
-    writeRecord: (next) => ((record = next), true),
-    ...options,
-  });
-  const view = new PlanView({ controller, ...viewOptions });
-  Object.assign(view, { setCursor() {}, holdPointer() {}, releasePointer() {} });
-  view.canvas = { width: 0, height: 0 };
-  const own = {
-    measureText: (text) => ({
-      width: String(text).length * 7,
-      actualBoundingBoxAscent: 8,
-      actualBoundingBoxDescent: 3,
-    }),
-  };
-  view.ctx = new Proxy(own, { get: (target, key) => target[key] ?? (() => {}) });
-  view.setSize(900, 700, 1);
-  view.start();
-  return { view, controller };
-}
+/** What a frontend's own class gives a view. */
+const SCREEN_NAMES = [
+  ...['ctx', 'canvas', 'setCursor', 'holdPointer', 'releasePointer'],
+  ...['nextFrame', 'cancelFrame', 'lessMotion'],
+];
 
-/** What `on(name)` hears from now on. */
-const hear = (view, name) => {
-  const heard = [];
-  const stop = view.on(name, (value) => heard.push(value));
-  return { heard, stop };
-};
+/** What a frontend calls on the plan's controller. */
+const CONTROLLER_NAMES = [
+  ...['getSnapshot', 'edits', 'syncFromState', 'emitUpdate', 'showQuestion', 'clearQuestion'],
+];
 
 test('the names a frontend counts on are all there, and documented', () => {
   assert.deepEqual(Object.keys(stable).sort(), [
@@ -72,8 +52,9 @@ test('the names a frontend counts on are all there, and documented', () => {
   const page = readFileSync(url, 'utf8');
   for (const name of VIEW_NAMES) {
     assert.equal(typeof PlanView.prototype[name], 'function', name);
-    assert.match(page, new RegExp(`\\b${name}\\b`), `${name} in canvas/index.js`);
   }
+  for (const name of [...VIEW_NAMES, ...SCREEN_NAMES, ...CONTROLLER_NAMES])
+    assert.match(page, new RegExp(`\\b${name}\\b`), `${name} in canvas/index.js`);
   for (const name of Object.keys(stable)) assert.equal(internals[name], stable[name], name);
 });
 
@@ -170,7 +151,12 @@ test('a floor or a room open: its tools, its floor, the rest dimmed; the buildin
 });
 
 test('a host with rules of its own opens nothing, and its snapshots carry no dimming', () => {
-  const { controller } = show();
+  const { meta, record } = createBuildingPlanExample();
+  const controller = new BuildingPlanCanvasController({
+    meta,
+    readRecord: () => record,
+    writeRecord: () => true,
+  });
   assert.equal(controller.scope, null);
   assert.equal(controller.canEdit(), true);
   assert.equal('isDimmed' in controller.getSnapshot().rooms[0], false);

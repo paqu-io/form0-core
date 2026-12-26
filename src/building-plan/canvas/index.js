@@ -11,11 +11,21 @@
  *
  * **The view.** `new PlanView({ controller, presentation, labelSettings, readOnly, lockedSelection,
  * windowSwing })`, extended with its screen (below), then `start()`; `destroy()` when it closes.
- * `controller` is the plan's `BuildingPlanCanvasController`, which reads and writes the record.
+ *
+ * **The record.** `controller` is a `BuildingPlanCanvasController`, between the view and whatever
+ * keeps the record. That can be `createBuildingPlanEditor({ meta, record })`, with its undo and the
+ * questions an edit asks: `readRecord: () => editor.getRecord()`, `managedTransactions: true`, and
+ * `writeRecord: (record, { operation }) => settleBuildingPlanQuestions(editor,
+ * editor.apply(operation), ask)`, where `ask(question)` gives `{ value }`, the button's id. After a
+ * change made elsewhere (an undo): `controller.syncFromState()`, then `controller.emitUpdate()`.
+ * `controller.getSnapshot()`: the floors, and the elements of the one shown, each with its `id`, its
+ * row's `path` and its name (`label` for a floor, `displayLabel` for the others).
  *
  * **What is open.** `open({ floorId })` a floor, whose rooms are drawn and moved; `open({ roomId })`
  * a room, everything in it edited; `open(null)` the whole building, to look at, as at the start.
- * `showFloor(floorId)` changes the floor the building shows.
+ * `showFloor(floorId)` changes the floor the building shows. A double-click asks the controller's
+ * `focusRow(path, { collection, id })` to open a row: with a room open the element's own, else its
+ * room's.
  *
  * **What it tells.** `on(name, listener)`: the value there is, at once, and each new one; it returns
  * a function that stops listening. The names: `PLAN_REPORTS` (`view/reports.js`). Their answers:
@@ -26,7 +36,8 @@
  * **Tools and commands.** `setTool(tool)`: 'select'; with a floor open 'draw-room'; with a room open
  * 'draw-wall', 'draw-beam', 'split', 'rejoin' and 'pin'. One not allowed there changes nothing.
  * `addElement(kind)`, a 'door', 'window' or 'column' where the selection says
- * (`waitingCommands(collection)`: which of them wait for one, and the hint).
+ * (`waitingCommands(collection)`: which of them wait for one, and the hint). What is allowed, for a
+ * toolbar: `controller.edits`.
  * `zoomIn()`, `zoomOut()`, `resetZoom()`, `fit()`.
  *
  * **The selection.** `select({ collection, id })`, `selectRow(path)`, `clearSelection()`;
@@ -39,12 +50,15 @@
  *
  * **What it is told.** `showIssues(issues)`: what the controller's `reportIssues` gives, or an undo
  * refused; `showHint(key, params)`: a hint in the status line, until the next press. While a plan
- * question is asked: `openQuestion()`, `frameQuestion(inset)` (its card's height), `closeQuestion()`.
+ * question is asked: `openQuestion()`, `frameQuestion(inset)` (its card's height), `closeQuestion()`,
+ * with the controller's `showQuestion(question.focus)` and `clearQuestion()`: what it is about.
  *
  * **The pointer and the keys.** A pointer is `{ pointerId, pointerType, button, x, y, shiftKey,
- * altKey }`, in screen pixels from the canvas's top left: `pointerDown`, `pointerMove`, `pointerUp`,
- * and `pointerCancel()`, `pointerLeave()`, `doubleClick()`; `wheelZoom({ x, y }, deltaY)`;
- * `dragKey(event)`, `escapeKey({ dismisses })`, true when the plan took the key.
+ * altKey }`, in screen pixels from the canvas's top left. `pointerDown(pointer)` answers 'pan' when
+ * the press moves the view (the page should stay still), 'press' when the plan took it otherwise,
+ * null when it didn't; then `pointerMove`, `pointerUp`, or `pointerCancel()` for one lost;
+ * `pointerLeave()`, `doubleClick()`; `wheelZoom({ x, y }, deltaY)`; `dragKey(event)`,
+ * `escapeKey({ dismisses })`, true when the plan took the key.
  *
  * **Its screen.** What a frontend's class gives:
  * - `ctx`, a 2D context, and `canvas`, what it draws on, with the bitmap's `width` and `height`;
