@@ -10,10 +10,10 @@ import { shownEntry } from '../selected.js';
 import { pointInRoom } from './shapes.js';
 
 export const SELECTION_METHODS = {
-  /** Selects the element of a row (an index path), as `selectElement`; false if not shown. */
+  /** Selects the element of a row (an index path), as `select`; false if not shown. */
   selectRow(indexPath) {
     const found = elementAtPath(this, indexPath);
-    return found ? this.selectElement({ collection: found.collection, id: found.entry.id }) : false;
+    return found ? this.select({ collection: found.collection, id: found.entry.id }) : false;
   },
 
   /**
@@ -24,7 +24,7 @@ export const SELECTION_METHODS = {
    */
   selectRoomOf(roomId) {
     if (!roomId || this.controller?.scope?.roomId) return;
-    this.selectElement({ collection: 'rooms', id: roomId });
+    this.select({ collection: 'rooms', id: roomId });
   },
 
   /**
@@ -33,7 +33,7 @@ export const SELECTION_METHODS = {
    * @param {{ collection: string, id: string }} target
    * @returns {boolean} false when the canvas doesn't show it
    */
-  selectElement(target) {
+  select(target) {
     // A locked canvas keeps it as a click's pick (`canvas-selection.js`), unless picks are off.
     if (picksOn(this)) return pickElement(this, target);
     if (!shownEntry(this, target)) return false;
@@ -46,18 +46,24 @@ export const SELECTION_METHODS = {
   /** The front view's click (A2): picks an element, or none (the entry's own again). */
   pickElement(target) {
     if (this.readOnly) return picksOn(this) && pickElement(this, target);
-    return target ? this.selectElement(target) : false;
+    return target ? this.select(target) : false;
   },
 
-  /** Tells `onSelect` what is selected, when that changes. */
+  /** Tells what is selected (`reports.js`). */
   reportSelection() {
-    if (typeof this.onSelect !== 'function') return;
-    const { collection, id } = this.selection || {};
-    const key = id ? `${collection}:${id}` : '';
-    if (key === this.reportedSelection) return;
-    this.reportedSelection = key;
     const entry = shownEntry(this, this.selection);
-    this.onSelect(entry ? { collection, entry } : null);
+    if (!entry) return this.tell('selection', null);
+    const { collection, id } = this.selection;
+    const { physicalWallId, path } = entry;
+    this.tellIfNew('selection', {
+      collection,
+      id,
+      roomId: collection === 'rooms' ? id : entry.roomId,
+      path,
+      ...(physicalWallId ? { wallId: physicalWallId } : {}),
+      ...(collection === 'doors' || collection === 'windows' ? { openingId: entry.subjectId } : {}),
+      ...(collection === 'wallBeams' ? { beamId: entry.subjectId } : {}),
+    });
   },
 
   /**

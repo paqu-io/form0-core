@@ -243,5 +243,5 @@ function report(canvas) {
   const signature = JSON.stringify(detail);
   if (signature === canvas.lengthEditReported) return;
   canvas.lengthEditReported = signature;
-  canvas.tell('lengthEdit', detail);
+  canvas.tell('lengthField', detail);
 }

@@ -28,7 +28,12 @@ import {
 import { primaryRoom, selectedRoom, selectedRoomId } from '../selected.js';
 
 export const TOOLS_METHODS = {
-  setMode(mode) {
+  /**
+   * Turns a tool on: 'select', 'draw-room', 'draw-wall', 'draw-beam', 'split', 'rejoin' or 'pin'
+   * ('draw-column', 'draw-door' and 'draw-window' too; `addElement` is the usual way for those). One
+   * that what is open doesn't allow leaves the tool there was.
+   */
+  setTool(mode) {
     cancelLengthEdit(this);
     cancelColumnCorner(this);
     if (this.splitEdit) cancelSplit(this);
@@ -73,6 +78,7 @@ export const TOOLS_METHODS = {
     this.hoverState = null;
     this.updateCursor();
     this.render();
+    this.tell('tool', mode);
   },
 
   /**
@@ -91,7 +97,7 @@ export const TOOLS_METHODS = {
       this.controller?.getCutPlacement &&
         this.controller.canEdit() &&
         !this.readOnly &&
-        this.controller.toolbarState?.canResize
+        getCapabilities(this.controller).canResize
     );
   },
 
@@ -132,7 +138,7 @@ export const TOOLS_METHODS = {
     });
     if (result.status === 'needs') return this.showHint(result.hintKey);
     if (result.status === 'refused') {
-      this.receiveIssues([{ code: 'no_room_to_add', message: planText(result.messageKey) }]);
+      this.showIssues([{ code: 'no_room_to_add', message: planText(result.messageKey) }]);
       return;
     }
     if (result.status !== 'added') return;

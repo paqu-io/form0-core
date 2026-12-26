@@ -48,13 +48,6 @@ export const ZOOM_METHODS = {
   },
 
   /**
-   * Get the current zoom level.
-   */
-  getZoom() {
-    return this.zoomLevel;
-  },
-
-  /**
    * Zoom in by one step.
    */
   zoomIn() {
@@ -89,13 +82,8 @@ export const ZOOM_METHODS = {
     return { x: width / 2, y: height / 2 };
   },
 
-  /**
-   * Notify listeners of zoom level changes.
-   */
   notifyZoomChange() {
-    if (typeof this.onZoomChange === 'function') {
-      this.onZoomChange(this.zoomLevel);
-    }
+    this.tell('zoom', this.zoomLevel);
   },
 
   /** The mouse wheel turned by `deltaY` over `focalPoint`, in screen pixels: zooms there. */
@@ -112,7 +100,7 @@ export const ZOOM_METHODS = {
    * a margin, zooming in no further than FIT_MAX_ZOOM.
    * @returns {boolean} false when there is nothing to fit or the canvas has no size yet
    */
-  fitToContent({ render = true } = {}) {
+  fit({ render = true } = {}) {
     stopViewMotion(this);
     const inScope = (this.rooms || []).filter((room) => room && !room.isDimmed);
     const rooms = inScope.length ? inScope : this.rooms || [];
@@ -167,7 +155,7 @@ export const ZOOM_METHODS = {
     this.viewHeight = height;
     this.canvas.width = Math.round(width * pixelRatio);
     this.canvas.height = Math.round(height * pixelRatio);
-    if (this.fitPending && this.fitToContent({ render: false })) this.fitPending = false;
+    if (this.fitPending && this.fit({ render: false })) this.fitPending = false;
     this.render();
   },
 

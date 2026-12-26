@@ -16,7 +16,7 @@ import {
   stopViewMotion,
   updateLengthTip,
   VIEW_MOTION_MS,
-} from '../src/building-plan/canvas/index.js';
+} from '../src/building-plan/canvas/internals.js';
 
 // What the shared plan code asks of the screen around it (`canvas/index.js`), on a canvas object
 // with no page at all: the web's answers are form0-react's `plan-page.js`.
@@ -82,11 +82,11 @@ test('a typed length: the field is told what to show, once per change, and null 
   fieldTyped(canvas, '1.2');
   clearTimeout(canvas.lengthPreviewTimer);
   assert.deepEqual(canvas.told, [
-    ['lengthEdit', { key: 'a', text: '1.2', status: 'ready', imperial: false, x: 25, y: 45 }],
+    ['lengthField', { key: 'a', text: '1.2', status: 'ready', imperial: false, x: 25, y: 45 }],
   ]);
   cancelLengthEdit(canvas);
   assert.equal(canvas.told.length, 2);
-  assert.deepEqual(canvas.told[1], ['lengthEdit', null]);
+  assert.deepEqual(canvas.told[1], ['lengthField', null]);
 });
 
 test("the field's keys on a typed length: Enter applies, Tab goes on, Esc cancels", async () => {

@@ -44,16 +44,11 @@ export const STATUS_METHODS = {
   },
 
   updateStatusLine() {
-    if (!this.onStatus) return;
-    const key = this.statusTextKey();
-    const note = this.statusNoteKey();
-    const params = this.hintOverride ? this.hintParams || null : null;
-    const status = `${key}|${note}|${JSON.stringify(params)}`;
-    if (status === this.statusKey) return;
-    this.statusKey = status;
-    if (params) this.onStatus(key, note, params);
-    else if (note) this.onStatus(key, note);
-    else this.onStatus(key);
+    this.tellIfNew('status', {
+      hintKey: this.statusTextKey(),
+      hintParams: (this.hintOverride && this.hintParams) || null,
+      noteKey: this.statusNoteKey(),
+    });
   },
 
   /**
@@ -71,7 +66,7 @@ export const STATUS_METHODS = {
    * message; an empty list clears them. A refusal reported during a gesture keeps where the
    * gesture would have put the element, until the next gesture, × or Esc (1e).
    */
-  receiveIssues(issues) {
+  showIssues(issues) {
     const messages = groupBuildingPlanIssues(issues);
     if (!messages.length && !this.messages.length) return;
     const same =
@@ -96,12 +91,12 @@ export const STATUS_METHODS = {
   },
 
   dismissMessages() {
-    this.receiveIssues([]);
+    this.showIssues([]);
   },
 
   reportMessages() {
     const current = this.messages[this.messageIndex];
-    this.onMessages?.({
+    this.tell('messages', {
       messages: this.messages.map((entry) => entry.message),
       index: this.messageIndex,
       codes: [...new Set((current?.issues || []).map((issue) => issue.code).filter(Boolean))],

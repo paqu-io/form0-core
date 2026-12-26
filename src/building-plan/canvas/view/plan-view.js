@@ -1,17 +1,8 @@
 /**
  * The building plan on a 2D canvas, for every frontend: it follows a controller
  * (`BuildingPlanCanvasController`), draws the plan, and turns a pointer's gestures into its edits.
- * It has no DOM. A frontend extends it with its screen (the web's: form0-react's `plan-canvas.js`):
- * - `ctx`, a 2D context, and `canvas`, what it draws on, whose `width` and `height` are the
- *   bitmap's; `setSize` sets them from the box on screen;
- * - what the plan asks of the screen: `tell`, `setCursor`, `holdPointer`, `releasePointer`,
- *   `nextFrame`, `cancelFrame`, `lessMotion` (see `index.js`).
- *
- * Then it calls `start()`, gives the pointer (`gestures.js`: `pointerDown`, `pointerMove`,
- * `pointerUp`, `pointerCancel`, `pointerLeave`, `doubleClick`), the wheel (`wheelZoom`) and the
- * keys (`dragKey`, `escapeKey`), and `destroy()` when the plan closes.
- *
- * Its methods are in the files beside this one, by subject.
+ * It has no DOM. How a frontend uses it, and the names it can count on: `../index.js`. Its methods
+ * are in the files beside this one, by subject.
  */
 import { createBuildingPlanPresentation } from '../../presentation.js';
 import { DEFAULT_PLAN_THEME } from '../draw/plan-theme.js';
@@ -33,6 +24,7 @@ import { OPENING_GESTURES_METHODS } from './opening-gestures.js';
 import { OPENING_EDITS_METHODS } from './opening-edits.js';
 import { OPENINGS_METHODS } from './openings.js';
 import { RENDER_METHODS } from './render.js';
+import { REPORTS_METHODS } from './reports.js';
 import { ROOM_GESTURES_METHODS } from './room-gestures.js';
 import { ROOMS_METHODS } from './rooms.js';
 import { SELECTION_METHODS } from './selection.js';
@@ -55,20 +47,23 @@ const DEFAULT_LABEL_SETTINGS = {
 };
 
 export class PlanView {
+  /**
+   * @param {object} options
+   * @param {object} options.controller the plan's `BuildingPlanCanvasController`
+   * @param {object} [options.presentation] `createBuildingPlanPresentation`: language and units
+   * @param {object} [options.labelSettings] which elements show their name (`setLabelSettings`)
+   * @param {boolean} [options.readOnly] nothing is edited, whatever is open
+   * @param {boolean} [options.lockedSelection] a click selects even when read only
+   * @param {boolean} [options.windowSwing] windows show how they open, and their buttons
+   */
   constructor({
     controller,
     labelSettings = {},
     presentation,
     readOnly = false,
-    onFloorTabs = null,
-    onStatus = null,
-    onMessages = null,
+    lockedSelection = false,
+    windowSwing = false,
   }) {
-    // The host draws the floor tabs from this report.
-    this.onFloorTabs = typeof onFloorTabs === 'function' ? onFloorTabs : null;
-    // ...and the status line: the tool's hint (onStatus) and an edit core refused (onMessages).
-    this.onStatus = typeof onStatus === 'function' ? onStatus : null;
-    this.onMessages = typeof onMessages === 'function' ? onMessages : null;
     // A refused edit (1e): its messages, the one shown, and where the gesture would have put the
     // element (the ghost of the running gesture, and the one kept with the messages).
     this.messages = [];
@@ -84,6 +79,8 @@ export class PlanView {
     this.controller?.setLocale?.(this.presentation.locale);
     this.labelSettings = { ...DEFAULT_LABEL_SETTINGS, ...labelSettings };
     this.readOnly = readOnly;
+    this.lockedSelection = lockedSelection;
+    this.windowSwing = windowSwing;
 
     this.mode = MODE_SELECT;
     // An element marked from outside (a view-only entry, a hovered list row): { collection, id }.
@@ -125,7 +122,6 @@ export class PlanView {
     // Zoom and pan state
     this.zoomLevel = 1;
     this.panOffset = { x: 0, y: 0 };
-    this.onZoomChange = null; // Callback for React integration
 
     // Panning state (always allowed, even in readOnly mode)
     this.isPanning = false;
@@ -138,6 +134,36 @@ export class PlanView {
   /** Follows the controller from now on, and draws. */
   start() {
     this.subscribeToController();
+    this.render();
+  }
+
+  /**
+   * Opens a floor (`{ floorId }`) or a room (`{ roomId }`): it is shown, fitted to the view, and
+   * what belongs there can be edited (`canvas-scope.js`); null, the whole building, to look at.
+   * What is open already only stays so.
+   * @param {{ floorId?: string | null, roomId?: string | null } | null} scope
+   */
+  open(scope) {
+    const { floorId = null, roomId = null } = this.controller.scope || {};
+    this.controller.setScope(scope);
+    const now = this.controller.scope;
+    if (now.floorId === floorId && now.roomId === roomId) return;
+    this.dismissMessages();
+    this.setTool(MODE_SELECT);
+    this.clearSelection();
+    this.fit();
+  }
+
+  /**
+   * Changes what the constructor was given.
+   * @param {{ readOnly?: boolean, lockedSelection?: boolean, windowSwing?: boolean }} options
+   */
+  setOptions({
+    readOnly = this.readOnly,
+    lockedSelection = this.lockedSelection,
+    windowSwing = this.windowSwing,
+  }) {
+    Object.assign(this, { readOnly, lockedSelection, windowSwing });
     this.render();
   }
 
@@ -201,9 +227,16 @@ export class PlanView {
     this.render();
   }
 
-  /** What the plan shows (step 2): the Show menu's switches, `{ floorBelow }`. */
+  /**
+   * What the plan shows (step 2), each on unless false but `bands`: `lengths` a room's lengths (a
+   * drag's always show), `plaster`, `floorBelow` (and its pulls on a drag), `beams`, and `bands`,
+   * every wall's ring beam, lintel and sill bands, off unless true.
+   * @param {{ lengths?: boolean, plaster?: boolean, floorBelow?: boolean, beams?: boolean,
+   *   bands?: boolean }} layers
+   */
   setLayers(layers) {
     this.layers = { ...layers };
+    this.controller?.setFloorBelowPulls?.(this.layers.floorBelow !== false);
     this.render();
   }
 }
@@ -225,6 +258,7 @@ Object.assign(
   OPENING_EDITS_METHODS,
   OPENINGS_METHODS,
   RENDER_METHODS,
+  REPORTS_METHODS,
   ROOM_GESTURES_METHODS,
   ROOMS_METHODS,
   SELECTION_METHODS,

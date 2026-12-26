@@ -28,6 +28,7 @@ import { buildingPlan3dStoreys } from './view-3d/storeys.js';
 import { buildingPlanColumnCornerPlacement } from './column-resize.js';
 import { buildingPlanDrawnEnd } from './draw-commands.js';
 import { buildingPlanCanvasSnapshot } from './canvas-snapshot.js';
+import { buildingPlanEdits, buildingPlanScope, dimOutside } from './canvas-scope.js';
 import { openingCutQuestion } from './opening-cut-question.js';
 import { buildingPlanIssueWords } from './refusal-words.js';
 import { stepCorners } from './derive/step-corners.js';
@@ -41,7 +42,9 @@ const PREVIEW_SCOPE_ID = 'canvas-preview';
 /**
  * Shared canvas rules. Hosts supply record transactions, navigation, and issue presentation.
  * No DOM, framework, lifecycle event, or record persistence belongs in this controller.
- * `floorId`: the floor to show (an entry's own floor; `showFloor` changes it), else the first.
+ * `scope`: what is open, `{ floorId, roomId }` (`setScope` changes it): the floor to show, else the
+ * first, and what a canvas may edit there (`canvas-scope.js`). A host with rules of its own leaves
+ * it out, and gives `floorId` for the floor to show (`showFloor` changes it).
  * `measurementSystem`: the step drags land on (`setMeasurementSystem` changes it).
  * `locale`: the language of the door question (`setLocale` changes it, G33), and of the refusals
  * and problems it reports, in the units the measurement system gives (refusals unit). The
@@ -63,6 +66,7 @@ export class BuildingPlanCanvasController {
     confirmOpeningRemoval = () => false,
     managedTransactions = false,
     presentQuestion,
+    scope = null,
     floorId = null,
     measurementSystem = 'si',
     locale = 'en',
@@ -100,8 +104,9 @@ export class BuildingPlanCanvasController {
     this.setLocale(locale);
     this.activeFloorIndex = 0;
     // The floor shown, by id, so it stays shown when floors are added or reordered: an entry's own
-    // floor (`floorId`, a host's scope), else the one its tabs chose; none, the first.
-    this.shownFloorId = floorId;
+    // floor (`scope`, `floorId`), else the one its tabs chose; none, the first.
+    this.shownFloorId = scope?.floorId || floorId;
+    this.scope = null;
     this.listeners = new Set();
     this.pinnedFaceIds = new Set();
     this.disposed = false;
@@ -109,6 +114,21 @@ export class BuildingPlanCanvasController {
     // The marks of the question open on this canvas (G34), in the view's units.
     this.question = null;
     this.syncFromState();
+    if (scope) this.setScope(scope);
+  }
+  /**
+   * Opens a floor (`{ floorId }`) or a room (`{ roomId }`, with its `floorId` or without): the floor
+   * is shown, and a canvas may edit what belongs there; null, the whole building, to look at.
+   * @param {{ floorId?: string | null, roomId?: string | null } | null} scope
+   */
+  setScope(scope) {
+    this.scope = buildingPlanScope(scope, this.semanticSnapshot);
+    if (this.scope.floorId) this.showFloor(this.scope.floorId);
+    this.emitUpdate();
+  }
+  /** What a canvas may edit with what is open (`canvas-scope.js`). */
+  get edits() {
+    return buildingPlanEdits(this.scope);
   }
   /**
    * The scope this controller's own session previews in. A managed host commits through its
@@ -216,7 +236,7 @@ export class BuildingPlanCanvasController {
       question: this.question,
     });
     for (const wall of view.walls) wall.pinned = this.pinnedFaceIds.has(wall.id);
-    return view;
+    return dimOutside(view, this.scope);
   }
   subscribe(listener) {
     this.listeners.add(listener);

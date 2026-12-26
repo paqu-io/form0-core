@@ -25,7 +25,7 @@ export function canFlipOpenings(canvas) {
   return Boolean(
     typeof controller?.flipDoor === 'function' &&
       controller.canEdit?.() &&
-      controller.toolbarState?.canMove &&
+      controller.edits?.canMove &&
       !canvas.readOnly &&
       canvas.mode === 'select' &&
       !canvas.openingDragState?.moved
