@@ -3431,3 +3431,5 @@ pairs/ell-square: R wall 5.2,6.2 out 0.1, then R 6,3.2s down 0.1 > refused wall_
 pairs/ell-square: R wall 5.2,6.2 out 0.1, then R 3.2,6s right 0.1 > refused wall_clearance_conflict
 pairs/ell-square: R wall 3.2,4.6 in 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
 pairs/ell-square: R wall 3.2,4.6 out 0.1, then R 6,3.2s down 0.1 > refused wall_clearance_conflict
+floors: floor 137 > refused opening_crosses_split
+floors: floor 763 > refused opening_crosses_split

@@ -67,6 +67,27 @@ function roomDifference(room, other, name, tolerance) {
   return null;
 }
 
+function freeWallDifference(wall, walls, tolerance) {
+  const offOf = (other) => Math.max(far(wall.a, other.a), far(wall.b, other.b));
+  const now = walls.reduce((best, other) => (offOf(other) < offOf(best) ? other : best));
+  const off = offOf(now);
+  const about = ({ answers, thickness }) => `${answers && `${answers} `}${thickness}`;
+  if (off > tolerance)
+    return { kind: 'outline', text: `the free wall ${wall.wall} ${millimetres(off)} off` };
+  if (now.answers !== wall.answers || Math.abs(now.thickness - wall.thickness) > 1e-5)
+    return { kind: 'walls', text: `the free wall ${wall.wall} ${about(wall)} is ${about(now)}` };
+  return now.wall === wall.wall
+    ? null
+    : { kind: 'names', text: `the free wall ${wall.wall} is ${now.wall}` };
+}
+
+function freeWallDifferences(before, after, tolerance) {
+  const [was, is] = [before.length, after.length];
+  return was === is
+    ? before.map((wall) => freeWallDifference(wall, after, tolerance))
+    : [{ kind: 'walls', text: `free walls: ${was}, now ${is}` }];
+}
+
 /**
  * @param {Object} options
  * @param {string[]} options.names the rooms'
@@ -77,12 +98,12 @@ export function differences(before, after, { names, tolerance = 5e-6 }) {
   const found = before.rooms.map((room, i) =>
     roomDifference(room, after.rooms[i], names[i], tolerance)
   );
-  for (const door of before.doors) {
-    const now = after.doors.find((entry) => entry.name === door.name);
+  for (const door of before.placed) {
+    const now = after.placed.find((entry) => entry.name === door.name);
     const off = now && far(door.at, now.at);
     if (!now) found.push({ kind: 'door', text: `${door.name} is gone` });
     else if (off > Math.max(tolerance, 1e-5))
       found.push({ kind: 'door', text: `${door.name} ${millimetres(off)} off` });
   }
-  return found.filter(Boolean);
+  return [...found, ...freeWallDifferences(before.free, after.free, tolerance)].filter(Boolean);
 }

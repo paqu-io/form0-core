@@ -61,9 +61,13 @@ export function changesBetween(stored, run, { names, partial = false }) {
       add(key, kind, was.refusal ?? 'goes', now.refusal ?? 'goes');
     } else {
       const list = compare(was.state, now.state);
+      const [asked, asks] = [was.state, now.state].map((state) => state.asks ?? 'nothing');
+      if (asked !== asks) list.push({ kind: 'asks', text: `asks ${asks}, before ${asked}` });
       if (!list.length) return true;
-      const known = new Set(looksWrong(stored.start, was.state, drag, names).map((x) => x.what));
-      const wrong = looksWrong(run.start, now.state, drag, names).filter((x) => !known.has(x.what));
+      // A plan that is only opened has nothing dragged to look at.
+      const flags = (start, state) => (drag.at ? looksWrong(start, state, drag, names) : []);
+      const known = new Set(flags(stored.start, was.state).map((x) => x.what));
+      const wrong = flags(run.start, now.state).filter((x) => !known.has(x.what));
       const kind = isNames(list) ? 'names' : wrong.length ? 'wrong' : 'result';
       add(
         key,

@@ -6,8 +6,11 @@ import { hasHandle, longestSides, readState } from './plan-state.js';
 
 export const WAYS_BACK = ['back', 'halves', 'saved'];
 
+/** Which way is out of the room: outlines run clockwise on the page. */
+export const outwardsOf = ({ a, b }) => [(b.y - a.y) / far(a, b), (a.x - b.x) / far(a, b)];
+
 const DIRECTIONS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-const place = ({ x, y }) => `${+x.toFixed(3)},${+y.toFixed(3)}`;
+export const place = ({ x, y }) => `${+x.toFixed(3)},${+y.toFixed(3)}`;
 
 function listDrags(state, names, distances) {
   return state.rooms.flatMap(({ sides }, room) => {
@@ -25,10 +28,9 @@ function listDrags(state, names, distances) {
           }))
         )
       );
-    const walls = longestSides(sides).flatMap(({ a, b, wall, beyond }) => {
+    const walls = longestSides(sides).flatMap((side) => {
+      const { a, b, wall, beyond } = side;
       const at = [(a.x + b.x) / 2, (a.y + b.y) / 2];
-      // Outlines run clockwise on the page: this points out of the room.
-      const [x, y] = [(b.y - a.y) / far(a, b), (a.x - b.x) / far(a, b)];
       return distances.flatMap((d) =>
         ['in', 'out'].map((way) => ({
           key: `${names[room]} wall ${place({ x: at[0], y: at[1] })} ${way} ${d}`,
@@ -36,7 +38,7 @@ function listDrags(state, names, distances) {
           room,
           at,
           by: way === 'in' ? -d : d,
-          outwards: [x, y],
+          outwards: outwardsOf(side),
           distance: d,
           wall,
           shared: beyond >= 0,
@@ -59,28 +61,32 @@ export function dragsOf(state, names, distances) {
   return drags;
 }
 
-const commandOf = (plan, { kind, room, at, by }) =>
-  kind === 'corner' ? plan.cornerCommand(room, at, by) : plan.wallCommand(room, at, by);
+/** A recorded drag has its command. */
+const commandOf = (plan, { command, kind, room, at, by }) =>
+  command ??
+  (kind === 'corner' ? plan.cornerCommand(room, at, by) : plan.wallCommand(room, at, by));
 
-/** `null` when it goes through; else why not. */
-function refusalOf(plan, command) {
+export const thrown = (error) => `threw ${error.message.replace(/\s+/g, ' ').slice(0, 80)}`;
+export const invalid = (issue) => `leaves an invalid plan: ${issue.code}`;
+
+/**
+ * @returns {{ refusal: string } | { state: Object }} what a command leaves on a plan, or why it doesn't
+ *   go. `state.asks`: the answers it asked to choose from first, on a plan that gives one.
+ */
+export function outcomeOf(plan, command) {
   let result;
   try {
     result = plan.apply(command);
   } catch (error) {
-    return `threw ${error.message.replace(/\s+/g, ' ').slice(0, 80)}`;
+    return { refusal: thrown(error) };
   }
-  if (result.status === 'applied') return null;
-  const reason = result.issues?.[0]?.code ?? result.status;
-  return `${result.status === 'conflict' ? 'refused' : 'asks'} ${reason}`;
-}
-
-/** @returns {{ refusal: string } | { state: Object }} what a command leaves on a plan, or why it doesn't go */
-export function outcomeOf(plan, command) {
-  const refusal = refusalOf(plan, command);
-  if (refusal) return { refusal };
+  if (result.status !== 'applied') {
+    const reason = result.issues?.[0]?.code ?? result.status;
+    return { refusal: `${result.status === 'conflict' ? 'refused' : 'asks'} ${reason}` };
+  }
   const [issue] = plan.validate();
-  return issue ? { refusal: `leaves an invalid plan: ${issue.code}` } : { state: readState(plan) };
+  if (issue) return { refusal: invalid(issue) };
+  return { state: { ...readState(plan), ...(result.asked && { asks: result.asked }) } };
 }
 
 /** The same corner back at its place, or the one that stands where it was dropped. */
@@ -102,7 +108,7 @@ function wallBack(plan, { room, at, outwards }, first, off, distance) {
 }
 
 /** The way back, a wall's in `goes` equal parts. */
-function goBack(plan, drag, first, goes = 1) {
+function goBack(plan, drag, { removeOpeningIds: _, ...first }, goes = 1) {
   let there;
   for (let left = goes; left > 0; left--) {
     const command =

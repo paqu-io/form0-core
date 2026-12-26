@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { changesBetween } from './geometry/changes.js';
-import { parseState, stateText } from './geometry/plan-state.js';
+import { EMPTY, parseState, stateText } from './geometry/plan-state.js';
 
 // What the geometry suite counts as a changed result (decided 2026-12-25), on made-up results: no
 // drag is tried here.
@@ -111,4 +111,58 @@ test('a turned plan that goes otherwise, unless only the plan as drawn was tried
   assert.deepEqual(kinds(there, otherwise), ['turned']);
   assert.deepEqual(kinds(otherwise, there), ['better']);
   assert.deepEqual(kinds(otherwise, there, { partial: true }), []);
+});
+
+test('what only saved plans have, read back from its text', () => {
+  const text =
+    'B 0,0 W1 none; 5,0 W2 0.2; 5,3x W3 Measured_concrete 0.2; 0,3 W4 0.2 | column1 2,1 room1 | ' +
+    'window2 4.05,3.1 W3 | free W9 0.2 1,0.9 4,0.9; W9.1 brick//paint 0.1 4,0.9 4,2 | asks apply/preserve';
+  const state = parseState(text, ['B']);
+  assert.equal(stateText(state, ['B']), text);
+  assert.equal(state.rooms[0].sides[0].thickness, null);
+  assert.deepEqual(state.free[1], {
+    wall: 'W9.1',
+    answers: 'brick//paint',
+    thickness: 0.1,
+    a: { x: 4, y: 0.9 },
+    b: { x: 4, y: 2 },
+  });
+});
+
+test('a free wall counts as the others do', () => {
+  const free = (text) => ({ '': goes(DRAGGED, ['door1 4.05,3.1 W3.1', `free ${text}`]) });
+  const was = free('W9 0.2 1,1 4,1; W10 0.1 1,2 4,2');
+  const now = (text) => kinds(was, free(text));
+  assert.deepEqual(now('W10 0.1 1,2 4,2; W9 0.2 1,1 4,1'), []);
+  assert.deepEqual(now('W9 0.2 1,1 4,1.001; W10 0.1 1,2 4,2'), ['result']);
+  assert.deepEqual(now('W9 0.25 1,1 4,1; W10 0.1 1,2 4,2'), ['result']);
+  assert.deepEqual(now('W9 brick 0.2 1,1 4,1; W10 0.1 1,2 4,2'), ['result']);
+  assert.deepEqual(now('W9 0.2 1,1 4,1'), ['result']);
+  assert.deepEqual(now('W11 0.2 1,1 4,1; W10 0.1 1,2 4,2'), ['names']);
+});
+
+test('a drag that asks now, or no longer does; its way back returns either way', () => {
+  const asks = (which) => goes(DRAGGED, ['3.1 W3.1', `3.1 W3.1 | asks ${which}`]);
+  const [quiet, asked] = [{ '': goes(DRAGGED) }, { '': asks('apply') }];
+  assert.deepEqual(kinds(quiet, asked), ['result']);
+  assert.deepEqual(kinds(asked, quiet), ['result']);
+  assert.deepEqual(kinds(asked, { '': asks('apply/preserve') }), ['result']);
+  assert.deepEqual(kinds(asked, asked), []);
+  const back = { state: { ...start, asks: 'apply' } };
+  assert.deepEqual(kinds(asked, { ...asked, back }), []);
+});
+
+test('a saved floor, with nothing dragged on it', () => {
+  const floor = (result) => ({
+    start: EMPTY,
+    tried: new Map([['floor 1', {}]]),
+    results: new Map([['floor 1', result]]),
+  });
+  const told = (was, now) =>
+    changesBetween(floor(was), floor(now), { names }).map(({ key, kind }) => [key, kind]);
+  assert.deepEqual(told({ state: start }, { state: start }), []);
+  assert.deepEqual(told({ state: start }, goes(['8,6.2 W7', '8,6.3 W7'])), [['floor 1', 'result']]);
+  assert.deepEqual(told({ state: start }, { refusal: 'refused opening_crosses_split' }), [
+    ['floor 1', 'refused'],
+  ]);
 });

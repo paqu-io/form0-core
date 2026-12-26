@@ -5,6 +5,7 @@ import { planTurn } from './plan-turns.js';
 
 // Plans drawn from outlines, beyond the two-room example: thicknesses, doors, answers, slants, mirrored
 // or turned. Places given and read stay as written in `rooms`, however the plan is laid on the page.
+// `openSnapshot` opens a plan that was saved elsewhere the same way.
 
 const { meta } = createBuildingPlanExample();
 const choice = (value, label) => ({ choice: [{ value, label }], other: [] });
@@ -38,19 +39,40 @@ const asDrawnOnPage = (vertices, flipped) => {
 
 const ENTRY = { scopeId: 'entry' };
 
-function openSession(prefix, sharedWallDrag) {
+/** Sessions that share a count of new ids, which start with `prefix`. */
+function sessions(prefix, { properties = meta.properties, editingPolicy }) {
   let serial = 0;
   return (snapshot) =>
     createBuildingPlanSession({
       ...(snapshot && { snapshot }),
-      properties: meta.properties,
+      properties,
       createId: () => `${prefix}-${String(++serial).padStart(4, '0')}`,
-      editingPolicy: { inheritedChangePolicy: 'apply', sharedWallDrag },
+      editingPolicy,
     });
 }
 
-/** A plan in an open entry: drags go into it, as on the page, until `save`. */
-function planOn(session, { floorId, open, prefix, turned, doorIds, sharedWallDrag }) {
+const openingsOf = (wall) => [
+  ...(wall.doors || []).map((door) => ({ ...door, kind: 'door' })),
+  ...(wall.windows || []).map((window) => ({ ...window, kind: 'window' })),
+];
+
+/** Every door's and window's id, kind, middle and wall. */
+export const openingPlaces = (floor, turned) =>
+  floor.walls.flatMap((wall) =>
+    openingsOf(wall).map(({ id, kind, segmentId, offset, width }) => {
+      const { start, end } = wall.segments.find((entry) => entry.id === segmentId);
+      const t = (offset + width / 2) / far(start, end);
+      const middle = { x: start.x + t * (end.x - start.x), y: start.y + t * (end.y - start.y) };
+      return { id, kind, at: turned.back(middle), wall: wall.autoLabel };
+    })
+  );
+
+/**
+ * A plan in an open entry: drags go into it, as on the page, until `save`. With `answer`, a question
+ * gets it, or the first answer it offers, and the result says which ones it `asked` for.
+ */
+function planOn(session, shared) {
+  const { floorId, open, prefix, turned, doorIds, sessionOptions, answer } = shared;
   const { to } = turned;
   session.beginScope({ id: 'entry' });
   // Read once between two changes: a session copies the plan it gives and the one it gets.
@@ -97,7 +119,12 @@ function planOn(session, { floorId, open, prefix, turned, doorIds, sharedWallDra
     wallAt: (index, at) => floor().walls.find((wall) => wall.id === faceAt(index, at).wallId),
     apply(operation) {
       snapshot = null;
-      return session.apply({ floorId, ...operation }, ENTRY);
+      const result = session.apply({ floorId, ...operation }, ENTRY);
+      if (result.status !== 'pending' || !answer) return result;
+      const { requestId, buttons } = result.uiOperations[0].params;
+      const offered = buttons.map(({ id }) => id).filter((id) => id !== 'cancel');
+      const value = offered.includes(answer) ? answer : offered[0];
+      return { ...session.resolveUIRequest(requestId, { value }), asked: offered.join('/') };
     },
     validate: () => session.validate(),
     /** Save, and the plan opened again. */
@@ -110,9 +137,8 @@ function planOn(session, { floorId, open, prefix, turned, doorIds, sharedWallDra
     /** The plan as it stands, saved and opened again on its own; this one stays as it is. */
     copy() {
       const next = `${prefix}c`;
-      const openCopy = openSession(next, sharedWallDrag);
-      const options = { floorId, open: openCopy, prefix: next, turned, doorIds, sharedWallDrag };
-      return planOn(openCopy(read()), options);
+      const openCopy = sessions(next, sessionOptions);
+      return planOn(openCopy(read()), { ...shared, open: openCopy, prefix: next });
     },
     cornerCommand(index, [x, y], [dx, dy]) {
       const room = floor().rooms[index];
@@ -148,20 +174,34 @@ function planOn(session, { floorId, open, prefix, turned, doorIds, sharedWallDra
         const { x, y } = turned.back(vertex);
         return [round(x), round(y)];
       }),
-    /** Every door's id, middle and wall. */
-    doorPlaces: () =>
-      floor().walls.flatMap((wall) =>
-        (wall.doors || []).map((door) => {
-          const { start, end } = wall.segments.find((entry) => entry.id === door.segmentId);
-          const t = (door.offset + door.width / 2) / far(start, end);
-          const middle = { x: start.x + t * (end.x - start.x), y: start.y + t * (end.y - start.y) };
-          return { id: door.id, at: turned.back(middle), wall: wall.autoLabel };
-        })
-      ),
+    openings: () => openingPlaces(floor(), turned),
     doors() {
-      return this.doorPlaces().map(({ at }) => [round(at.x), round(at.y)]);
+      return this.openings().map(({ at }) => [round(at.x), round(at.y)]);
     },
   };
+}
+
+/**
+ * A plan saved elsewhere, in an open entry, as drawn.
+ * @param {Object} options
+ * @param {Object} options.snapshot
+ * @param {Object} options.properties the session's
+ * @param {Object} options.editingPolicy
+ * @param {string} options.answer to every question that offers it; the first one offered to others
+ */
+export function openSnapshot({ snapshot, properties, editingPolicy, answer }) {
+  const [floor] = snapshot.floors;
+  const sessionOptions = { properties, editingPolicy };
+  const open = sessions('id', sessionOptions);
+  return planOn(open(snapshot), {
+    floorId: floor.id,
+    open,
+    prefix: 'id',
+    turned: planTurn(),
+    doorIds: floor.walls.flatMap(openingsOf).map(({ id }) => id),
+    sessionOptions,
+    answer,
+  });
 }
 
 /**
@@ -197,7 +237,8 @@ export function layout({
   height,
 }) {
   const turned = planTurn({ turn, width, height });
-  const open = openSession('id', sharedWallDrag);
+  const sessionOptions = { editingPolicy: { inheritedChangePolicy: 'apply', sharedWallDrag } };
+  const open = sessions('id', sessionOptions);
   const session = open();
   const must = (result, told) => {
     assert.equal(result.status, 'applied', `${told} ${JSON.stringify(result.issues)}`);
@@ -234,8 +275,7 @@ export function layout({
     const door = { kind: 'door', offset, width: doorWidth, height: 2 };
     return apply({ type: 'create_opening', floorId, wallId: wall.id, ...door }).created.id;
   });
-  const options = { floorId, open, prefix: 'id', turned, doorIds, sharedWallDrag };
-  const plan = planOn(session, options);
+  const plan = planOn(session, { floorId, open, prefix: 'id', turned, doorIds, sessionOptions });
   for (const [index, at, value] of own) must(plan.thickness(index, at, value), `thickness ${at}`);
   for (const [index, at, given] of answers)
     for (const [property, value] of Object.entries(given))

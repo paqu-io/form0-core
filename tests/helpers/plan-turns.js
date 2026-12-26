@@ -22,7 +22,7 @@ const TURNS = {
 const point = ([x, y]) => ({ x: +x.toFixed(9), y: +y.toFixed(9) });
 
 /** `to`: a place as drawn, on the page; `back`: a place on the page, as drawn. */
-export function planTurn({ turn = 'asDrawn', width, height }) {
+export function planTurn({ turn = 'asDrawn', width, height } = {}) {
   const { to, back, flipped = false } = TURNS[turn];
   return {
     flipped,
