@@ -54,11 +54,10 @@ export function freeMoveKey(canvas, event) {
   const last = canvas.lastPointerEvent;
   if (!last) return true;
   const redone = {
-    clientX: last.clientX,
-    clientY: last.clientY,
     pointerId: last.pointerId,
     pointerType: last.pointerType,
-    buttons: last.buttons,
+    x: last.x,
+    y: last.y,
     shiftKey: event.shiftKey,
     altKey: event.altKey,
   };

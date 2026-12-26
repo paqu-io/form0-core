@@ -1,11 +1,12 @@
 /**
- * What draws and measures the plan canvas, shared by the web's and mobile's: drawing on a 2D
- * context, lengths, picks and placement, typed lengths, plan questions, and the plan's words. No
- * DOM and no React. For form0's own packages: unlike `form0-core/building-plan`, its names may
- * change in any version.
+ * The plan canvas, shared by the web's and mobile's: `PlanView` (`view/plan-view.js`), which draws a
+ * plan and edits it with a pointer, and what it is made of: drawing on a 2D context, lengths, picks
+ * and placement, typed lengths, plan questions, and the plan's words. No DOM and no React. For
+ * form0's own packages: unlike `form0-core/building-plan`, its names may change in any version.
  *
- * Much of it works on a canvas object, which holds the plan's view and state. What it needs from
- * the screen around it, it asks that object for (the web's: form0-react's `plan-page.js`):
+ * Much of it works on a canvas object, the `PlanView`, which holds the plan's view and state. What it
+ * needs from the screen around it, it asks that object for (the web's: form0-react's
+ * `plan-page.js`):
  * - `tell(name, detail)`: something to show beside the drawing. It needs no answer, and comes only
  *   when it changed; a null detail: gone. Places are screen pixels from the canvas's top left.
  *   - `lengthEdit`: the field a length is typed in, `{ key, text, status, imperial, x, y }`, with
@@ -18,6 +19,7 @@
  * - `nextFrame(callback)`, `cancelFrame(id)` and `lessMotion()`: frames for a view that glides
  *   (`callback` gets the time in milliseconds), and whether it moves at once instead.
  */
+export { PlanView } from './view/plan-view.js';
 export { ADD_NEEDS, waitingCommands, addPlanElement } from './add-elements.js';
 export {
   snapBeamEnd,

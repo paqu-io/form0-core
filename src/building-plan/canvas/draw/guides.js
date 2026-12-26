@@ -1,7 +1,7 @@
 import { COLUMN_GRIP_RADIUS, WALL_GRIP_RADIUS } from './handles.js';
 
 /**
- * The pulls' guides (moved from the legacy canvas, 2026-11-23): dashed lines from what a pull
+ * The pulls' guides (2026-11-23): dashed lines from what a pull
  * lined up with; a ring on a point of the floor below that a pull took (F3, U7). A pull that
  * places the whole element over the floor below (U6: a column over a column below, a wall
  * stacked on a wall below) names the grip it goes around (`grip`): its ring stands just outside

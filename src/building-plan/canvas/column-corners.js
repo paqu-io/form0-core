@@ -8,8 +8,8 @@ import { columnResizeLengths } from './element-lengths.js';
  * elements (an entry's canvas that edits, the Select tool). A drag keeps the corner across: core
  * places the dragged corner (`getColumnCornerPlacement`: whole centimetres of size, a face it comes
  * near, where the column would stop, a step at least), the column previews its new size, and the
- * release applies `resize_column`, one undo step. The legacy canvas holds `columnCornerState` and
- * wires these in; mobile follows in step 5.
+ * release applies `resize_column`, one undo step. The plan view holds `columnCornerState` and
+ * wires these in.
  */
 
 /** Under this on screen, either way, a column shows no corner handles (T7). */

@@ -1,5 +1,5 @@
 /**
- * The selection a plan canvas shows besides its own presses (moved out of the legacy canvas):
+ * The selection a plan canvas shows besides its own presses:
  * the entry's own element and a hovered list row's (`highlight`), and, on a locked canvas (a
  * view-only entry, a read-only record), the element a click picked (`pick`, decided 2026-11-26):
  * a click selects there as in a room's entry, nothing moving; a click on nothing goes back to the

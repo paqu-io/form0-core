@@ -58,6 +58,8 @@ const TEXT = {
   'plan.window.doubleHinge': 'A double casement hinges on both sides',
   'plan.floor.add': 'Add floor',
   'plan.floor.none': 'No floors yet',
+  // Over the empty canvas until the plan has a floor.
+  'plan.floor.addFirst': 'Add a floor to enable the canvas tools',
   'plan.floor.tabs': 'Floors',
   // The floor drawn under the one shown (F2), named after the floor tabs.
   'plan.floor.below': '{floor} below',

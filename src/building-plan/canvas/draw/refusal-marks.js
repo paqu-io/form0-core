@@ -3,8 +3,8 @@
  * element, and an outline around the elements the refusal names (the element in the way).
  *
  * Core keeps the last allowed preview while a drag goes on, so the refused geometry exists only
- * in the canvas's own drag state. These helpers read it, and the elements, from the legacy canvas
- * (`plan`); they draw nothing themselves except in `drawRefusalMarks`.
+ * in the canvas's own drag state. These helpers read it, and the elements, from the plan
+ * view (`plan`); they draw nothing themselves except in `drawRefusalMarks`.
  */
 import { planIssueTargets } from '../plan-messages.js';
 

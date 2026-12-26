@@ -4,7 +4,7 @@ import { FULL, HALF, OUT, levelTheme } from './scope-levels.js';
  * The walls' footprints: the solid cut of each physical wall, and a dashed line on the axis of a
  * wall whose thickness is unknown. Drawn by scope level (1e, V1), faded first, then half, then
  * full, so a wall the room in scope shares with a faded room shows at the stronger level.
- * Opaque fills compose the junctions without double-stroked seams. Moved from the legacy canvas.
+ * Opaque fills compose the junctions without double-stroked seams.
  * @param {CanvasRenderingContext2D} ctx
  * @param {Array<{ id: string, polygons: Array<Array<{ x: number, y: number }>>,
  *   schematicSegments?: Array<{ points: Array<{ x: number, y: number }> }> }>} footprints
