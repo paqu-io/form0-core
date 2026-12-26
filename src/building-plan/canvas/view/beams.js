@@ -22,6 +22,7 @@ import {
   OPENING_HANDLE_RADIUS,
   OPENING_HIT_TOLERANCE,
 } from './sizes.js';
+import { litWallId, selectedId } from '../selected.js';
 
 export const BEAMS_METHODS = {
   /** A beam's end under `point` (`onlyId`: that beam's only). */
@@ -113,7 +114,7 @@ export const BEAMS_METHODS = {
 
   /** Room beams show while Show › Beams is on (D1b); the selected one always. */
   roomBeamShown(beam) {
-    return this.layers?.beams !== false || beam.id === this.selectedBeamId;
+    return this.layers?.beams !== false || beam.id === selectedId(this, 'beams');
   },
 
   drawBeam(beam) {
@@ -121,7 +122,7 @@ export const BEAMS_METHODS = {
     const info = this.getBeamRenderInfo(beam);
     if (!info) return;
     const ctx = this.ctx;
-    const isSelected = this.selectedBeamId === beam.id;
+    const isSelected = selectedId(this, 'beams') === beam.id;
     const tones = levelTheme(this.planTheme, this.levelOf('beams', beam));
     ctx.save();
     drawBeamSymbol(ctx, info.startPoint, info.endPoint, info.widthPx, {
@@ -221,8 +222,8 @@ export const BEAMS_METHODS = {
       wallBeams: this.wallBeams,
       walls: this.walls,
       layers: this.layers,
-      selectedWallId: this.selectedWallId,
-      selectedWallBeamId: this.selectedWallBeamId || this.focusedWallBeamId(),
+      selectedWallId: litWallId(this),
+      selectedWallBeamId: selectedId(this, 'wallBeams') || this.focusedWallBeamId(),
       problemIds,
       levelOf: (collection, entry) => this.levelOf(collection, entry),
     });

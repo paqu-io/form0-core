@@ -13,6 +13,7 @@ import {
   pointToSegmentDistance,
   projectScalarToSegment,
 } from './shapes.js';
+import { selectedId, shownEntry } from '../selected.js';
 
 // Handle sizes and hit distances are screen pixels: `px()` turns them into canvas units, so they
 // keep their size at any zoom.
@@ -135,17 +136,10 @@ export const WALL_PICKING_METHODS = {
    * any way (four arrows).
    */
   wallGrip() {
-    if (this.mode !== MODE_SELECT || this.readOnly || !this.selectedWallId) return null;
-    // Only for the wall itself: an opening, column or beam selected on it keeps its own handles.
-    if (
-      this.selectedDoorId ||
-      this.selectedWindowId ||
-      this.selectedColumnId ||
-      this.selectedBeamId
-    )
-      return null;
+    // Only for the wall itself: a door or window selected on it keeps its own handles.
+    if (this.mode !== MODE_SELECT || this.readOnly || !selectedId(this, 'walls')) return null;
     if (!getCapabilities(this.controller).canMoveStructural) return null;
-    const wall = this.walls.find((entry) => entry.id === this.selectedWallId);
+    const wall = shownEntry(this, this.selection);
     if (!wall || wall.isDimmed) return null;
     const points =
       wall.axisPoints?.length >= 2 ? wall.axisPoints : this.getRenderedWallPoints(wall);

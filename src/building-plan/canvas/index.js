@@ -31,7 +31,6 @@ export {
 export { resizeCursor, hoverCursor, dragCursor } from './canvas-cursors.js';
 export {
   picksOn,
-  HIGHLIGHT_FIELDS,
   lockedPress,
   lockedCursor,
   releaseLockedPress,

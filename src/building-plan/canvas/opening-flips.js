@@ -8,6 +8,7 @@
  * (`canvas.tell('openingFlips', …)`, null when they go), when that changed; core flips (`flipDoor`,
  * `flipWindow`: stored terms, the same from either room).
  */
+import { shownEntry } from './selected.js';
 
 /** Screen pixels from the wall's face (⇄) or the opening's end (⇅) to a button's centre. */
 const GAP = 26;
@@ -34,14 +35,12 @@ export function canFlipOpenings(canvas) {
 /** The selected door or window, with its kind, when its buttons show. */
 function flippable(canvas) {
   if (!canFlipOpenings(canvas)) return null;
-  const [kind, list, id] = canvas.selectedDoorId
-    ? ['door', canvas.doors, canvas.selectedDoorId]
-    : ['window', canvas.windows, canvas.selectedWindowId];
-  if (!id) return null;
+  const kind = { doors: 'door', windows: 'window' }[canvas.selection?.collection];
+  if (!kind) return null;
   // A window's only while windows' swings show (`FormRenderer`'s `buildingPlanWindowSwing`).
   if (kind === 'window' && (canvas.windowSwing !== true || !canvas.controller.flipWindow))
     return null;
-  const opening = (list || []).find((entry) => entry.id === id);
+  const opening = shownEntry(canvas, canvas.selection);
   return opening?.swing && !opening.isDimmed ? { kind, opening } : null;
 }
 

@@ -22,6 +22,7 @@ import {
   MODE_DRAW_WINDOW,
   MODE_SELECT,
 } from './modes.js';
+import { selectedId, selectedRoom } from '../selected.js';
 
 export const TOOL_GESTURES_METHODS = {
   async handleMouseDown(event) {
@@ -47,7 +48,7 @@ export const TOOL_GESTURES_METHODS = {
     const caps = getCapabilities(this.controller);
     const point = this.getCanvasPoint(event);
     // A wall beam selected from a problem stays until the next press (D1c).
-    this.selectedWallBeamId = null;
+    if (selectedId(this, 'wallBeams')) this.selection = selectedRoom(this);
     if (this.mode === 'pin') {
       this.pendingFocus = null;
       this.pinTarget = this.cutAllowed()
@@ -85,7 +86,8 @@ export const TOOL_GESTURES_METHODS = {
       if (this.pressColumnCorner(point) || this.pressRoomCorner(point)) return;
       if (this.pressWallHandle(point, caps) || this.pressWallGrip(point)) return;
       // The selected beam's ends come before columns (3a): an end resting on a column's centre.
-      const selectedEnd = this.selectedBeamId && this.findBeamHandle(point, this.selectedBeamId);
+      const beamId = selectedId(this, 'beams');
+      const selectedEnd = beamId && this.findBeamHandle(point, beamId);
       if (!selectedEnd && this.pressColumn(point, caps)) return;
       if (this.pressBeam(point, caps, selectedEnd) || this.pressOpening(point, caps)) return;
     }

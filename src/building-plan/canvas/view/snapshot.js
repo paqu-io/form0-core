@@ -3,6 +3,7 @@
  * selection that still exists.
  */
 import { OPENING_STEP_M } from '../opening-snap.js';
+import { firstShown, primaryRoom, selectionTrail } from '../selected.js';
 
 export const SNAPSHOT_METHODS = {
   subscribeToController() {
@@ -10,6 +11,7 @@ export const SNAPSHOT_METHODS = {
     this.unsubscribe = this.controller.subscribe((snapshot) => {
       const prevActiveFloor = this.activeFloorIndex;
       const prevFloorCount = this.floors ? this.floors.length : 0;
+      const trail = selectionTrail(this);
 
       this.rooms = snapshot.rooms || [];
       this.walls = snapshot.walls || [];
@@ -47,58 +49,15 @@ export const SNAPSHOT_METHODS = {
           };
       }
 
-      // Auto-select a primary room (preferring non-dimmed) when none is selected; none while a
-      // question sets the selection aside (G34).
-      if (
-        !this.questionView &&
-        !this.selectedRoomId &&
-        Array.isArray(this.rooms) &&
-        this.rooms.length > 0
-      ) {
-        const primary = this.rooms.find((room) => room && !room.isDimmed) || this.rooms[0];
-        if (primary) {
-          this.selectedRoomId = primary.id;
-        }
-      }
-
+      // The selection follows the plan: an element that is gone leaves its wall selected, or its
+      // room; with none, a room is (a question sets the selection aside, G34); a floor switch
+      // clears it.
       if (prevActiveFloor !== this.activeFloorIndex || prevFloorCount !== this.floors.length) {
-        this.selectedRoomId = null;
-        this.selectedWallId = null;
+        this.selection = null;
         this.wallDragState = null;
-        this.selectedDoorId = null;
-        this.selectedWindowId = null;
         this.openingDragState = null;
-      } else {
-        if (this.selectedRoomId && !this.rooms.find((room) => room.id === this.selectedRoomId)) {
-          this.selectedRoomId = null;
-        }
-        if (this.selectedWallId && !this.walls.find((wall) => wall.id === this.selectedWallId)) {
-          this.selectedWallId = null;
-        }
-        if (this.selectedDoorId && !this.doors.find((door) => door.id === this.selectedDoorId)) {
-          this.selectedDoorId = null;
-        }
-        if (
-          this.selectedWindowId &&
-          !this.windows.find((window) => window.id === this.selectedWindowId)
-        ) {
-          this.selectedWindowId = null;
-        }
-        if (
-          this.selectedColumnId &&
-          !this.columns.find((column) => column.id === this.selectedColumnId)
-        ) {
-          this.selectedColumnId = null;
-        }
-        if (this.selectedBeamId && !this.beams.find((beam) => beam.id === this.selectedBeamId)) {
-          this.selectedBeamId = null;
-        }
-        if (
-          this.selectedWallBeamId &&
-          !this.wallBeams.find((entry) => entry.id === this.selectedWallBeamId)
-        )
-          this.selectedWallBeamId = null;
-      }
+      } else if (this.selection) this.selection = firstShown(this, trail);
+      else if (!this.questionView) this.selection = primaryRoom(this);
 
       this.applyHighlight();
       if (this.fitPending && this.fitToContent({ render: false })) this.fitPending = false;
@@ -134,8 +93,7 @@ export const SNAPSHOT_METHODS = {
     if (index === this.activeFloorIndex) {
       return;
     }
-    this.selectedRoomId = null;
-    this.selectedWallId = null;
+    this.selection = null;
     this.wallDragState = null;
     this.dismissMessages();
     this.activeFloorIndex = index;

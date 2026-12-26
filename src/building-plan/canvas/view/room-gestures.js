@@ -12,8 +12,7 @@ export const ROOM_GESTURES_METHODS = {
     const corner = this.cornerAt(point);
     if (corner) {
       this.cornerDragState = { ...corner, pointerStart: point, moved: false };
-      this.selectedRoomId = corner.roomId;
-      this.selectedWallId = null;
+      this.selection = { collection: 'rooms', id: corner.roomId };
       this.pendingFocus = () => this.controller.focusRoom(corner.roomId);
       this.render();
       return true;
@@ -30,16 +29,12 @@ export const ROOM_GESTURES_METHODS = {
       // In the room's own entry, a click on its floor puts the insertion mark there (3b), so
       // an element selected before (a wall a door would go in) is no longer.
       if (this.controller?.scope?.roomId === room.id) {
-        this.selectedWallId = this.selectedDoorId = this.selectedWindowId = null;
-        this.selectedColumnId = this.selectedBeamId = null;
+        this.selection = { collection: 'rooms', id: room.id };
         this.render();
       }
       return;
     }
-    this.selectedRoomId = room.id;
-    this.selectedWallId = null;
-    this.selectedDoorId = null;
-    this.selectedWindowId = null;
+    this.selection = { collection: 'rooms', id: room.id };
     this.dragState = {
       type: 'move',
       roomId: room.id,
@@ -160,7 +155,7 @@ export const ROOM_GESTURES_METHODS = {
         height: Math.max(0.001, rect.height),
       };
       const created = await this.controller?.createRoom(snapped);
-      if (created) this.selectedRoomId = created.id;
+      if (created) this.selection = { collection: 'rooms', id: created.id };
     }
 
     this.updateCursor();

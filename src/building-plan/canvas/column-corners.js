@@ -1,5 +1,6 @@
 import { HANDLE_RADIUS } from './draw/handles.js';
 import { columnResizeLengths } from './element-lengths.js';
+import { selectedId } from './selected.js';
 
 /**
  * A selected column's corner handles (step 4, 4f, T7, C1 to C6; 2026-12-01): one at each corner,
@@ -36,7 +37,7 @@ const columnOf = (canvas, id) => (canvas.columns || []).find((entry) => entry.id
  * @param {object} canvas the plan canvas
  */
 export function columnCornerHandles(canvas) {
-  const column = canvas.selectedColumnId && columnOf(canvas, canvas.selectedColumnId);
+  const column = columnOf(canvas, selectedId(canvas, 'columns'));
   const rect = column?._renderRect;
   if (!rect || column.rotation || column.isDimmed) return [];
   if (typeof canvas.controller?.getColumnCornerPlacement !== 'function') return [];

@@ -17,21 +17,21 @@ import {
   MIN_OPENING_RATIO,
   OPENING_HANDLE_RADIUS,
 } from './sizes.js';
+import { shownEntry } from '../selected.js';
 
 // An opening is hit anywhere on its band through the wall, or this close to it.
 const OPENING_REACH = 6;
 
 export const OPENING_EDITS_METHODS = {
+  /** The selected door or window, tried before the others under a press: a list of it, or empty. */
+  selectedOpening() {
+    const type = { doors: 'door', windows: 'window' }[this.selection?.collection];
+    const opening = type && shownEntry(this, this.selection);
+    return opening && !opening.isDimmed ? [{ type, opening }] : [];
+  },
+
   findOpeningHandle(point) {
-    const priority = [];
-    if (this.selectedDoorId) {
-      const door = this.getOpeningById('door', this.selectedDoorId);
-      if (door && !door.isDimmed) priority.push({ type: 'door', opening: door });
-    }
-    if (this.selectedWindowId) {
-      const window = this.getOpeningById('window', this.selectedWindowId);
-      if (window && !window.isDimmed) priority.push({ type: 'window', opening: window });
-    }
+    const priority = this.selectedOpening();
     this.doors.forEach((door) => {
       if (door?.isDimmed) return;
       if (!priority.find((entry) => entry.opening.id === door.id)) {
@@ -70,15 +70,7 @@ export const OPENING_EDITS_METHODS = {
   },
 
   findOpeningNearPoint(point) {
-    const candidates = [];
-    if (this.selectedDoorId) {
-      const door = this.getOpeningById('door', this.selectedDoorId);
-      if (door && !door.isDimmed) candidates.push({ type: 'door', opening: door });
-    }
-    if (this.selectedWindowId) {
-      const window = this.getOpeningById('window', this.selectedWindowId);
-      if (window && !window.isDimmed) candidates.push({ type: 'window', opening: window });
-    }
+    const candidates = this.selectedOpening();
     this.doors.forEach((door) => {
       if (door?.isDimmed) return;
       if (!candidates.find((entry) => entry.opening.id === door.id)) {
@@ -161,11 +153,7 @@ export const OPENING_EDITS_METHODS = {
         endRatio,
         width,
       });
-      if (result) {
-        this.selectedDoorId = result.id;
-        this.selectedWindowId = null;
-        this.selectedWallId = wall.id;
-      }
+      if (result) this.selection = { collection: 'doors', id: result.id };
       return result;
     }
 
@@ -180,11 +168,7 @@ export const OPENING_EDITS_METHODS = {
         endRatio,
         width,
       });
-      if (result) {
-        this.selectedWindowId = result.id;
-        this.selectedDoorId = null;
-        this.selectedWallId = wall.id;
-      }
+      if (result) this.selection = { collection: 'windows', id: result.id };
       return result;
     }
 

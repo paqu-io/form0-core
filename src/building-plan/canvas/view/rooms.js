@@ -5,6 +5,7 @@ import { buildingPlanFittedLabel } from '../../label-placement.js';
 import { clipOutside } from '../draw/plaster-bands.js';
 import { levelTheme, OUT } from '../draw/scope-levels.js';
 import { pointInRect, pointInRoom } from './shapes.js';
+import { selectedRoomId } from '../selected.js';
 
 export const ROOMS_METHODS = {
   findRoomAtPoint(point) {
@@ -45,7 +46,7 @@ export const ROOMS_METHODS = {
     // While another element is marked (a wall, a door…), its room doesn't draw as selected, so
     // the mark stands out.
     const marksElement = Boolean(this.highlight && this.highlight.collection !== 'rooms');
-    const isSelected = this.selectedRoomId === room.id && !marksElement;
+    const isSelected = selectedRoomId(this) === room.id && !marksElement;
     const level = this.levelOf('rooms', room);
     const faded = level === OUT;
 

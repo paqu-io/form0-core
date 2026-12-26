@@ -1,5 +1,6 @@
 import { placeBuildingPlanColumn, placeBuildingPlanOpening } from '../element-placement.js';
 import { currentMark } from './insertion-mark.js';
+import { litWallId, shownEntry } from './selected.js';
 
 /**
  * "Add door", "Add window" and "Add column" (3b of the building plan UI round, 2026-11-20):
@@ -35,7 +36,7 @@ const NO_ROOM = Object.freeze({
 
 /** The selected wall when it belongs to the room in scope, else null. */
 function selectedWall(plan, roomId) {
-  const wall = (plan.walls || []).find((entry) => entry.id === plan.selectedWallId);
+  const wall = shownEntry(plan, { collection: 'walls', id: litWallId(plan) });
   return wall && wall.roomId === roomId ? wall : null;
 }
 

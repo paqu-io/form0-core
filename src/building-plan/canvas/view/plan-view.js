@@ -104,13 +104,8 @@ export class PlanView {
     this.floors = [];
     this.activeFloorIndex = 0;
     this.hasFloors = false;
-    this.selectedRoomId = null;
-    this.selectedWallId = null;
-    this.selectedDoorId = null;
-    this.selectedWindowId = null;
-    this.selectedColumnId = null;
-    this.selectedBeamId = null;
-    this.selectedWallBeamId = null;
+    // The one element selected, { collection, id } (`selected.js`), or null.
+    this.selection = null;
 
     this.dragState = null;
     this.wallDragState = null;

@@ -10,6 +10,7 @@ import { pickWall } from '../wall-pick.js';
 import { cornerKey } from './corners.js';
 import { FADED_HOVER, getCapabilities, MODE_SELECT } from './modes.js';
 import { distance } from './shapes.js';
+import { selectedId } from '../selected.js';
 
 // Hovers that draw what is under the pointer hot: handles fill, grips tint (3-H1).
 const HOT_HOVERS = new Set([
@@ -67,7 +68,8 @@ export const HOVER_METHODS = {
     const badge = this.findPinBadge(point);
     if (badge) return { type: 'pin', wallId: badge.wallId, badge };
     // The selected beam's ends come before columns (3a): an end resting on a column's centre.
-    const selectedEnd = this.selectedBeamId && this.findBeamHandle(point, this.selectedBeamId);
+    const beamId = selectedId(this, 'beams');
+    const selectedEnd = beamId && this.findBeamHandle(point, beamId);
     const columnHit = selectedEnd ? null : this.findColumnHit(point);
     if (columnHit) {
       const { column } = columnHit;

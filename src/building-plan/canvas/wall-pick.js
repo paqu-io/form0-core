@@ -7,6 +7,7 @@
  */
 
 import { offLine } from './insertion-mark.js';
+import { litWallId } from './selected.js';
 
 /** This close to its row (metres), a point still lies on it. */
 const ON_ROW_M = 0.0005;
@@ -39,7 +40,8 @@ export const pickWall = (canvas, point, roomId = null) =>
  */
 export function handleWalls(canvas, point) {
   const walls = canvas.walls || [];
-  const selected = walls.find((wall) => wall.id === canvas.selectedWallId);
+  const lit = litWallId(canvas);
+  const selected = walls.find((wall) => wall.id === lit);
   const picked = pickWall(canvas, point)?.wall;
   const rest = picked ? [picked] : walls;
   return [...(selected ? [selected] : []), ...rest.filter((wall) => wall !== selected)];

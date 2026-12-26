@@ -35,11 +35,7 @@ export const COLUMN_GESTURES_METHODS = {
         return true;
       }
       const { column } = columnHit;
-      this.selectedColumnId = column.id;
-      this.selectedBeamId = null;
-      this.selectedWallId = null;
-      this.selectedDoorId = null;
-      this.selectedWindowId = null;
+      this.selection = { collection: 'columns', id: column.id };
       const center = column._renderCenter || { x: point.x, y: point.y };
       this.columnDragState = {
         columnId: column.id,
@@ -137,13 +133,7 @@ export const COLUMN_GESTURES_METHODS = {
       height: DEFAULT_COLUMN_HEIGHT_M,
       vertical: DEFAULT_COLUMN_VERTICAL_HEIGHT_M,
     });
-    if (created) {
-      this.selectedColumnId = created.id;
-      this.selectedBeamId = null;
-      this.selectedWallId = null;
-      this.selectedDoorId = null;
-      this.selectedWindowId = null;
-    }
+    if (created) this.selection = { collection: 'columns', id: created.id };
     this.render();
   },
 };

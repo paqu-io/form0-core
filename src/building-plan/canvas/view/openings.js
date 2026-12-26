@@ -5,6 +5,7 @@ import { drawCapsule, drawHandle } from '../draw/handles.js';
 import { levelTheme } from '../draw/scope-levels.js';
 import { drawDoorSymbol, drawWindowSymbol } from '../draw/symbols.js';
 import { clamp, distance, getSegmentPoints, lengthToMeters } from './shapes.js';
+import { selectedId, selectedRoomId } from '../selected.js';
 
 const DOOR_LINE_WIDTH = 6;
 const WINDOW_LINE_WIDTH = 6;
@@ -105,13 +106,13 @@ export const OPENINGS_METHODS = {
       for (const opening of collection) {
         const key = opening.subjectId || opening.id;
         const previous = chosen.get(key);
-        const selected = type === 'door' ? this.selectedDoorId : this.selectedWindowId;
+        const selected = selectedId(this, `${type}s`);
         if (
           !previous ||
           opening.id === selected ||
           (previous.id !== selected &&
             (previous.isDimmed ||
-              opening.roomId === (this.controller?.getActiveRoomId?.() || this.selectedRoomId)))
+              opening.roomId === (this.controller?.getActiveRoomId?.() || selectedRoomId(this))))
         )
           chosen.set(key, opening);
       }
@@ -135,9 +136,7 @@ export const OPENINGS_METHODS = {
 
     const ctx = this.ctx;
     const isDoor = type === 'door';
-    const isSelected = isDoor
-      ? this.selectedDoorId === opening.id
-      : this.selectedWindowId === opening.id;
+    const isSelected = selectedId(this, `${type}s`) === opening.id;
     const lineWidth = isDoor ? DOOR_LINE_WIDTH : WINDOW_LINE_WIDTH;
     const isDimmed = Boolean(opening.isDimmed);
 

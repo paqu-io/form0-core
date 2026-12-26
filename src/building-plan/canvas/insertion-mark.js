@@ -4,6 +4,7 @@
  * "Add window" and "Add column" add there. A click elsewhere moves it; a drag, another selection
  * or adding clears it.
  */
+import { litWallId, selectedId, shownEntry } from './selected.js';
 
 /** The mark's step along a wall and in the room: a centimetre, or the snapshot's (an inch, 4c). */
 const STEP_M = 0.01;
@@ -62,10 +63,9 @@ export function markFromClick(plan, point) {
   const roomId = plan.controller?.scope?.roomId;
   if (!roomId || !point || plan.mode !== 'select' || plan.readOnly) return null;
   const step = (plan.lengthStep || STEP_M) * plan.gridSize;
-  if (plan.selectedDoorId || plan.selectedWindowId || plan.selectedColumnId || plan.selectedBeamId)
-    return null;
-  if (plan.selectedWallId) {
-    const wall = (plan.walls || []).find((entry) => entry.id === plan.selectedWallId);
+  if (['doors', 'windows', 'columns', 'beams'].includes(plan.selection?.collection)) return null;
+  if (selectedId(plan, 'walls')) {
+    const wall = shownEntry(plan, plan.selection);
     if (!wall || wall.roomId !== roomId) return null;
     const foot = onLine(plan.getRenderedWallPoints(wall) || [], point, step);
     return foot ? { kind: 'wall', wallId: wall.id, roomId, point: foot } : null;
@@ -103,7 +103,7 @@ export function currentMark(plan) {
   if (!mark) return null;
   if (mark.kind === 'wall') {
     const wall = (plan.walls || []).find((entry) => entry.id === mark.wallId);
-    if (!wall || plan.selectedWallId !== mark.wallId) return null;
+    if (!wall || litWallId(plan) !== mark.wallId) return null;
     const near = ON_WALL_M * (plan.gridSize || 100);
     return offLine(plan.getRenderedWallPoints(wall) || [], mark.point) <= near ? mark : null;
   }

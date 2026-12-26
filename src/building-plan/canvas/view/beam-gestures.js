@@ -21,11 +21,7 @@ export const BEAM_GESTURES_METHODS = {
         return true;
       }
       const { beam, handle } = beamHandleHit;
-      this.selectedBeamId = beam.id;
-      this.selectedColumnId = null;
-      this.selectedWallId = null;
-      this.selectedDoorId = null;
-      this.selectedWindowId = null;
+      this.selection = { collection: 'beams', id: beam.id };
       this.beamDragState = {
         beamId: beam.id,
         mode: handle === 'start' ? 'resize-start' : 'resize-end',
@@ -57,11 +53,7 @@ export const BEAM_GESTURES_METHODS = {
         return true;
       }
       const { beam } = beamHit;
-      this.selectedBeamId = beam.id;
-      this.selectedColumnId = null;
-      this.selectedWallId = null;
-      this.selectedDoorId = null;
-      this.selectedWindowId = null;
+      this.selection = { collection: 'beams', id: beam.id };
       const roomRect = this.getRoomRect(beam.roomId);
       const startPoint = beam._renderStart;
       const endPoint = beam._renderEnd;
@@ -231,13 +223,7 @@ export const BEAM_GESTURES_METHODS = {
           width: DEFAULT_BEAM_WIDTH_M,
           height: DEFAULT_BEAM_HEIGHT_M,
         });
-        if (created) {
-          this.selectedBeamId = created.id;
-          this.selectedColumnId = null;
-          this.selectedDoorId = null;
-          this.selectedWindowId = null;
-          this.selectedWallId = null;
-        }
+        if (created) this.selection = { collection: 'beams', id: created.id };
       }
     }
     this.beamDraft = null;

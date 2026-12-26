@@ -25,6 +25,7 @@ import {
   DEFAULT_DOOR_WIDTH_M,
   DEFAULT_WINDOW_WIDTH_M,
 } from './sizes.js';
+import { primaryRoom, selectedRoom, selectedRoomId } from '../selected.js';
 
 export const TOOLS_METHODS = {
   setMode(mode) {
@@ -57,22 +58,10 @@ export const TOOLS_METHODS = {
     this.mode = mode;
     // Split, Rejoin and Pin act on the wall a click finds: an element left selected would suggest
     // otherwise (4e hand test, 2026-12-01). The room stays, the entry's.
-    if (['split', 'rejoin', 'pin'].includes(mode))
-      this.selectedWallId =
-        this.selectedDoorId =
-        this.selectedWindowId =
-        this.selectedColumnId =
-        this.selectedBeamId =
-        this.selectedWallBeamId =
-          null;
+    if (['split', 'rejoin', 'pin'].includes(mode)) this.selection = selectedRoom(this);
 
     // Ensure a primary room is selected when entering wall mode
-    if (mode === MODE_DRAW_WALL && !this.selectedRoomId && Array.isArray(this.rooms)) {
-      const primary = this.rooms.find((room) => room && !room.isDimmed) || this.rooms[0];
-      if (primary) {
-        this.selectedRoomId = primary.id;
-      }
-    }
+    if (mode === MODE_DRAW_WALL && !selectedRoom(this)) this.selection = primaryRoom(this);
     this.wallDraft = null;
     this.roomDraft = null;
     this.beamDraft = null;
@@ -112,7 +101,7 @@ export const TOOLS_METHODS = {
     if (this.mode === 'split' && this.splitEdit && !this.cutGesture) return;
     const options = {
       roomId: this.controller.scope?.roomId,
-      preferredRoomId: this.controller.getActiveRoomId?.() || this.selectedRoomId,
+      preferredRoomId: this.controller.getActiveRoomId?.() || selectedRoomId(this),
       zoom: this.zoomLevel,
       bypass: Boolean(event.altKey),
     };
@@ -147,16 +136,7 @@ export const TOOLS_METHODS = {
       return;
     }
     if (result.status !== 'added') return;
-    const field = {
-      door: 'selectedDoorId',
-      window: 'selectedWindowId',
-      column: 'selectedColumnId',
-    };
-    const wallId = this.selectedWallId;
-    this.selectedDoorId = this.selectedWindowId = this.selectedColumnId = null;
-    this.selectedBeamId = null;
-    this[field[kind]] = result.id;
-    this.selectedWallId = kind === 'column' ? null : wallId;
+    this.selection = { collection: `${kind}s`, id: result.id };
     this.insertionMark = null;
     this.render();
   },

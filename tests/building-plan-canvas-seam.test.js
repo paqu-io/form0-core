@@ -140,7 +140,7 @@ test("a tooltip's box is from the canvas's top left", () => {
 });
 
 test('a plan question: a drag pans, its pointer held until released; other buttons do nothing', () => {
-  const canvas = planCanvas({ walls: [{ id: 'w' }], selectedWallId: 'w' });
+  const canvas = planCanvas({ walls: [{ id: 'w' }], selection: { collection: 'walls', id: 'w' } });
   const at = (x, y, more) => ({ pointerId: 7, button: 0, x, y, ...more });
   assert.equal(questionPointer(canvas, 'down', at(0, 0)), false);
   openQuestion(canvas);
@@ -159,7 +159,7 @@ test('a plan question: a drag pans, its pointer held until released; other butto
     ['cursor', 'grab'],
   ]);
   closeQuestion(canvas);
-  assert.equal(canvas.selectedWallId, 'w');
+  assert.deepEqual(canvas.selection, { collection: 'walls', id: 'w' });
 });
 
 test('the view glides over frames, stops where it is, and moves at once with less motion', () => {

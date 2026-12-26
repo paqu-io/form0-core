@@ -13,6 +13,7 @@ import { planText } from '../plan-text.js';
 import { plasterLabel } from '../plaster-values.js';
 import { litWallPoints } from '../wall-pick.js';
 import { pointInRoom } from './shapes.js';
+import { litWallId, selectedId } from '../selected.js';
 
 export const WALLS_METHODS = {
   drawPhysicalWalls() {
@@ -42,7 +43,7 @@ export const WALLS_METHODS = {
     // A free wall (its Split portions too) is drawn as a whole when selected (4a-3c): its body
     // outlined, no heavier side, but in its own entry, where its row's side shows, "This side".
     const freeWall = Boolean(wall.sidePoints);
-    const selected = this.selectedWallId === wall.id;
+    const selected = litWallId(this) === wall.id;
     const ownEntry = freeWall && this.focus?.collection === 'walls' && this.focus.id === wall.id;
     const heavy = (selected && !freeWall) || ownEntry;
     // A selected room wall runs on over the caps next to it, up to the room's corner (core's
@@ -74,7 +75,7 @@ export const WALLS_METHODS = {
     if (selected && freeWall) this.drawFreeWallOutline(wall);
     const sideMiddle = ownEntry ? this.drawFreeWallSideLabel(wall, line, start, end) : null;
 
-    if (this.selectedWallId === wall.id && this.showsHandles('canResize', 'canMoveStructural')) {
+    if (selected && this.showsHandles('canResize', 'canMoveStructural')) {
       const style = { theme: this.planTheme, pixel: this.px(1) };
       const ends = extent === line ? [start, end] : [extent[0], extent[extent.length - 1]];
       ends.forEach((point, index) =>
@@ -86,7 +87,7 @@ export const WALLS_METHODS = {
     }
 
     // A selected wall is named, unless one of its openings is the selection.
-    const named = this.selectedWallId === wall.id && !this.selectedDoorId && !this.selectedWindowId;
+    const named = selectedId(this, 'walls') === wall.id;
     if (this.shouldShowLabel('walls') || named) {
       const labelText = wall.displayLabel || wall.label;
       if (labelText && lineStart && lineEnd && named) {

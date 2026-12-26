@@ -8,6 +8,7 @@ import { levelTheme } from '../draw/scope-levels.js';
 import { drawColumnSymbol } from '../draw/symbols.js';
 import { inflateRect, metersToLength, pointInRect } from './shapes.js';
 import { DEFAULT_COLUMN_HEIGHT_M, DEFAULT_COLUMN_WIDTH_M, OPENING_HIT_TOLERANCE } from './sizes.js';
+import { selectedId } from '../selected.js';
 
 export const COLUMNS_METHODS = {
   findColumnHit(point) {
@@ -85,7 +86,7 @@ export const COLUMNS_METHODS = {
     const info = this.getColumnRenderInfo(column);
     if (!info) return;
     const ctx = this.ctx;
-    const isSelected = this.selectedColumnId === column.id;
+    const isSelected = selectedId(this, 'columns') === column.id;
     const tones = levelTheme(this.planTheme, this.levelOf('columns', column));
     ctx.save();
     drawColumnSymbol(ctx, info.rect, {

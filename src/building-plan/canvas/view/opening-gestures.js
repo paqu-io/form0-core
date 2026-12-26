@@ -43,9 +43,7 @@ export const OPENING_GESTURES_METHODS = {
 
   /** Selects an opening and starts dragging it: `handle` is move, start or end. */
   grabOpening({ type, openingId, geometry }, handle, point) {
-    this.selectedDoorId = type === 'door' ? openingId : null;
-    this.selectedWindowId = type === 'door' ? null : openingId;
-    this.selectedWallId = geometry.wall?.id || null;
+    this.selection = { collection: type === 'door' ? 'doors' : 'windows', id: openingId };
     this.openingDragState = {
       type,
       handle,

@@ -143,7 +143,7 @@ test('a column is dragged with plain pointers: one step a frame, one edit at the
   assert.deepEqual(at(), start, 'the plan itself, not yet');
   await view.pointerUp(pointer(to));
   assert.equal(view.held, null);
-  assert.equal(view.selectedColumnId, column.id);
+  assert.deepEqual(view.selection, { collection: 'columns', id: column.id });
   assert.ok(Math.hypot(at().x - to.x, at().y - to.y) < 1e-6, JSON.stringify(at()));
   view.destroy();
   controller.dispose();

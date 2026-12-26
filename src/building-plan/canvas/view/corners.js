@@ -3,6 +3,7 @@
  */
 import { drawHandle, drawPinBadge, quarterAlong } from '../draw/handles.js';
 import { MODE_SELECT } from './modes.js';
+import { selectedRoomId } from '../selected.js';
 
 /** A corner's key among the hot handles (3-H1): its room and its vertex. */
 export function cornerKey(corner) {
@@ -17,7 +18,7 @@ export const CORNERS_METHODS = {
       preferredRoomId:
         this.controller.getActiveRoomId?.() ||
         this.controller.preferredRoomId ||
-        this.selectedRoomId,
+        selectedRoomId(this),
       zoom: this.zoomLevel,
     });
   },
@@ -29,7 +30,7 @@ export const CORNERS_METHODS = {
       this.controller.scope?.roomId ||
       this.controller.getActiveRoomId?.() ||
       this.controller.preferredRoomId ||
-      this.selectedRoomId;
+      selectedRoomId(this);
     const ctx = this.ctx;
     const style = { theme: this.planTheme, pixel: this.px(1) };
     // Corners and a free wall's split points take the handle every dragged point has (3-H1).

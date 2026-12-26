@@ -4,6 +4,7 @@
 import { releasedAsClick, startLineDraw } from '../draw-typing.js';
 import { movePoint } from '../move-one-way.js';
 import { clonePoints, distance, roundPoints, roundPointValues } from './shapes.js';
+import { selectedRoom, selectedRoomId } from '../selected.js';
 
 export const WALL_GESTURES_METHODS = {
   /** A press on a selected wall's end: its drag starts. True when it took the press. */
@@ -17,10 +18,7 @@ export const WALL_GESTURES_METHODS = {
         wall.previewPoints && wall.previewPoints.length > 0
           ? clonePoints(wall.previewPoints)
           : clonePoints(wall.points);
-      this.selectedRoomId = wall.roomId;
-      this.selectedWallId = wall.id;
-      this.selectedDoorId = null;
-      this.selectedWindowId = null;
+      this.selection = { collection: 'walls', id: wall.id };
       this.wallDragState = {
         type: 'resize',
         wallId: wall.id,
@@ -64,13 +62,7 @@ export const WALL_GESTURES_METHODS = {
       wall.previewPoints && wall.previewPoints.length > 0
         ? clonePoints(wall.previewPoints)
         : clonePoints(wall.points);
-    this.selectedRoomId = wall.roomId;
-    this.selectedWallId = wall.id;
-    // The wall becomes the selection (an opening, column or beam selected before is not).
-    this.selectedDoorId = null;
-    this.selectedWindowId = null;
-    this.selectedColumnId = null;
-    this.selectedBeamId = null;
+    this.selection = { collection: 'walls', id: wall.id };
     this.wallDragState = {
       type: 'move',
       wallId: wall.id,
@@ -208,16 +200,12 @@ export const WALL_GESTURES_METHODS = {
   /** The wall tool's press: the first end. */
   startWallDraft(point, caps) {
     if (!caps.canDrawWall) return;
-    if (!this.selectedRoomId) {
-      const hitRoom = this.findRoomAtPoint(point);
-      if (hitRoom) {
-        this.selectedRoomId = hitRoom.id;
-      } else {
-        return;
-      }
-    }
     const room = this.findRoomAtPoint(point);
-    if (!room || room.id !== this.selectedRoomId) {
+    if (!selectedRoom(this)) {
+      if (!room) return;
+      this.selection = { collection: 'rooms', id: room.id };
+    }
+    if (!room || room.id !== selectedRoomId(this)) {
       this.wallDraft = null;
       return;
     }
@@ -245,7 +233,7 @@ export const WALL_GESTURES_METHODS = {
       if (distance(this.wallDraft.start, endPoint) > 3) {
         const wallPoints = roundPoints([this.wallDraft.start, endPoint]);
         const created = await this.controller?.createWall(room.id, wallPoints);
-        if (created) this.selectedWallId = created.id;
+        if (created) this.selection = { collection: 'walls', id: created.id };
       }
     }
     this.wallDraft = null;

@@ -170,13 +170,7 @@ function begin(canvas, edit) {
 // The created element selected, as its drag selects it.
 function select(canvas, kind, created) {
   if (!created?.id) return;
-  if (kind === 'room') canvas.selectedRoomId = created.id;
-  else if (kind === 'wall') canvas.selectedWallId = created.id;
-  else {
-    canvas.selectedBeamId = created.id;
-    canvas.selectedColumnId = canvas.selectedDoorId = canvas.selectedWindowId = null;
-    canvas.selectedWallId = null;
-  }
+  canvas.selection = { collection: `${kind}s`, id: created.id };
 }
 
 function previewTyped(canvas, { draw = true } = {}) {

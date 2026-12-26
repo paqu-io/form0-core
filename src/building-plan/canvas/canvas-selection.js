@@ -11,30 +11,12 @@
  */
 
 import { pickWall } from './wall-pick.js';
+import { selectedId, selectedRoom, shownEntry } from './selected.js';
 
 /** Whether the canvas picks: locked, and the host turned picks on. */
 export const picksOn = (canvas) => Boolean(canvas.readOnly) && canvas.lockedSelection === true;
 
-/** The canvas's selection field per collection. */
-export const HIGHLIGHT_FIELDS = Object.freeze({
-  rooms: 'selectedRoomId',
-  walls: 'selectedWallId',
-  doors: 'selectedDoorId',
-  windows: 'selectedWindowId',
-  columns: 'selectedColumnId',
-  beams: 'selectedBeamId',
-  // A wall beam or band (D1c): from its entry, a problem or the front view, never a plan press.
-  wallBeams: 'selectedWallBeamId',
-});
-
 const PRESS_SLOP = 4; // screen px a click may move and still be a click
-
-const shown = (canvas, target) =>
-  Boolean(
-    target &&
-      HIGHLIGHT_FIELDS[target.collection] &&
-      (canvas[target.collection] || []).some((entry) => entry.id === target.id)
-  );
 
 /**
  * What a press on a locked canvas hits, in the press's order: a door or window, a column, a room
@@ -118,9 +100,9 @@ export function releaseLockedPress(canvas, point) {
  * @param {{ collection: string, id: string } | null} target
  */
 export function pickElement(canvas, target) {
-  const found = shown(canvas, target);
+  const found = Boolean(shownEntry(canvas, target));
   canvas.pick = found ? { collection: target.collection, id: target.id } : null;
-  if (!canvas.pick) for (const field of Object.values(HIGHLIGHT_FIELDS)) canvas[field] = null;
+  if (!canvas.pick) canvas.selection = null;
   applyMarks(canvas);
   canvas.render();
   return found;
@@ -128,22 +110,20 @@ export function pickElement(canvas, target) {
 
 /** Applies the pick, else the highlight (the entry's own, a hovered row's), to the selection. */
 export function applyMarks(canvas) {
-  const target = [canvas.pick, canvas.highlight].find((entry) => shown(canvas, entry));
-  if (!target) return;
-  for (const field of Object.values(HIGHLIGHT_FIELDS))
-    if (field !== 'selectedRoomId') canvas[field] = null;
-  canvas[HIGHLIGHT_FIELDS[target.collection]] = target.id;
+  const target = [canvas.pick, canvas.highlight].find((entry) => shownEntry(canvas, entry));
+  if (target) canvas.selection = { collection: target.collection, id: target.id };
 }
 
-/** A new highlight (the entry's own element, a hovered row's) drops the pick. */
+/**
+ * A new highlight (the entry's own element, a hovered row's) drops the pick. One that ends leaves
+ * its element's room selected.
+ */
 export function setMarks(canvas, highlight) {
   const previous = canvas.highlight;
   canvas.highlight = highlight || null;
   canvas.pick = null;
-  if (!canvas.highlight && previous) {
-    const field = HIGHLIGHT_FIELDS[previous.collection];
-    if (field && canvas[field] === previous.id) canvas[field] = null;
-  }
+  if (!canvas.highlight && previous && selectedId(canvas, previous.collection) === previous.id)
+    canvas.selection = previous.collection === 'rooms' ? null : selectedRoom(canvas);
   applyMarks(canvas);
   canvas.render();
 }

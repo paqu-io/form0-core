@@ -2,16 +2,11 @@
  * What is selected on the plan, by a click or from outside (a list's row, the entry's own element),
  * and how strongly each element is drawn for the entry open.
  */
-import {
-  applyMarks,
-  HIGHLIGHT_FIELDS,
-  pickElement,
-  picksOn,
-  setMarks,
-} from '../canvas-selection.js';
+import { applyMarks, pickElement, picksOn, setMarks } from '../canvas-selection.js';
 import { cancelColumnCorner } from '../column-corners.js';
 import { elementAtPath } from '../draw/issue-markers.js';
 import { NO_SCOPE, OUT } from '../draw/scope-levels.js';
+import { shownEntry } from '../selected.js';
 import { pointInRoom } from './shapes.js';
 
 export const SELECTION_METHODS = {
@@ -41,13 +36,9 @@ export const SELECTION_METHODS = {
   selectElement(target) {
     // A locked canvas keeps it as a click's pick (`canvas-selection.js`), unless picks are off.
     if (picksOn(this)) return pickElement(this, target);
-    const field = target && HIGHLIGHT_FIELDS[target.collection];
-    const entry = field && (this[target.collection] || []).find((item) => item.id === target.id);
-    if (!entry) return false;
+    if (!shownEntry(this, target)) return false;
     this.insertionMark = null;
-    for (const other of Object.values(HIGHLIGHT_FIELDS)) this[other] = null;
-    this[field] = target.id;
-    if (target.collection !== 'rooms' && entry.roomId) this.selectedRoomId = entry.roomId;
+    this.selection = { collection: target.collection, id: target.id };
     this.render();
     return true;
   },
@@ -58,23 +49,15 @@ export const SELECTION_METHODS = {
     return target ? this.selectElement(target) : false;
   },
 
-  /** Tells `onSelect` what is selected, when that changes (doors before walls before rooms). */
+  /** Tells `onSelect` what is selected, when that changes. */
   reportSelection() {
     if (typeof this.onSelect !== 'function') return;
-    const pick = [
-      ['wallBeams', 'selectedWallBeamId'],
-      ['doors', 'selectedDoorId'],
-      ['windows', 'selectedWindowId'],
-      ['columns', 'selectedColumnId'],
-      ['beams', 'selectedBeamId'],
-      ['walls', 'selectedWallId'],
-      ['rooms', 'selectedRoomId'],
-    ].find(([, field]) => this[field]);
-    const key = pick ? `${pick[0]}:${this[pick[1]]}` : '';
+    const { collection, id } = this.selection || {};
+    const key = id ? `${collection}:${id}` : '';
     if (key === this.reportedSelection) return;
     this.reportedSelection = key;
-    const entry = pick ? (this[pick[0]] || []).find((item) => item.id === this[pick[1]]) : null;
-    this.onSelect(entry ? { collection: pick[0], entry } : null);
+    const entry = shownEntry(this, this.selection);
+    this.onSelect(entry ? { collection, entry } : null);
   },
 
   /**
@@ -93,13 +76,7 @@ export const SELECTION_METHODS = {
   clearSelection() {
     cancelColumnCorner(this);
     this.insertionMark = null;
-    this.selectedRoomId = null;
-    this.selectedWallId = null;
-    this.selectedDoorId = null;
-    this.selectedWindowId = null;
-    this.selectedColumnId = null;
-    this.selectedBeamId = null;
-    this.selectedWallBeamId = null;
+    this.selection = null;
     this.wallDragState = null;
     this.openingDragState = null;
     this.columnDragState = null;

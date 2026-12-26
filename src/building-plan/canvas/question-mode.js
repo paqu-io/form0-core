@@ -7,26 +7,9 @@
  */
 import { BUILDING_PLAN_ZOOM_LIMITS } from '../interaction.js';
 import { drawQuestionMarks, questionPillBox } from './draw/question-marks.js';
+import { firstShown, selectionTrail } from './selected.js';
 import { moveView, restingView, stopViewMotion } from './view-motion.js';
 
-const SELECTION_KEYS = [
-  'selectedRoomId',
-  'selectedWallId',
-  'selectedDoorId',
-  'selectedWindowId',
-  'selectedColumnId',
-  'selectedBeamId',
-  'selectedWallBeamId',
-];
-const COLLECTION_OF = {
-  selectedRoomId: 'rooms',
-  selectedWallId: 'walls',
-  selectedDoorId: 'doors',
-  selectedWindowId: 'windows',
-  selectedColumnId: 'columns',
-  selectedBeamId: 'beams',
-  selectedWallBeamId: 'wallBeams',
-};
 // What framing keeps clear around the marks and their names, in screen pixels.
 const FRAME_MARGIN = 16;
 
@@ -39,25 +22,22 @@ export function openQuestion(canvas) {
   canvas.questionView = {
     zoom: resting.zoom,
     pan: { ...resting.pan },
-    selection: SELECTION_KEYS.map((key) => [key, canvas[key]]),
+    trail: selectionTrail(canvas),
   };
-  for (const key of SELECTION_KEYS) canvas[key] = null;
+  canvas.selection = null;
   canvas.insertionMark = null;
   canvas.hoverState = null;
   canvas.setCursor('grab');
   canvas.render();
 }
 
-/** Closes question mode: the view as it was, the selection back where its elements remain. */
+/** Closes question mode: the view as it was, the selection back, or what held it if it is gone. */
 export function closeQuestion(canvas) {
   const kept = canvas.questionView;
   if (!kept) return;
   canvas.questionView = null;
   canvas.questionPan = null;
-  for (const [key, id] of kept.selection) {
-    const collection = canvas[COLLECTION_OF[key]] || [];
-    if (id && !canvas[key] && collection.some((entry) => entry.id === id)) canvas[key] = id;
-  }
+  if (!canvas.selection) canvas.selection = firstShown(canvas, kept.trail);
   canvas.notifyZoomChange();
   canvas.updateCursor();
   canvas.render();

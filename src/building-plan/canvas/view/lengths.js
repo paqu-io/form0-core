@@ -13,6 +13,7 @@ import { roomLengths, roomTooSmall } from '../room-lengths.js';
 import { elementSlopeFor, roomSlopeFor, slopeFades, slopeShownKey } from '../slope-lengths.js';
 import { afterSplitDrawn } from '../split-typing.js';
 import { distance, lengthToMeters, pointInRoom } from './shapes.js';
+import { selectedId, selectedRoomId } from '../selected.js';
 
 // How far into the room a dragged opening's chain of lengths stands off its side (3-L3).
 const OPENING_CHAIN_OFFSET = 26;
@@ -107,23 +108,21 @@ export const LENGTHS_METHODS = {
    */
   lengthsTarget() {
     const find = (collection, id) => (this[collection] || []).find((entry) => entry.id === id);
-    let opening = this.selectedDoorId
-      ? find('doors', this.selectedDoorId)
-      : this.selectedWindowId
-        ? find('windows', this.selectedWindowId)
-        : null;
-    let wall = !opening && this.selectedWallId ? find('walls', this.selectedWallId) : null;
+    const selected = (collection) => find(collection, selectedId(this, collection)) || null;
+    let opening = selected('doors') || selected('windows');
+    let wall = selected('walls');
     // A wall beam or band (D1c): selected, else the entry's own.
     const beam =
       !opening && !wall
-        ? find('wallBeams', this.selectedWallBeamId || this.focusedWallBeamId())
+        ? find('wallBeams', selectedId(this, 'wallBeams') || this.focusedWallBeamId())
         : null;
     // A column (step 4, 4d-1): selected, else the entry's own.
     const column =
       !opening && !wall && !beam
         ? find(
             'columns',
-            this.selectedColumnId || (this.focus?.collection === 'columns' ? this.focus.id : null)
+            selectedId(this, 'columns') ||
+              (this.focus?.collection === 'columns' ? this.focus.id : null)
           )
         : null;
     // A room beam (4d-2): selected, else the entry's own.
@@ -131,7 +130,7 @@ export const LENGTHS_METHODS = {
       !opening && !wall && !beam && !column
         ? find(
             'beams',
-            this.selectedBeamId || (this.focus?.collection === 'beams' ? this.focus.id : null)
+            selectedId(this, 'beams') || (this.focus?.collection === 'beams' ? this.focus.id : null)
           )
         : null;
     const focus = !opening && !wall && !beam ? this.focus : null;
@@ -145,7 +144,7 @@ export const LENGTHS_METHODS = {
       beam?.roomId ||
       column?.roomId ||
       roomBeam?.roomId ||
-      this.selectedRoomId;
+      selectedRoomId(this);
     const room = (this.rooms || []).find((entry) => entry.id === roomId);
     if (!room?.sides || room.previewRect) return null;
     const host = opening ? find('walls', opening.wallId) : null;
