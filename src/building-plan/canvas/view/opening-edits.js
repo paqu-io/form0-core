@@ -1,5 +1,5 @@
 /**
- * Doors and windows found under a point, dragged, and placed with their tools.
+ * Doors and windows found under a point, and placed with their tools.
  */
 import { snapOpeningRatios } from '../opening-snap.js';
 import {
@@ -10,7 +10,6 @@ import {
   metersToLength,
   pointInRect,
   pointToSegmentDistance,
-  roundCoordinate,
 } from './shapes.js';
 import {
   DEFAULT_DOOR_WIDTH_M,
@@ -118,49 +117,6 @@ export const OPENING_EDITS_METHODS = {
     });
 
     return bestMatch;
-  },
-
-  /** Selects an opening and starts dragging it: `handle` is move, start or end. */
-  grabOpening({ type, openingId, geometry }, handle, point) {
-    this.selectedDoorId = type === 'door' ? openingId : null;
-    this.selectedWindowId = type === 'door' ? null : openingId;
-    this.selectedWallId = geometry.wall?.id || null;
-    this.openingDragState = {
-      type,
-      handle,
-      openingId,
-      pointerStart: point,
-      originalStart: geometry.startRatio,
-      originalEnd: geometry.endRatio,
-      originalSegmentIndex: geometry.segmentIndex,
-      spanRatio: geometry.spanRatio,
-      grabCenter: geometry.centerPoint,
-      moved: false,
-    };
-    this.setHoverState(null);
-    const focusFn = type === 'door' ? this.controller?.focusDoor : this.controller?.focusWindow;
-    if (typeof focusFn === 'function') {
-      this.pendingFocus = () => focusFn.call(this.controller, openingId);
-    }
-    this.updateCursor();
-    this.render();
-  },
-
-  /** What a dragged opening's row becomes: the live preview and the drop send the same. */
-  openingDragUpdates(state) {
-    const opening = this.getOpeningById(state.type, state.openingId);
-    if (!opening || !state.preview) return null;
-    const geometry = this.getOpeningGeometry(opening, state.preview);
-    if (!geometry) return null;
-    const updates = {
-      segmentIndex: geometry.segmentIndex,
-      startRatio: geometry.startRatio,
-      endRatio: geometry.endRatio,
-      width: roundCoordinate(geometry.computedWidthMeters),
-      height: opening.height,
-    };
-    if (state.type === 'window') updates.distanceFromFloor = opening.distanceFromFloor;
-    return updates;
   },
 
   async placeOpening(type, wallHit) {

@@ -12,7 +12,6 @@ import {
   pointInRoom,
   pointToSegmentDistance,
   projectScalarToSegment,
-  roundPointValues,
 } from './shapes.js';
 
 // Handle sizes and hit distances are screen pixels: `px()` turns them into canvas units, so they
@@ -187,51 +186,5 @@ export const WALL_PICKING_METHODS = {
       radius: WALL_GRIP_RADIUS,
       hot: this.isHot(`grip:${grip.wall.id}`),
     });
-  },
-
-  startWallMove(wall, point) {
-    const basePoints =
-      wall.previewPoints && wall.previewPoints.length > 0
-        ? clonePoints(wall.previewPoints)
-        : clonePoints(wall.points);
-    this.selectedRoomId = wall.roomId;
-    this.selectedWallId = wall.id;
-    // The wall becomes the selection (an opening, column or beam selected before is not).
-    this.selectedDoorId = null;
-    this.selectedWindowId = null;
-    this.selectedColumnId = null;
-    this.selectedBeamId = null;
-    this.wallDragState = {
-      type: 'move',
-      wallId: wall.id,
-      physicalWallId: wall.physicalWallId,
-      // Its room and kind, for the lengths it changes (a preview may replace the row's id).
-      roomId: wall.roomId,
-      freeWall: Boolean(wall.sidePoints),
-      pointerStart: point,
-      originalPoints: basePoints,
-      moved: false,
-    };
-    this.setHoverState(null);
-    this.pendingFocus = () => this.controller?.focusWall(wall.id);
-    this.updateCursor();
-    this.render();
-  },
-
-  /**
-   * An end of a free wall being drawn or dragged, through core's free wall snapping: horizontal or
-   * vertical with `from`, pulls, lining up, the 1 cm step, and never outside the room.
-   */
-  snapFreeWallPoint(point, room, { from = null, wallId = null } = {}) {
-    const { interaction } = this.controller;
-    return roundPointValues(
-      interaction.snapFreeWallEnd(point, {
-        roomId: room.id,
-        wallId,
-        from,
-        zoom: this.zoomLevel,
-        bypass: Boolean(this.lastPointerEvent?.altKey),
-      })
-    );
   },
 };

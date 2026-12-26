@@ -1,7 +1,7 @@
 /**
  * A room's own beams (found, drawn, being drawn) and the beams and bands on its walls.
  */
-import { beamOutlineAt, beamPreview, snapBeamEnd } from '../beam-placement.js';
+import { beamOutlineAt } from '../beam-placement.js';
 import { formatLength } from '../draw/dimensions.js';
 import { drawHandle } from '../draw/handles.js';
 import { levelTheme } from '../draw/scope-levels.js';
@@ -65,15 +65,6 @@ export const BEAMS_METHODS = {
       }
     }
     return null;
-  },
-
-  updateBeamDraft(point) {
-    if (!this.beamDraft) return;
-    const { roomId, start } = this.beamDraft;
-    if (!this.getRoomRect(roomId)) return;
-    const current = snapBeamEnd(this, point, { roomId, from: start, width: DEFAULT_BEAM_WIDTH_M });
-    this.beamDraft.current = current;
-    this.beamDraft.preview = beamPreview(this, roomId, start, current);
   },
 
   getBeamRenderInfo(beam) {

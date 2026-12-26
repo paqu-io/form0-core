@@ -19,25 +19,28 @@ import { cancelLengthEdit } from '../length-typing.js';
 import { stopViewMotion } from '../view-motion.js';
 import { MODE_SELECT } from './modes.js';
 import { DEFAULT_GRID_SIZE } from './sizes.js';
+import { BEAM_GESTURES_METHODS } from './beam-gestures.js';
 import { BEAMS_METHODS } from './beams.js';
+import { COLUMN_GESTURES_METHODS } from './column-gestures.js';
 import { COLUMNS_METHODS } from './columns.js';
 import { CORNERS_METHODS } from './corners.js';
-import { DRAG_METHODS } from './drag.js';
 import { DRAG_LENGTHS_METHODS } from './drag-lengths.js';
 import { GESTURES_METHODS } from './gestures.js';
 import { HOVER_METHODS } from './hover.js';
 import { LENGTHS_METHODS } from './lengths.js';
 import { NAMES_METHODS } from './names.js';
+import { OPENING_GESTURES_METHODS } from './opening-gestures.js';
 import { OPENING_EDITS_METHODS } from './opening-edits.js';
 import { OPENINGS_METHODS } from './openings.js';
-import { PRESS_METHODS } from './press.js';
-import { RELEASE_METHODS } from './release.js';
 import { RENDER_METHODS } from './render.js';
+import { ROOM_GESTURES_METHODS } from './room-gestures.js';
 import { ROOMS_METHODS } from './rooms.js';
 import { SELECTION_METHODS } from './selection.js';
 import { SNAPSHOT_METHODS } from './snapshot.js';
 import { STATUS_METHODS } from './status.js';
+import { TOOL_GESTURES_METHODS } from './tool-gestures.js';
 import { TOOLS_METHODS } from './tools.js';
+import { WALL_GESTURES_METHODS } from './wall-gestures.js';
 import { WALL_PICKING_METHODS } from './wall-picking.js';
 import { WALLS_METHODS } from './walls.js';
 import { ZOOM_METHODS } from './zoom.js';
@@ -213,25 +216,28 @@ export class PlanView {
 // Its methods, a file per subject.
 Object.assign(
   PlanView.prototype,
+  BEAM_GESTURES_METHODS,
   BEAMS_METHODS,
+  COLUMN_GESTURES_METHODS,
   COLUMNS_METHODS,
   CORNERS_METHODS,
-  DRAG_METHODS,
   DRAG_LENGTHS_METHODS,
   GESTURES_METHODS,
   HOVER_METHODS,
   LENGTHS_METHODS,
   NAMES_METHODS,
+  OPENING_GESTURES_METHODS,
   OPENING_EDITS_METHODS,
   OPENINGS_METHODS,
-  PRESS_METHODS,
-  RELEASE_METHODS,
   RENDER_METHODS,
+  ROOM_GESTURES_METHODS,
   ROOMS_METHODS,
   SELECTION_METHODS,
   SNAPSHOT_METHODS,
   STATUS_METHODS,
+  TOOL_GESTURES_METHODS,
   TOOLS_METHODS,
+  WALL_GESTURES_METHODS,
   WALL_PICKING_METHODS,
   WALLS_METHODS,
   ZOOM_METHODS

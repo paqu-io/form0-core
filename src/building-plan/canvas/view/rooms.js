@@ -1,11 +1,10 @@
 /**
- * Rooms on the plan: found under a point, moved, drawn, and the one being drawn.
+ * Rooms on the plan: found under a point and drawn, the one being drawn too.
  */
 import { buildingPlanFittedLabel } from '../../label-placement.js';
 import { clipOutside } from '../draw/plaster-bands.js';
 import { levelTheme, OUT } from '../draw/scope-levels.js';
-import { OPENING_STEP_M } from '../opening-snap.js';
-import { pointInRect, pointInRoom, roundPoints, roundRectValues } from './shapes.js';
+import { pointInRect, pointInRoom } from './shapes.js';
 
 export const ROOMS_METHODS = {
   findRoomAtPoint(point) {
@@ -22,90 +21,6 @@ export const ROOMS_METHODS = {
       }
     }
     return null;
-  },
-
-  snapRoomOrigin(room, origin, only = null) {
-    const initial = this.gestureRooms?.get(room.id);
-    if (!initial?.vertices?.length) return origin;
-    const points = initial.vertices.map((point) => ({
-      x: point.x + origin.x - initial.rect.x,
-      y: point.y + origin.y - initial.rect.y,
-    }));
-    const snapped = this.controller.interaction.snapTranslation(points, {
-      roomId: room.id,
-      zoom: this.zoomLevel,
-      originalPoints: initial.vertices,
-      bypass: Boolean(this.lastPointerEvent?.altKey),
-      only,
-    });
-    return { x: origin.x + snapped[0].x - points[0].x, y: origin.y + snapped[0].y - points[0].y };
-  },
-
-  previewRoomMovement(roomId, newRect) {
-    const roundedRect = newRect ? roundRectValues(newRect) : null;
-    let targetRoom = null;
-    this.rooms.forEach((room) => {
-      if (room.id === roomId && roundedRect) {
-        room.previewRect = roundedRect;
-        targetRoom = room;
-      } else {
-        delete room.previewRect;
-      }
-    });
-
-    const targetRect = roundedRect || newRect;
-
-    this.walls.forEach((wall) => {
-      if (!targetRoom || !targetRect || wall.roomId !== roomId) {
-        delete wall.previewPoints;
-        return;
-      }
-
-      const fromRect = targetRoom.rect;
-      const toRect = targetRect;
-      const fromWidth = fromRect.width || 1;
-      const fromHeight = fromRect.height || 1;
-
-      const previewPoints = (wall.points || []).map((point) => {
-        const relativeX = fromWidth === 0 ? 0 : (point.x - fromRect.x) / fromWidth;
-        const relativeY = fromHeight === 0 ? 0 : (point.y - fromRect.y) / fromHeight;
-        return {
-          x: toRect.x + relativeX * toRect.width,
-          y: toRect.y + relativeY * toRect.height,
-        };
-      });
-      wall.previewPoints = roundPoints(previewPoints);
-    });
-  },
-
-  normalizeRectangle(start, end) {
-    const x1 = start.x;
-    const y1 = start.y;
-    const x2 = end.x;
-    const y2 = end.y;
-    return {
-      x: Math.min(x1, x2),
-      y: Math.min(y1, y2),
-      width: Math.abs(x2 - x1),
-      height: Math.abs(y2 - y1),
-    };
-  },
-
-  /**
-   * A corner of a room being drawn (3c-2b): pulled into line with other rooms' corners, as a
-   * corner drag is (Alt: no pull), and otherwise on whole centimetres, so the room created is
-   * the one its lengths showed (core may still attach it to a room within 25 cm).
-   */
-  snapDraftCorner(point) {
-    const { interaction } = this.controller;
-    const pulled = interaction.snapPoint(point, {
-      zoom: this.zoomLevel,
-      bypass: Boolean(this.lastPointerEvent?.altKey),
-    });
-    const step = this.gridSize * (this.lengthStep || OPENING_STEP_M);
-    const onStep = (axis) =>
-      pulled[axis] !== point[axis] ? pulled[axis] : Math.round(point[axis] / step) * step;
-    return { x: onStep('x'), y: onStep('y') };
   },
 
   /** The room being drawn, snapped as it will be created (3c-2b), or null. */

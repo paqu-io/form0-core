@@ -1,7 +1,7 @@
 /**
  * The pointer on the plan, a mouse's or a finger's: its press, its moves (one step a frame, with
- * core's preview) and its release or loss, and the keys that act on a drag. What each does to the
- * plan is in `press.js`, `drag.js` and `release.js`.
+ * core's preview) and its release or loss, and the keys that act on a drag. What takes each is in
+ * `tool-gestures.js`.
  *
  * A pointer is `{ pointerId, pointerType, button, x, y, shiftKey, altKey }`, `x` and `y` in screen
  * pixels from the canvas's top left.
