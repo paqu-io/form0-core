@@ -24,8 +24,8 @@ Order of work:
    - f. lengths with their unit. **Done** (`52bac39`).
 3. form0-cli: `form0 form fill <schema>`, in five units (see "The form's commands").
    - a. the form's own fields, questions, `save`, `--open`. **Done** (`47abf41`, on `feat/form-fill`).
-   - b. rows, also nested ones. **In progress.**
-   - c. the plan: core's commands, short ids, units. With a small addition in core (which unit the form shows for a field).
+   - b. rows, also nested ones. **Done** (`6ccf5e2`, on `feat/form-fill`).
+   - c. **Next:** the plan: core's commands, short ids, units. With a small addition in core (which unit the form shows for a field).
    - d. drafts (`save --draft`), and a warning when leaving with unsaved changes.
    - e. JSON Lines for scripts, with the prototype's walkthroughs as tests.
 4. The prototype retires.
@@ -173,11 +173,24 @@ the line. Nothing in the commands knows about the terminal, so they can move to 
 | `inspect` | the fields asked now, a field, a section, `problems`, or `last` |
 | `set` | one field with the rest of the line as typed, or several: `a=1 b="x y"` |
 | `clear` | a field |
+| `add_row` | to a list (`add row findings finding_count=2`); it opens, and is in the form after `save_row` |
+| `open_row`, `save_row`, `cancel_row` | a row there already, by its id; saving and cancelling are about the innermost open one |
+| `remove_row` | a row with those inside it, unless it is open |
 | `answer` | the open question, with a text when it asks for one, or `cancel` |
 | `save` | to a new file, or the one opened or saved before |
 
-The answer has the plan's shape, with `shown` and `hidden` (fields that appeared or went), `notices` (the form's alerts) and
-`problems` (how many things stop a save).
+The answer has the plan's shape, with `shown` and `hidden` (fields that appeared or went), `notices` (the form's alerts),
+`row` (the innermost open one) and `problems` (how many things stop that row from being saved, or the form when none is
+open). A row is an element of its own: `{ kind: 'row', id, list, what }`.
+
+- **A field's name says where it is**, since no name is used twice in a form: `set` answers the open row's fields and the
+  form's alike. A row's field without its row open is refused.
+- `inspect` with nothing given reads the open row, or the form; `inspect outline` always the form; a list gives its rows,
+  each by the fields its author titles it by, or else its first three answers.
+- A row inside another needs that one open. `cancel_row` also drops what was done to the rows inside.
+- A removed row is listed with the answers it had, since no command brings it back.
+- **Short ids are the terminal's** (`short-ids.js`): `#3`, numbered as they are first shown. Commands take the real ones. In
+  unit c the plan's elements get theirs from the same numbers; `remove #3` then goes by what `#3` is.
 
 Decided:
 
@@ -193,8 +206,7 @@ Decided:
 Found on the way:
 
 - The session writes a reopened record as if it were new: its creation date, author, project and version went. form0-cli puts
-  them back (`record-details.js`), and gives the record its form's id. **The same on a row is still lost** (a `created_by`
-  another app put there; form0's own dates stay): for unit b.
+  them back (`record-details.js`), also on its rows, and gives the record its form's id.
 - The session has no value for a status nobody chose, but the record is saved with the first one, so that one is shown.
 - A record made before the plan's current format isn't opened: core refuses it ("requires a versioned model identity").
 
