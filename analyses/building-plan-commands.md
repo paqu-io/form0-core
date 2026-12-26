@@ -216,6 +216,19 @@ Found on the way:
 
 Left out for now: photos, videos, signatures, form links, rows without an id, sending to a connector.
 
+Where it stands (2026-12-26):
+
+- The words above and `preview` are in the `feat/form-fill` worktree, **not committed**: the whole suite has to pass first.
+- `experiment/building-plan-model` (`99feb0c`) is merged into `feat/building-plan-commands`; core's tests not run since.
+- Unit c is read up on, no code yet. To build:
+  - in core, its own commit: `inspect fields` (and a refusal's `expected`) says which unit the form shows for a field, beside
+    `unit: 'm'`. The host then adds it to a bare number (`300` becomes `300 mm`), which core reads already.
+  - in the session, a file of its own: one plan editor for the whole plan, its floors written into the root record.
+    `server/preview-events/editor.js` makes one for each opened floor. Not tried yet on a session already live.
+  - in `src/form-fill/`: core's commands in the typed line, help, Tab and printing. Both sides have an `inspect` and an
+    `answer`, so these go by what is named or which question is open.
+  - `inspect problems` joined with the record's own check, since core's doesn't list required plan answers left empty.
+
 ## An AI that fills forms (form0-cli, later)
 
 Agreed in the earlier notes (`reform-backend-nestjs/docs/building-plan-command-first-record-editing.md` and its next-chat
