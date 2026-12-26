@@ -131,8 +131,9 @@ export class PlanView {
     this.unsubscribe = null;
   }
 
-  /** Follows the controller from now on, and draws. */
+  /** Follows the controller from now on, and draws: the whole building, unless it has more open. */
   start() {
+    if (this.controller && !this.controller.scope) this.controller.setScope?.(null);
     this.subscribeToController();
     this.render();
   }

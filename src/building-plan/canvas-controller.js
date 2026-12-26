@@ -49,6 +49,7 @@ const PREVIEW_SCOPE_ID = 'canvas-preview';
  * `locale`: the language of the door question (`setLocale` changes it, G33), and of the refusals
  * and problems it reports, in the units the measurement system gives (refusals unit). The
  * controller's own session takes both, as they are when it starts, for the questions it asks.
+ * `focusRow(path, { collection, id })`: opens the row a double-click asks for (`focus`).
  * `confirmOpeningRemoval(question)`: asks a door cut, core's question (G34: title, message,
  * buttons, focus); true removes the openings.
  */
@@ -1127,12 +1128,20 @@ export class BuildingPlanCanvasController {
       values: { [`${kind}_label`]: input.label || '' },
     });
   }
+  /**
+   * A double-click: asks the host to open the element's row (`focusRow(path, { collection, id })`).
+   * With no room open, on the building or a floor, anything in a room opens that room (decided
+   * 2026-11-22); a host with rules of its own (no `scope`) gets the element itself.
+   */
   focus(collection, id) {
     const entry =
       collection === 'floors'
         ? this.floors.find((floor) => floor.id === id)
         : this[collection].get(id);
-    if (entry) this.focusRow(copy(entry.path), { collection, id });
+    if (!entry) return;
+    const room = this.scope && !this.scope.roomId ? this.rooms.get(entry.roomId) : null;
+    if (room) return this.focusRow(copy(room.path), { collection: 'rooms', id: room.id });
+    this.focusRow(copy(entry.path), { collection, id });
   }
   focusRoom(id) {
     this.focus('rooms', id);

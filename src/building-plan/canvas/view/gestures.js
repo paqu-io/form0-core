@@ -18,16 +18,21 @@ import { stopViewMotion } from '../view-motion.js';
 import { DRAW_TYPED_MODES, getCapabilities, MODE_SELECT } from './modes.js';
 
 export const GESTURES_METHODS = {
-  /** A press: a gesture starts, unless another pointer's is running. */
+  /**
+   * A press: a gesture starts, unless another pointer's is running.
+   * @returns {'pan' | 'press' | null} 'pan', it moves the view: a frontend keeps the page still
+   *   under it; 'press', the plan took it as anything else; null, it didn't
+   */
   pointerDown(event) {
     // A press stops the view's move where it is (`view-motion.js`).
     stopViewMotion(this);
     // A plan question open on the canvas: a drag pans, nothing else (G34).
-    if (questionPointer(this, 'down', event)) return;
-    if (this.activePointerId != null) return;
+    if (questionPointer(this, 'down', event))
+      return this.questionPan?.pointerId === event.pointerId ? 'pan' : null;
+    if (this.activePointerId != null) return null;
     // A length typed on the canvas takes the press (step 4, `length-typing.js`).
     if (event.button === 0 && !event.shiftKey && lengthPress(this, this.getCanvasPoint(event)))
-      return;
+      return 'press';
     this.activePointerId = event.pointerId;
     this.lastPointerEvent = event;
     this.gestureRooms = new Map(
@@ -54,7 +59,8 @@ export const GESTURES_METHODS = {
     this.controller?.clearPreview?.({ clearIssues: true });
     this.controller?.interaction?.begin();
     this.holdPointer(event.pointerId);
-    return this.handleMouseDown(event);
+    this.handleMouseDown(event);
+    return this.isPanning ? 'pan' : 'press';
   },
 
   /** A move, held or not: taken at the next frame, the last one only. */
@@ -157,8 +163,14 @@ export const GESTURES_METHODS = {
     if (this.activePointerId == null) this.handleMouseLeave();
   },
 
-  /** The gesture given up (Esc, the pointer lost): the plan as it was before it. */
+  /** The pointer lost: its gesture is given up; without one, nothing changes. */
   pointerCancel() {
+    if (this.questionPan) questionPointer(this, 'up', this.questionPan);
+    else if (this.activePointerId != null) this.giveUpGesture();
+  },
+
+  /** The gesture given up (Esc, the pointer lost): the plan as it was before it. */
+  giveUpGesture() {
     const pointerId = this.activePointerId;
     this.cornerDragState = null;
     this.activePointerId = null;
@@ -210,7 +222,7 @@ export const GESTURES_METHODS = {
       ['split', 'rejoin', 'pin'].includes(this.mode) ||
       (DRAW_TYPED_MODES.includes(this.mode) && this.activePointerId == null);
     if (this.activePointerId != null || leaves) {
-      this.pointerCancel();
+      this.giveUpGesture();
       if (leaves) this.setTool(MODE_SELECT);
       return true;
     }

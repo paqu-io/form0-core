@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { changesBetween, describeChanges } from './geometry/changes.js';
-import { PLANS, QUICK_PLANS } from './geometry/plans.js';
+import { differences } from './geometry/differences.js';
+import { dragOnce, dragsOf, tryDrag } from './geometry/drags.js';
+import { PLANS, QUICK_PLANS, openPlan } from './geometry/plans.js';
+import { readState } from './geometry/plan-state.js';
 import { singleDrags } from './geometry/singles.js';
 import { readStored } from './geometry/stored-results.js';
 
@@ -19,3 +22,16 @@ for (const [name, slant] of QUICK_PLANS)
       `${describeChanges(changes)}\n\nIf this is meant, run npm run test:geometry: it has every plan.`
     );
   });
+
+test('dragged back, a step of 2 mm is grabbed, not the slanted wall beside it', () => {
+  const { names } = PLANS.two;
+  const dragFrom = (plan, key) => dragsOf(readState(plan), names, [0.1]).get(key);
+  const plan = openPlan('two', 'up0.1');
+  const { dragged } = dragOnce(plan, dragFrom(plan, 'B 5,2.96 left 0.1'));
+  const saved = dragged.copy();
+  const { state, back } = tryDrag(saved, dragFrom(saved, 'R2 wall 5,3.159 out 0.1'), {
+    back: true,
+  });
+  assert.ok(state);
+  assert.deepEqual(differences(readState(saved), back.state, { names }), []);
+});

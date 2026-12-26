@@ -6,6 +6,16 @@ import { box, layout, twoRooms } from '../helpers/room-layouts.js';
 const down = (room, x, y, by) => [[room, [x, y], [0, by]]];
 const right = (room, x, y, by) => [[room, [x, y], [by, 0]]];
 
+/** Room 2's corners on the shared wall, `y` its top: on the left (c0) or on the right. */
+const twoRoomsSlants = (y) => ({
+  square: [],
+  c0: down(1, 3, y, -0.6),
+  c1: down(1, 8, y, -0.6),
+  c2: down(1, 8, y, 0.6),
+  'up0.1': down(1, 8, y, -0.1),
+  'down0.1': down(1, 8, y, 0.1),
+});
+
 /** The example's two rooms, `gap` apart: the shared wall is Room 2's top. */
 const two = (gap, options = {}) => {
   const y = 3 + gap;
@@ -15,16 +25,15 @@ const two = (gap, options = {}) => {
     names: ['B', 'R2'],
     rooms: twoRooms(gap),
     doors: [[4.05, 3 + gap / 2, 0.9]],
-    slants: {
-      square: [],
-      c0: down(1, 3, y, -0.6),
-      c1: down(1, 8, y, -0.6),
-      c2: down(1, 8, y, 0.6),
-      'up0.1': down(1, 8, y, -0.1),
-      'down0.1': down(1, 8, y, 0.1),
-    },
+    slants: twoRoomsSlants(y),
     ...options,
   };
+};
+
+/** The two rooms again, with fewer slants: only something else about them differs. */
+const twoWith = (options) => {
+  const { square, c0, c1 } = twoRoomsSlants(3.2);
+  return two(0.2, { ...options, slants: { square, c0, c1 } });
 };
 
 /** The bottom-left corner of the middle room, `y` its bottom, dragged along the page. */
@@ -58,6 +67,24 @@ export const PLANS = {
       [1, [3, 5], 0.3],
     ],
   }),
+  // Answers of their own along the line the rooms share: on all three walls there, the shared one only
+  // (`concrete`), and only two walls' sides (`finishes`).
+  answers: twoWith({
+    answers: [
+      [0, [1.5, 3], { material: 'brick' }],
+      [0, [4, 3], { material: 'concrete', finish: 'paint' }],
+      [1, [6.5, 3.2], { material: 'stone', finish: 'plaster' }],
+    ],
+  }),
+  concrete: twoWith({ answers: [[0, [4, 3], { material: 'concrete' }]] }),
+  finishes: twoWith({
+    answers: [
+      [0, [4, 3], { finish: 'paint' }],
+      [1, [6.5, 3.2], { finish: 'plaster' }],
+    ],
+  }),
+  // The other setting for a shared wall's drag: it moves whole both ways.
+  whole: twoWith({ sharedWallDrag: 'move_wall' }),
   row: {
     width: 12.4,
     height: 3,
@@ -140,16 +167,24 @@ export const PLANS = {
   },
 };
 
+const slantsOf = (...names) =>
+  names.flatMap((name) => Object.keys(PLANS[name].slants).map((slant) => [name, slant]));
+const asDrawn = (...names) => names.map((name) => [name, 'square']);
+const OTHERS = asDrawn('thin', 'usual', 'thick', 'own', 'row', 'stagger', 'corner', 'ell');
+
 /**
  * The plans whose drags are tried in pairs, a Save between: all but the corridor as drawn, which
  * alone would take as long as the rest, and the example's two rooms slanted too.
  */
-export const PAIR_PLANS = [
-  ...Object.keys(PLANS.two.slants).map((slant) => ['two', slant]),
-  ...['thin', 'usual', 'thick', 'own', 'row', 'stagger', 'corner', 'ell'].map((name) => [
-    name,
-    'square',
-  ]),
+export const PAIR_PLANS = [...slantsOf('two'), ...asDrawn('answers'), ...OTHERS];
+
+/** The plans whose drags are tried by other distances too. */
+export const LONG_PLANS = [...slantsOf('two', 'answers', 'whole'), ...OTHERS];
+
+/** The plans whose walls are divided, then dragged. */
+export const SPLIT_PLANS = [
+  ...['two', 'answers'].flatMap((name) => ['square', 'c0', 'c1'].map((slant) => [name, slant])),
+  ...asDrawn('whole', 'own', 'corner'),
 ];
 
 /** The plans `npm test` tries: each of the last fixes to the engine changed a drag on one. */

@@ -11,7 +11,8 @@ const isRefusedNow = ({ kind, refusal }) => kind === 'refused' || (kind === 'dra
 /** @returns {Array<{ key: string, kind: string, was: string, now: string, wrong: string[] }>} */
 export function pairChanges(stored, run, { names }) {
   // A first drag refused then and now is with the single drags, not here.
-  const listed = ([key]) => stored.results.has(key) || run.results.get(key).state;
+  const listed = ([key]) =>
+    !run.refusedApart || stored.results.has(key) || run.results.get(key).state;
   const firsts = { ...run, tried: new Map([...run.tried].filter(listed)) };
   const found = changesBetween(stored, firsts, { names });
   const changeOf = new Map(found.map((change) => [change.key, change]));

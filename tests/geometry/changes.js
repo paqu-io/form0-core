@@ -1,5 +1,7 @@
 import { differences } from './differences.js';
+import { WAYS_BACK } from './drags.js';
 import { looksWrong } from './looks-wrong.js';
+import { TURNS } from './singles.js';
 
 // A run beside the stored results: what changed, the most serious kind first.
 
@@ -18,7 +20,6 @@ export const KINDS = [
 
 /** Stored to 0.01 mm: 0.02 mm or more off is another result. */
 const TOLERANCE = 2e-5;
-const TURNS = ['mirrored', 'quarter'];
 
 /**
  * @param {{ start: Object, results: Map }} stored
@@ -111,8 +112,7 @@ export function changesBetween(stored, run, { names, partial = false }) {
 
   compareStarts();
   for (const [key, drag] of run.tried) {
-    if (compareDrag(key, drag))
-      for (const step of ['back', 'saved']) compareWayBack(`${key} / ${step}`);
+    if (compareDrag(key, drag)) for (const step of WAYS_BACK) compareWayBack(`${key} / ${step}`);
     if (!partial) for (const turn of TURNS) compareTurned(`${key} / ${turn}`);
   }
   if (!partial)

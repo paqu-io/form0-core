@@ -4,6 +4,7 @@ import { distanceTo, far } from '../helpers/room-layouts.js';
 
 const nearest = (point, list) => Math.min(Infinity, ...list.map((entry) => far(point, entry)));
 const cornersOf = ({ sides }) => sides.map((side) => side.a);
+const place = ({ x, y }) => `${+x.toFixed(3)},${+y.toFixed(3)}`;
 export const millimetres = (metres) => `${+(metres * 1000).toFixed(metres < 0.01 ? 2 : 0)} mm`;
 
 /** How far one outline lies from the other as drawn: points on a straight wall don't count. */
@@ -37,12 +38,24 @@ function roomDifference(room, other, name, tolerance) {
   if (off > tolerance)
     return { kind: 'points', text: `a point along ${name}'s walls ${millimetres(off)} off` };
   const pairs = room.sides.map((side, i) => [side, other.sides[(i + shift) % now]]);
+  const splits = pairs.filter(([{ a }, { a: b }]) => (a.kind === 'x') !== (b.kind === 'x'));
+  if (splits.length)
+    return {
+      kind: 'points',
+      text: splits
+        .map(([{ a }]) => `${name}'s Split point ${a.kind === 'x' ? 'gone' : 'new'} at ${place(a)}`)
+        .join(', '),
+    };
   const say = (list, text) => [...new Set(list.map(text))].join(', ');
   const walls = pairs.filter(
     ([a, b]) =>
-      a.beyond !== b.beyond || a.cap !== b.cap || Math.abs(a.thickness - b.thickness) > 1e-5
+      a.beyond !== b.beyond ||
+      a.cap !== b.cap ||
+      a.answers !== b.answers ||
+      Math.abs(a.thickness - b.thickness) > 1e-5
   );
-  const wall = (side) => (side.cap ? `the end of ${side.wall}` : `${side.wall} ${side.thickness}`);
+  const wall = ({ cap, wall: name, answers, thickness }) =>
+    cap ? `the end of ${name}` : `${name}${answers && ` ${answers}`} ${thickness}`;
   if (walls.length)
     return {
       kind: 'walls',
