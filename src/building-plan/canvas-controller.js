@@ -997,10 +997,18 @@ export class BuildingPlanCanvasController {
     };
   }
   createDoor(faceId, options) {
-    return this.opening('door', faceId, null, options);
+    return this.createOpening('door', faceId, options);
   }
   createWindow(faceId, options) {
-    return this.opening('window', faceId, null, options);
+    return this.createOpening('window', faceId, options);
+  }
+  /** The new door or window as this room sees it: a shared wall's is in both rooms' lists. */
+  async createOpening(kind, faceId, options) {
+    const created = await this.opening(kind, faceId, null, options);
+    const seen = [...this[`${kind}s`].values()].find(
+      (entry) => entry.wallId === faceId && entry.subjectId === created?.subjectId
+    );
+    return seen || created;
   }
   updateDoor(id, options) {
     const entry = this.doors.get(id);

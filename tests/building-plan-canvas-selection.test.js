@@ -157,3 +157,28 @@ test('Split, Rejoin and Pin leave the element’s room selected', async () => {
     assert.deepEqual(view.selection, at('rooms', roomId), tool);
   }
 });
+
+test('a door or window added to a shared wall is the one of the room it was added in', async () => {
+  const { view, controller } = await openRoom();
+  // The wall both rooms see, from each side.
+  const [one, other] = view.walls.flatMap((wall) =>
+    view.walls
+      .filter((next) => next.physicalWallId === wall.physicalWallId && next.roomId !== wall.roomId)
+      .map((next) => [wall, next])
+  )[0];
+  const remove = ({ wallId, openingId }) =>
+    controller.apply({ type: 'remove_opening', floorId: controller.floorId, wallId, openingId });
+  const there = view.doors.find((door) => door.physicalWallId === one.physicalWallId);
+  if (there) await remove({ wallId: one.physicalWallId, openingId: there.subjectId });
+  for (const wall of [one, other])
+    for (const kind of ['door', 'window']) {
+      controller.scope = { roomId: wall.roomId };
+      view.selectElement(at('walls', wall.id));
+      await view.addElement(kind);
+      assert.equal(view.selection.collection, `${kind}s`);
+      const added = view[`${kind}s`].find((entry) => entry.id === view.selection.id);
+      assert.deepEqual([added.wallId, added.roomId], [wall.id, wall.roomId], kind);
+      await remove({ wallId: wall.physicalWallId, openingId: added.subjectId });
+      assert.equal(view.selection.id, wall.id, 'removed: its wall');
+    }
+});
