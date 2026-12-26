@@ -25,8 +25,9 @@ Order of work:
 3. form0-cli: `form0 form fill <schema>`, in five units (see "The form's commands").
    - a. the form's own fields, questions, `save`, `--open`. **Done** (`47abf41`, on `feat/form-fill`).
    - b. rows, also nested ones. **Done** (`6ccf5e2`, on `feat/form-fill`).
-   - c. **Next:** the plan: core's commands, short ids, units. With a small addition in core (which unit the form shows for a field).
-   - d. drafts (`save --draft`), and a warning when leaving with unsaved changes.
+   - c. the plan: core's commands, short ids, units. **Done** (`79fb37e`, on `feat/form-fill`), with a small addition in core,
+     `buildingPlanShownUnit` (`fdeeaca`).
+   - d. **Next:** drafts (`save --draft`), and a warning when leaving with unsaved changes.
    - e. JSON Lines for scripts, with the prototype's walkthroughs as tests.
 4. The prototype retires.
 5. The missing plan commands (columns, beams, free walls, moving a corner; the list below).
@@ -56,12 +57,16 @@ session moved to form0-core, an AI mode.
 
 - **A number is metres**, in any form, as the plan stores it, and answers give metres. `inspect fields` says `unit: 'm'`,
   and leaves out the unit the form's label shows (mm for a thickness, ft or in when imperial).
+- **Which unit the form shows** is asked apart: `buildingPlanShownUnit(name, { kind, measurementSystem })` gives
+  `{ unit, factor, decimals }` for a field, an argument or a value in an answer, or null for what isn't a measure
+  (`commands/shown-units.js`). A host prints with it, and adds the unit to a bare number.
 - **A text says its own unit**, in any form: `"4.2 m"`, `"420 cm"`, `"300 mm"`, `"12' 6\""`, `"12 ft 6 in"`, `"-30 cm"`. Every
   length a command takes, and every answer that is a measure of the plan (`commands/lengths.js`, on the canvas's parser).
   Rounded to the millimetre, or to the sixteenth of an inch. A text without a unit is refused, since "12" would be metres
   in one form and feet in another. An author's own number field takes numbers only.
 - **Sentences** (refusals, questions, problems) are in the form's units: "2 m" or "6.56 ft".
-- In form0-cli, agreed: what is typed without a unit is in the unit the form shows, and answers are printed in it.
+- In form0-cli what is typed without a unit is in the unit the form shows (`300` for a thickness goes to core as `300 mm`),
+  and answers are printed in it.
 
 **A bare 300 for a thickness is 300 metres**, while the form's own field is in millimetres (inches when imperial). Agreed
 (2026-12-26): form0-cli reads a bare number as the field shows it (mm for a thickness, m for a length). Core sets no limit
@@ -70,7 +75,8 @@ to a thickness: any number would be arbitrary, and the answer shows it ("thickne
 ## What a command answers
 
 One shape for all: `status` (`applied`, `unchanged`, `refused`, `needs_answer`), `id` of what was made, `created`,
-`changed` and `removed` by element, `issues`, one `question` with its choices, and the plan's `revision`. **Only what
+`changed` and `removed` by element, `issues`, the `question` that is open with its choices (in every answer until it is
+replied to, also after a wrong reply), and the plan's `revision`. **Only what
 changed, never the whole plan**, and short however large the plan is (`commands/answer-summary.js`):
 
 - **What changed, before and after**: `what: [{ field: 'thickness', from: 0.2, to: 0.3 }]`. Shapes, places, lists and texts
@@ -105,8 +111,7 @@ On a floor of 30 rooms and 120 walls, in characters of JSON:
 
 `inspect problems` isn't counted: 71 problems are 24,534 characters, those of one room 1,513. The outline says how many.
 
-Still to do, in form0-cli: **short ids** in the terminal and for an AI (`#12` for a uuid; core keeps the real ones), and the
-same rules for the form's commands: the fields that changed, appeared or went; `inspect` by section or row.
+**Short ids** (`#12` for a uuid) are the terminal's, in form0-cli; core keeps the real ones. An AI may use them too, later.
 
 ## Commands so far
 
@@ -134,6 +139,23 @@ and texts are in `commands/definitions.js`, which a host's help and an AI's tool
 
 All 55 recorded steps leave the same plans (`tests/building-plan-commands-prototype.test.js`).
 
+What is typed, compared on 2026-12-26 by typing the prototype's lines into `form fill`. The same: `add floor`,
+`add room --rect`, `move room`, `inspect plan`, `inspect floors`, `add/save/cancel row`, `undo`, `redo`, `save --to`, `preview`.
+
+| Prototype | `form fill` | Why |
+|---|---|---|
+| `add door --face <face-id>` | `add door #5` or `--wall #5` | a wall's id is already the wall as one room sees it, the prototype's face |
+| `set wall-thickness --face <id> --to 0.25`, `edit door <id> --width 0.8`, `set lintel 2.1` | `set #5 wall_thickness 250`, `set #7 door_width 0.8`, `set #1 floor_lintel_band=yes …` | one `set`, by the form's field names |
+| `remove door <id>` | `remove #7` | the id says what it is |
+| `select floor <id>` | `--floor #1`, only when there are several | no selected floor to forget about |
+| `set row.finding_title x` | `set finding_title x` | no name is used twice in a form |
+| `answer <request-id> office`, `cancel question <id>` | `answer office`, `answer cancel` | one question is open at a time |
+| `inspect field x`, `inspect room <id>`, `inspect rows findings` | `inspect x`, `inspect #2`, `inspect findings` | the name or id says what it is |
+| `--offset` on the wall's axis, a door 0.5 m from its start | from the left end as the room sees it, in the middle if not given | |
+| metres | the unit the form shows | |
+
+Missing, found by this comparison: `inspect doors` (also `rooms`, `walls`, `windows`: one kind of the plan at a time).
+
 ## Known gaps
 
 - A question in a Section its author hides can still be set: the plan's metadata has the fields, not their Sections.
@@ -149,10 +171,9 @@ All 55 recorded steps leave the same plans (`tests/building-plan-commands-protot
 - One list of commands for its help and completion: `BUILDING_PLAN_COMMANDS`, each argument with its type. It turns a typed
   line into `{ command, ...arguments }`, runs it, prints the answer, and does nothing else about the plan.
 - Its own work: **short ids** (`#12` for a uuid), the form's units (above), and the form's commands (next section).
-- **One plan editor for the whole plan.** The preview's session makes one per opened floor, and `createBuildingPlanCommands`
-  expects one for all. The session gets a small addition: a whole-plan editor whose floors are written into the record.
-  Tried in a script: works for a new record and a reopened one; not yet for writing into a session already going. Floors
-  are then never opened as rows, so `scopeId` isn't needed.
+- **One plan editor for the whole plan** (`server/preview-events/whole-plan.js`). The preview's session makes one per opened
+  floor, and `createBuildingPlanCommands` expects one for all. Its floors are written into the record after each edit, and
+  it is opened again if something else wrote them. Floors are never opened as rows, so `scopeId` isn't needed.
 - **`inspect problems` is about the plan's geometry**, and doesn't list the answers a plan still needs (14 in the try, while
   it said none). form0-cli joins it with the record's own check.
 - form0-cli has form0-core 0.11.0 installed, without the plan's editor. To run on the local form0-core:
@@ -189,8 +210,9 @@ open). A row is an element of its own: `{ kind: 'row', id, list, what }`.
   each by the fields its author titles it by, or else its first three answers.
 - A row inside another needs that one open. `cancel_row` also drops what was done to the rows inside.
 - A removed row is listed with the answers it had, since no command brings it back.
-- **Short ids are the terminal's** (`short-ids.js`): `#3`, numbered as they are first shown. Commands take the real ones. In
-  unit c the plan's elements get theirs from the same numbers; `remove #3` then goes by what `#3` is.
+- **Short ids are the terminal's** (`short-ids.js`): `#3`, numbered as they are first shown. Commands take the real ones. The
+  plan's elements get theirs from the same numbers, so `remove #3` goes by what `#3` is. A door has one number; as a wall
+  sees it, it is `#3:#9`.
 
 Decided:
 
@@ -216,18 +238,43 @@ Found on the way:
 
 Left out for now: photos, videos, signatures, form links, rows without an id, sending to a connector.
 
+### The plan in the form (unit c)
+
+Core's commands run beside the form's own, in the same session, and answer in the same shape. After an edit of the plan,
+what it changed in the form (a calculated field, a section that appeared) follows in the same answer.
+
+- `inspect`, `set` and `clear` are **one command each**, for the form and the plan: `set notes x` is the form's,
+  `set #3 wall_thickness 300` the plan's. `clear` is core's `set` with nothing.
+- **`problems` counts both**: the answers the record still needs, and what core finds wrong in the drawing. `inspect problems
+  #3` gives those of an element with what is in it. The same field left empty on many elements is one line.
+- **`save` is refused while the drawing has problems**, as Save on the web's floor is. The record's own check doesn't look at
+  them.
+- A question from the plan holds the form's commands too, until it is answered.
+- The plan is drawn with a row open too. A plan that is read-only or hidden refuses its edits.
+- `undo` takes back the last edit of the plan, also when something in the form was answered since, and after a save. What was
+  drawn before the record was opened isn't undone.
+- **In the terminal**: `add room --rect 0 0 5 4`, `--corners 0,0 6,0 6,4`, `move wall #4 0.5`, `set length #3 4.2`,
+  `set distance #3:#9 left 0.5`. An id exists once it has been shown, so a reopened record starts with `inspect plan`.
+
+Found on the way, fixed in core: a wrong reply said no question was open; an emptied wall label was not told, since the wall
+goes by the same name; a room placed too near another was refused by the name and id it would have had ("would run into Room
+2"), and is now refused about the other room's wall. Rooms are measured inside, so the next one starts a wall's thickness
+further (5.2 after a room of 5 m).
+
+Known gaps:
+
+- Only the form's first plan at its root: not a second one, nor one inside a row.
+- Events an author puts on the plan's own fields (on a floor's change, for example) don't run for edits by commands.
+- Core's descriptions of its commands are in English only, so `help` has them so in every language.
+- Each plan command checks the whole form again: about 0.02 s on an empty plan, 0.12 s with 8 rooms.
+
 Where it stands (2026-12-26):
 
-- The words above and `preview` are in the `feat/form-fill` worktree, **not committed**: the whole suite has to pass first.
-- `experiment/building-plan-model` (`99feb0c`) is merged into `feat/building-plan-commands`; core's tests not run since.
-- Unit c is read up on, no code yet. To build:
-  - in core, its own commit: `inspect fields` (and a refusal's `expected`) says which unit the form shows for a field, beside
-    `unit: 'm'`. The host then adds it to a bare number (`300` becomes `300 mm`), which core reads already.
-  - in the session, a file of its own: one plan editor for the whole plan, its floors written into the root record.
-    `server/preview-events/editor.js` makes one for each opened floor. Not tried yet on a session already live.
-  - in `src/form-fill/`: core's commands in the typed line, help, Tab and printing. Both sides have an `inspect` and an
-    `answer`, so these go by what is named or which question is open.
-  - `inspect problems` joined with the record's own check, since core's doesn't list required plan answers left empty.
+- Units a, b and c, the words above and `preview` are committed on `feat/form-fill` (`47abf41`, `6ccf5e2`, `d0c16c4`,
+  `79fb37e`), tried by hand by the user. Whole suites: core 1613 of 1613; form0-cli 430 of 432, the two being the lockfile
+  checks that fail on the worktree's linked `node_modules`.
+- `experiment/building-plan-model` (`99feb0c`) is merged into `feat/building-plan-commands`. Nothing is pushed or merged back.
+- Next: unit d.
 
 ## An AI that fills forms (form0-cli, later)
 
@@ -252,7 +299,8 @@ first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
 What it needs from the commands:
 
 - [x] Commands and answers as plain data, apart from the terminal (units a and b).
-- [ ] The plan's commands with the same shape (unit c), with short ids an AI can use too.
+- [x] The plan's commands with the same shape (unit c).
+- [ ] Short ids an AI can use too: they are in the terminal's code (`short-ids.js`).
 - [ ] JSON Lines, and the empty lists left out of an answer (unit e): a form's answers are short on the screen, but as data
       about as long as the prototype's (5,372 characters against 5,133 for 14 commands).
 - [ ] Every field of the form as data, hidden ones too, with types and choices: `preview` has them only as lines.
