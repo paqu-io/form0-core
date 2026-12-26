@@ -18,7 +18,9 @@ Order of work:
    - a. what the prototype does. **Done** (`46ba961`).
    - b. `set` and `reset`. **Done** (`0980bc6`).
    - c. `set_length` and `set_distance`. **Done** (`dadd120`).
-   - d. remove a room or a floor, rooms from corners, `inspect problems`. **Next.**
+   - d. short answers: alike changes counted, old and new values, an outline by default. **Done**
+     (`6ed3356`).
+   - e. remove a room or a floor, rooms from corners, `inspect problems`. **Next.**
 3. form0-cli: `form0 form fill <schema>`, with the form commands. Can't ship until form0-core is released.
 4. The prototype retires.
 
@@ -37,37 +39,48 @@ session moved to form0-core, an AI mode.
   thicker), with `shared_wall: move_wall` to move it whole.
 - **The form's session stays in form0-cli** for now.
 - Lengths are metres everywhere, also where the form shows millimetres.
+- **Answers are short by default, and everything stays readable on request** (below).
 
 ## What a command answers
 
 One shape for all: `status` (`applied`, `unchanged`, `refused`, `needs_answer`), `id` of what was made, `created`,
-`changed` (with `what`) and `removed` by element, `issues`, one `question` with its choices, and the plan's `revision`.
-**Only what changed, never the whole plan**; `inspect` reads the rest, when asked.
+`changed` and `removed` by element, `issues`, one `question` with its choices, and the plan's `revision`. **Only what
+changed, never the whole plan**, and short however large the plan is (`commands/answer-summary.js`):
 
-### Large plans: open
+- **What changed, before and after**: `what: [{ field: 'thickness', from: 0.2, to: 0.3 }]`. Shapes, places, lists and texts
+  over 100 characters are only named (`{ field: 'corners' }`). A door's place is its `offset` in each room that sees it.
+- **Alike elements are counted.** More than 8 of a kind become one entry: `{ kind: 'wall', count: 120, what }`, where each
+  field has its values if they are the same for all, and a `count` if it changed in only some. More than 3 that changed
+  exactly alike become one too, with their `ids`. An element the command names is always listed by itself.
+- **A reason many elements share is said once**, with a `count`, and the elements if they are 8 or fewer. A wall in it has
+  the id a command takes, not the inner one core uses.
 
-Measured on a floor of 30 rooms and 120 walls, in characters of JSON:
+What `inspect` reads, from little to much:
 
-| Answer | Now | With short ids | Grouped, with short ids |
-|---|---|---|---|
-| Name a room | 209 | 175 | |
-| Set the floor's clear height | 20,149 | 11,217 | 301 |
-| Give the floor a lintel band | 23,959 | 13,849 | 281 |
-| `inspect` the whole floor | 34,260 | 22,071 | outline: 1,937 |
+| | |
+|---|---|
+| nothing given | an `outline`: a floor's rooms with place, size and area, and how many of the rest |
+| an `element` | that element, with what is in it: a room with its walls, doors, columns |
+| `what: fields` | what `set` takes on an element, with its answers |
+| `what: last` | all that the last command touched, one by one, with every id and value; reading doesn't change it |
+| `what: plan` | a whole floor, with every element |
 
-An edit in one place stays small however large the plan is. What grows is an answer the whole floor follows, and
-`inspect` of a whole floor. Recommended, not decided yet:
+On a floor of 30 rooms and 120 walls, in characters of JSON:
 
-1. **Group** elements that changed the same way, past a handful: "120 walls: height". The full list, with ids, when asked.
-2. **From and to** for what changed ("thickness 0.2 → 0.3"), so that nobody has to `inspect` after each edit.
-3. **An outline by default** for `inspect` of a floor: its rooms with their sizes, and how many of the rest; everything only
-   when asked, or one room at a time.
-4. **Short ids** in the terminal and for an AI (`#12` for a uuid), made by form0-cli: core keeps the real ones.
-5. The same for the form commands: the fields that changed, or appeared, or went; `inspect` by section or row.
+| Answer | Before | Now |
+|---|---|---|
+| Name a room | 209 | 250 |
+| Set the floor's clear height | 20,149 | 419 |
+| Give the floor a lintel band | 23,959 | 381 |
+| `inspect` with nothing given | 34,260 | 3,626 |
+| A refused clear height (71 doors) | 25,180 | 327 |
+
+Still to do, in form0-cli: **short ids** in the terminal and for an AI (`#12` for a uuid; core keeps the real ones), and the
+same rules for the form's commands: the fields that changed, appeared or went; `inspect` by section or row.
 
 ## Commands so far
 
-`inspect` (`floors`, `plan`, `element`, `fields`), `add_floor`, `add_room`, `add_door`, `add_window`, `move_room`,
+`inspect` (`outline`, `plan`, `floors`, `element`, `fields`, `last`), `add_floor`, `add_room`, `add_door`, `add_window`, `move_room`,
 `move_wall`, `resize_room`, `set`, `reset`, `set_length`, `set_distance`, `split_wall`, `rejoin_wall`, `remove` (a door, a
 window, a beam on a wall), `undo`, `redo`, `answer`. Their arguments and texts are in `commands/definitions.js`, which a
 host's help and an AI's tools are made from.
