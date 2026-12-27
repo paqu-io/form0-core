@@ -28,10 +28,11 @@ export const FLOOR_ANSWERS = Object.freeze({
 });
 
 /** `overrides`: what the form's author adds to the plan's elements (`node_overrides`). */
-export function planMeta(overrides = {}) {
+export function planSchema(overrides = {}) {
   const elements = [{ ...section, node_overrides: overrides }];
-  return expandBuildingPlanSchema({ form: { name: 'Plan', elements } }).buildingPlanMeta[0];
+  return expandBuildingPlanSchema({ form: { name: 'Plan', elements } });
 }
+export const planMeta = (overrides) => planSchema(overrides).buildingPlanMeta[0];
 
 /** `run(command)`, with the editor under it; `inspect(what)` gives what is read. */
 export function planByCommands({ record, readOnly, overrides, ...options } = {}) {
