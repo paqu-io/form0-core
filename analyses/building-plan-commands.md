@@ -43,15 +43,15 @@ Order of work:
    - a. the session. **Done** (core `5ee746c`, form0-cli `6747470`).
    - b. the form's commands and their sentences. **Done** (core `e20bc59`, form0-cli `c386aed`).
    - c. the big file split, with no other change. **Done** (core `4d29368`).
-7. **Three additions, next** (agreed 2026-12-27):
-   - a. **an author's own lists inside a plan** (a list of defects in a room), which the commands can't fill yet (see "Known
-     gaps"): `add row room_defects #2 defect_note="Crack"` adds the row at once, with no `save row`; it has an id of its own, for
-     `set`, `inspect` and `remove`; `undo` takes it back, as it does a room's other answers;
-   - b. **`draw`**: a floor, a room or a wall's front in characters, one command for all three (`draw #1`), in core, so that a person
-     and an AI get the same text. A quick try from the data of `inspect plan` and `inspect fields` alone was readable, one
-     character for 0.15 m; core has a wall's front already (`front-view.js`);
+7. **Three additions** (agreed 2026-12-27):
+   - a. **an author's own lists inside a plan** (a list of defects in a room); see "Rows of an author's own list". **Done** (core
+     `982a31f`, form0-cli `03dccdc`), with the preview's fault.
+   - b. **`draw`**: a floor, a room or a wall's front in characters; see "The plan in characters". **Done** (core `13ca85b`,
+     form0-cli `d640806`).
    - c. **`Added` in place of `New`** in the terminal's answers: `undo` of a removal said `New` of what came back. **Done**
      (form0-cli `4d57f97`).
+   - Checked on 2026-12-27: both full suites, and in a browser, a defect added to a room in the preview and still there after the
+     saves. The user's hand test of a and b is to do (`HAND-TEST-FORM-FILL.md`, part 5).
 8. The two branches are merged (asking the user first), right after the other chat commits its work on `derive/` in form0-core;
    the three additions needn't be in. That commit comes into `feat/building-plan-commands` first, in the worktree, with the whole
    suites run there; the main folder moves forward after. Tried on 2026-12-27 in a throwaway copy, with that chat's uncommitted
@@ -156,9 +156,9 @@ On a floor of 30 rooms and 120 walls, in characters of JSON:
 ## Commands so far
 
 `inspect` (`outline`, `plan`, `floors`, `element`, `fields`, `problems`, `last`), `add_floor`, `add_room`, `add_door`,
-`add_window`, `add_column`, `add_beam`, `add_wall_beam`, `add_free_wall`, `move`, `move_end`, `move_wall`, `move_corner`, `resize_room`, `set`,
+`add_window`, `add_column`, `add_beam`, `add_wall_beam`, `add_free_wall`, `add_row`, `draw`, `move`, `move_end`, `move_wall`, `move_corner`, `resize_room`, `set`,
 `reset`, `set_length`, `set_distance`, `split_wall`, `rejoin_wall`, `remove` (a floor, a room, a free wall, a door, a window, a
-column, a beam), `undo`, `redo`, `answer`. Their arguments and texts are in `commands/definitions.js` (`add-definitions.js` for
+column, a beam, a row), `undo`, `redo`, `answer`. Their arguments and texts are in `commands/definitions.js` (`add-definitions.js` for
 what adds), which a host's help and an AI's tools are made from.
 
 - `set_length`: a wall's length, corner to corner inside the room. The left end stays, or the right one with `keep`, or when
@@ -171,6 +171,47 @@ what adds), which a host's help and an AI's tools are made from.
 - `remove`: a room goes with everything in it, but a wall shared with a neighbour stays the neighbour's, with its doors.
   Nothing asks first: the answer lists what went, and `undo` brings it back. What is open in the form (its entry, or one
   inside it) is refused until it is saved or cancelled, since the entry would be left about nothing.
+
+## Rows of an author's own list
+
+Agreed on 2026-12-27. A RepeatableSection in the `extra_elements` of a floor, a room, a wall, a door, a window, a column or a beam
+is a list on that element, and its rows can have lists of their own.
+
+- **`add_row` with the `element`** the list is on, or the row it is in: `add row defects #2 defect_note="Crack"`. The row is there at
+  once, unlike one in a list of the form, which is open until `save row`: it is one of the plan's edits, so `undo` takes it back.
+- The row has an id of its own, for `set`, `clear`, `inspect`, `remove` (and `remove row`). `open row` says that it needs no opening.
+- `inspect` of an element or a row gives its `lists` with their rows, empty ones too; `inspect defects` all the rows of that list, on
+  every floor, each with what it is on (`within`); `inspect plan` has them in `rows`.
+- What a row still needs is in `inspect problems` with the row it is about, and stops the save as a room's own answers do.
+- A row starts with its fields' defaults, and its answers keep the order of the form's fields (`7cd19c0`). An answer taken back
+  stays so (core put the default back at the next edit).
+- Changes, counts and what is removed are told as any element's, `{ kind: 'row', id, list }`.
+- On the screen, a session opens such a row as any other, and the plan takes it with what it is of (`open-plans.js`, `saving.js`,
+  `row-actions.js`); before, the preview refused it. A door's lists are kept on the door, not on its copy in a room's wall.
+
+Code: `commands/own-rows.js`, `row-operation.js`; in the form, `row-commands.js` and `plan-commands.js`.
+
+## The plan in characters
+
+`draw` (2026-12-27): with no element, the floor from above; a room, by itself and larger; a wall, from inside its room, left to
+right, with the whole side it is on. Reading only: it can be used while a question or a row is open, and isn't the `last` command.
+
+    +---------DDDDDDDDDD----#3------------------------+
+    |            #7                                   |
+    |                                                 =
+    |#6                 Kitchen #2                  #8=#4
+    |                                                 =
+    +-----------------------#5------------------------+
+
+- `-`, `|`, `/` walls as their room has them (a shared one twice), `+` corners, `D` doors, `=` windows, `%` free walls, `@` columns,
+  `~` beams. On a front, doors and windows are boxes. `symbols` in the answer has those in the drawing.
+- **As large as fits** in 100 characters, or as many as the host says, and 40 lines: from 0.1 m for a character; a line is twice as
+  high. `scale` says it. Exact measures are `inspect`'s.
+- **Marks**: a script or an AI gets numbers, and `marks` says which element each is; a host with names of its own gives them
+  (`markOf`; the terminal's `#3`). A mark goes on its element or beside it, inside the room; those without room are in `unmarked`.
+- A floor of 32 rooms and 128 walls: 2,199 characters of drawing and 13,758 of marks, where `inspect plan` is 37,370.
+
+Code: `commands/draw-plan.js`, `draw-floor.js`, `draw-front.js`, `drawing-marks.js`, `text-grid.js`.
 
 ## Differences from the prototype, on purpose
 
@@ -248,16 +289,13 @@ Added after this comparison (agreed 2026-12-26):
 
 ## Known gaps
 
-- **An author's own list of rows inside a plan** (a RepeatableSection in a room's or a wall's `extra_elements`) can't be read or
-  filled by commands. Its own fields can, also in a Section, by the id of what they are on: `set #2 room_notes damp`, and
-  when it is added (`add room … radiator_count=2`). Tried on 2026-12-27.
 - **A list on a wall's side stops the form from opening** ("BuildingPlan walls has two fields with the key …"): a wall's side has a
   copy of its fields for the outside, and the copy of a list keeps the keys of the fields in it. That is the default for a list
   on a wall; one for the whole wall (`building_plan: { scope: 'physical_wall' }`) works. In core's schema
   (`building-plan-contract.js`, `routeTree`), found on 2026-12-27; not from the commands.
-- **The preview can't add a row to an author's list inside a plan**: refused with "Create physical walls through a room wall row or
-  the canvas." (`open-plans.js` opens it in the plan's editor, which has no such rows; form0-react opens it as any row.) It was
-  so before the session moved. To fix with the lists.
+- **A number field with a default of 0 starts empty** in a new form or row: the engine takes 0 for no default (`field.default_value ||
+  null`, `src/schema/field-specs.js`), as an empty text. Any other default works. Not from the commands, which start a row of the
+  plan with its 0; found on 2026-12-27, to decide with the user since every form has it.
 - An author's field with a default is told as changed from nothing the first time it is set (`none → 2`), though `inspect fields`
   shows its default (`0`).
 - An author's number out of its range is refused on the plan without saying the range; in the form it is kept, with an issue.
