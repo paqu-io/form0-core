@@ -89,11 +89,24 @@ const SHOWN_ANSWERS = new Set([
 
 const plain = (value) => (typeof value === 'number' ? clean(value) : plainAnswer(value));
 
+/** Less than a millionth apart is rounding: a wall turned at one end has the other where it was. */
+const NEAR = 1e-6;
+
+function isSame(a, b) {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < NEAR;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return equalValue(a, b);
+  const names = Object.keys(a);
+  return (
+    names.length === Object.keys(b).length &&
+    names.every((name) => Object.hasOwn(b, name) && isSame(a[name], b[name]))
+  );
+}
+
 /** What is not the same in `a` and `b`, by name, before and after. */
 const differ = (a = {}, b = {}) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .map((field) => ({ field, from: plain(a[field]), to: plain(b[field]) }))
-    .filter(({ from, to }) => !equalValue(from, to));
+    .filter(({ from, to }) => !isSame(from, to));
 
 /** Seen from the same rooms as before: how far from the left end of its wall, in each. */
 function sideDifferences({ from, to }) {
@@ -106,7 +119,7 @@ function sideDifferences({ from, to }) {
       from: from[index].offset,
       to: offset,
     }))
-    .filter((side) => side.from !== side.to);
+    .filter((side) => !isSame(side.from, side.to));
 }
 
 function differences(before, after) {

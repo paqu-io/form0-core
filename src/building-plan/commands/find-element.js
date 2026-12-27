@@ -68,6 +68,14 @@ export const refuseElement = (element, id) =>
     { subject: { type: element.kind, id } }
   );
 
+/** Another command does this to a room's wall, or to a free one: `use`. */
+export const otherCommand = (found, id, text, use) =>
+  refusalError(
+    found.kind === 'free_wall' ? 'free_wall' : 'room_wall',
+    said(text, { element: partOf(found, id) }),
+    { subject: { type: found.kind, id }, use }
+  );
+
 /**
  * @param {object} plan
  * @param {string} id

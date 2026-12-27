@@ -191,7 +191,7 @@ test('what a beam can’t do is refused, and nothing is done', async () => {
     [{ command: 'move_end', element, end: 'left', by: at(1, 0) }, 'invalid_argument'],
     [{ command: 'move_end', element, end: 'end', by: at(1, 0), to: at(1, 0) }, 'choose_argument'],
     [{ command: 'move_end', element, end: 'end', to: at(1, 1) }, 'invalid_length'],
-    [{ command: 'move_end', element: top, end: 'end', to: at(1, 1) }, 'wrong_element'],
+    [{ command: 'move_end', element: top, end: 'end', to: at(1, 1) }, 'room_wall'],
     [{ command: 'set_length', element: top, length: 2, keep: 'start' }, 'invalid_argument'],
   ];
   for (const [command, code] of refusals) {

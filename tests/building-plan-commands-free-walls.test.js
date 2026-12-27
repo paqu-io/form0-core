@@ -227,7 +227,8 @@ test('what a free wall can’t do is refused, and nothing is done', async () => 
     [{ command: 'move', element: top, by: at(1, 0) }, 'room_wall', 'move_wall'],
     [{ command: 'move', element, by: at(9, 0) }, 'free_wall_outside_room'],
     [{ command: 'move_end', element, end: 'end', to: at(3, 1) }, 'invalid_length'],
-    [{ command: 'move_end', element: top, end: 'end', to: at(3, 1) }, 'wrong_element'],
+    [{ command: 'move_end', element: top, end: 'end', to: at(3, 1) }, 'room_wall', 'move_corner'],
+    [{ command: 'move_corner', wall: element, end: 'left', to: at(3, 1) }, 'free_wall', 'move_end'],
     [{ command: 'add_column', wall: element }, 'wrong_element'],
     [{ command: 'remove', element: top }, 'boundary_row_required'],
   ];

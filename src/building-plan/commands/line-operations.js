@@ -3,7 +3,7 @@ import { crossing, linearEdit } from '../linear-length-commands.js';
 import { ON_FACE_M, gapTo, roomLinearElements } from '../linear-lengths.js';
 import { refusalError } from '../refusal-words.js';
 import { buildingPlanRoomSides } from '../room-sides.js';
-import { findElement, refuseEnd } from './find-element.js';
+import { findElement, otherCommand, refuseEnd } from './find-element.js';
 import { wallEnds } from './plan-view.js';
 import { measuredFrom } from './wall-line.js';
 
@@ -47,7 +47,14 @@ export function moveLine(found, by) {
 }
 
 export function moveEndOperation({ element, end, by, to }, { plan }) {
-  const found = findElement(plan, element, LINES);
+  const found = findElement(plan, element, ['wall', ...LINES]);
+  if (found.kind === 'wall')
+    throw otherCommand(
+      found,
+      element,
+      '{element} is a wall of its room: its ends are corners of the room.',
+      'move_corner'
+    );
   const { floor, room, face } = found;
   const cutId = face && face.freePath.at(end === 'start' ? 0 : -1).editingCutId;
   if (cutId) {

@@ -56,3 +56,7 @@ export const OPENING = [
       "From the wall's left end, seen from its room, or a free wall's start. In the middle if not given.",
   },
 ];
+export const BY_OR_TO = [
+  { name: 'by', type: 'point', description: 'How far, along x and y.' },
+  { name: 'to', type: 'point', description: 'Instead of by: its new place.' },
+];

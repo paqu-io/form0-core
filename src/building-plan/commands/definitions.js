@@ -2,6 +2,7 @@ import { ADD_COMMANDS } from './add-definitions.js';
 import {
   ANCHOR,
   ATTACH,
+  BY_OR_TO,
   FLOOR,
   RECTANGLE,
   SEEN_FROM,
@@ -79,8 +80,7 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
         required: true,
         description: 'Which one, as inspect gives them.',
       },
-      { name: 'by', type: 'point', description: 'How far, along x and y.' },
-      { name: 'to', type: 'point', description: 'Instead of by: its new place.' },
+      ...BY_OR_TO,
     ],
     either: ['by', 'to'],
   },
@@ -97,6 +97,23 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
       },
       SHARED_WALL,
     ],
+  },
+  {
+    name: 'move_corner',
+    description:
+      "Moves a corner of a room, with the two walls that meet there. Where a room's wall is split, it bends there.",
+    arguments: [
+      id('wall', 'One of the two walls, as the room sees it.', { required: true }),
+      {
+        name: 'end',
+        type: 'oneOf',
+        choices: ['left', 'right'],
+        required: true,
+        description: 'The end of it that is the corner, seen from the room.',
+      },
+      ...BY_OR_TO,
+    ],
+    either: ['by', 'to'],
   },
   {
     name: 'resize_room',

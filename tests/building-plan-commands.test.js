@@ -332,7 +332,7 @@ test('each definition says enough for a help text or a tool', () => {
     'oneOf',
     'values',
   ];
-  assert.equal(new Set(BUILDING_PLAN_COMMANDS.map(({ name }) => name)).size, 23);
+  assert.equal(new Set(BUILDING_PLAN_COMMANDS.map(({ name }) => name)).size, 24);
   for (const command of BUILDING_PLAN_COMMANDS) {
     assert.match(command.name, /^[a-z]+(_[a-z]+)*$/);
     assert.ok(command.description.endsWith('.'), command.name);

@@ -42,6 +42,12 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} depends on the room it is seen from: say which room.':
       '{field} dépend de la pièce d’où on le voit : dites laquelle.',
     '{element} is not on a wall of this room.': '{element} n’est pas sur un mur de cette pièce.',
+    '{element} is a free wall, inside its room: it has ends, not corners.':
+      '{element} est un mur libre, dans sa pièce : il a des extrémités, pas des angles.',
+    '{element} is a wall of its room: its ends are corners of the room.':
+      '{element} est un mur de sa pièce : ses extrémités sont des angles de la pièce.',
+    'There is no corner at this end of {element}: only another wall that meets it.':
+      'Il n’y a pas d’angle à cette extrémité de {element} : seulement un autre mur qui le rejoint.',
     '{element} is a free wall, inside its room: it is moved along x and y.':
       '{element} est un mur libre, dans sa pièce : il se déplace selon x et y.',
     '{element} is a wall of its room: it is moved out of the room or into it.':
@@ -107,6 +113,12 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} depends on the room it is seen from: say which room.':
       '{field} dipende dalla stanza da cui si guarda: indica quale.',
     '{element} is not on a wall of this room.': '{element} non è su una parete di questa stanza.',
+    '{element} is a free wall, inside its room: it has ends, not corners.':
+      '{element} è una parete libera, dentro la sua stanza: ha estremità, non angoli.',
+    '{element} is a wall of its room: its ends are corners of the room.':
+      '{element} è una parete della sua stanza: le sue estremità sono angoli della stanza.',
+    'There is no corner at this end of {element}: only another wall that meets it.':
+      'Non c’è un angolo a questa estremità di {element}: solo un’altra parete che la incontra.',
     '{element} is a free wall, inside its room: it is moved along x and y.':
       '{element} è una parete libera, dentro la sua stanza: si sposta lungo x e y.',
     '{element} is a wall of its room: it is moved out of the room or into it.':
@@ -172,6 +184,12 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} depends on the room it is seen from: say which room.':
       '{field} depende de la habitación desde la que se ve: indica cuál.',
     '{element} is not on a wall of this room.': '{element} no está en un muro de esta habitación.',
+    '{element} is a free wall, inside its room: it has ends, not corners.':
+      '{element} es un muro libre, dentro de su habitación: tiene extremos, no esquinas.',
+    '{element} is a wall of its room: its ends are corners of the room.':
+      '{element} es un muro de su habitación: sus extremos son esquinas de la habitación.',
+    'There is no corner at this end of {element}: only another wall that meets it.':
+      'No hay una esquina en este extremo de {element}: solo otro muro que se une a él.',
     '{element} is a free wall, inside its room: it is moved along x and y.':
       '{element} es un muro libre, dentro de su habitación: se mueve a lo largo de x e y.',
     '{element} is a wall of its room: it is moved out of the room or into it.':

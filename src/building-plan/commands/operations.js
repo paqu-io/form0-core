@@ -4,6 +4,7 @@ import { offsetFromOtherEnd, segmentLength } from '../opening-sides.js';
 import { resetOperation, setOperation } from './answer-operations.js';
 import { addBeamOperation, addWallBeamOperation } from './beam-operations.js';
 import { addColumnOperation } from './column-operations.js';
+import { moveCornerOperation } from './corner-operations.js';
 import { checkedAnswers } from './field-answers.js';
 import { findElement, findFloor } from './find-element.js';
 import { setDistanceOperation, setLengthOperation } from './length-operations.js';
@@ -86,6 +87,7 @@ const OPERATIONS = {
   move: moveOperation,
   move_end: moveEndOperation,
   move_wall: moveWallOperation,
+  move_corner: moveCornerOperation,
   resize_room: ({ room: id, rectangle }, { plan }) => {
     const { floor, room } = findElement(plan, id, ['room']);
     return { type: 'resize_room', floorId: floor.id, roomId: room.id, rectangle };
