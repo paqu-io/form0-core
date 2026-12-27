@@ -103,11 +103,14 @@ function validate(snapshot, settled) {
  * `locale` names what an edit adds ("Pièce 2") and words its questions; `measurementSystem` ('si'
  * or 'imperial', the form's `measurement_system`) writes the questions' values as the fields show
  * them (G33).
- * @param {{snapshot?: Object, properties?: Object, createId?: () => string, readOnly?: boolean, editingPolicy?: {inheritedChangePolicy?: 'ask'|'apply', copyCustomAnswersAutomatically?: boolean, snapping?: boolean, edgeAutoPan?: boolean, thicknessAnchor?: 'room_face'|'midline', sharedWallDrag?: 'widen'|'move_wall'}, locale?: string, measurementSystem?: 'si'|'imperial'}} [options]
+ * `checked`: the snapshot was read from a record just now (`readBuildingPlanRecord`), so its
+ * properties are worked out and it is valid: neither is done again.
+ * @param {{snapshot?: Object, checked?: boolean, properties?: Object, createId?: () => string, readOnly?: boolean, editingPolicy?: {inheritedChangePolicy?: 'ask'|'apply', copyCustomAnswersAutomatically?: boolean, snapping?: boolean, edgeAutoPan?: boolean, thicknessAnchor?: 'room_face'|'midline', sharedWallDrag?: 'widen'|'move_wall'}, locale?: string, measurementSystem?: 'si'|'imperial'}} [options]
  * @returns {Object} Portable building-plan session.
  */
 export function createBuildingPlanSession({
   snapshot = createBuildingPlanSnapshot(),
+  checked = false,
   properties = {},
   createId = generateUuidV7,
   readOnly = false,
@@ -134,10 +137,9 @@ export function createBuildingPlanSession({
     entryPlans.remember(scopes.values(), current, operation, drag);
   const questions = createUIRequestRegistry({ createId });
   let pendingGeneration = 0;
-  const initialIssues = [
-    ...reconcileBuildingPlanProperties(current, specifications),
-    ...validate(current),
-  ];
+  const initialIssues = checked
+    ? []
+    : [...reconcileBuildingPlanProperties(current, specifications), ...validate(current)];
   if (initialIssues.length) {
     const error = new TypeError(initialIssues[0].message);
     error.issues = initialIssues;

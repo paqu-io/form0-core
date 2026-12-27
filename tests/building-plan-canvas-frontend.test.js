@@ -35,7 +35,8 @@ const SCREEN_NAMES = [
 
 /** What a frontend calls on the plan's controller. */
 const CONTROLLER_NAMES = [
-  ...['getSnapshot', 'edits', 'syncFromState', 'emitUpdate', 'showQuestion', 'clearQuestion'],
+  ...['getSnapshot', 'edits', 'followRecord', 'syncFromState'],
+  ...['emitUpdate', 'showQuestion', 'clearQuestion'],
 ];
 
 test('the names a frontend counts on are all there, and documented', () => {

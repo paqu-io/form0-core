@@ -4,6 +4,7 @@ import { settleBuildingPlanQuestions } from './questions.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
 import { createBuildingPlanSession } from './session.js';
 import { getBuildingPlanFieldState } from './transactions.js';
+import { keepReadPlan, lastReadPlan } from './read-plans.js';
 import {
   readBuildingPlanRecord,
   checkBuildingPlanPreview,
@@ -48,6 +49,8 @@ const PREVIEW_SCOPE_ID = 'canvas-preview';
  * `scope`: what is open, `{ floorId, roomId }` (`setScope` changes it): the floor to show, else the
  * first, and what a canvas may edit there (`canvas-scope.js`). A host with rules of its own leaves
  * it out, and gives `floorId` for the floor to show (`showFloor` changes it).
+ * `gridSize`: the drawing's units in a metre (`setGridSize` changes it); a view's own
+ * (`PlanView.gridSize`) given here saves working the drawing out twice.
  * `measurementSystem`: the step drags land on (`setMeasurementSystem` changes it).
  * `locale`: the language of the door question (`setLocale` changes it, G33), and of the refusals
  * and problems it reports, in the units the measurement system gives (refusals unit). The
@@ -72,6 +75,7 @@ export class BuildingPlanCanvasController {
     presentQuestion,
     scope = null,
     floorId = null,
+    gridSize = 20,
     measurementSystem = 'si',
     locale = 'en',
   }) {
@@ -103,7 +107,7 @@ export class BuildingPlanCanvasController {
       stepCorners: (faceId) => this.stepCorners(faceId),
       dragStart: (subject) => this.dragStart(subject),
     });
-    this.gridSize = 20;
+    this.gridSize = gridSize;
     this.setMeasurementSystem(measurementSystem);
     this.setLocale(locale);
     this.activeFloorIndex = 0;
@@ -157,6 +161,7 @@ export class BuildingPlanCanvasController {
       if (!this.session) {
         this.session = createBuildingPlanSession({
           snapshot: plan,
+          checked: true,
           properties: this.meta.properties,
           createId: this.createId,
           editingPolicy: this.editingPolicy,
@@ -170,6 +175,7 @@ export class BuildingPlanCanvasController {
           throw Object.assign(new Error(result.issues[0].message), { issues: result.issues });
       }
       this.record = copy(record);
+      keepReadPlan(this.meta, { record: this.record, plan });
       this.refresh();
       this.follow();
     } catch (error) {
@@ -183,6 +189,12 @@ export class BuildingPlanCanvasController {
         ]
       );
     }
+  }
+  /** `syncFromState`, where the host's record changed since it was taken over; true if it did. */
+  followRecord() {
+    if (this.session && this.followsRecord()) return false;
+    this.syncFromState();
+    return true;
   }
   /** The host's record taken over (`record`), the plan it holds, and the plan's revision. */
   follow() {
@@ -203,7 +215,8 @@ export class BuildingPlanCanvasController {
   }
   /** The plan a record holds, read only: the floors changed since the last one taken over. */
   planOf(record) {
-    return readBuildingPlanRecord({ meta: this.meta, record, known: this.followed });
+    const known = this.followed || lastReadPlan(this.meta);
+    return readBuildingPlanRecord({ meta: this.meta, record, known });
   }
   refresh(plan = this.session.getSnapshot(), record = this.record) {
     this.semanticSnapshot = plan;
@@ -327,8 +340,10 @@ export class BuildingPlanCanvasController {
   }
   setGridSize(size) {
     if (Number.isFinite(size) && size > 0) {
+      const same = this.gridSize === size;
       this.gridSize = size;
-      if (this.session) this.refresh();
+      // The plan is the one shown already, in other units.
+      if (this.session && !same) this.refresh(this.semanticSnapshot);
       this.emitUpdate();
     }
   }
@@ -383,7 +398,7 @@ export class BuildingPlanCanvasController {
   }
   async apply(operation) {
     if (!this.canEdit() || !this.session) return null;
-    if (!this.followsRecord()) this.syncFromState();
+    this.followRecord();
     operation = {
       ...operation,
       pinnedFaceIds: [...this.pinnedFaceIds],

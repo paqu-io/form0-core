@@ -49,6 +49,8 @@ const DEFAULT_LABEL_SETTINGS = {
 };
 
 export class PlanView {
+  /** The view's units in a metre: given to the controller (`gridSize`), it starts in them. */
+  static gridSize = DEFAULT_GRID_SIZE;
   /**
    * @param {object} options
    * @param {object} options.controller the plan's `BuildingPlanCanvasController`

@@ -1,4 +1,5 @@
 import { isFieldValueEmpty } from '../engine/submission-validation.js';
+import { lazily } from './lazily.js';
 import { refusedFields } from './refused-fields.js';
 import { stillTyping } from './row-typing.js';
 import { validateFieldValue } from '../schema/field-value-registry.js';
@@ -32,7 +33,7 @@ const keyOf = (part) => part.repeatableKey || part.key;
  */
 export function createBuildingPlanEditor(options) {
   const createId = options.createId || generateUuidV7;
-  const session = createBuildingPlanRecordSession(options);
+  const { currentRecord, ...session } = createBuildingPlanRecordSession(options);
   const { meta } = session;
   const issueWords = buildingPlanIssueWords(options);
   const editors = new Map();
@@ -189,7 +190,7 @@ export function createBuildingPlanEditor(options) {
   }
 
   function openRow({ path, scopeId = createId(), parentScopeId = null, row = null }) {
-    const existing = resolveBuildingPlanRow(session.getRecord(), path);
+    const existing = resolveBuildingPlanRow(currentRecord(), path);
     const opened = session.beginScope({ id: scopeId, parentScopeId, subject: { path } });
     if (opened.status !== 'opened') return opened;
     try {
@@ -262,13 +263,13 @@ export function createBuildingPlanEditor(options) {
       }
       session.adoptRowMetadata(record);
     }
-    const selected = resolveBuildingPlanRow(session.getRecord(), path);
+    const selected = resolveBuildingPlanRow(currentRecord(), path);
     if (!selected) {
       session.cancelScope(scopeId);
       fail('The editor path does not identify its new row.');
     }
     // Ordinary editor lifetimes follow row identities when geometry inserts sibling rows.
-    let parent = session.getRecord();
+    let parent = currentRecord();
     const stablePath = path.map((part) => {
       const row = resolveBuildingPlanRow(parent, [part]);
       parent = row;
@@ -277,7 +278,9 @@ export function createBuildingPlanEditor(options) {
         : { ...copy(part), instanceId: row.id ?? row.record_id };
     });
     editors.set(scopeId, { path: stablePath, initialRow: copy(selected) });
-    publish(opened);
+    // A row that was there opens with the plan as it was: nothing to tell. Told, every entry open
+    // below would take the whole plan over again, which on a phone was most of the wait for a room.
+    if (!existing) publish(opened);
     return {
       status: 'opened',
       scopeId,
@@ -285,6 +288,14 @@ export function createBuildingPlanEditor(options) {
       record: session.getRecord(),
       row: copy(selected),
     };
+  }
+
+  /** The rows open start from the record as it is now: what they are compared with. */
+  function restartRows() {
+    for (const editor of editors.values()) {
+      const row = resolveBuildingPlanRow(currentRecord(), editor.path);
+      if (row) editor.initialRow = copy(row);
+    }
   }
 
   function updateRow(scopeId, row, { resetProperties = [] } = {}) {
@@ -362,9 +373,13 @@ export function createBuildingPlanEditor(options) {
         evaluation.input === input
       )
         return evaluation.promise;
-      const promise = session
-        .evaluate(evaluator, values)
-        .then((result) => (result.status === 'evaluated' ? publish(result) : result));
+      const promise = session.evaluate(evaluator, values).then((result) => {
+        if (result.status !== 'evaluated') return result;
+        // What was worked out isn't an edit of the rows open: without it in what they started from,
+        // each wrote the whole plan again at once, for nothing.
+        restartRows();
+        return publish(result);
+      });
       evaluation = { evaluator, stamp, input, promise };
       return promise;
     },
@@ -412,15 +427,26 @@ export function createBuildingPlanEditor(options) {
       return () => listeners.delete(listener);
     },
     getRevision: () => revision,
+    /** A copy of the row a path leads to, null where there is none: the rest is not copied. */
+    getRow(path) {
+      const row = resolveBuildingPlanRow(currentRecord(), path);
+      return row ? copy(row) : null;
+    },
     openRow,
     updateRow,
     completeRow(scopeId, row, { fieldName = null, finishAll = false } = {}) {
+      // What writes nothing gives the record only to who reads it.
+      const nothing = (status) => {
+        const at = currentRecord();
+        const result = { status, issues: [] };
+        lazily(result, 'record', () => copy(at));
+        return result;
+      };
       const editor = editors.get(scopeId);
-      if (!editor) return { status: 'stale', issues: [], record: session.getRecord() };
+      if (!editor) return nothing('stale');
       const node = session.resolveRow(editor.path).node;
-      let changed;
-      try {
-        changed = node.fields.filter(
+      const changedFrom = (from) =>
+        node.fields.filter(
           (field) =>
             ![
               'CalculatedField',
@@ -434,21 +460,31 @@ export function createBuildingPlanEditor(options) {
             !['storage', 'geometry', 'derived', 'reference'].includes(field.binding?.storageRole) &&
             !equalValue(
               normalizeFieldValue(field.field, row.values?.[field.dataName]),
-              normalizeFieldValue(field.field, editor.initialRow.values?.[field.dataName])
+              normalizeFieldValue(field.field, from.values?.[field.dataName])
             )
         );
+      let changed;
+      try {
+        changed = changedFrom(editor.initialRow);
+        if (!changed.length && equalValue(row.repeatable, editor.initialRow.repeatable))
+          return nothing('unchanged');
+        // The form took the plan's row after an edit elsewhere (the canvas): it is in the plan
+        // already, and writing it again cost as much as the edit.
+        const written = resolveBuildingPlanRow(currentRecord(), editor.path);
+        if (!changedFrom(written).length && equalValue(row.repeatable, written.repeatable)) {
+          editor.initialRow = copy(written);
+          return nothing('unchanged');
+        }
       } catch (error) {
         if (!(error instanceof TypeError)) throw error;
-        return { status: 'invalid', issues: [], record: session.getRecord() };
+        return nothing('invalid');
       }
-      if (!changed.length && equalValue(row.repeatable, editor.initialRow.repeatable))
-        return { status: 'unchanged', issues: [], record: session.getRecord() };
       if (
         !finishAll &&
         !fieldName &&
         changed.some((field) => stillTyping(field, row, editor.initialRow))
       )
-        return { status: 'draft', issues: [], record: session.getRecord() };
+        return nothing('draft');
       if (
         changed.some(
           (field) =>
@@ -465,7 +501,7 @@ export function createBuildingPlanEditor(options) {
             )
         )
       )
-        return { status: 'invalid', issues: [], record: session.getRecord() };
+        return nothing('invalid');
       const result = updateRow(scopeId, row);
       if (result.status !== 'conflict') return result;
       // The fields the refusal is about, for their field errors (2026-11-25).
@@ -485,11 +521,7 @@ export function createBuildingPlanEditor(options) {
     },
     resolveUIRequest(id, response) {
       const result = session.resolveUIRequest(id, response);
-      if (result.status === 'applied')
-        for (const editor of editors.values()) {
-          const row = resolveBuildingPlanRow(session.getRecord(), editor.path);
-          if (row) editor.initialRow = copy(row);
-        }
+      if (result.status === 'applied') restartRows();
       return publish(result);
     },
     removeRow,

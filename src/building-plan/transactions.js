@@ -8,6 +8,7 @@ import { storedOpeningEdit } from './opening-sides.js';
 import { wallChildForNode } from './wall-children.js';
 import { nodeSubjects } from './inheritance.js';
 import { sharedWallRooms } from './shared-value-question.js';
+import { keepReadPlan, lastReadPlan } from './read-plans.js';
 import { buildingPlanIssueWords } from './refusal-words.js';
 import {
   getBuildingPlanRecordMetadata,
@@ -328,8 +329,12 @@ export function createBuildingPlanRecordSession({
   const issueWords = buildingPlanIssueWords({ locale, measurementSystem });
   let source = copy(record || { values: {}, repeatable: {} });
   let evaluationRequest = 0;
+  const read = readBuildingPlanRecord({ meta, record: source, known: lastReadPlan(meta) });
+  // `source` is another object from here on, so what was read stays as it is.
+  keepReadPlan(meta, { record: source, plan: read });
   const session = createBuildingPlanSession({
-    snapshot: readBuildingPlanRecord({ meta, record: source }),
+    snapshot: read,
+    checked: true,
     properties: meta.properties,
     createId,
     readOnly,
@@ -380,6 +385,8 @@ export function createBuildingPlanRecordSession({
     isUIRequestCurrent: session.isUIRequestCurrent,
     setEditingPolicy: session.setEditingPolicy,
     getRecord: () => copy(source),
+    /** The record itself, for core's own reading: whoever takes it must not change it. */
+    currentRecord: () => source,
     adoptRowMetadata(record) {
       written = session.currentPlan();
       source = writeBuildingPlanRecord({ meta, record, plan: written, createRowId });

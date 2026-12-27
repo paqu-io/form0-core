@@ -18,7 +18,9 @@
  * questions an edit asks: `readRecord: () => editor.getRecord()`, `managedTransactions: true`, and
  * `writeRecord: (record, { operation }) => settleBuildingPlanQuestions(editor,
  * editor.apply(operation), ask)`, where `ask(question)` gives `{ value }`, the button's id. After a
- * change made elsewhere (an undo): `controller.syncFromState()`, then `controller.emitUpdate()`.
+ * change made elsewhere (an undo): `controller.followRecord()`, then `controller.emitUpdate()`;
+ * `controller.syncFromState()` takes the record over even when it is the same. With
+ * `gridSize: PlanView.gridSize` it starts in the view's units, and works the plan out once.
  * `controller.getSnapshot()`: the floors, and the elements of the one shown, each with its `id`, its
  * row's `path` and its name (`label` for a floor, `displayLabel` for the others).
  *
