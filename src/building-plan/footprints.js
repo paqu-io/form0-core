@@ -1,14 +1,13 @@
 import {
   GEOMETRY_EPSILON,
-  add,
   at,
+  boundsOf,
   cross,
-  multiply,
   polygonArea,
   segmentFrame,
   subtract,
   distance,
-  polygonsOverlap,
+  overlapsAny,
   junctionIntersection,
 } from './geometry.js';
 import { buildingPlanSegmentThickness, planIssue } from './model.js';
@@ -38,16 +37,21 @@ const rect = (frame, from, to, half) => [
 export function halfPlane(points, start, end, side) {
   const result = [];
   // Metres from the line, so that a short edge cuts as closely as a long one.
-  const direction = multiply(subtract(end, start), 1 / (distance(start, end) || 1));
-  const signed = (p) => side * cross(direction, subtract(p, start));
+  const scale = 1 / (distance(start, end) || 1);
+  const x = (end.x - start.x) * scale,
+    y = (end.y - start.y) * scale;
+  const signed = (p) => side * (x * (p.y - start.y) - y * (p.x - start.x));
+  let da = points.length ? signed(points[0]) : 0;
   for (let i = 0; i < points.length; i++) {
     const a = points[i],
       b = points[(i + 1) % points.length];
-    const da = signed(a),
-      db = signed(b);
+    const db = signed(b);
     if (da >= -EPS) result.push(a);
-    if ((da < -EPS && db > EPS) || (da > EPS && db < -EPS))
-      result.push(add(a, multiply(subtract(b, a), da / (da - db))));
+    if ((da < -EPS && db > EPS) || (da > EPS && db < -EPS)) {
+      const part = da / (da - db);
+      result.push({ x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part });
+    }
+    da = db;
   }
   return result.length >= 3 && area(result) > EPS * EPS ? result : [];
 }
@@ -55,19 +59,13 @@ export function halfPlane(points, start, end, side) {
 // The input and each result are convex. Keeping disjoint pieces avoids a renderer-specific
 // boolean/path API, internal strokes, and a second persisted geometry representation.
 export function subtractConvex(subject, clip) {
-  const bounds = (points) => ({
-    minX: Math.min(...points.map((p) => p.x)),
-    maxX: Math.max(...points.map((p) => p.x)),
-    minY: Math.min(...points.map((p) => p.y)),
-    maxY: Math.max(...points.map((p) => p.y)),
-  });
-  const a = bounds(subject),
-    b = bounds(clip);
+  const a = boundsOf(subject),
+    b = boundsOf(clip);
   if (
-    a.maxX <= b.minX + EPS ||
-    b.maxX <= a.minX + EPS ||
-    a.maxY <= b.minY + EPS ||
-    b.maxY <= a.minY + EPS
+    a.right <= b.left + EPS ||
+    b.right <= a.left + EPS ||
+    a.bottom <= b.top + EPS ||
+    b.bottom <= a.top + EPS
   )
     return [subject];
   const side = Math.sign(polygonArea(clip));
@@ -227,16 +225,12 @@ export function buildingPlanFootprints(
               REACH_M
           ) {
             const wall = floor.walls.find((w) => w.id === face.wallId);
+            const segment = wall.segments.find((s) => s.id === binding.segmentId);
             return {
               wall,
-              axis: segmentFrame(
-                wall.segments.find((s) => s.id === binding.segmentId).start,
-                wall.segments.find((s) => s.id === binding.segmentId).end
-              ),
-              thickness: buildingPlanSegmentThickness(
-                wall,
-                wall.segments.find((s) => s.id === binding.segmentId)
-              ),
+              segment,
+              axis: segmentFrame(segment.start, segment.end),
+              thickness: buildingPlanSegmentThickness(wall, segment),
             };
           }
       // Derived end geometry still supplies incidence for the retained band's
@@ -247,6 +241,7 @@ export function buildingPlanFootprints(
         if (segment)
           return {
             wall,
+            segment,
             profile: edge.profile,
             axis: segmentFrame(segment.start, segment.end),
             thickness: buildingPlanSegmentThickness(wall, segment),
@@ -402,14 +397,16 @@ export function buildingPlanBoundaryClearanceIssues(floor) {
     boundaryOnly: true,
     inset: TOLERANCE,
   });
-  for (const wall of wallFootprints)
-    for (const room of floor.rooms) {
-      const overlap = wall.polygons.some((points) => {
-        const polygon = points.filter(
-          (p, i) => distance(p, points[(i + points.length - 1) % points.length]) > 1e-6
-        );
-        return polygon.length >= 3 && polygonsOverlap(polygon, room.vertices);
-      });
+  const against = overlapsAny(floor.rooms.map((room) => room.vertices));
+  for (const wall of wallFootprints) {
+    const polygons = wall.polygons
+      .map((points) =>
+        points.filter((p, i) => distance(p, points[(i + points.length - 1) % points.length]) > 1e-6)
+      )
+      .filter((points) => points.length >= 3)
+      .map(against);
+    for (const [index, room] of floor.rooms.entries()) {
+      const overlap = polygons.some((overlaps) => overlaps(index));
       if (overlap)
         return [
           planIssue(
@@ -423,5 +420,6 @@ export function buildingPlanBoundaryClearanceIssues(floor) {
           ),
         ];
     }
+  }
   return [];
 }

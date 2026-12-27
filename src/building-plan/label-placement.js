@@ -71,7 +71,7 @@ function centroidCell(vertices) {
  * The label point and the other candidates the search measured, nearest the centre of area first;
  * `precision`: when the search stops (default 1% of the larger extent).
  */
-function labelPoint(vertices, precision) {
+function searchLabelPoint(vertices, precision) {
   const xs = vertices.map((point) => point.x);
   const ys = vertices.map((point) => point.y);
   const [minX, minY, maxX, maxY] = [
@@ -129,6 +129,23 @@ function labelPoint(vertices, precision) {
     .sort((a, b) => fromCentre(a) - fromCentre(b));
   const point = candidates.find((entry) => entry.distance >= best.distance * NEAR_BEST) || best;
   return { point, candidates };
+}
+
+// The search's answers for the outlines drawn lately: it depends on the outline alone, and a plan is
+// drawn again at every step of a drag or a zoom with most of its rooms unchanged.
+const FOUND = new Map();
+const MOST_FOUND = 200;
+
+function labelPoint(vertices) {
+  let key = '';
+  for (const { x, y } of vertices) key += `${x},${y};`;
+  let found = FOUND.get(key);
+  if (!found) {
+    if (FOUND.size >= MOST_FOUND) FOUND.clear();
+    found = searchLabelPoint(vertices);
+    FOUND.set(key, found);
+  }
+  return found;
 }
 
 // Badge sizes tried, largest first, until the badge fits inside the room.

@@ -20,11 +20,9 @@ const EPS = 1e-9;
  * @returns {[number, number] | null}
  */
 export function columnStretch(plan, wall, segmentIndex, startRatio, endRatio) {
-  if (!plan.controller?.getSnapshot) return null;
-  const found = openingStretches(
-    { ...plan.controller.getSnapshot(), gridSize: plan.gridSize },
-    { wallId: wall.id, segmentIndex, openings: false }
-  );
+  if (!plan.controller) return null;
+  // The plan canvas holds what its snapshot does, without a copy made at each step of the drag.
+  const found = openingStretches(plan, { wallId: wall.id, segmentIndex, openings: false });
   const middle = (startRatio + endRatio) / 2;
   return found?.stretches.find(([a, b]) => middle >= a - EPS && middle <= b + EPS) || null;
 }

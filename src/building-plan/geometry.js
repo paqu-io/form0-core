@@ -7,7 +7,9 @@ export const multiply = (a, k) => ({ x: a.x * k, y: a.y * k });
 export const dot = (a, b) => a.x * b.x + a.y * b.y;
 export const cross = (a, b) => a.x * b.y - a.y * b.x;
 export const length = (a) => Math.hypot(a.x, a.y);
-export const distance = (a, b) => length(subtract(b, a));
+// These helpers run thousands of times in each step of a drag: written out, without a point made
+// for each part of a sum. The sums keep their order, so their last digits don't change.
+export const distance = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
 export const near = (a, b, tolerance = GEOMETRY_EPSILON) => Math.abs(a - b) <= tolerance;
 export const samePoint = (a, b) => distance(a, b) <= GEOMETRY_EPSILON;
 export const isPoint = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.y);
@@ -22,22 +24,25 @@ export const cleanPoint = (p) => ({
 export const cleanLength = (value) => Math.round(value * 1e9) / 1e9 + 0;
 
 export function segmentFrame(start, end) {
-  const delta = subtract(end, start);
-  const size = length(delta);
+  const size = distance(start, end);
   if (size <= GEOMETRY_EPSILON) throw new Error('A segment requires distinct endpoints.');
-  const tangent = multiply(delta, 1 / size);
+  const scale = 1 / size;
+  const tangent = { x: (end.x - start.x) * scale, y: (end.y - start.y) * scale };
   return { start, end, length: size, tangent, normal: { x: -tangent.y, y: tangent.x } };
 }
 
-export function at(frame, along, offset = 0) {
-  return cleanPoint(
-    add(frame.start, add(multiply(frame.tangent, along), multiply(frame.normal, offset)))
-  );
+export function at({ start, tangent, normal }, along, offset = 0) {
+  return {
+    x: cleanLength(start.x + (tangent.x * along + normal.x * offset)),
+    y: cleanLength(start.y + (tangent.y * along + normal.y * offset)),
+  };
 }
 
 export function project(frame, point) {
-  const delta = subtract(point, frame.start);
-  return { along: dot(delta, frame.tangent), offset: dot(delta, frame.normal) };
+  const { start, tangent, normal } = frame;
+  const x = point.x - start.x;
+  const y = point.y - start.y;
+  return { along: x * tangent.x + y * tangent.y, offset: x * normal.x + y * normal.y };
 }
 
 /** Supporting-line intersection; no axis-specific or endpoint-clamping rule. */
@@ -50,12 +55,10 @@ export function junctionIntersection(a, b) {
 }
 
 export function polygonArea(vertices) {
-  return (
-    vertices.reduce(
-      (area, p, index) => area + cross(p, vertices[(index + 1) % vertices.length]),
-      0
-    ) / 2
-  );
+  let area = 0;
+  for (let index = 0; index < vertices.length; index++)
+    area += cross(vertices[index], vertices[(index + 1) % vertices.length]);
+  return area / 2;
 }
 
 export function polygonEdges(room) {
@@ -67,14 +70,17 @@ export function polygonEdges(room) {
 }
 
 export function pointOnSegment(p, a, b) {
-  if (distance(a, b) <= GEOMETRY_EPSILON) return samePoint(p, a);
-  const frame = segmentFrame(a, b);
-  const projection = project(frame, p);
-  return (
-    Math.abs(projection.offset) <= GEOMETRY_EPSILON &&
-    projection.along >= -GEOMETRY_EPSILON &&
-    projection.along <= frame.length + GEOMETRY_EPSILON
-  );
+  const size = distance(a, b);
+  if (size <= GEOMETRY_EPSILON) return samePoint(p, a);
+  // As `project` on `segmentFrame(a, b)`.
+  const scale = 1 / size;
+  const tangentX = (b.x - a.x) * scale;
+  const tangentY = (b.y - a.y) * scale;
+  const x = p.x - a.x;
+  const y = p.y - a.y;
+  if (Math.abs(x * -tangentY + y * tangentX) > GEOMETRY_EPSILON) return false;
+  const along = x * tangentX + y * tangentY;
+  return along >= -GEOMETRY_EPSILON && along <= size + GEOMETRY_EPSILON;
 }
 
 export function segmentsIntersect(a, b, c, d) {
@@ -164,7 +170,55 @@ export function pointInPolygon(point, vertices, includeBoundary = true) {
   return inside;
 }
 
+// Farther apart than any tolerance below, so what is left out could never have overlapped.
+const APART = 1e-3;
+
+/** The box around an outline. */
+export function boundsOf(points) {
+  const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+  for (const { x, y } of points) {
+    if (x < box.left) box.left = x;
+    if (x > box.right) box.right = x;
+    if (y < box.top) box.top = y;
+    if (y > box.bottom) box.bottom = y;
+  }
+  return box;
+}
+
+/** Whether two outlines' boxes (`boundsOf`) are clear of each other, so the outlines are too. */
+const apart = (a, b) =>
+  a.left > b.right + APART ||
+  b.left > a.right + APART ||
+  a.top > b.bottom + APART ||
+  b.top > a.bottom + APART;
+
+/** `polygonsOverlap` for one outline against many: only those near it are looked at. */
+export function overlapsAny(outlines) {
+  const boxes = outlines.map(boundsOf);
+  return (polygon) => {
+    const box = boundsOf(polygon);
+    return (index) => !apart(box, boxes[index]) && polygonsOverlap(polygon, outlines[index]);
+  };
+}
+
+/** Whether one of an outline's edges has the whole outline on one side and the other one beyond. */
+function partedByEdge(outline, other) {
+  const sign = Math.sign(polygonArea(outline));
+  for (let i = 0; i < outline.length; i++) {
+    const { x, y } = outline[i];
+    const next = outline[(i + 1) % outline.length];
+    const [dx, dy] = [(next.x - x) * sign, (next.y - y) * sign];
+    const inwards = (point) => dx * (point.y - y) - dy * (point.x - x) >= 0;
+    const outwards = (point) => dx * (point.y - y) - dy * (point.x - x) <= 0;
+    if (other.every(outwards) && outline.every(inwards)) return true;
+  }
+  return false;
+}
+
 export function polygonsOverlap(a, b) {
+  if (apart(boundsOf(a), boundsOf(b))) return false;
+  // Walls and the rooms they bound: next to each other, not over.
+  if (partedByEdge(a, b)) return false;
   if (a.some((p) => pointInPolygon(p, b, false)) || b.some((p) => pointInPolygon(p, a, false)))
     return true;
   // Interior samples catch coincident outlines and collinear rectangle overlaps.

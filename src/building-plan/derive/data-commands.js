@@ -42,6 +42,18 @@ export const operationFloorIds = (operation) =>
     : [operation.floorId];
 
 /**
+ * The floors an operation of the derived core writes into. A room's or a face's edit reads its floor
+ * and puts a new one in its place: it writes into none.
+ */
+export const writtenFloorIds = (operation) => {
+  if (isDataOperation(operation)) return operationFloorIds(operation);
+  // A typed length's chain: its steps may be data edits.
+  if (operation.type === 'batch')
+    return [operation.floorId, ...(operation.operations || []).flatMap(writtenFloorIds)];
+  return [];
+};
+
+/**
  * Rule 7's anchor context, read from the plan before the operation: the anchor policy, the room
  * of the row each entry edited (per floor and wall), and the operation's active room.
  */
@@ -108,9 +120,12 @@ export function applyDataEdits(snapshot, operation, { createId, specifications, 
   }
   for (const entry of entries.filter((e) => PROPERTY_OPERATIONS.includes(e.type)))
     applyProperty(findBuildingPlanFloor(snapshot, entry.floorId), entry, specifications);
-  const issues = reconcileBuildingPlanProperties(snapshot, specifications).filter(
-    (issue) => issue.code !== 'conflicting_room_defaults'
-  );
+  // Only the edited floors: the others are the plan's own, settled already (`writtenFloorIds`).
+  const edited = snapshot.floors.filter((floor) => before.has(floor.id));
+  const issues = reconcileBuildingPlanProperties(
+    { ...snapshot, floors: edited },
+    specifications
+  ).filter((issue) => issue.code !== 'conflicting_room_defaults');
   if (issues.length) throw Object.assign(new Error(issues[0].message), { issues });
   return {
     context,

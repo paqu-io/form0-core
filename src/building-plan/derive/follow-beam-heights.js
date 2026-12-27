@@ -64,7 +64,8 @@ function pushedByTop(underside, depth, top, before) {
  * @param {object | null} floor the stored floor after it (changed in place)
  */
 export function followBeamHeights(previous, floor) {
-  if (!previous || !floor) return;
+  if (!previous || !floor) return false;
+  let changed = false;
   const openingsNow = new Map(
     floor.walls.flatMap((wall) => [...wall.doors, ...wall.windows].map((o) => [o.id, o]))
   );
@@ -87,6 +88,7 @@ export function followBeamHeights(previous, floor) {
         });
       if (!finite(pushed)) continue;
       beam.underside = clean(pushed);
+      changed = true;
       if (bandOf(beam)) withOwnValue(beam, 'underside', true);
     }
   const rooms = new Map(previous.rooms.map((room) => [room.id, room]));
@@ -106,7 +108,10 @@ export function followBeamHeights(previous, floor) {
           top: old.properties?.room_structural_clear_height,
         }
       );
-      if (finite(pushed)) beam.values = { ...beam.values, beam_underside: clean(pushed) };
+      if (!finite(pushed)) continue;
+      beam.values = { ...beam.values, beam_underside: clean(pushed) };
+      changed = true;
     }
   }
+  return changed;
 }

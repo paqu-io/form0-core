@@ -6,6 +6,7 @@ import { getBuildingPlanMetadata } from './metadata.js';
 import {
   copyBuildingPlanData as copy,
   createBuildingPlanSnapshot,
+  equalValue,
   own,
   reconcileBuildingPlanProperties,
   validateBuildingPlanSnapshot,
@@ -181,13 +182,30 @@ function writeCustom(meta, node, row, subject) {
     );
 }
 
-/** Read the canonical floor-owned physical records, never the room-side mirrors. */
+/**
+ * Read the canonical floor-owned physical records, never the room-side mirrors.
+ *
+ * `known`, `{ record, plan }`: a record read before and what this gave for it, for a caller that
+ * only reads the answer. A floor whose row is still the same is that plan's own floor, shared and
+ * not read again: an edit costs the floor it changes, however many a building has.
+ */
 export function readBuildingPlanRecord(options) {
   const meta = metadataFor(options);
   const record = options.record || {};
   const snapshot = createBuildingPlanSnapshot();
+  const { known } = options;
+  const knownRows = known ? previousBySubject(meta, 'floors', known.record) : new Map();
+  const changed = [];
   for (const row of rows(meta, 'floors', record)) {
     const model = modelOf(meta, 'floors', row);
+    const same =
+      knownRows.has(model.id) &&
+      equalValue(row, knownRows.get(model.id)) &&
+      known.plan.floors.find((floor) => floor.id === model.id);
+    if (same) {
+      snapshot.floors.push(same);
+      continue;
+    }
     const floor = {
       id: model.id,
       values: plainValues(meta, 'floors', row),
@@ -199,6 +217,7 @@ export function readBuildingPlanRecord(options) {
       walls: [],
     };
     snapshot.floors.push(floor);
+    changed.push(floor);
     for (const wallRow of rows(meta, 'physical_walls', row)) {
       const state = modelOf(meta, 'physical_walls', wallRow);
       const shape = geometry(read(meta, 'physical_walls', wallRow, 'wall_geometry'), 'wall');
@@ -333,7 +352,7 @@ export function readBuildingPlanRecord(options) {
     }
   }
   const issues = [
-    ...reconcileBuildingPlanProperties(snapshot, meta.properties),
+    ...reconcileBuildingPlanProperties({ ...snapshot, floors: changed }, meta.properties),
     ...validateBuildingPlanSnapshot(snapshot),
   ];
   if (issues.length) {
@@ -435,7 +454,12 @@ const ROW_IO = {
   intent,
 };
 
-/** Preserve unrelated fields/row metadata while replacing this plan's canonical collections. */
+/**
+ * Preserve unrelated fields/row metadata while replacing this plan's canonical collections.
+ *
+ * `written`: the plan `record` was written from, by this function. A floor that is still the same
+ * keeps its row as it is.
+ */
 export function writeBuildingPlanRecord(options) {
   return writeRecord(options);
 }
@@ -448,27 +472,59 @@ export function writeBuildingPlanRecord(options) {
  * problem still refuses. Internal: not exported from the package.
  */
 export function writeBuildingPlanPreviewRecord(options) {
-  return writeRecord(options, (issue) => issue.code !== 'conflicting_room_defaults');
+  return writeRecord(options, refusesPreview);
 }
 
-function writeRecord(options, refuses = () => true) {
-  const meta = metadataFor(options);
-  const plan = copy(options.plan);
-  for (const floor of plan.floors || []) reconcileWallLabels(floor);
-  const createRowId = options.createRowId || generateUuidV7;
+// A preview may hold a question its commit asks (`writeBuildingPlanPreviewRecord`).
+const refusesPreview = (issue) => issue.code !== 'conflicting_room_defaults';
+
+/**
+ * The plan as a record would hold it, a copy; one that can't be written throws its issues.
+ * `kept`: ids of floors written before, given as they are.
+ */
+function writablePlan(plan, meta, refuses, kept = new Set()) {
+  const floors = plan.floors.map((floor) => (kept.has(floor.id) ? floor : copy(floor)));
+  const written = { ...plan, floors };
+  const changed = floors.filter((floor) => !kept.has(floor.id));
+  for (const floor of changed) reconcileWallLabels(floor);
   const problems = [
-    ...reconcileBuildingPlanProperties(plan, meta.properties),
-    ...validateBuildingPlanSnapshot(plan),
+    ...reconcileBuildingPlanProperties({ ...plan, floors: changed }, meta.properties),
+    ...validateBuildingPlanSnapshot(written),
   ].filter(refuses);
   if (problems.length) {
     const error = new TypeError(problems[0].message);
     error.issues = problems;
     throw error;
   }
+  return written;
+}
+
+/**
+ * Throws a previewed plan's issues when its record couldn't be written, without writing it.
+ * `floorIds`: the floors the edit changed, the only ones checked.
+ */
+export function checkBuildingPlanPreview(plan, meta, floorIds) {
+  const floors = plan.floors.filter((floor) => floorIds.includes(floor.id));
+  writablePlan({ ...plan, floors }, meta, refusesPreview);
+}
+
+function writeRecord(options, refuses = () => true) {
+  const meta = metadataFor(options);
+  const createRowId = options.createRowId || generateUuidV7;
   const record = copy(options.record || { values: {}, repeatable: {} });
   record.repeatable ||= {};
   const oldFloors = previousBySubject(meta, 'floors', record);
+  const kept = new Set(
+    (options.written?.floors || [])
+      .filter((old) => {
+        const floor = oldFloors.has(old.id) && options.plan.floors.find(({ id }) => id === old.id);
+        return floor && equalValue(floor, old);
+      })
+      .map((floor) => floor.id)
+  );
+  const plan = writablePlan(options.plan, meta, refuses, kept);
   record.repeatable[keyFor(meta, 'floors')] = plan.floors.map((floor) => {
+    if (kept.has(floor.id)) return oldFloors.get(floor.id);
     const row = makeRow(oldFloors.get(floor.id), createRowId);
     writePlain(meta, 'floors', row, floor.values);
     writeProperties(meta, 'floors', row, floor);
@@ -677,7 +733,8 @@ function writeRecord(options, refuses = () => true) {
     });
     return row;
   });
-  refreshBuildingPlanProjections({ meta, record });
+  const keptRows = new Set([...kept].map((id) => oldFloors.get(id)));
+  refreshBuildingPlanProjections({ meta, record, keptRows });
   return record;
 }
 
@@ -738,12 +795,14 @@ function projectRow(entries, source, previous = source, links = null) {
   return target;
 }
 
+/** `keptRows`: rows of floors whose projections stand. */
 export function refreshBuildingPlanProjections(options) {
   const meta = metadataFor(options),
     record = options.record;
   for (const floor of buildingPlanRecordOwners(meta, record).flatMap((owner) =>
     rows(meta, 'floors', owner)
   )) {
+    if (options.keptRows?.has(floor)) continue;
     const walls = previousBySubject(meta, 'physical_walls', floor);
     const roomsById = previousBySubject(meta, 'rooms', floor);
     const conditionFields = Object.fromEntries(
@@ -766,8 +825,8 @@ export function refreshBuildingPlanProjections(options) {
       const side = sideRow && modelOf(meta, 'wall_sides', sideRow),
         room = side?.roomId && roomsById.get(side.roomId);
       const context = {
-        floor: { values: contextValues('floors', floor) },
-        room: room ? { values: contextValues('rooms', room) } : null,
+        floor: {},
+        room: room ? {} : null,
         wall: {
           exposure: rows(meta, 'wall_sides', wall).every(
             (row) => modelOf(meta, 'wall_sides', row).roomId
@@ -784,9 +843,16 @@ export function refreshBuildingPlanProjections(options) {
           );
         if (!entry.binding?.applicabilityFor || (only && entry.dataName !== only)) continue;
         const field = nodeFor(meta, node).fieldsByOriginalDataName[entry.binding.applicabilityFor];
-        const source = {
-          values: { ...contextValues('physical_walls', wall), ...contextValues(node, row) },
-        };
+        const source = {};
+        // Only conditions read values, and few fields have any.
+        if (field.binding?.applies_to?.conditions) {
+          context.floor.values ||= contextValues('floors', floor);
+          if (room) context.room.values ||= contextValues('rooms', room);
+          source.values = {
+            ...contextValues('physical_walls', wall),
+            ...contextValues(node, row),
+          };
+        }
         row.values[entry.dataName] =
           (!field.binding?.outside || Boolean(sideRow)) &&
           providerApplies(

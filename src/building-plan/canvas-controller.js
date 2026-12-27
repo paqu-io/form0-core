@@ -1,3 +1,4 @@
+import { lazily } from './lazily.js';
 import { flippedSwingValues } from './opening-swing.js';
 import { settleBuildingPlanQuestions } from './questions.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
@@ -5,6 +6,7 @@ import { createBuildingPlanSession } from './session.js';
 import { getBuildingPlanFieldState } from './transactions.js';
 import {
   readBuildingPlanRecord,
+  checkBuildingPlanPreview,
   writeBuildingPlanPreviewRecord,
   writeBuildingPlanRecord,
 } from './records.js';
@@ -28,6 +30,7 @@ import { buildingPlan3dStoreys } from './view-3d/storeys.js';
 import { buildingPlanColumnCornerPlacement } from './column-resize.js';
 import { buildingPlanDrawnEnd } from './draw-commands.js';
 import { buildingPlanCanvasSnapshot } from './canvas-snapshot.js';
+import { buildingPlanPreviewRows } from './preview-rows.js';
 import { buildingPlanEdits, buildingPlanScope, dimOutside } from './canvas-scope.js';
 import { openingCutQuestion } from './opening-cut-question.js';
 import { buildingPlanIssueWords } from './refusal-words.js';
@@ -148,7 +151,7 @@ export class BuildingPlanCanvasController {
     }
     try {
       const record = this.readRecord();
-      const plan = readBuildingPlanRecord({ meta: this.meta, record });
+      const plan = this.planOf(record);
       if (!this.session) {
         this.session = createBuildingPlanSession({
           snapshot: plan,
@@ -166,6 +169,7 @@ export class BuildingPlanCanvasController {
       }
       this.record = copy(record);
       this.refresh();
+      this.follow(plan);
     } catch (error) {
       this.reportIssues(
         error.issues || [
@@ -177,6 +181,22 @@ export class BuildingPlanCanvasController {
         ]
       );
     }
+  }
+  /** The host's record taken over (`record`), what was read from it, and the plan's revision. */
+  follow(plan) {
+    this.followed = { record: this.record, plan, revision: this.session.getState().revision };
+  }
+  /** Whether nothing changed since the host's record was taken over. */
+  followsRecord() {
+    return (
+      (this.pinScopeId === undefined || this.pinScopeId === this.scopeId()) &&
+      this.followed?.revision === this.session.getState().revision &&
+      JSON.stringify(this.followed.record) === JSON.stringify(this.readRecord())
+    );
+  }
+  /** The plan a record holds, read only: the floors changed since the last one taken over. */
+  planOf(record) {
+    return readBuildingPlanRecord({ meta: this.meta, record, known: this.followed });
   }
   refresh(plan = this.session.getSnapshot(), record = this.record) {
     this.semanticSnapshot = plan;
@@ -217,18 +237,20 @@ export class BuildingPlanCanvasController {
     return this.busy;
   }
   getSnapshot() {
+    const shown = this.previewView ||
+      this.snapshot || {
+        floors: [],
+        rooms: [],
+        walls: [],
+        columns: [],
+        beams: [],
+        doors: [],
+        windows: [],
+        wallBeams: [],
+      };
+    const { plasterSurfaces, ...parts } = Object.getOwnPropertyDescriptors(shown);
     const view = copy({
-      ...(this.previewView ||
-        this.snapshot || {
-          floors: [],
-          rooms: [],
-          walls: [],
-          columns: [],
-          beams: [],
-          doors: [],
-          windows: [],
-          wallBeams: [],
-        }),
+      ...Object.defineProperties({}, parts),
       history: this.session?.getState(),
       guides: this.interaction?.getGuides() || [],
       // What a drag lands on when nothing pulls it, in metres (4c).
@@ -236,6 +258,8 @@ export class BuildingPlanCanvasController {
       // What the open question names (G34): drawn over the plan, the selection set aside.
       question: this.question,
     });
+    // Still to work out when read (`canvas-snapshot.js`).
+    if (plasterSurfaces) lazily(view, 'plasterSurfaces', () => copy(shown.plasterSurfaces));
     for (const wall of view.walls) wall.pinned = this.pinnedFaceIds.has(wall.id);
     return dimOutside(view, this.scope);
   }
@@ -346,7 +370,7 @@ export class BuildingPlanCanvasController {
   }
   async apply(operation) {
     if (!this.canEdit() || !this.session) return null;
-    this.syncFromState();
+    if (!this.followsRecord()) this.syncFromState();
     operation = {
       ...operation,
       pinnedFaceIds: [...this.pinnedFaceIds],
@@ -463,6 +487,11 @@ export class BuildingPlanCanvasController {
         meta: this.meta,
         record: this.record,
         plan: committed?.snapshot || proposal.snapshot,
+        // A managed host writes the record itself: in this one the other floors stay as read.
+        written:
+          this.managedTransactions && this.followed?.record === this.record
+            ? this.followed.plan
+            : null,
       });
       this.pending = Promise.resolve(
         this.writeRecord(next, { operation, proposal, floorId: operation.floorId })
@@ -482,11 +511,12 @@ export class BuildingPlanCanvasController {
         return null;
       }
       let result = committed;
-      if (accepted?.record) {
-        const synchronized = this.session.synchronize(
-          readBuildingPlanRecord({ meta: this.meta, record: accepted.record }),
-          { operation, asked: accepted.asked === true }
-        );
+      const plan = accepted?.record ? this.planOf(accepted.record) : null;
+      if (plan) {
+        const synchronized = this.session.synchronize(plan, {
+          operation,
+          asked: accepted.asked === true,
+        });
         result = {
           ...accepted,
           status: synchronized.status === 'synchronized' ? 'applied' : 'conflict',
@@ -499,6 +529,7 @@ export class BuildingPlanCanvasController {
       }
       this.record = accepted?.record || next;
       this.refresh();
+      if (plan) this.follow(plan);
       this.reportIssues([]);
       const created = result.createdFace || result.created;
       if (created)
@@ -603,14 +634,19 @@ export class BuildingPlanCanvasController {
   }
   /** What `proposal` would draw: a drag's preview, and the edit while its host asks (G27). */
   proposalView(proposal) {
+    // Read only, and not copied: a drag draws one at each of its steps.
+    const plan = this.session.previewedPlan(proposal);
+    if (!this.session.previewSettled(proposal))
+      checkBuildingPlanPreview(plan, this.meta, [this.floorId]);
     return buildingPlanCanvasSnapshot({
       meta: this.meta,
-      record: writeBuildingPlanPreviewRecord({
+      record: buildingPlanPreviewRows({
         meta: this.meta,
         record: this.record,
-        plan: proposal.snapshot,
+        plan,
+        activeFloorIndex: this.activeFloorIndex,
       }),
-      plan: proposal.snapshot,
+      plan,
       gridSize: this.gridSize,
       activeFloorIndex: this.activeFloorIndex,
       freeWallBends: true,
@@ -707,7 +743,7 @@ export class BuildingPlanCanvasController {
    */
   createWall(roomId, points) {
     if (points.length === 2) return this.apply(this.freeWallCreation(roomId, points));
-    const floor = this.session?.getSnapshot().floors.find((entry) => entry.id === this.floorId);
+    const floor = this.session?.readFloor(this.floorId);
     const width = newFreeWallWidth(floor, roomId, this.meta.properties);
     return this.apply({
       type: 'create_wall',
@@ -805,7 +841,7 @@ export class BuildingPlanCanvasController {
   }
   /** Where a drag of this wall row closes the step beside it (canvas units), for its pull. */
   stepCorners(faceId) {
-    const floor = this.session?.getSnapshot().floors.find((entry) => entry.id === this.floorId);
+    const floor = this.session?.readFloor(this.floorId);
     const edgeId = this.walls.get(faceId)?.bindings?.[0]?.edgeId;
     if (!floor || !edgeId) return [];
     const specifications = { ...BUILDING_PLAN_PROPERTIES, ...this.meta.properties };
@@ -882,7 +918,7 @@ export class BuildingPlanCanvasController {
   wallOperation(id, points) {
     const info = this.walls.get(id);
     if (!info) return null;
-    const floor = this.session.getSnapshot().floors.find((entry) => entry.id === this.floorId);
+    const floor = this.session.readFloor(this.floorId);
     const room = floor.rooms.find((entry) => entry.id === info.roomId);
     const face = room.faces.find((entry) => entry.id === id);
     // A free wall moves by its centreline (4a-3); its row's face keeps its side and distance.
@@ -1057,8 +1093,7 @@ export class BuildingPlanCanvasController {
     const entry = this[collection]?.get(id);
     if (!entry) return null;
     const opening = this.session
-      ?.getSnapshot()
-      ?.floors.find((floor) => floor.id === this.floorId)
+      ?.readFloor(this.floorId)
       ?.walls.find((wall) => wall.id === entry.physicalWallId)
       ?.[collection].find((item) => item.id === entry.subjectId);
     const values =
@@ -1110,10 +1145,11 @@ export class BuildingPlanCanvasController {
     // opening's own, blank ones included.
     const heights = previous
       ? { height: null, sillHeight: null }
-      : newOpeningHeights(
-          this.session?.getSnapshot()?.floors?.find((floor) => floor.id === this.floorId),
-          { wallId: wall.physicalWallId, segmentId: binding.segmentId, kind }
-        );
+      : newOpeningHeights(this.session?.readFloor(this.floorId), {
+          wallId: wall.physicalWallId,
+          segmentId: binding.segmentId,
+          kind,
+        });
     return this[preview ? 'previewOperation' : 'apply']({
       type: previous ? 'update_opening' : 'create_opening',
       floorId: this.floorId,

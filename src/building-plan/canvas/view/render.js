@@ -16,6 +16,11 @@ import { MODE_DRAW_ROOM } from './modes.js';
 export const RENDER_METHODS = {
   render() {
     if (!this.ctx) return;
+    // A move draws once, when all it changes is known (`flushPointerMove`).
+    if (this.rendersHeld) {
+      this.renderWaits = true;
+      return;
+    }
     this.updateStatusLine();
     this.reportSelection();
 
@@ -52,7 +57,7 @@ export const RENDER_METHODS = {
     // Over the room surfaces, under this floor's walls (F2).
     drawFloorBelow(this.ctx, this.shownFloorBelow(), { theme: this.planTheme, pixel: this.px(1) });
     // Plaster bands (step 2), over the room surfaces, under the walls.
-    if (this.layers?.plaster !== false)
+    if (this.layers?.plaster !== false && this.plastered)
       drawPlasterBands(
         this.ctx,
         plasterBands(this.plasterSurfaces, { unitsPerMetre: this.gridSize, pixel: this.px(1) }),

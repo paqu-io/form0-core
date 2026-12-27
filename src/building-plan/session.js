@@ -42,11 +42,13 @@ import {
   derivedCandidateIssues,
   operationFloorIds,
   rederiveFloor,
+  writtenFloorIds,
 } from './derive/derived-edit.js';
 import { distanceToStart, stepsPastStart } from './derive/past-start.js';
 import { dragsInARow, rowDrag, rowStartedAt } from './derive/drags-in-a-row.js';
 import { applyPlanDataOperation, buildingPlanOperationPath } from './derive/plan-data-commands.js';
 import { applyChanges, diffBuildingPlanSnapshots, patch } from './history-changes.js';
+import { lazily } from './lazily.js';
 
 /**
  * A command on the derived core is prepared again for "Keep previous values": an attached room
@@ -186,7 +188,8 @@ export function createBuildingPlanSession({
       let divisions = [],
         removedWalls = [],
         defaultConflicts = [],
-        derivedIssues = [];
+        derivedIssues = [],
+        settled = false;
       // One engine (the switch, S1): the derived core; a floor created or removed, and an empty
       // batch, are plain data edits.
       const path = chain ? 'derived' : buildingPlanOperationPath(operation);
@@ -218,6 +221,7 @@ export function createBuildingPlanSession({
               divisions.push(...applied.divisions);
               removedWalls.push(...(applied.removedWalls || []));
               derivedIssues = applied.issues;
+              settled = applied.settled;
               result = applied.result;
             }
             return result;
@@ -231,7 +235,8 @@ export function createBuildingPlanSession({
             const checked = derivedCandidateIssues(from, candidate, operation, derivedIssues);
             defaultConflicts = checked.defaultConflicts;
             return checked.issues;
-          }
+          },
+          path === 'plan' ? undefined : writtenFloorIds(operation)
         );
         if (typed && buildingPlanLengthReached(prepared.candidate, typed) === false)
           throw Object.assign(new Error('not reached'), {
@@ -274,7 +279,7 @@ export function createBuildingPlanSession({
       prepared ??= attempt({ from, operation, entryStates });
       const { candidate, result } = prepared;
 
-      assignBuildingPlanDefaultNames(from, candidate, locale);
+      if (assignBuildingPlanDefaultNames(from, candidate, locale)) settled = false;
       for (const floor of candidate.floors)
         for (const wall of floor.walls) {
           if (
@@ -288,13 +293,10 @@ export function createBuildingPlanSession({
           if (source && !divisions.some((entry) => entry.source.id === source.id))
             divisions.push({ source, floorId: floor.id, walls: [wall] });
         }
-      const changes = diffBuildingPlanSnapshots(current, candidate);
-      const proposal = response('ready', [], {
-        snapshot: copy(candidate),
-        changes: copy(changes),
-        ...copy(result),
-      });
-      proposals.set(proposal, {
+      // What it changes, worked out when asked for: a drag's previews never are.
+      const before = current;
+      const proposal = response('ready', [], copy(result));
+      const kept = {
         revision,
         from,
         candidate,
@@ -303,15 +305,19 @@ export function createBuildingPlanSession({
         // "Keep previous values" prepares a typed chain again from what was typed.
         ...(chain ? { typed: copy(typed) } : {}),
         path,
-        changes,
         scopeId,
         opening,
         result,
         divisions,
         removedWalls,
         defaultConflicts,
+        settled,
         generation: pendingGeneration,
-      });
+      };
+      lazily(kept, 'changes', () => diffBuildingPlanSnapshots(before, candidate));
+      lazily(proposal, 'changes', () => copy(kept.changes));
+      lazily(proposal, 'snapshot', () => copy(candidate));
+      proposals.set(proposal, kept);
       return proposal;
     } catch (error) {
       return response('conflict', error.issues || [planIssue('invalid_operation', error.message)]);
@@ -473,6 +479,9 @@ export function createBuildingPlanSession({
     if (!prepared || prepared.revision !== revision || !scopeExists(prepared.scopeId))
       return stale();
     if (prepared.generation !== pendingGeneration) return stale();
+    // The answers below change the candidate: the proposal keeps what it previewed.
+    void proposal.snapshot;
+    prepared.settled = false;
     // Walls the edit removes go with their own answers (point 2, 2026-12-14, buried inside other
     // walls; queue item 1, 2026-12-15, on no room's edge): asked first, since it decides whether
     // the edit happens; the canvas shows them gone.
@@ -774,6 +783,18 @@ export function createBuildingPlanSession({
     },
     preview,
     /**
+     * The plan a proposal of `preview` holds, itself and not a copy, for a canvas that draws it at
+     * each step of a drag: to be read only. Others take the proposal's `snapshot`.
+     */
+    previewedPlan: (proposal) => proposals.get(proposal)?.candidate ?? proposal.snapshot,
+    /**
+     * Whether the previewed plan is as its edit wrote and checked it, so that nothing is left for
+     * the writing of its record to refuse.
+     */
+    previewSettled: (proposal) => proposals.get(proposal)?.settled === true,
+    /** A floor of the plan as it is now, itself and not a copy: to be read only, as above. */
+    readFloor: (floorId) => current.floors.find((floor) => floor.id === floorId),
+    /**
      * Where the wall row or corner that a drag (`operation`) moves stood before the drags it goes
      * on with in the editor `scopeId` (metres; `derive/drags-in-a-row.js`); empty when none.
      */
@@ -787,14 +808,19 @@ export function createBuildingPlanSession({
      * `asked`: its commit asked a question (the result's `asked`).
      */
     synchronize(snapshot, { operation = null, asked = false } = {}) {
-      const candidate = copy(snapshot);
-      for (const floor of candidate.floors || [])
-        reconcileWallLabels(
-          floor,
-          current.floors.find((entry) => entry.id === floor.id)
-        );
+      // A floor that is the same is `current`'s own, shared as an edit shares it.
+      const changed = [];
+      const candidate = copy({ ...snapshot, floors: [] });
+      candidate.floors = (snapshot.floors || []).map((floor) => {
+        const before = current.floors.find((entry) => entry.id === floor.id);
+        if (before && equalValue(floor, before)) return before;
+        const taken = copy(floor);
+        reconcileWallLabels(taken, before);
+        changed.push(taken);
+        return taken;
+      });
       const issues = [
-        ...reconcileBuildingPlanProperties(candidate, specifications),
+        ...reconcileBuildingPlanProperties({ ...candidate, floors: changed }, specifications),
         ...validate(candidate),
       ];
       if (issues.length) return response('conflict', issues);

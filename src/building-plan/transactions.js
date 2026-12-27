@@ -343,14 +343,14 @@ export function createBuildingPlanRecordSession({
     plan: session.getSnapshot(),
     createRowId,
   });
+  // The plan `source` was written from, while nothing else has changed it.
+  let written = session.getSnapshot();
   const materialize = (result) => {
-    if (['applied', 'accepted', 'cancelled', 'undone', 'redone'].includes(result.status))
-      source = writeBuildingPlanRecord({
-        meta,
-        record: source,
-        plan: session.getSnapshot(),
-        createRowId,
-      });
+    if (['applied', 'accepted', 'cancelled', 'undone', 'redone'].includes(result.status)) {
+      const plan = session.getSnapshot();
+      source = writeBuildingPlanRecord({ meta, record: source, plan, createRowId, written });
+      written = plan;
+    }
     return { ...result, record: copy(source) };
   };
   const apply = (operation, options) => materialize(session.apply(operation, options));
@@ -381,7 +381,8 @@ export function createBuildingPlanRecordSession({
     setEditingPolicy: session.setEditingPolicy,
     getRecord: () => copy(source),
     adoptRowMetadata(record) {
-      source = writeBuildingPlanRecord({ meta, record, plan: session.getSnapshot(), createRowId });
+      written = session.getSnapshot();
+      source = writeBuildingPlanRecord({ meta, record, plan: written, createRowId });
       return copy(source);
     },
     async evaluate(evaluator, parentValues = {}) {
@@ -419,13 +420,18 @@ export function createBuildingPlanRecordSession({
           }
         }
       };
+      const before = JSON.stringify(source);
       merge(source, result.snapshot, null);
+      if (JSON.stringify(source) !== before) written = null;
       return { status: 'evaluated', issues: [], record: copy(source) };
     },
     getState: session.getState,
     synchronize(record) {
       const result = session.synchronize(readBuildingPlanRecord({ meta, record }));
-      if (result.status === 'synchronized') source = copy(record);
+      if (result.status === 'synchronized') {
+        source = copy(record);
+        written = null;
+      }
       return { ...result, record: copy(source) };
     },
     preview: session.preview,

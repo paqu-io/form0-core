@@ -25,9 +25,10 @@ function facingPairs(lines) {
   const pairs = [];
   for (const a of lines)
     for (const b of lines) {
-      if (a.roomId >= b.roomId) continue;
+      // The directions first: they leave a quarter of the pairs.
       if (a.frame.tangent.x * b.frame.tangent.x + a.frame.tangent.y * b.frame.tangent.y >= 0)
         continue;
+      if (a.roomId >= b.roomId) continue;
       const interval = overlap(
         [0, a.frame.length],
         [along(a.frame, b.frame.start), along(a.frame, b.frame.end)]

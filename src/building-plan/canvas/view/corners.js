@@ -25,7 +25,6 @@ export const CORNERS_METHODS = {
 
   drawCornerControls() {
     if (!this.controller?.getCornerPlacement) return;
-    const view = this.controller.getSnapshot();
     const roomId =
       this.controller.scope?.roomId ||
       this.controller.getActiveRoomId?.() ||
@@ -35,13 +34,13 @@ export const CORNERS_METHODS = {
     const style = { theme: this.planTheme, pixel: this.px(1) };
     // Corners and a free wall's split points take the handle every dragged point has (3-H1).
     if (this.cutAllowed() && this.mode === MODE_SELECT)
-      for (const corner of view.corners || []) {
+      for (const corner of this.corners || []) {
         if (corner.roomId !== roomId) continue;
         drawHandle(ctx, corner.point, { ...style, hot: this.isHot(cornerKey(corner)) });
       }
     // A pinned wall's badge, a quarter along its axis (3-P); its tooltip comes from the hover.
     this.pinBadges = [];
-    for (const wall of view.walls.filter((wall) => wall.pinned)) {
+    for (const wall of this.walls.filter((wall) => wall.pinned)) {
       const point = quarterAlong(wall.axisPoints?.length >= 2 ? wall.axisPoints : wall.points);
       if (!point) continue;
       drawPinBadge(ctx, point, style);

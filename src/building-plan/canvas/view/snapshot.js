@@ -3,6 +3,7 @@
  * selection that still exists.
  */
 import { OPENING_STEP_M } from '../opening-snap.js';
+import { lazily } from '../../lazily.js';
 import { firstShown, primaryRoom, selectionTrail } from '../selected.js';
 
 export const SNAPSHOT_METHODS = {
@@ -18,6 +19,7 @@ export const SNAPSHOT_METHODS = {
       this.lengthStep = snapshot.lengthStep || OPENING_STEP_M;
       this.wallFootprints = snapshot.wallFootprints;
       this.editingCuts = snapshot.editingCuts || [];
+      this.corners = snapshot.corners || [];
       this.columns = snapshot.columns || [];
       this.beams = snapshot.beams || [];
       // Wall beams and bands per room face (D1a), and the openings' gaps they pass over.
@@ -31,7 +33,9 @@ export const SNAPSHOT_METHODS = {
       // The floor directly below, drawn under this one (F2).
       this.floorBelow = snapshot.floorBelow || null;
       // Every visible wall face with its plaster (step 2, core), previews included.
-      this.plasterSurfaces = snapshot.plasterSurfaces || [];
+      // Worked out when drawn, and only on a floor with some.
+      this.plastered = snapshot.plastered !== false;
+      lazily(this, 'plasterSurfaces', () => snapshot.plasterSurfaces || []);
       // What an open plan question names (G34), drawn over the plan.
       this.question = snapshot.question || null;
       this.activeFloorIndex =

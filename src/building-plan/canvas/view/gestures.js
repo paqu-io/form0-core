@@ -17,6 +17,10 @@ import { splitAtOnce } from '../split-typing.js';
 import { stopViewMotion } from '../view-motion.js';
 import { DRAW_TYPED_MODES, getCapabilities, MODE_SELECT } from './modes.js';
 
+// A finger never stays still: within this many screen pixels of its press it taps, past them it
+// drags. A mouse drags at once.
+const TOUCH_SLOP = 8;
+
 export const GESTURES_METHODS = {
   /**
    * A press: a gesture starts, unless another pointer's is running.
@@ -35,6 +39,7 @@ export const GESTURES_METHODS = {
       return 'press';
     this.activePointerId = event.pointerId;
     this.lastPointerEvent = event;
+    this.tapAt = event.pointerType === 'touch' ? { x: event.x, y: event.y } : null;
     this.gestureRooms = new Map(
       this.rooms.map((room) => [
         room.id,
@@ -66,10 +71,20 @@ export const GESTURES_METHODS = {
   /** A move, held or not: taken at the next frame, the last one only. */
   pointerMove(event) {
     if (questionPointer(this, 'move', event)) return;
+    if (this.isTap(event)) return;
     this.lastPointerEvent = event;
     this.queueEdgePan(event);
     this.pendingMove = event;
     if (this.moveFrame == null) this.moveFrame = this.nextFrame(() => this.flushPointerMove());
+  },
+
+  /** Whether a finger's press is still a tap, which moves nothing (`TOUCH_SLOP`). */
+  isTap({ x, y }) {
+    const { tapAt } = this;
+    if (!tapAt || this.activePointerId == null || this.isPanning) return false;
+    if (Math.hypot(x - tapAt.x, y - tapAt.y) <= TOUCH_SLOP) return true;
+    this.tapAt = null;
+    return false;
   },
 
   /** Takes the move that waits for its frame, if any, and previews what it changes in core. */
@@ -78,40 +93,51 @@ export const GESTURES_METHODS = {
     this.moveFrame = null;
     const event = this.pendingMove;
     this.pendingMove = null;
-    if (event) {
-      this.handleMouseMove(event);
-      // A drag or resize that starts takes the insertion mark away (3b).
-      if (this.insertionMark && this.gestureMoved()) {
-        this.insertionMark = null;
-        this.render();
-      }
-      // Kept before the previews: a refused one shows it (`showIssues`).
-      this.gestureGhost = refusalGhost(this);
-      if (this.cornerDragState?.moved && this.cornerDragState.previewPoint) {
-        const state = this.cornerDragState;
-        this.controller.previewCorner(state.roomId, state.id, state.previewPoint);
-      }
-      if (this.dragState?.moved && this.controller?.previewRoom) {
-        const room = this.rooms.find((entry) => entry.id === this.dragState.roomId);
-        if (room) this.controller.previewRoom(room.id, room.previewRect || room.rect);
-      }
-      if (
-        this.wallDragState?.moved &&
-        this.controller?.previewWall &&
-        this.wallDragState.previewPoints
-      )
-        this.controller.previewWall(this.wallDragState.wallId, this.wallDragState.previewPoints);
-      // The wall closes behind a dragged opening and opens under it while it moves.
-      if (this.openingDragState?.moved && this.controller?.previewOpening) {
-        const state = this.openingDragState;
-        const updates = this.openingDragUpdates(state);
-        if (updates)
-          this.controller.previewOpening(
-            state.type === 'door' ? 'doors' : 'windows',
-            state.openingId,
-            updates
-          );
-      }
+    if (!event) return;
+    this.rendersHeld = true;
+    this.renderWaits = false;
+    try {
+      this.previewMove(event);
+    } finally {
+      this.rendersHeld = false;
+    }
+    if (this.renderWaits) this.render();
+  },
+
+  /** What a move changes: the drag's own picture first, then core's plan. */
+  previewMove(event) {
+    this.handleMouseMove(event);
+    // A drag or resize that starts takes the insertion mark away (3b).
+    if (this.insertionMark && this.gestureMoved()) {
+      this.insertionMark = null;
+      this.render();
+    }
+    // Kept before the previews: a refused one shows it (`showIssues`).
+    this.gestureGhost = refusalGhost(this);
+    if (this.cornerDragState?.moved && this.cornerDragState.previewPoint) {
+      const state = this.cornerDragState;
+      this.controller.previewCorner(state.roomId, state.id, state.previewPoint);
+    }
+    if (this.dragState?.moved && this.controller?.previewRoom) {
+      const room = this.rooms.find((entry) => entry.id === this.dragState.roomId);
+      if (room) this.controller.previewRoom(room.id, room.previewRect || room.rect);
+    }
+    if (
+      this.wallDragState?.moved &&
+      this.controller?.previewWall &&
+      this.wallDragState.previewPoints
+    )
+      this.controller.previewWall(this.wallDragState.wallId, this.wallDragState.previewPoints);
+    // The wall closes behind a dragged opening and opens under it while it moves.
+    if (this.openingDragState?.moved && this.controller?.previewOpening) {
+      const state = this.openingDragState;
+      const updates = this.openingDragUpdates(state);
+      if (updates)
+        this.controller.previewOpening(
+          state.type === 'door' ? 'doors' : 'windows',
+          state.openingId,
+          updates
+        );
     }
   },
 
