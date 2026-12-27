@@ -82,6 +82,11 @@ const FACTS = {
     said('plan.summary.high', 'length', length(entry.vertical)),
   ],
   beams: (view, entry, { size, length }) => [length(entry.length), size(entry.width, entry.height)],
+  wallBeams: (view, entry, { size, length, said }) => [
+    size(entry.width, entry.depth),
+    said('plan.summary.underside', 'length', length(entry.underside)),
+    inWall(view, entry),
+  ],
 };
 
 function inWall(view, entry) {

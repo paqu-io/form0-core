@@ -27,6 +27,7 @@ export const SNAPSHOT_METHODS = {
       this.physicalOpenings = snapshot.physicalOpenings || [];
       // Problems to fix (4a): a band with one is drawn in the error colour (D1c).
       this.problems = snapshot.problems || [];
+      this.tellIfNew('problems', this.problems);
       this.doors = snapshot.doors || [];
       this.windows = snapshot.windows || [];
       this.floors = snapshot.floors || [];

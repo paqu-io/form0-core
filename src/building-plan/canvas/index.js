@@ -43,13 +43,21 @@
  * toolbar: `controller.edits`.
  * `zoomIn()`, `zoomOut()`, `resetZoom()`, `fit()`.
  *
- * **The selection.** `select({ collection, id })`, `selectRow(path)`, `clearSelection()`;
+ * **The selection.** `select({ collection, id })`, `selectRow(path, { look })`, `clearSelection()`;
  * `pickElement(target)`, a click on it in another view (null: on nothing). `setHighlight(target)`
  * marks an element for a moment, `setFocus(target)` is the one the frontend's own form is about,
  * `setFindingMarkers(paths)` puts a "!" on rows with problems.
  *
+ * **Its issues.** What is wrong on the plan though no edit was refused: the report `problems`, and
+ * the form's own findings on its rows (`planFindings`, from the form's list of issues).
+ * `planIssues({ problems, findings, scopePath, readRepeatable, draft })` puts them together as the
+ * list's `items` and the `markers` for `setFindingMarkers`. An item pressed: `selectRow`, whose
+ * `look: true` also brings it close.
+ *
  * **How it looks.** `setTheme(theme)` (`DEFAULT_PLAN_THEME`), `setLayers(layers)`,
- * `setPresentation(presentation)`, `setLabelSettings(settings)`, `setOptions(options)`.
+ * `setPresentation(presentation)`, `setLabelSettings(settings)`, `setOptions(options)`. The layers
+ * start as `DEFAULT_PLAN_LAYERS`; `planShowItems({ layers, below, inEntry })` words them as switches
+ * for a menu, and `planHidesSome(items)` says whether to mark its button.
  *
  * **One panel, as on a phone.** With `onePanel: true` the tools and what is selected share one place:
  * a floor's room is selected only by a tap, and a drawing tool gives way to what it drew.
@@ -99,3 +107,6 @@ export { waitingCommands } from './add-elements.js';
 export { formatLength } from './draw/dimensions.js';
 export { DEFAULT_PLAN_THEME } from './draw/plan-theme.js';
 export { planText, planTextParts } from './plan-text.js';
+export { DEFAULT_PLAN_LAYERS, planHidesSome, planShowItems } from './plan-show-items.js';
+export { planFindings } from './plan-findings.js';
+export { planIssues } from './plan-issues.js';

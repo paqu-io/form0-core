@@ -34,6 +34,7 @@ function elementPoints(canvas, target) {
           ]
         : [],
     beams: () => [entry._renderStart, entry._renderEnd],
+    wallBeams: () => entry.axisPoints || [],
     cuts: () => [entry.point],
   }[target.collection];
   return (points?.() || []).filter(Boolean);
@@ -117,6 +118,11 @@ export function coverView(canvas, bottom) {
   };
   frameView(canvas, boundsAt, bottom, from);
   canvas.uncovered = { back: from, shown: restingView(canvas) };
+}
+
+/** The view goes to the element selected, in the middle and large enough to work on. */
+export function lookAtSelected(canvas) {
+  focusView(canvas, elementPoints(canvas, canvas.selection), restingView(canvas));
 }
 
 /**

@@ -55,6 +55,27 @@ export {
 } from './draw-typing.js';
 export { PILL_HEIGHT, layoutPills } from './draw/dimension-layout.js';
 export { DIMENSION_OFFSET, drawDimensions, pillWidth, drawPill } from './draw/dimensions.js';
+export {
+  findingsInScope,
+  indexPathOf,
+  isFindingFixed,
+  locatePlanRow,
+  planIssueView,
+  planSideStates,
+} from './plan-findings.js';
+export {
+  planFloorProblems,
+  planProblemIssues,
+  planProblemLabel,
+  planProblemView,
+} from './plan-problem-items.js';
+export {
+  NO_PLAN_REFUSALS,
+  nextPlanRefusals,
+  planRefusalIssues,
+  withPlanRefusals,
+} from './plan-refusals.js';
+export { isElsewhere, nextEntryStep } from './entry-chain.js';
 export { drawFloorBelow } from './draw/floor-below.js';
 export { gridLevels, drawGrid } from './draw/grid.js';
 export { ringRadius, drawGuides } from './draw/guides.js';

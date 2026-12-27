@@ -4,16 +4,25 @@
  */
 import { applyMarks, pickElement, picksOn, setMarks } from '../canvas-selection.js';
 import { cancelColumnCorner } from '../column-corners.js';
+import { lookAtSelected } from '../covered.js';
 import { elementAtPath } from '../draw/issue-markers.js';
 import { NO_SCOPE, OUT } from '../draw/scope-levels.js';
 import { shownEntry } from '../selected.js';
 import { pointInRoom } from './shapes.js';
 
 export const SELECTION_METHODS = {
-  /** Selects the element of a row (an index path), as `select`; false if not shown. */
-  selectRow(indexPath) {
+  /**
+   * Selects the element of a row (an index path), as `select`; false if not shown.
+   * @param {Array<{ key: string, index: number }>} indexPath
+   * @param {{ look?: boolean }} [options] `look`: the view goes to it, in the middle and
+   *   large, as to a length that is typed
+   */
+  selectRow(indexPath, { look = false } = {}) {
     const found = elementAtPath(this, indexPath);
-    return found ? this.select({ collection: found.collection, id: found.entry.id }) : false;
+    if (!found) return false;
+    const selected = this.select({ collection: found.collection, id: found.entry.id });
+    if (selected && look) lookAtSelected(this);
+    return selected;
   },
 
   /**

@@ -166,6 +166,8 @@ const TEXT = {
   'plan.issues.other': '{count} issues',
   'plan.issues.list': 'Issues',
   'plan.issues.open': 'Double-click to open',
+  // A phone's list: a tap shows the element, the arrow beside it opens its entry.
+  'plan.issues.openRow': 'Open {name}',
   // Problems to fix in the plan before saving its floor (bands 4a): the tag after their names.
   'plan.problem.tag': 'Plan',
   'plan.problem.pair': '{first} and {second}',
@@ -214,6 +216,7 @@ const TEXT = {
   'plan.summary.thick': '{length} thick',
   'plan.summary.high': '{length} high',
   'plan.summary.sill': 'sill {length}',
+  'plan.summary.underside': 'underside {length}',
   'plan.summary.in': 'in {wall}',
   // … and what a finger does now, by the tool.
   'plan.touch.floor': 'tap a room',

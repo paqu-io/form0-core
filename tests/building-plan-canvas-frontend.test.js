@@ -41,10 +41,15 @@ const CONTROLLER_NAMES = [
 
 test('the names a frontend counts on are all there, and documented', () => {
   assert.deepEqual(Object.keys(stable).sort(), [
+    'DEFAULT_PLAN_LAYERS',
     'DEFAULT_PLAN_THEME',
     'PLAN_REPORTS',
     'PlanView',
     'formatLength',
+    'planFindings',
+    'planHidesSome',
+    'planIssues',
+    'planShowItems',
     'planText',
     'planTextParts',
     'waitingCommands',

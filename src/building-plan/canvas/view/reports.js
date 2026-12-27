@@ -46,6 +46,11 @@ export const PLAN_REPORTS = Object.freeze({
     codes: Object.freeze([]),
   }),
   /**
+   * What the floor shown has to put right before it is saved, though no edit was refused: core's
+   * problems, `{ id, code, message, wallName, elements, paths, markPaths }`, for `planIssues`.
+   */
+  problems: Object.freeze([]),
+  /**
    * The field a length is typed in, or null: `{ key, text, status, imperial, x, y }`, with `measure`
    * on a diagonal and `live` while the pointer still gives it. Its answers: `lengthFieldTyped`,
    * `lengthFieldKey`, `lengthFieldLeft`.

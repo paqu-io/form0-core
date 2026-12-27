@@ -134,6 +134,36 @@ test('nothing is edited in a plan only looked at, but its rooms open', async () 
   assert.equal(view.runAction('remove'), false);
 });
 
+test("an element of a room, shown from the floor's list of issues: looked at, not edited", () => {
+  const { view, openFloor, openRoom } = phone();
+  openFloor();
+  view.setSize(390, 600);
+  const wall = view.walls.find(({ roomId }) => roomId === view.rooms[0].id);
+  assert.equal(view.selectRow(wall.path), true);
+  assert.deepEqual(view.selection, { collection: 'walls', id: wall.id });
+  assert.deepEqual(allowed(view), ['details']);
+  openRoom();
+  view.selectRow(wall.path);
+  assert.ok(allowed(view).includes('door'));
+});
+
+test('a row shown from a list: in the middle and large on demand, else the view stays', () => {
+  const { view, openRoom } = phone();
+  openRoom();
+  view.setSize(390, 600);
+  view.fit();
+  const wall = view.walls.find(({ roomId }) => roomId === view.rooms[0].id);
+  const middle = () => {
+    const [start, end] = view.getRenderedWallPoints(wall).map((point) => view.worldToScreen(point));
+    return { x: Math.round((start.x + end.x) / 2), y: Math.round((start.y + end.y) / 2) };
+  };
+  const whole = middle();
+  view.selectRow(wall.path);
+  assert.deepEqual(middle(), whole);
+  view.selectRow(wall.path, { look: true });
+  assert.deepEqual(middle(), { x: 195, y: 300 });
+});
+
 test('split from its wall: typed from the middle, done once, then rejoined at its point', async () => {
   const { view, controller, openRoom, roomId, tap } = phone();
   openRoom();

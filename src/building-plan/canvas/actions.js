@@ -30,8 +30,12 @@ function toolActions(view, edits, locked) {
   ];
 }
 
-/** What can be done to the element selected, by its kind. */
-function elementActions(view, { collection, entry }, locked) {
+/**
+ * What can be done to the element selected, by its kind. With a floor open only its rooms are
+ * edited: one inside a room, selected from the list of issues, has the others disabled.
+ */
+function elementActions(view, { collection, entry }, readOnly) {
+  const locked = readOnly || (collection !== 'rooms' && !view.controller?.scope?.roomId);
   const edit = (id, options = {}) => ({ id, ...options, disabled: locked || options.disabled });
   const details = { id: 'details' };
   const own = {
