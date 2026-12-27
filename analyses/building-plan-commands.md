@@ -58,9 +58,10 @@ Order of work:
    both, for the list of tests, which now has both sides' (theirs still uncommitted).
 9. **Next, in this order** (2026-12-27):
    - a. a list on a wall's side stopped the form from opening. **Done** (see "Rows of an author's own list");
-   - b. `undo` only for what the canvas shows: the user's rule. **The shape is proposed, waiting for the user** (see "Undo");
+   - b. `undo` only for what the canvas shows: the user's rule. The shape was approved on 2026-12-27. **Done** (see "Undo");
    - c. a number field's default of 0. **Done**, with its line for the release notes (see "For the release notes");
-   - d. form0-cli's README and the public documents (form0-docs-zudoku).
+   - d. a Section with a condition inside a plan stopped the form from opening. **Done** (the user, 2026-12-27);
+   - e. form0-cli's README and the public documents (form0-docs-zudoku), **after 10** (the user, 2026-12-27).
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
    AI that fills forms". Its shape is to propose and align first, and what of a record may go to a provider comes before all.
 11. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
@@ -184,7 +185,7 @@ Agreed on 2026-12-27. A RepeatableSection in the `extra_elements` of a floor, a 
 is a list on that element, and its rows can have lists of their own.
 
 - **`add_row` with the `element`** the list is on, or the row it is in: `add row defects #2 defect_note="Crack"`. The row is there at
-  once, unlike one in a list of the form, which is open until `save row`: it is one of the plan's edits, so `undo` takes it back.
+  once, unlike one in a list of the form, which is open until `save row`. `undo` passes over it, as over a row of the form.
 - The row has an id of its own, for `set`, `clear`, `inspect`, `remove` (and `remove row`). `open row` says that it needs no opening.
 - `inspect` of an element or a row gives its `lists` with their rows, empty ones too; `inspect defects` all the rows of that list, on
   every floor, each with what it is on (`within`); `inspect plan` has them in `rows`.
@@ -206,43 +207,30 @@ Code: `commands/own-rows.js`, `row-operation.js`; in the form, `row-commands.js`
 
 The user's rule (2026-12-27): a field of the form has no undo, and one an author adds to the plan should behave the same. Undo is for
 changes made on the canvas, for the plan's own fields that change its geometry, and for adding and removing the plan's elements. It is
-core's undo, so the canvas's in every host changes too. **Not built yet.**
+core's undo, so the canvas's in every host changes too. **Built on 2026-12-27**, in the shape the user approved.
 
-- **Today** one history has everything (`session.js`, `past`): `set #2 radiators=2` and `undo` takes the 2 back.
-- **An author's field can move walls when its author links it to a measure** (`building_plan: { property: 'wall_thickness',
-  scope: 'physical_wall', inherit_to: 'walls' }`). Tried on 2026-12-27: set on a room, it made the wall it shares thicker and the
-  next room 4.8 m wide instead of 5. Such a field stays in undo, as the plan's own do; it is written by `set_property`,
-  `set_defaults` or `set_provider`, a plain one by `set_values`.
-- **Decided by the user (2026-12-27)**: the rows of an author's own list are out of undo, as the form's rows are. The plan's own names
-  and labels (`room_name`, `door_label`) stay in it: the canvas shows them.
-- What makes it more than leaving entries out of the history:
-  - Cancel of an open entry gives back what was typed in it, and reads the same history (`cancelScope`): the answers must stay in it,
-    passed over by undo only.
-  - A change is undone only if what it left is still there (`patch` in `history-changes.js`). `add room`, `set #2 room_notes`, `undo` must
-    still remove the room, and `redo` bring it back with its note.
-  - One edit can change both (an event that sets a note and a thickness): undo takes back only the thickness.
-  - An answer shouldn't clear what there is to redo.
-- `session.js` has uncommitted changes of the other chat, in `preview`, not in what is about history.
-
-**Proposed shape (2026-12-27, waiting for the user's word):**
-
-- **Which fields are in**, worked out once from the form: the plan's own; an author's linked to one of the plan's measures; and one
-  that the condition of such a link reads. Tried: with a thickness that applies only when `wet` is yes, answering `wet` on a room
-  asks the plan's own question about its walls, or is refused because a wall would run into the next room. All others are out,
-  also on walls, where they are written by `set_property` as the plan's own are: the name of the field tells, not the operation.
-- **Two lists in place of one.** A log of everything in order, undo and redo included, which only Cancel reads: it always goes back
-  exactly. And the steps, which only undo and redo read.
-- **Undo takes the plan apart**: the drawing, and the authors' answers by element. The step is taken back on the drawing, and the
-  answers are put back as they are now. Those of an element that goes are kept with the step, so `redo` brings it back with
-  its note.
-- An edit that draws can move answers too (a split copies them, a join merges them): they are taken back with it, unless answered
-  again since.
-- An answer alone makes no step and leaves what there is to redo. An edit that does both gives back only the drawing.
-- **What it changes for a person**: `add window`, `set #2 room_notes=x`, `undo` removes the window, not the note. So the answer to
-  `undo` should say which edit it took back, before what changed.
-- Units: the history moved out of `session.js` (over 800 lines) into a file of its own, with no other change; the log and the
-  steps; which fields are in, with the plan taken apart; `undo`'s answer. Then step 15 of the hand test, and the tests of `982a31f`.
-- The hosts only call undo and redo and read `canUndo`: nothing to change in form0-react, form0-react-native or the preview.
+- **What is in**: all that is drawn; the plan's own fields, with its names and labels (`room_name`, `door_label`: the canvas shows
+  them); an author's field linked to one of the plan's measures (`building_plan: { property: 'wall_thickness', … }`), which moves
+  walls; and one that the condition of such a link reads. With a thickness that applies only when `wet` is yes, answering `wet`
+  moves walls too.
+- **What is out**: an author's other fields, on every element, and the rows of an author's own lists. A row removed isn't brought back;
+  the answer to `remove` has what it said.
+- The name of the field tells, not the operation: on a wall, an author's note is written by `set_property`, as the plan's own fields are.
+  The set is worked out once from the metadata (`authorAnswerNames`), and a session given none has everything in undo, as before.
+- **Two lists** (`edit-history.js`). A log of everything in order, undo and redo included, which only an entry's Cancel reads: it gives
+  back all that was done in the entry, answers too. And the steps, which only Undo and Redo read.
+- **The plan is taken apart** (`author-answers.js`): the drawing, and the authors' answers by element. A step is taken back on the
+  drawing, and the answers are put back as they are now. Those of an element that goes are kept with the step, so `redo` brings it
+  back with its note, and its rows.
+- An answer alone makes no step and leaves what there is to redo. An edit that does both (`set #7 door_width=1 door_note=x`) gives
+  back only the drawing. Answers that drawing moved (a split copies them) go back with it.
+- An edit in a door's row, or a column's, also writes down its measures as values. They repeat the geometry, so they are left out
+  of the comparison and written again from it.
+- **The answer says which command's edit it took**: `edit: 'add_window'`, and in the terminal `Undone: add window` before what
+  changed; `redo` says `Redone`. An edit made on the canvas has no command, and nothing is said.
+- The hosts only call undo and redo and read `canUndo` for their buttons: nothing to change in form0-react, form0-react-native or the
+  preview.
+- Tests: `building-plan-undo-answers.test.js`.
 
 ## The plan in characters
 
@@ -269,8 +257,8 @@ Code: `commands/draw-plan.js`, `draw-floor.js`, `draw-front.js`, `drawing-marks.
 ## Differences from the prototype, on purpose
 
 - An edit that would cut a door asks, as the canvas does, instead of refusing.
-- Undo takes back the last edit, whichever floor it was on: also an answer to a field of the author's own (`room_notes`), as the
-  canvas's Undo does (tried on 2026-12-27). The form's fields outside the plan have none.
+- Undo takes back the last edit of what is drawn, whichever floor it was on. An answer to a field of the author's own has none, nor
+  has a field of the form (see "Undo").
 - A door or window with no offset goes in the middle of its wall.
 
 All 55 recorded steps leave the same plans (`tests/building-plan-commands-prototype.test.js`).
@@ -342,14 +330,16 @@ Added after this comparison (agreed 2026-12-26):
 
 ## Known gaps
 
-- **A Section with a condition inside a plan stops the form from opening** ("Condition references unknown field …"), when the condition
-  reads a field of the plan: the expander gives the plan's fields their stored names in the conditions of fields, not in those of
-  Sections (`building-plan-expander.js`; they aren't in the metadata). Found on 2026-12-27, not from the commands. To ask the user.
+- **A condition reads the fields of its own element and of what that is in, but not all of them.** A field, or a Section, on a wall or
+  a door can't read one of its room's, nor one on the whole wall read one of a side's: the form doesn't open ("Condition references
+  unknown field …"). Tried on 2026-12-27; not said in the public documents.
 - An author's field with a default is told as changed from nothing the first time it is set (`none → 2`), though `inspect fields`
   shows its default (`0`).
 - An author's number out of its range is refused on the plan without saying the range; in the form it is kept, with an issue.
 - A question in a Section its author hides can still be set: the plan's metadata has the fields, not their Sections.
 - Core takes a negative interior wall thickness on a floor that no wall follows.
+- **A wall split, answered, then joined again by `undo`** has the answer it had before the split if the part answered was the one that
+  goes, and the new one if it was the one that stays; which goes is core's own matter. `redo` brings both back.
 - Undo brings a removed room back with every answer, but its rows have new ids and lose what the host kept beside the
   answers (a creation date): core's undo, also on the canvas.
 - Core takes a room 1 mm wide.
@@ -373,6 +363,9 @@ What changes for forms that exist, besides what is new:
   empty, set `default_value` to `null`. form0-cli's Form.io import writes such defaults. It goes in the public upgrade notes too
   (`form0-docs-zudoku/pages/getting-started/upgrade-notes.mdx`), with the release's number and date.
 - **A list on a wall, one for each side, no longer stops the form from opening** (form0-core).
+- **A Section inside a plan can be shown by an answer in the plan** (form0-core). Such a form didn't open.
+- **The plan's Undo passes over the answers to an author's own questions** (form0-core, so on the canvas in every host): it takes back
+  what is drawn and the plan's own fields. Cancel in an entry still gives back everything done in it.
 
 ## For form0-cli
 
@@ -593,6 +586,29 @@ it (`src/ai/pi-session.js`, tools `form0_authoring_context` and `form0_propose_m
 
 To settle before it is switched on: **what of a record may go to a provider** (today a form can refuse the cloud or ask
 first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
+
+**Proposed shape (2026-12-27, waiting for the user's word):**
+
+- **In `form0 form fill`, a line that starts with `ai`**: `ai add a 3 by 4 m bathroom right of the kitchen, with a door between them`.
+  The AI works in the same session as the person, who can type commands before and after. Each command it gives is shown with its
+  answer, as if typed, and both use the same short ids (`#3`); a real id is 36 characters each time.
+- **One tool, `form0_form_command`**, which takes one command as data and gives its answer without its empty parts. The commands are
+  described once, in the instructions (`describeFormCommands`: 32 commands, 15,720 characters, about 4,000 tokens).
+- **It has no `save`**: the tool refuses it, and nothing is in a file until the person saves.
+- **A request can be taken back whole**: `ai undo` goes back to the record as it was before the request. Needed because the form's
+  answers have no undo, and the plan's takes one command at a time. Tried: a draft kept before the request and reopened, in 0.3 s,
+  with the same answers, plan and ids. What `undo` could take back before the request is lost, so it is refused with a row open.
+- **What goes to a provider**: the form's questions, and the answers the AI reads or is given with a command's answer, not the whole
+  record with each request. Never photos, signatures, or what the host keeps beside the answers (author, project, dates).
+- **Consent is always asked for a cloud provider**, once for each session and provider, also when the form doesn't say
+  `requiresConsent`: a schema is its author's, a record can be about other people. `allowCloud: false` on the form or on any field blocks
+  the cloud, as for schemas; a local model (Ollama) always works.
+- **The conversation isn't kept on disk** (Pi's `SessionManager.inMemory`), unlike the schemas', since it holds answers.
+- The providers, sign-in and model are those of `form0 ai`: chosen there, or with `ai model <provider>/<model>`.
+- Units: the part of `pi-session.js` that both need (providers, model, sign-in, consent) in a file of its own, with no other change;
+  the tool and its instructions, tried with a scripted model; `ai` in the terminal, with consent, questions and Ctrl+C; `ai undo`;
+  then the user's trial with a real model, on the journeys of the hand test.
+- The public documents and the README say today that the AI has no access to records: to change with it.
 
 What it needs from the commands:
 
