@@ -59,8 +59,8 @@ function dependentEditDetails(current, log, owned, blocked) {
 export function createEditHistory(answerNames) {
   // Each `{ changes, operation, scopeId }`.
   let log = [];
-  // Each `{ drawing, answers, operation, scopeId, opening?, entry }`: the changes that lead back, and
-  // its entry in the log, which one to redo has none of.
+  // Each `{ drawing, answers, operation, scopeId, name?, opening?, entry }`: the changes that lead
+  // back, and its entry in the log, which one to redo has none of.
   let undoable = [];
   let redoable = [];
   const apart = (plan) => takeApart(plan, answerNames);
@@ -95,8 +95,9 @@ export function createEditHistory(answerNames) {
      * @param {object} edit.operation
      * @param {string | null} edit.scopeId the editor it was made in
      * @param {boolean} [edit.opening] it made the row which that editor is about
+     * @param {string | null} [edit.name] what the host calls it
      */
-    record({ before, after, changes, operation, scopeId, opening }) {
+    record({ before, after, changes, operation, scopeId, opening, name }) {
       const entry = { changes, operation, scopeId };
       log.push(entry);
       const [from, to] = [apart(before), apart(after)];
@@ -106,7 +107,7 @@ export function createEditHistory(answerNames) {
       // those given along with it stay.
       const moved = difference(from.answers, to.answers);
       const answers = givesAnswers(operation) ? moved.filter(isBarePlace) : moved;
-      const more = opening ? { opening } : {};
+      const more = { ...(opening ? { opening } : {}), ...(name ? { name } : {}) };
       undoable.push({ drawing, answers, operation, scopeId, entry, ...more });
       redoable = [];
     },
@@ -129,13 +130,14 @@ export function createEditHistory(answerNames) {
     /** It was taken. @returns the step */
     take(direction, before, after) {
       const step = listOf(direction).pop();
-      const { operation, scopeId } = step;
+      const { operation, scopeId, name } = step;
       const [from, to] = [apart(before), apart(after)];
       const back = {
         drawing: difference(from.drawing, to.drawing),
         answers: difference(from.answers, to.answers),
         operation,
         scopeId,
+        ...(name ? { name } : {}),
       };
       if (direction === 'undo') {
         logUndone(step, before, after);

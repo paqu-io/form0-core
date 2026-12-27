@@ -37,7 +37,8 @@ const NOT_POSSIBLE = new Set([
  * (fields, sections and lists asked now, or no longer), `notices` (the form's own alerts),
  * `issues`, `question`, `row` (the innermost open one, or null), `problems` (how many things stop
  * that row from being saved, or the form when none is open), and what `inspect` read. The plan's
- * elements are in `created`, `changed` and `removed` too, by their `kind`, in metres. **A form's
+ * elements are in `created`, `changed` and `removed` too, by their `kind`, in metres, and `edit` is
+ * the command whose edit `undo` took back or `redo` made again. **A form's
  * question comes after its answer is kept**, unlike the plan's: with `needs_answer`, what is in
  * `changed` is done.
  *
@@ -143,11 +144,12 @@ export function createFormCommands({ schema, session, store, locale = 'en', pict
   /** One of the plan's commands; the form can work out something of its own from the plan. */
   async function draw(command, asked = command) {
     const before = view.now();
-    const { status, id, issues, created, changed, removed } = await drawing.run(asked);
+    const { status, id, edit, issues, created, changed, removed } = await drawing.run(asked);
     return answer(command, status, {
       ...formChanges(form, before, view.now()),
       issues,
       ...(id ? { id } : {}),
+      ...(edit ? { edit } : {}),
       drawn: { created, changed, removed },
     });
   }

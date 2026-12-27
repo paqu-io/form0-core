@@ -142,8 +142,9 @@ export function createBuildingPlanSession({
    * `opening`: the edit that creates the row an editor scope opened on (`openRow`). Cancel
    * reverses it; Undo does not (it would remove the editor's own row), until the scope is saved
    * and the edit becomes its parent's.
+   * `name`: what the host calls the edit, which the Undo or Redo that takes it says (`edit`).
    */
-  function preview(operation, { scopeId = null, opening = false } = {}) {
+  function preview(operation, { scopeId = null, opening = false, name = null } = {}) {
     if (readOnly) return locked();
     if (!scopeExists(scopeId)) return stale();
     try {
@@ -287,6 +288,7 @@ export function createBuildingPlanSession({
         changes,
         scopeId,
         opening,
+        name,
         result,
         divisions,
         removedWalls,
@@ -539,6 +541,7 @@ export function createBuildingPlanSession({
       // attachment again instead of refitting rooms that were already in place.
       const replacement = preview(keepingContactThickness(prepared.typed ?? prepared.operation), {
         scopeId: prepared.scopeId,
+        name: prepared.name,
       });
       if (replacement.status !== 'ready') return replacement;
       proposals.get(replacement).asked = true;
@@ -583,6 +586,7 @@ export function createBuildingPlanSession({
         operation: prepared.operation,
         scopeId: prepared.scopeId,
         opening: prepared.opening,
+        name: prepared.name,
       });
       current = prepared.candidate;
       revision++;
@@ -701,7 +705,10 @@ export function createBuildingPlanSession({
     current = candidate;
     revision++;
     remember();
-    return response(direction === 'undo' ? 'undone' : 'redone', [], { snapshot: getSnapshot() });
+    return response(direction === 'undo' ? 'undone' : 'redone', [], {
+      snapshot: getSnapshot(),
+      ...(entry.name ? { edit: entry.name } : {}),
+    });
   }
 
   return {

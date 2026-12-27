@@ -125,6 +125,23 @@ test('answers alone leave nothing to undo, and what there is to redo', async () 
   assert.equal(editor.getState().canRedo, false);
 });
 
+test('undo and redo say which command’s edit they take, also one that asked a question', async () => {
+  const { A, floor, outer, applied, set, undo, redo, editor } = await drawn();
+  await applied({ command: 'add_window', wall: outer });
+  await set(floor, { usual_thickness: 0.4 });
+  await set(A, { room_note: 'Dry' });
+  assert.equal((await undo()).edit, 'set');
+  assert.equal((await undo()).edit, 'add_window');
+  assert.equal((await redo()).edit, 'add_window');
+  assert.equal((await redo()).edit, 'set');
+  assert.equal((await undo()).edit, 'set');
+  // One made elsewhere has no command.
+  const [{ wallId }] = editor.getSnapshot().floors[0].rooms[0].faces;
+  const thicker = { type: 'set_property', wallId, property: 'wall_thickness', value: 0.3 };
+  assert.equal(editor.apply({ ...thicker, floorId: floor }).status, 'applied');
+  assert.equal('edit' in (await undo()), false);
+});
+
 test('an element comes back with its answers and its rows', async () => {
   const { applied, set, undo, redo, values, element, snapshot } = await drawn();
   const rectangle = { x: 0, y: 5, width: 3, height: 3 };

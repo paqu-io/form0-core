@@ -39,6 +39,8 @@ const CUT = 'opening_cut_requires_confirmation';
  * - `status`: `applied`; `unchanged` (nothing to do, or only read); `refused` (nothing was done,
  *   `issues` say why); `needs_answer` (nothing is done until `question` is answered with `answer`);
  * - `id`: what the command made, for the next one;
+ * - `edit`: the command whose edit `undo` took back or `redo` made again; none for an edit made
+ *   elsewhere (on the canvas);
  * - `created`, `changed`, `removed`: the elements the edit touched (`plan-changes.js`), never the
  *   whole plan; many that changed alike are one entry with their `count` (`answer-summary.js`), and
  *   `inspect last` has them all;
@@ -145,6 +147,7 @@ export function createBuildingPlanCommands({
     const row = command.command === 'add_row' ? changes.created[0] : null;
     return answer(command, 'applied', {
       ...(row ? { id: row.id } : madeBy(result)),
+      ...(result.edit ? { edit: result.edit } : {}),
       ...changes,
     });
   }
@@ -213,7 +216,7 @@ export function createBuildingPlanCommands({
       return settle(await editor[command.command](options), { command, before });
     }
     const operation = operationFor(command, context);
-    const options = { scopeId: scopeId(operation.floorId ?? null) };
+    const options = { scopeId: scopeId(operation.floorId ?? null), name: command.command };
     const result = await editor.apply(operation, options);
     return settle(result, { command, operation, options, before });
   }
