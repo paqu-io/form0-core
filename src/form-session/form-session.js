@@ -103,10 +103,14 @@ export async function createFormSession({ schema, record = null, locale }) {
     removeRow: (path) => send('remove-row', { affectedPath: path }, at(path.slice(0, -1))),
     /**
      * Runs a command on the building plan whose floors are in the list `planKey`.
+     * @param {string} planKey
+     * @param {{ command: string }} planCommand
+     * @param {object} [planHost] how its host draws
      * @returns {Promise<{ answer?: object, issues: object[] }>} the plan's answer, or why there is none
      */
-    async plan(planKey, planCommand) {
-      const result = await send('building-plan-command', { planKey, planCommand });
+    async plan(planKey, planCommand, planHost) {
+      const request = { planKey, planCommand, planHost };
+      const result = await send('building-plan-command', request);
       if (!result.planAnswer) return { issues: result.issues };
       planProblems = result.planProblems;
       return { answer: result.planAnswer, issues: [] };

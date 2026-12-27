@@ -144,3 +144,22 @@ export function shortChanges({ created, changed, removed, ...asked }, { fields =
     ...asked,
   };
 }
+
+/** The lists of an answer that say what a command did. */
+export const NO_CHANGES = Object.freeze({
+  created: [],
+  changed: [],
+  removed: [],
+  shown: [],
+  hidden: [],
+});
+
+/** The changes of the form with those of its plan, which are short already. */
+export const withDrawn = ({ drawn, ...answer }, changes) => ({
+  ...answer,
+  ...Object.fromEntries(
+    Object.entries({ created: [], changed: [], removed: [], ...changes })
+      .filter(([list]) => list in NO_CHANGES)
+      .map(([list, entries]) => [list, [...entries, ...answer[list]]])
+  ),
+});

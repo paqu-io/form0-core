@@ -7,6 +7,7 @@ import { shortAnswer } from './answer-summary.js';
 import { argumentIssues } from './command-arguments.js';
 import { BUILDING_PLAN_COMMANDS, planCommand } from './definitions.js';
 import { seenIssue } from './find-element.js';
+import { drawPlan } from './draw-plan.js';
 import { inspectPlan } from './inspect.js';
 import { withMetres } from './lengths.js';
 import { operationFor } from './operations.js';
@@ -45,7 +46,7 @@ const CUT = 'opening_cut_requires_confirmation';
  *   share has their `count`;
  * - `question`: the one that is open, `{ id, title, message, choices: [{ id, label }], input }`, or
  *   null; reading the plan, or an answer it doesn't have, leaves it open;
- * - `revision`: the plan's, after the command; and what `inspect` read.
+ * - `revision`: the plan's, after the command; and what `inspect` read, or `draw` drew (`drawing`).
  *
  * @param {object} options
  * @param {object} options.editor `createBuildingPlanEditor`'s, or a host's session that has its
@@ -179,7 +180,7 @@ export function createBuildingPlanCommands({
     return entries.length === 0 || entries.includes(owner) ? owner : entries[0];
   }
 
-  async function execute(given) {
+  async function execute(given, host) {
     const definition = planCommand(given?.command);
     if (!definition)
       throw refusalError(
@@ -196,6 +197,8 @@ export function createBuildingPlanCommands({
     const context = { plan: before, meta, record: editor.getRecord(), scopes, last, speech };
     if (command.command === 'inspect')
       return answer(command, 'unchanged', inspectPlan(command, context, t));
+    if (command.command === 'draw')
+      return answer(command, 'unchanged', drawPlan(command, context, t, host));
     // An edit made elsewhere since (on the canvas) ends the question, as it ends the canvas's.
     if (open && !open.isCurrent()) open = null;
     if (command.command === 'answer') {
@@ -220,15 +223,16 @@ export function createBuildingPlanCommands({
     /**
      * Runs a command, after those given before it.
      * @param {{ command: string }} command
+     * @param {{ columns?: number, markOf?: Function }} [host] how it draws (`draw-plan.js`)
      * @returns {Promise<object>} its answer, above; a mistake in the command is an answer too
      */
-    run(command) {
+    run(command, host) {
       const run = running.then(async () => {
-        const full = await execute(command).catch((error) => {
+        const full = await execute(command, host).catch((error) => {
           if (!error.issues) throw error;
           return refused(command, error.issues);
         });
-        if (command?.command !== 'inspect') last = lastOf(full);
+        if (!planCommand(command?.command)?.reads) last = lastOf(full);
         return shortAnswer(full, command);
       });
       running = run.catch(() => {});

@@ -1,3 +1,4 @@
+import { planCommand } from '../building-plan/commands/definitions.js';
 import { failed } from './failed.js';
 import { parentPath } from './row-paths.js';
 
@@ -83,17 +84,17 @@ export function createPlanActions({ configuration, scopes, plans, response }) {
     async command(request, entry, path) {
       const plan = path.length ? null : wholePlanFor(request.planKey);
       if (!plan) return response(failed('invalid_target', 'The form has no such building plan.'));
-      const isEdit =
-        request.action === 'building-plan-command' && request.planCommand?.command !== 'inspect';
+      const { action, planCommand: command, planHost } = request;
+      const isEdit = action === 'building-plan-command' && !planCommand(command?.command)?.reads;
       if (isEdit && (configuration.readonly || stageCanvasFloor.readOnly(plan.path, state(root))))
         return response(failed('readonly_scope', 'The building plan is read-only.'));
       // A floor open as a row is in an editor of its own, which knows nothing of these edits.
       if (isEdit && [...entries.values()].some((open) => open.buildingPlan?.meta === plan.meta))
         return response(failed('editor_already_open', 'Save or cancel the open floor first.'));
       try {
-        if (request.action === 'building-plan-elements')
+        if (action === 'building-plan-elements')
           return { ...(await response()), planElements: await plan.elementsAt(request.paths) };
-        const { answer: planAnswer, problems: planProblems } = await plan.run(request.planCommand);
+        const { answer: planAnswer, problems: planProblems } = await plan.run(command, planHost);
         return { ...(await response()), planAnswer, planProblems };
       } catch (error) {
         return response(failed('building_plan_failed', error.message));

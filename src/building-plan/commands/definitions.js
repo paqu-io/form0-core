@@ -27,12 +27,13 @@ import {
  * Argument types: `id` (`words` it may be instead), `length` (`min`, `above`), `point` ({ x, y }),
  * `rectangle` ({ x, y, width, height }), `corners` (three `point`s or more), `yesNo`, `text`,
  * `oneOf` (`choices`), `values` (answers by their field's name). `either`: arguments of which a
- * command takes one, and only one.
+ * command takes one, and only one. `reads`: a command that leaves the plan as it is.
  */
 
 export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
     name: 'inspect',
+    reads: true,
     description:
       'Reads the plan, as little or as much of it as asked. An edit answers with what it changed, and counts elements that changed alike.',
     arguments: [
@@ -48,6 +49,18 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
       id(
         'room',
         'With fields: the room a door or a window is seen from, on a wall two rooms share.'
+      ),
+    ],
+  },
+  {
+    name: 'draw',
+    reads: true,
+    description:
+      'Draws a floor or a room from above, or a wall from inside its room, in characters, each element with its mark: - and | walls, + corners, D doors, = windows, % free walls, @ columns, ~ beams. On the front of a wall, doors and windows are boxes. To see where things are; inspect has the exact measures.',
+    arguments: [
+      id(
+        'element',
+        'The floor, the room or the wall; not needed for the floor when the plan has only one.'
       ),
     ],
   },

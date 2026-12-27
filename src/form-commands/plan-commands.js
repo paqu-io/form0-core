@@ -11,12 +11,13 @@ const NAMED = 8;
  * their answers in the form's. A plan's question comes before anything is done; the form's after.
  * @param {object} context
  * @param {object | null} context.plan `readFormPlan`'s; without one, every command is the form's
+ * @param {object} [context.picture] `createFormCommands`'
  */
-export function createPlanCommands({ plan, session, view, sessionIssues }) {
+export function createPlanCommands({ plan, session, view, sessionIssues, picture }) {
   let question = null;
 
-  async function ask(command) {
-    const { answer, ...failed } = await session.plan(plan.key, command);
+  async function ask(command, host) {
+    const { answer, ...failed } = await session.plan(plan.key, command, host);
     if (!answer) throw refusal(...sessionIssues(failed));
     return answer;
   }
@@ -126,6 +127,9 @@ export function createPlanCommands({ plan, session, view, sessionIssues }) {
       ({ question } = answer);
       return answer;
     },
+
+    /** The plan in characters. */
+    draw: (command) => ask(command, picture),
 
     /** What `inspect` reads of the plan: by what is asked, or by the element or the plan named. */
     async inspect({ what, name, room }) {

@@ -72,15 +72,16 @@ export function createWholePlan({ meta, words, readFloors, writeFloors, evaluato
   return {
     /**
      * @param {{ command: string }} command one of `BUILDING_PLAN_COMMANDS`
+     * @param {object} [host] how its host draws (`building-plan/commands/draw-plan.js`)
      * @returns {Promise<{ answer: object, problems: object[] }>} its answer, and what then stops the
      *   plan from being saved
      */
-    async run(command) {
+    async run(command, host) {
       open();
       const values = readValues();
       if (evaluatedWith !== JSON.stringify(values)) await evaluate(values);
       const { revision } = editor.getState();
-      const answer = await commands.run(command);
+      const answer = await commands.run(command, host);
       if (editor.getState().revision !== revision) {
         await evaluate(values);
         written = copyEventData(editor.getRecord().repeatable[key]);

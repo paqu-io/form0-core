@@ -1,6 +1,6 @@
 import { createFieldAnswers } from './answer-fields.js';
 import { argumentIssues, refuseGiven } from './check-command.js';
-import { formChanges, shortChanges } from './form-changes.js';
+import { formChanges, NO_CHANGES, shortChanges, withDrawn } from './form-changes.js';
 import { readFormFields } from './form-fields.js';
 import { readFormPlan } from './form-plan.js';
 import { createProblemWords, firstProblems } from './form-problems.js';
@@ -12,7 +12,8 @@ import { createIssueWords, formIssue, refusal } from './refusals.js';
 import { createRowCommands } from './row-commands.js';
 import { createUnsavedChanges } from './unsaved-changes.js';
 
-const NOTHING = { created: [], changed: [], removed: [], shown: [], hidden: [] };
+/** They leave everything as it is, whatever is open. */
+const READS = new Set(['inspect', 'draw']);
 /** What the session itself refuses, rather than the form's own code. */
 const NOT_POSSIBLE = new Set([
   'invalid_target',
@@ -23,16 +24,6 @@ const NOT_POSSIBLE = new Set([
   'readonly_field',
   'building_plan_failed',
 ]);
-
-/** The changes of the form with those of its plan, which are short already. */
-const withDrawn = ({ drawn, ...answer }, changes) => ({
-  ...answer,
-  ...Object.fromEntries(
-    Object.entries({ created: [], changed: [], removed: [], ...changes })
-      .filter(([list]) => list in NOTHING)
-      .map(([list, entries]) => [list, [...entries, ...answer[list]]])
-  ),
-});
 
 /**
  * Commands on a form being filled in (2026-12-26): each is plain data (`{ command: 'set', values }`,
@@ -61,8 +52,11 @@ const withDrawn = ({ drawn, ...answer }, changes) => ({
  *   `issues`, each with a `code` and a `message`) for a place that can't be
  * @param {object[]} [options.store.takes] what `save` takes for that, such as a file, as definitions
  * @param {string} [options.locale] the language of the issues
+ * @param {{ columns?: number, markOf?: Function }} [options.picture] how `draw` shows the plan here:
+ *   how many characters fit in a line, and what each element goes by (`markOf({ kind, id })`); a
+ *   number of its own, listed with it, if not given
  */
-export function createFormCommands({ schema, session, store, locale = 'en' }) {
+export function createFormCommands({ schema, session, store, locale = 'en', picture }) {
   const form = readFormFields(schema.form);
   const plan = readFormPlan(schema, form.plan);
   const definitions = commandsFor(plan, store.takes);
@@ -78,7 +72,7 @@ export function createFormCommands({ schema, session, store, locale = 'en' }) {
     [...issues, ...notificationIssues].map(({ code, message }) =>
       formIssue(NOT_POSSIBLE.has(code) ? 'not_possible' : 'form_failed', { reason: message })
     );
-  const drawing = createPlanCommands({ plan, session, view, sessionIssues });
+  const drawing = createPlanCommands({ plan, session, view, sessionIssues, picture });
   const question = () => {
     const asked = session.question();
     if (!asked) return drawing.question();
@@ -106,7 +100,7 @@ export function createFormCommands({ schema, session, store, locale = 'en' }) {
     return {
       command: command?.command ?? null,
       status,
-      ...NOTHING,
+      ...NO_CHANGES,
       notices: session.takeNotices(),
       issues: [],
       ...more,
@@ -246,7 +240,11 @@ export function createFormCommands({ schema, session, store, locale = 'en' }) {
     // The plan checks what its own commands take.
     const issues = definition.plan ? [] : argumentIssues(definition, command);
     if (issues.length) throw refusal(...issues);
-    if (question() && !['inspect', 'answer'].includes(command.command))
+    if (command.command === 'draw') {
+      const { status, issues, drawing: drawn } = await drawing.draw(command);
+      return answer(command, status, { issues, ...(drawn && { drawing: drawn }) });
+    }
+    if (question() && !READS.has(command.command) && command.command !== 'answer')
       return answer(command, 'needs_answer', { issues: [formIssue('answer_first')] });
     return definition.plan ? draw(command) : RUN[command.command](command);
   }
@@ -285,7 +283,7 @@ export function createFormCommands({ schema, session, store, locale = 'en' }) {
           if (!error.issues) throw error;
           return answer(command, 'refused', { issues: error.issues });
         });
-        if (command?.command === 'inspect') return full;
+        if (READS.has(command?.command)) return full;
         const { created, changed, removed, shown, hidden, drawn, ...rest } = full;
         const { status } = full;
         const all = { created, changed, removed, shown, hidden };
