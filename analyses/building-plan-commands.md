@@ -33,11 +33,15 @@ Order of work:
    - e. JSON Lines for scripts (`--jsonl`), and the prototype's walkthroughs as tests. **Done** (`877646e`, `cfe8422`, on
      `feat/form-fill`), the user's hand test still to come.
 4. The prototype retires. **Done** (2026-12-26): its README says so and points to `form fill`; nothing was deleted.
-5. **Next:** the missing plan commands (columns, beams, free walls, moving a corner; the list below).
+5. The missing plan commands, in four units (see "Columns, beams, free walls and corners").
+   - a. columns, and one `move` for a room or a column. **Done** (core `c26de56`, form0-cli `b7b7ae4`), hand test still to come.
+   - b. beams, in a room and on a wall. **Next.**
+   - c. free walls, with the two faults found (known gaps).
+   - d. moving a corner.
 6. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
-Later: columns, beams and free walls (add, move, remove), moving a corner, pins, where a wall can be rejoined, the form's
+Later: pins, room objects, where a wall can be rejoined, the form's
 session moved to form0-core, an AI mode.
 
 ## Decided (2026-12-26, with the user)
@@ -121,8 +125,8 @@ On a floor of 30 rooms and 120 walls, in characters of JSON:
 ## Commands so far
 
 `inspect` (`outline`, `plan`, `floors`, `element`, `fields`, `problems`, `last`), `add_floor`, `add_room`, `add_door`,
-`add_window`, `move_room`, `move_wall`, `resize_room`, `set`, `reset`, `set_length`, `set_distance`, `split_wall`,
-`rejoin_wall`, `remove` (a floor, a room, a door, a window, a beam on a wall), `undo`, `redo`, `answer`. Their arguments
+`add_window`, `add_column`, `move`, `move_wall`, `resize_room`, `set`, `reset`, `set_length`, `set_distance`, `split_wall`,
+`rejoin_wall`, `remove` (a floor, a room, a door, a window, a column, a beam on a wall), `undo`, `redo`, `answer`. Their arguments
 and texts are in `commands/definitions.js`, which a host's help and an AI's tools are made from.
 
 - `set_length`: a wall's length, corner to corner inside the room. The left end stays, or the right one with `keep`, or when
@@ -170,6 +174,29 @@ Added after this comparison (agreed 2026-12-26):
 - The form opens in short: a line for each section, list and plan. `inspect` has the fields. `preview` stays apart: how the form
   is made, not what is answered.
 
+## Columns, beams, free walls and corners (agreed 2026-12-26)
+
+| Typed | What it does |
+|---|---|
+| `add column #2 --at 2 1.5 --width 0.4 --depth 0.3` | by its centre, 0.3 × 0.3 m if no size is given |
+| `add column --wall #4 --offset 1` | flush against a wall, placed as a door |
+| `add beam #2 --start 0 2 --end 5 2` | a beam across a room |
+| `add wall beam #4` | along the whole wall, unless given `--offset` and `--length` |
+| `add free wall #2 --start 3 0 --end 3 2` | a wall inside a room |
+| `move column #9 0.5 0` | a column, a beam, a free wall or a room, along x and y; a column also takes `--to` |
+| `move corner #4 right --by 0 0.5` | a room's corner, or `--to 5 4` |
+| `move end #8 end --by 0.3 0` | one end of a free wall or a beam; at a split, it bends the wall |
+
+- **One `move`** replaces `move_room` (typed the same). `move_wall` stays for a room's own walls.
+- **A corner is named by a wall and its end** (`#4 right`), ids already shown: corners of their own would lengthen every room.
+- **Free walls and beams have a `start` and an `end`**: left and right depend on the side they are seen from.
+- `set_length` also takes free walls and beams; `set_distance` a column, a beam or a free wall, from a wall; `remove` them all.
+- They go where they are told, with none of the canvas's pulls. Core says whether one fits.
+- `set_distance` of a column works its move out here, straight away from the wall: core's own `set_length` takes only the nearer
+  wall on each axis. A column's `depth` is along y, its `width` along x.
+- **Left out for now**, to be decided after these: room objects, turning a column, resizing one from a side that stays, snapping,
+  pins.
+
 ## Known gaps
 
 - A question in a Section its author hides can still be set: the plan's metadata has the fields, not their Sections.
@@ -178,6 +205,10 @@ Added after this comparison (agreed 2026-12-26):
   answers (a creation date): core's undo, also on the canvas.
 - Core takes a room 1 mm wide.
 - `set_length` and `set_distance` don't take free walls, columns or beams yet; core's `set_length` does.
+- **`set_distance` crashes for a door or window on a free wall** (a TypeError, not a refusal; found 2026-12-26). Commands can't
+  draw a free wall yet, but a plan drawn on the canvas can have one. To fix with the free walls' commands.
+- Where a free wall bends, the two parts' ends, as `inspect` gives them, are a few centimetres apart, and not where the bend was put.
+
 
 ## For form0-cli
 
@@ -336,12 +367,10 @@ Where it stands (2026-12-26):
   `d0c16c4`, `79fb37e`, `da9da27`, `ad50d3c`, `877646e`, `cfe8422`), and the room of a door (`9e40a89`; core `5d19c96`).
 - **Still to be tried by hand by the user:** the four changes, unit d and unit e, committed ahead of it with their agreement. The steps are in
   `.local-test-harnesses/form0-command-first/HAND-TEST-FORM-FILL.md`, beside the repositories.
-- Whole suites: core 1614 of 1614; form0-cli 460 of 462, the two being the lockfile checks that fail on the
+- Whole suites: core 1636 of 1636; form0-cli 461 of 463, the two being the lockfile checks that fail on the
   worktree's linked `node_modules`.
-- `experiment/building-plan-model` (`99feb0c`) is merged into `feat/building-plan-commands`; since then it has tests and CI only
-  (`5c3c9fe`). Nothing is pushed or merged back.
-- **When merging:** `tests/building-plan-commands-shown-units.test.js` isn't in core's `npm test` list yet. The main folder has
-  changed that same line of `package.json`, so it is added then, to avoid a conflict.
+- `experiment/building-plan-model` (`ae594c1`) is merged into `feat/building-plan-commands` (`9c7f858`). Nothing is pushed or
+  merged back.
 
 ## An AI that fills forms (form0-cli, later)
 
