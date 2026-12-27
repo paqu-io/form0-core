@@ -330,9 +330,6 @@ Added after this comparison (agreed 2026-12-26):
 
 ## Known gaps
 
-- **A condition reads the fields of its own element and of what that is in, but not all of them.** A field, or a Section, on a wall or
-  a door can't read one of its room's, nor one on the whole wall read one of a side's: the form doesn't open ("Condition references
-  unknown field …"). Tried on 2026-12-27; not said in the public documents.
 - An author's field with a default is told as changed from nothing the first time it is set (`none → 2`), though `inspect fields`
   shows its default (`0`).
 - An author's number out of its range is refused on the plan without saying the range; in the form it is kept, with an issue.
@@ -352,6 +349,11 @@ Added after this comparison (agreed 2026-12-26):
 - **A free wall split, with one part removed:** what is left still counts as split, on the canvas too. It moves sideways, but
   can't be lengthened, turned or given a length. Removing it and drawing it again does. To fix in core
   (`derive/partition-commands.js`), once the other work on `derive/` is in.
+
+**Not a gap** (the user, 2026-12-27): a condition on a wall or a door can't read its room's answers. It is core's rule for every
+repeatable section, plan or not: a row reads itself, the rows it is in and the form, never a list beside it or inside it
+(form0-docs-zudoku, `core/engine/parent-child-scopes`). Walls, with their doors, are stored under the floor, beside the rooms, since a
+wall can be of two. Columns and beams are in a room, and read it. Nothing to change.
 
 ## For the release notes
 
