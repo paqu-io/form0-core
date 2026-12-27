@@ -621,19 +621,37 @@ first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
   (`applyFormMutationBatch`, `getFormAuthoringContext`). What is made alike is how it behaves: nothing in a file until said, `/undo`,
   and how changes and refusals are shown.
 
-Still to settle, with a proposal:
+**Found on 2026-12-27, before the first unit** (`checks-2026-12-27/snapshot-events.mjs`, `cloud-policy-plan.mjs`):
 
-- **The prompts.** Today `form0(schema)>` is the typed editor, `form0(ai)>` the schema AI, and there is no `form0(schema,ai)>`: in the
-  typed editor `ai` is an unknown command. With two things to work on, the prompt should say which: `form0(schema,ai)>` and
-  `form0(fill,ai)>`, in the order the shell has already (`form0(server,ai)>`), and `ai` typed in either editor would go there.
-- **A typed `fill` in the shell**, `form0(fill)>`, as `schema edit` is: today it is only `form0 form fill`, with its own reading of lines.
-- **Names in both sets**: `/clear` empties a field, and removes the stored conversation; `/undo` is the last request, or the plan's last
-  edit; `/preview`, `/help`, `/exit`.
-- The public documents and the README say today that the AI has no access to records: to change with it.
+- **`/undo` by a draft and a new session runs the form's own code.** Taking the draft runs `save-record`: its alert shows, its question
+  opens, a field it sets is set, and a `validate-record` that fails means no draft. Opening it again runs `edit-record`, which can change
+  an answer. The earlier try had a form without such events. Also, a new session no longer knows what was unsaved.
+- **A field an author adds inside a plan can't block the cloud**: `getFormAICloudPolicy` doesn't look in `node_overrides`, so its
+  `allowCloud: false` and `requiresConsent` are passed over on the form as authored, which is what the schema AI asks about today. On the
+  expanded form it is seen.
 
-Units, to confirm: the part of `pi-session.js` that both need (providers, model, sign-in, consent) in a file of its own, with no other
-change; the tool and its instructions, tried with a scripted model (Pi's `registerFauxProvider`); `/fill` and `/schema`, with consent,
-questions and `/cancel`; `/undo`; the record opened again after `/apply`; then the user's trial with a real model, on the hand test's journeys.
+**Proposed on 2026-12-27, not agreed yet:**
+
+- **Prompts**: what one works on, then `ai`: `form0(schema)>`, `form0(fill)>`, `form0(schema,ai)>`, `form0(fill,ai)>`; `server` stays first,
+  `busy` last. An open row follows: `form0(fill,ai) rooms #1>`. `ai` typed in either typed mode turns the AI on there; `/exit` goes back to
+  where `ai` was typed.
+- **A typed `fill [record]` in the shell**, with the commands of `form0 form fill`, over the same code.
+- **Names in both sets**: `/undo` is the last step, a request or a typed command, and `/redo` puts it back; `/clear <field>` empties a field
+  and `/new` starts a conversation (while filling none is stored); `/cancel` stops the AI, `/cancel row` cancels a row; `/preview`, `/help` and
+  `/exit` are about what one works on; `/save` is only for a record, `/apply` only for a schema.
+- **The AI's tool refuses `save`, `answer`, `undo` and `redo`**, whatever the model asks: these are the person's.
+- **`/fill` opens the form as last applied**, not with a proposal still pending.
+- **`/undo` over a copy core takes of the record and puts back in place**, in the same session, with no event. Looks possible from the code
+  (the plan opens again when its floors were written by another); not tried. With a row open when the request starts, it can't be taken
+  back whole, and the person is told before it runs.
+
+Units, to confirm. Core: (1) the cloud policy sees a plan's own fields; (2) the copy of a record, taken and put back. form0-cli, the first
+three with no change in behaviour: (3) providers, model, sign-in and consent out of `pi-session.js`; (4) `ai-manager.js` (646 lines) split;
+(5) filling a record out of `form-fill.js`, for its three hosts; then (6) the prompts, `fill` in the shell, and `ai` from both typed modes;
+(7) the tool and its instructions, tried with a scripted model; (8) `/fill`, `/schema`, consent, questions, `/cancel`; (9) `/undo`, `/redo`;
+(10) the record opened again after `/apply`; (11) the user's trial with a real model, on the hand test's journeys.
+
+The public documents and the README say today that the AI has no access to records: to change with it.
 
 What it needs from the commands:
 
