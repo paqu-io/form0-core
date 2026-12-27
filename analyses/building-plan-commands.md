@@ -59,7 +59,7 @@ Order of work:
 9. **Next, in this order** (2026-12-27):
    - a. a list on a wall's side stopped the form from opening. **Done** (see "Rows of an author's own list");
    - b. `undo` only for what the canvas shows: the user's rule. **The shape is proposed, waiting for the user** (see "Undo");
-   - c. a number field's default of 0: to fix, with a line in the release notes (the user, 2026-12-27; see "Known gaps");
+   - c. a number field's default of 0. **Done**, with its line for the release notes (see "For the release notes");
    - d. form0-cli's README and the public documents (form0-docs-zudoku).
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
    AI that fills forms". Its shape is to propose and align first, and what of a record may go to a provider comes before all.
@@ -345,12 +345,6 @@ Added after this comparison (agreed 2026-12-26):
 - **A Section with a condition inside a plan stops the form from opening** ("Condition references unknown field …"), when the condition
   reads a field of the plan: the expander gives the plan's fields their stored names in the conditions of fields, not in those of
   Sections (`building-plan-expander.js`; they aren't in the metadata). Found on 2026-12-27, not from the commands. To ask the user.
-- **A number field with a default of 0 starts empty**, in any form, not only in plans: the engine takes 0 for no default
-  (`field.default_value || null`, NumericField in `src/schema/field-specs.js`). Any other number works. Tried on 2026-12-27: a new form
-  has it empty, so a condition "equal to 0" isn't met and a required field still asks for an answer. With `??` a new form would start
-  with 0; a record saved with it empty stays empty, and one saved before the field was added gets the 0, as it gets any other default.
-  form0-cli's Form.io import writes such defaults (`formio-schema-converter.js`). Found from the commands, which start a row of the
-  plan with its 0. **To fix, with a line in the release notes** (the user, 2026-12-27).
 - An author's field with a default is told as changed from nothing the first time it is set (`none → 2`), though `inspect fields`
   shows its default (`0`).
 - An author's number out of its range is refused on the plan without saying the range; in the form it is kept, with an issue.
@@ -368,6 +362,17 @@ Added after this comparison (agreed 2026-12-26):
 - **A free wall split, with one part removed:** what is left still counts as split, on the canvas too. It moves sideways, but
   can't be lengthened, turned or given a length. Removing it and drawing it again does. To fix in core
   (`derive/partition-commands.js`), once the other work on `derive/` is in.
+
+## For the release notes
+
+What changes for forms that exist, besides what is new:
+
+- **A number field with a default of 0 starts with 0** (form0-core). It started empty, in any form. A condition "equal to 0" is met from
+  the start, a required field no longer asks for an answer, and a calculation reads 0 in place of nothing. A record saved with the
+  field empty stays empty; one saved before the field was in the form gets the 0, as it gets any other default. To have it start
+  empty, set `default_value` to `null`. form0-cli's Form.io import writes such defaults. It goes in the public upgrade notes too
+  (`form0-docs-zudoku/pages/getting-started/upgrade-notes.mdx`), with the release's number and date.
+- **A list on a wall, one for each side, no longer stops the form from opening** (form0-core).
 
 ## For form0-cli
 
