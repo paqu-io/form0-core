@@ -39,12 +39,29 @@ Order of work:
    - c. free walls, with the two faults found. **Done** (core `7b77469`, `02c2732`, form0-cli `dc98761`).
    - d. moving a corner. **Done** (core `e2f220a`, form0-cli `e499145`).
    - The user's hand test of everything up to here passed on 2026-12-27 (`HAND-TEST-FORM-FILL.md`, all 14 steps).
-6. **The form's session and commands move into form0-core. Next** (agreed 2026-12-27; its shape is being agreed, see "Moving the
-   form's session").
-7. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
+6. **The form's session and commands move into form0-core** (agreed 2026-12-27; see "The form's session and commands in core").
+   - a. the session. **Done** (core `5ee746c`, form0-cli `6747470`).
+   - b. the form's commands and their sentences. **Done** (core `e20bc59`, form0-cli `c386aed`).
+   - c. the big file split, with no other change. **Done** (core `4d29368`).
+7. **Three additions, next** (agreed 2026-12-27):
+   - a. **an author's own lists inside a plan** (a list of defects in a room), which the commands can't fill yet (see "Known
+     gaps"): `add row room_defects #2 defect_note="Crack"` adds the row at once, with no `save row`; it has an id of its own, for
+     `set`, `inspect` and `remove`; `undo` takes it back, as it does a room's other answers;
+   - b. **`draw`**: a floor, a room or a wall's front in characters, one command for all three (`draw #1`), in core, so that a person
+     and an AI get the same text. A quick try from the data of `inspect plan` and `inspect fields` alone was readable, one
+     character for 0.15 m; core has a wall's front already (`front-view.js`);
+   - c. **`Added` in place of `New`** in the terminal's answers: `undo` of a removal said `New` of what came back. **Done**
+     (form0-cli `4d57f97`).
+8. The two branches are merged (asking the user first), right after the other chat commits its work on `derive/` in form0-core;
+   the three additions needn't be in. That commit comes into `feat/building-plan-commands` first, in the worktree, with the whole
+   suites run there; the main folder moves forward after. Tried on 2026-12-27 in a throwaway copy, with that chat's uncommitted
+   changes: the one conflict is the list of tests in `package.json`, where both add some. form0-cli after core.
+   Then form0-cli's README and the public documents (form0-docs-zudoku).
+9. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
-Later: an AI mode, where a wall can be rejoined, and what is in "Left out, to pick up later".
+Later: an AI mode, commands on a form that is open on the screen (see "The form's session and commands in core"), where a wall
+can be rejoined, and what is in "Left out, to pick up later".
 
 ## Left out, to pick up later
 
@@ -58,14 +75,6 @@ there are.
 - **Pins.**
 - In the form: photos, videos, signatures, form links, rows without an id, sending to a connector, undo for the form's answers.
 
-Asked by the user on 2026-12-27, not decided yet:
-
-- **An author's own lists inside a plan** (a list of defects in a room): the commands can't fill them (see "Known gaps").
-- **A drawing in characters** of a floor, a room or a wall's front, for people and for an AI. A quick try from the data of
-  `inspect plan` and `inspect fields` alone was readable, one character for 0.15 m. Core has a wall's front already
-  (`front-view.js`).
-- **`Added` in place of `New`** in the terminal's answers: `undo` of a removal says `New` of what comes back.
-
 ## Decided (2026-12-26, with the user)
 
 - **One `set` for every answer** of every element, by the names the form gives its fields, several in one edit; `reset` has
@@ -78,7 +87,7 @@ Asked by the user on 2026-12-27, not decided yet:
 - **Offsets, left and right are as seen from the room.** A wall's `start` is its left end.
 - **A shared wall follows the form's setting** when it goes away from its neighbour (`widen` by default: it gets
   thicker), with `shared_wall: move_wall` to move it whole.
-- The form's session stayed in form0-cli until the commands were done; it moves to form0-core before the release (2026-12-27).
+- The form's session stayed in form0-cli until the commands were done, and moved to form0-core before the release (2026-12-27).
 - Lengths are metres everywhere, also where the form shows millimetres.
 - **Answers are short by default, and everything stays readable on request** (below).
 
@@ -166,7 +175,8 @@ what adds), which a host's help and an AI's tools are made from.
 ## Differences from the prototype, on purpose
 
 - An edit that would cut a door asks, as the canvas does, instead of refusing.
-- Undo takes back the last edit, whichever floor it was on.
+- Undo takes back the last edit, whichever floor it was on: also an answer to a field of the author's own (`room_notes`), as the
+  canvas's Undo does (tried on 2026-12-27). The form's fields outside the plan have none.
 - A door or window with no offset goes in the middle of its wall.
 
 All 55 recorded steps leave the same plans (`tests/building-plan-commands-prototype.test.js`).
@@ -241,6 +251,13 @@ Added after this comparison (agreed 2026-12-26):
 - **An author's own list of rows inside a plan** (a RepeatableSection in a room's or a wall's `extra_elements`) can't be read or
   filled by commands. Its own fields can, also in a Section, by the id of what they are on: `set #2 room_notes damp`, and
   when it is added (`add room … radiator_count=2`). Tried on 2026-12-27.
+- **A list on a wall's side stops the form from opening** ("BuildingPlan walls has two fields with the key …"): a wall's side has a
+  copy of its fields for the outside, and the copy of a list keeps the keys of the fields in it. That is the default for a list
+  on a wall; one for the whole wall (`building_plan: { scope: 'physical_wall' }`) works. In core's schema
+  (`building-plan-contract.js`, `routeTree`), found on 2026-12-27; not from the commands.
+- **The preview can't add a row to an author's list inside a plan**: refused with "Create physical walls through a room wall row or
+  the canvas." (`open-plans.js` opens it in the plan's editor, which has no such rows; form0-react opens it as any row.) It was
+  so before the session moved. To fix with the lists.
 - An author's field with a default is told as changed from nothing the first time it is set (`none → 2`), though `inspect fields`
   shows its default (`0`).
 - An author's number out of its range is refused on the plan without saying the range; in the form it is kept, with an issue.
@@ -264,7 +281,7 @@ Added after this comparison (agreed 2026-12-26):
 - One list of commands for its help and completion: `BUILDING_PLAN_COMMANDS`, each argument with its type. It turns a typed
   line into `{ command, ...arguments }`, runs it, prints the answer, and does nothing else about the plan.
 - Its own work: **short ids** (`#12` for a uuid), the form's units (above), and the form's commands (next section).
-- **One plan editor for the whole plan** (`server/preview-events/whole-plan.js`). The preview's session makes one per opened
+- **One plan editor for the whole plan** (`src/form-session/whole-plan.js`, in core since 2026-12-27). The preview's session makes one per opened
   floor, and `createBuildingPlanCommands` expects one for all. Its floors are written into the record after each edit, and
   it is opened again if something else wrote them. Floors are never opened as rows, so `scopeId` isn't needed.
 - **`inspect problems` is about the plan's geometry**, and doesn't list the answers a plan still needs (14 in the try, while
@@ -275,12 +292,12 @@ Added after this comparison (agreed 2026-12-26):
 
 ## The form's commands (form0-cli)
 
-Aligned with the user on 2026-12-26. Code in form0-cli, `src/form-fill/` (terminal in `src/commands/form-fill.js`), over the
-preview's session.
+Aligned with the user on 2026-12-26. Written in form0-cli, over the preview's session; since 2026-12-27 the commands are in core
+(`src/form-commands/`), and what is the terminal's is in form0-cli (`src/form-fill/`, `src/commands/form-fill.js`).
 
 **Text becomes data first.** `typed-line.js` turns a line into a plain command, `set count 2` into
 `{ command: 'set', values: { count: 2 } }`; everything after that takes and gives plain data. A script, an app or an AI skips
-the line. Nothing in the commands knows about the terminal, so they can move to core with the session.
+the line. Nothing in the commands knows about the terminal, so they could move to core with the session.
 
 | | |
 |---|---|
@@ -416,34 +433,48 @@ Where it stands (2026-12-26):
   `d0c16c4`, `79fb37e`, `da9da27`, `ad50d3c`, `877646e`, `cfe8422`), and the room of a door (`9e40a89`; core `5d19c96`).
 - All of it tried by hand by the user (2026-12-27), with the steps in
   `.local-test-harnesses/form0-command-first/HAND-TEST-FORM-FILL.md`, beside the repositories.
-- Whole suites: core 1655 of 1655; form0-cli 467 of 469, the two being the lockfile checks that fail on the
-  worktree's linked `node_modules`.
+- Whole suites, after the move to core (2026-12-27): core 1655 of 1655, and its other files; form0-cli 421 of 423 (its tests of
+  the commands are core's now), the two being the lockfile checks that fail on the worktree's linked `node_modules`. The preview
+  driven in a browser, before and after: the same.
 - `experiment/building-plan-model` (`ae594c1`) is merged into `feat/building-plan-commands` (`9c7f858`). Nothing is pushed or
   merged back.
 
-## Moving the form's session (proposed 2026-12-27, not agreed yet)
+## The form's session and commands in core
 
-What it is made of today, in form0-cli:
+Agreed and done on 2026-12-27, before the release, so that an app or an AI can fill a form without form0-cli.
 
-- **The session**: `createPreviewEditor` (`server/preview-events/editor.js`, 1,491 lines with the server's part), its helpers
-  (`record-coordinator.js`, `session-dispatcher.js`, `building-plan-updates.js`, `whole-plan.js`, `storage.js`,
-  `submission-presentation.js`), and the making of the saved record, which is in `express-server.js`.
-- **The commands**: `src/form-fill/`, less what is the terminal's.
+| In core | What it is |
+|---|---|
+| `src/form-session/` | A record being edited: its rows and drafts, events and questions, its plan, the checks before a save, the saved record. The preview's server had it before. |
+| `form0-core/session` | That, for a host that shows a form (`createRecordEditor`, `serializeRecord`, `restoreRecord`, `createEventSession` and others). |
+| `createFormSession` | One form being filled in without a screen, over the same. |
+| `src/form-commands/` | The form's commands, with the plan's: `createFormCommands`, `FORM_COMMANDS`, `describeFormCommands`. |
 
-`record-coordinator.js` and `session-dispatcher.js` (`managed-events.js` there) are also in form0-react and form0-react-native,
-nearly the same: 27 and 91 lines apart for the first.
+- **Nothing of Node's is in it**, since it is to run in browsers and on phones: no `node:` module, `Buffer` or `process`.
+- **The commands take a session**, `createFormSession`'s or one with the same functions, so an app can later hand them the form it
+  shows.
+- **A host stores the record** (`store`): `write` keeps it, `place` says where it goes and can refuse, `takes` is what `save` takes
+  for that. form0-cli's has the file (`--to`).
+- **An issue is a code and what it is about** until it goes out in an answer, where it gets its sentence in the host's language
+  (`refusals.js`, `issue-texts.js`: English, French, Italian, Spanish). The terminal keeps the sentences about lines and files.
+- **How a command is typed is the terminal's** (`typed-definitions.js`: what can stand in its place, `save draft`), and isn't in
+  the definitions any more.
+- form0-cli keeps the typed line, short ids, printing, Tab, help, files and JSON Lines; its preview server keeps the sessions' ids
+  and order, replays and time limits (`session-manager.js`).
+- Two sentences changed, both only in JSON Lines: `save` says it saves, without "to a file", and an unknown command isn't told to
+  type `help` (the terminal still says so).
+- form0-cli needs a core with `form0-core/session`: the two branches are merged and released together, core first.
 
-Proposed:
+**Left for later**, apart from this:
 
-1. The session goes to core as it is; the preview's server uses core's, and keeps what is a server's (its sessions' ids and
-   order, replays, time limits). Its own tests say whether anything changed. Nothing of Node's in core: it runs in browsers and
-   on phones too.
-2. The form's commands, their definitions and their sentences in four languages go to core. They take a session, so that an app
-   can later give them the form that is open on the screen. `save` hands the record to its host, which writes it. The typed
-   line, short ids, printing, Tab, help, files and JSON Lines stay in form0-cli.
-3. The big file is split, with no other change in that commit.
-
-form0-react and form0-react-native change to core's copy later, apart from this: other work is going on in them.
+- `record-coordinator.js` and `event-session.js` (`managed-events.js` there) are also in form0-react and form0-react-native, nearly
+  the same: 27 and 91 lines apart for the first. They change to core's when the work going on there is in.
+- **Commands on the form open on the screen** (asked by the user on 2026-12-27). form0-react and form0-react-native keep the answers,
+  the open rows, the questions and the plan in `form-renderer.jsx`. They need a small connection, so that commands read that form,
+  set a field, open and save a row, answer a question and edit the plan, and it shows. Only for commands or an AI inside an
+  app; the release doesn't need it. After the phone work on `feat/building-plan-mobile` is committed, form0-react first.
+- `event-session.js` (572 lines) and `record-coordinator.js` (530) are still long; they stay alike in the three packages until those
+  share them.
 
 ## An AI that fills forms (form0-cli, later)
 
@@ -469,11 +500,11 @@ What it needs from the commands:
 
 - [x] Commands and answers as plain data, apart from the terminal (units a and b).
 - [x] The plan's commands with the same shape (unit c).
-- [ ] Short ids an AI can use too: they are in the terminal's code (`short-ids.js`).
+- [ ] Short ids an AI can use too: they are in the terminal's code (form0-cli, `short-ids.js`).
 - [x] JSON Lines, and the empty parts left out of an answer (unit e): 16% shorter over 13 commands, over 40% for a simple
       `set`. That is done in the lines (`json-lines.js`); an AI's tools need the same.
 - [ ] Every field of the form as data, hidden ones too, with types and choices: `preview` has them only as lines.
-- [x] The commands' descriptions given with their definitions (unit e, `described-commands.js`).
+- [x] The commands' descriptions given with their definitions (unit e; `describeFormCommands`, in core).
 
 ## Trying it by hand
 
