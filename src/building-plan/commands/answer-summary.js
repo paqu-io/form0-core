@@ -12,6 +12,7 @@ const LISTED = 8;
 const LISTED_ALIKE = 3;
 const LONG_TEXT = 100;
 
+const isPlace = (value) => value != null && [value.x, value.y].every(Number.isFinite);
 const isShort = (value) =>
   value == null ||
   ['number', 'boolean'].includes(typeof value) ||
@@ -30,8 +31,11 @@ function alike(entries, key) {
 }
 
 /** What differs, with its values; a shape, a list or a long text is only named. */
-const shortDifference = ({ from, to, ...named }) =>
-  isShort(from) && isShort(to) ? { ...named, from, to } : named;
+const shortDifference = ({ from, to, ...named }) => {
+  // Where a column is: a wall's ends and a room's corners say no more than its other changes.
+  const isTold = named.field === 'position' ? isPlace : isShort;
+  return isTold(from) && isTold(to) ? { ...named, from, to } : named;
+};
 
 /**
  * What differs in a group: each thing once, with how many it differs in where not in all, and its

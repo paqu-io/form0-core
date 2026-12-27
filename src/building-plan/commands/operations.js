@@ -2,9 +2,11 @@ import { cleanLength as clean, samePoint } from '../geometry.js';
 import { newOpeningHeights } from '../opening-heights.js';
 import { offsetFromOtherEnd, segmentLength } from '../opening-sides.js';
 import { resetOperation, setOperation } from './answer-operations.js';
+import { addColumnOperation } from './column-operations.js';
 import { checkedAnswers } from './field-answers.js';
 import { findElement, findFloor, outsideWall } from './find-element.js';
 import { setDistanceOperation, setLengthOperation } from './length-operations.js';
+import { moveOperation, seated } from './move-operation.js';
 import { removeOperation } from './remove-operation.js';
 
 /**
@@ -13,13 +15,8 @@ import { removeOperation } from './remove-operation.js';
  * a command reports.
  */
 
-// As far as the canvas seats a room dropped beside another (`canvas-controller.js`).
-const ATTACH_WITHIN = 0.25;
 const DOOR_WIDTH = 0.9;
 const WINDOW_WIDTH = 1.2;
-
-const seated = (attach) =>
-  attach ? { attach: true, attachmentTolerance: ATTACH_WITHIN } : { attach: false };
 
 /** Corners as core takes them: an outline closed by its first corner again is the same outline. */
 const outline = (corners) =>
@@ -77,10 +74,8 @@ const OPERATIONS = {
   }),
   add_door: (command, { plan }) => createOpening('door', command, plan),
   add_window: (command, { plan }) => createOpening('window', command, plan),
-  move_room: ({ room: id, by, attach }, { plan }) => {
-    const { floor, room } = findElement(plan, id, ['room']);
-    return { type: 'move_room', floorId: floor.id, roomId: room.id, delta: by, ...seated(attach) };
-  },
+  add_column: addColumnOperation,
+  move: moveOperation,
   move_wall: ({ wall: id, by, shared_wall: sharedWallDrag }, { plan }) => {
     const { floor, face } = outsideWall(plan, id);
     return {

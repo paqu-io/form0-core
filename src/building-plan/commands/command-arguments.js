@@ -1,6 +1,6 @@
 import { isPoint } from '../geometry.js';
 import { own, planIssue } from '../model.js';
-import { said } from '../refusal-words.js';
+import { refusalError, said } from '../refusal-words.js';
 
 /**
  * A command's arguments against its definition (`definitions.js`), before the plan is touched:
@@ -61,6 +61,12 @@ function problem({ name, type, choices, min, above }, value) {
     return refuse('{argument} must be at least {limit}.', { limit: min });
   return null;
 }
+
+/** An argument that means nothing with the others of the command. */
+export const refuseArgument = (argument) =>
+  refusalError('unknown_argument', said('This command does not take {argument}.', { argument }), {
+    argument,
+  });
 
 /**
  * @param {{ arguments: object[], either?: string[] }} definition

@@ -132,13 +132,38 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
     ],
   },
   {
-    name: 'move_room',
-    description: 'Moves a room with everything in it.',
+    name: 'add_column',
+    description: 'Adds a column to a room: by its centre, or flush against a wall.',
     arguments: [
-      id('room', 'The room.', { required: true }),
-      { name: 'by', type: 'point', required: true, description: 'How far, along x and y.' },
-      ATTACH,
+      id('room', 'The room, with at.'),
+      { name: 'at', type: 'point', description: "The column's centre." },
+      id('wall', 'Instead of room and at: the wall it stands against, inside its room.'),
+      {
+        name: 'offset',
+        type: 'length',
+        min: 0,
+        description:
+          "With wall: from the wall's left end to the column, seen from the room. In the middle if not given.",
+      },
+      size('width', 'Along x; 0.3 m if not given.'),
+      size('depth', 'Along y; 0.3 m if not given.'),
     ],
+    either: ['at', 'wall'],
+  },
+  {
+    name: 'move',
+    description: 'Moves a room with everything in it, or a column.',
+    arguments: [
+      id('element', 'The room or the column.', { required: true }),
+      { name: 'by', type: 'point', description: 'How far, along x and y.' },
+      { name: 'to', type: 'point', description: 'With a column, instead of by: its new centre.' },
+      {
+        ...ATTACH,
+        description:
+          'With a room: seat it against a neighbour within 0.25 m. Otherwise it goes exactly there.',
+      },
+    ],
+    either: ['by', 'to'],
   },
   {
     name: 'move_wall',
@@ -204,12 +229,13 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   },
   {
     name: 'set_distance',
-    description: "Moves a door or a window to a distance from its wall's end or from another one.",
+    description:
+      "Moves a door or a window to a distance from its wall's end or from another one, or a column to a distance from a wall.",
     arguments: [
-      id('element', 'The door or window, which moves.', { required: true }),
+      id('element', 'The door, window or column, which moves.', { required: true }),
       id(
         'from',
-        "What stays: left or right, the end of its wall seen from the room; or another door's or window's id.",
+        "What stays: left or right, the end of its wall seen from the room; or another door's or window's id. For a column, the id of a wall of its room.",
         { required: true, words: ['left', 'right'] }
       ),
       { name: 'length', type: 'length', min: 0, required: true, description: 'Between the two.' },
@@ -238,7 +264,7 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
     name: 'remove',
     description:
-      'Removes a floor or a room with everything in it, or a door, a window or a beam on a wall. A wall shared with a neighbour stays, as the neighbour’s.',
+      'Removes a floor or a room with everything in it, or a door, a window, a column or a beam on a wall. A wall shared with a neighbour stays, as the neighbour’s.',
     arguments: [id('element', 'What to remove.', { required: true })],
   },
   { name: 'undo', description: 'Takes back the last edit.', arguments: [] },

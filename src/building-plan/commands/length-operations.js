@@ -1,6 +1,8 @@
 import { cleanLength as clean, distance, dot, subtract } from '../geometry.js';
 import { refusalError, said } from '../refusal-words.js';
 import { buildingPlanRoomSides } from '../room-sides.js';
+import { columnDistanceOperation } from './column-operations.js';
+import { refuseArgument } from './command-arguments.js';
 import { findElement, outsideWall, refuseElement, seenFrom, sidesOf } from './find-element.js';
 
 /**
@@ -99,8 +101,14 @@ function fromOpening(found, id, from, plan, length) {
   throw refusalError('length_ends_apart', 'These two ends are not on one side of the room.');
 }
 
-export function setDistanceOperation({ element, from, length, room }, { plan }) {
-  const found = seenFrom(plan, findElement(plan, element, ['door', 'window']), element, room);
+export function setDistanceOperation(command, { plan }) {
+  const { element, from, length, room } = command;
+  const named = findElement(plan, element, ['door', 'window', 'column']);
+  if (named.kind === 'column') {
+    if (room != null) throw refuseArgument('room');
+    return columnDistanceOperation(named, command, plan);
+  }
+  const found = seenFrom(plan, named, element, room);
   return ['left', 'right'].includes(from)
     ? fromWallEnd(found, from, length)
     : fromOpening(found, element, from, plan, length);

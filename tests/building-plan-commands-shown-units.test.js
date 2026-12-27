@@ -57,9 +57,13 @@ test('every length a command takes, and every number an answer gives, has one', 
   const { walls } = (await run({ command: 'inspect', element: room.id })).element;
   await run({ command: 'add_door', wall: walls[0].id });
   await run({ command: 'add_window', wall: walls[1].id });
+  await run({ command: 'add_column', room: room.id, at: { x: 1, y: 1 } });
   const { plan } = await run({ command: 'inspect', what: 'plan' });
-  const { rooms, doors, windows, roomCount, ...floor } = plan;
-  const kinds = { floor: [floor], room: rooms, wall: plan.walls, door: doors, window: windows };
+  const { rooms, doors, windows, columns, roomCount, ...floor } = plan;
+  const kinds = {
+    ...{ floor: [floor], room: rooms, wall: plan.walls, door: doors, window: windows },
+    column: columns,
+  };
   for (const [kind, elements] of Object.entries(kinds))
     for (const [name, value] of elements.flatMap(Object.entries))
       if (typeof value === 'number') assert.ok(unit(name, { kind }), `${kind} ${name}`);

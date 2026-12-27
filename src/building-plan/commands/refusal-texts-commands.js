@@ -42,6 +42,12 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} depends on the room it is seen from: say which room.':
       '{field} dépend de la pièce d’où on le voit : dites laquelle.',
     '{element} is not on a wall of this room.': '{element} n’est pas sur un mur de cette pièce.',
+    'A column’s distance is from a wall of its room: give the wall’s id.':
+      'La distance d’un poteau part d’un mur de sa pièce : donnez l’identifiant du mur.',
+    '{element} is not in the room this wall is seen from.':
+      '{element} n’est pas dans la pièce d’où ce mur est vu.',
+    '{element} moves by a distance along x and y: give by instead of to.':
+      '{element} se déplace d’une distance selon x et y : donnez by au lieu de to.',
     '{field} does not apply here: the form does not show it.':
       '{field} ne s’applique pas ici : le formulaire ne l’affiche pas.',
     '{field} can only be read here.': '{field} est ici en lecture seule.',
@@ -92,6 +98,12 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} depends on the room it is seen from: say which room.':
       '{field} dipende dalla stanza da cui si guarda: indica quale.',
     '{element} is not on a wall of this room.': '{element} non è su un muro di questa stanza.',
+    'A column’s distance is from a wall of its room: give the wall’s id.':
+      'La distanza di un pilastro è da un muro della sua stanza: dai l’identificativo del muro.',
+    '{element} is not in the room this wall is seen from.':
+      '{element} non è nella stanza da cui si vede questo muro.',
+    '{element} moves by a distance along x and y: give by instead of to.':
+      '{element} si sposta di una distanza lungo x e y: usa by invece di to.',
     '{field} does not apply here: the form does not show it.':
       '{field} non si applica qui: il modulo non lo mostra.',
     '{field} can only be read here.': '{field} qui è in sola lettura.',
@@ -142,6 +154,12 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} depends on the room it is seen from: say which room.':
       '{field} depende de la habitación desde la que se ve: indica cuál.',
     '{element} is not on a wall of this room.': '{element} no está en un muro de esta habitación.',
+    'A column’s distance is from a wall of its room: give the wall’s id.':
+      'La distancia de un pilar es desde un muro de su habitación: da el identificador del muro.',
+    '{element} is not in the room this wall is seen from.':
+      '{element} no está en la habitación desde la que se ve este muro.',
+    '{element} moves by a distance along x and y: give by instead of to.':
+      '{element} se mueve una distancia a lo largo de x e y: usa by en lugar de to.',
     '{field} does not apply here: the form does not show it.':
       '{field} no se aplica aquí: el formulario no lo muestra.',
     '{field} can only be read here.': '{field} es aquí de solo lectura.',

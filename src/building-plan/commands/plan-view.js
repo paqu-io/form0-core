@@ -31,17 +31,25 @@ function roomView(floor, room, t) {
   };
 }
 
-/** A wall as `room` sees it, left to right; a free wall by its centreline, as the canvas's. */
-function wallView(floor, room, face) {
-  const wall = floor.walls.find((entry) => entry.id === face.wallId);
-  const parts = face.freePath
-    ? wall.segments
+const wallParts = (floor, room, face) =>
+  face.freePath
+    ? floor.walls.find((entry) => entry.id === face.wallId).segments
     : buildingPlanFaceSegments(floor, room, face).map((part) =>
         part.direction > 0 ? part : { ...part, start: part.end, end: part.start }
       );
+
+/** A wall's ends as `room` sees it, left to right; a free wall's by its centreline. */
+export function wallEnds(floor, room, face) {
+  const parts = wallParts(floor, room, face);
   const ends = [parts[0].start, parts.at(-1).end].map(point);
   // The outline's way round, turned to left to right for a room given anticlockwise.
-  const [start, end] = face.freePath || polygonArea(room.vertices) > 0 ? ends : ends.reverse();
+  return face.freePath || polygonArea(room.vertices) > 0 ? ends : ends.reverse();
+}
+
+function wallView(floor, room, face) {
+  const wall = floor.walls.find((entry) => entry.id === face.wallId);
+  const parts = wallParts(floor, room, face);
+  const [start, end] = wallEnds(floor, room, face);
   const thickness = wall.properties?.wall_thickness;
   return {
     id: face.id,

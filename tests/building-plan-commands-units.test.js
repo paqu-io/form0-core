@@ -64,7 +64,7 @@ test('every length a command takes can have its unit, in a metric form or an imp
     await done({ command: 'set_length', wall, length });
     await done({ command: 'set_distance', element: made, from: 'left', length: distance });
     await done(set(wall, thickness));
-    await done({ command: 'move_room', room, by });
+    await done({ command: 'move', element: room, by });
     return drawn(plan);
   };
   const metres = [
@@ -122,7 +122,7 @@ test('a text without a unit is refused, and so is a length out of its limits', a
     [{ command: 'set_length', wall: wallOfA, length: '4' }, 'invalid_argument'],
     [{ command: 'set_length', wall: wallOfA, length: '0 cm' }, 'invalid_argument'],
     [{ command: 'set_length', wall: wallOfA, length: '-3 m' }, 'invalid_argument'],
-    [{ command: 'move_room', room: A, by: { x: '1', y: 0 } }, 'invalid_argument'],
+    [{ command: 'move', element: A, by: { x: '1', y: 0 } }, 'invalid_argument'],
     [
       { command: 'add_room', rectangle: { x: 20, y: 0, width: '0 m', height: 3 } },
       'invalid_argument',

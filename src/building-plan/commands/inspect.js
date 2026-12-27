@@ -1,6 +1,7 @@
 import { refusalError, said } from '../refusal-words.js';
 import { getBuildingPlanProblems } from '../plan-problems.js';
 import { answersPlace } from './answer-operations.js';
+import { refuseArgument } from './command-arguments.js';
 import { elementFields } from './element-fields.js';
 import { findElement, findFloor } from './find-element.js';
 import { VIEW_KINDS, floorOutline, floorSummary, floorView } from './plan-view.js';
@@ -72,12 +73,7 @@ function problemsView(plan, { floor, element }, speech) {
  */
 export function inspectPlan({ what, floor, element, room }, context, t) {
   const { plan, last, speech } = context;
-  if (room != null && what !== 'fields')
-    throw refusalError(
-      'unknown_argument',
-      said('This command does not take {argument}.', { argument: 'room' }),
-      { argument: 'room' }
-    );
+  if (room != null && what !== 'fields') throw refuseArgument('room');
   if (what === 'last') return { last };
   if (what === 'problems') return { problems: problemsView(plan, { floor, element }, speech) };
   if (what === 'floors') return { floors: plan.floors.map(floorSummary) };

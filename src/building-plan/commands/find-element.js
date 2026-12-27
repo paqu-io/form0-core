@@ -52,7 +52,7 @@ function onFloor(floor, id) {
 }
 
 /** An element by its name, for a refusal; a floor or a split has none of its own to say. */
-function partOf({ kind, floor, room, wall, opening, item }, id) {
+export function partOf({ kind, floor, room, wall, opening, item }, id) {
   if (kind === 'room') return roomPart(room, floor.rooms);
   if (kind === 'wall') return wallPart(wall.values?.wall_label || wall.autoLabel);
   if (opening) return openingPart(opening);

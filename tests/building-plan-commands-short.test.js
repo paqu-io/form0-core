@@ -208,7 +208,7 @@ test('inspect last is the last command’s, whatever was read since', async () =
   await run({ command: 'add_room', rectangle: { x: 0, y: 0, width: 4, height: 3 } });
   const { created } = await last();
   const room = created.find(({ kind }) => kind === 'room').id;
-  await run({ command: 'move_room', room, by: { x: 1, y: 0 } });
+  await run({ command: 'move', element: room, by: { x: 1, y: 0 } });
   const { what } = (await last()).changed.find((entry) => entry.id === room);
   assert.deepEqual(what.find(({ field }) => field === 'corners').to[0], { x: 1, y: 0 });
 });

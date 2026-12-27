@@ -150,7 +150,7 @@ test('the room a door is seen from is one of those on its wall', async () => {
   assert.equal((await plan()).doors[0].sides[0].offset, 0.3);
 
   // Its id and the room's stay when the wall between the rooms changes.
-  await run({ command: 'move_room', room: B, by: { x: 1, y: 0 } });
+  await run({ command: 'move', element: B, by: { x: 1, y: 0 } });
   assert.equal((await run(set(door, offset, { room: A }))).status, 'applied');
   assert.equal((await plan()).doors[0].sides[0].offset, 0.5);
   // Nothing an offset could follow, from either room.

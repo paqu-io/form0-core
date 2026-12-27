@@ -11,7 +11,7 @@ import { buildingPlanDisplayUnit } from '../display-units.js';
 /** Lengths under a name of their own: what answers give (`plan-view.js`), and commands' arguments. */
 const LENGTHS = new Set([
   ...['x', 'y', 'start', 'end', 'position', 'corners', 'offset', 'width', 'height', 'length'],
-  ...['elevation', 'clearHeight', 'underside', 'sill', 'by', 'rectangle'],
+  ...['elevation', 'clearHeight', 'underside', 'sill', 'by', 'rectangle', 'at', 'to', 'depth'],
 ]);
 
 /**

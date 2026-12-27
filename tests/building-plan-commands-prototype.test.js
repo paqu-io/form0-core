@@ -106,8 +106,8 @@ function commandFor([verb, target, ...words], { idOf, names, floor, question }) 
       };
     case 'move room':
       return {
-        command: 'move_room',
-        room: idOf(words[0]),
+        command: 'move',
+        element: idOf(words[0]),
         by: { x: Number(words[2]), y: Number(words[3]) },
       };
     case 'move wall':
