@@ -72,7 +72,8 @@ export {
 export { drawInsertionMark } from './draw/insertion-mark.js';
 export { elementAtPath, findingMarkerAnchors, drawFindingMarkers } from './draw/issue-markers.js';
 export { onLengthSquare, onLengthArrow, drawLengthEnds } from './draw/length-ends.js';
-export { plasterBands, clipOutside, clipInside, drawPlasterBands } from './draw/plaster-bands.js';
+export { plasterBands, clipInside, drawPlasterBands } from './draw/plaster-bands.js';
+export { bandAlong, markWidth, outlineAround, tracePolygon } from './draw/selection-band.js';
 export { questionPillBox, drawQuestionMarks } from './draw/question-marks.js';
 export {
   refusalGhost,

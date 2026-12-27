@@ -2,8 +2,8 @@
  * Rooms on the plan: found under a point and drawn, the one being drawn too.
  */
 import { buildingPlanFittedLabel } from '../../label-placement.js';
-import { clipOutside } from '../draw/plaster-bands.js';
 import { levelTheme, OUT } from '../draw/scope-levels.js';
+import { markWidth, outlineAround, tracePolygon } from '../draw/selection-band.js';
 import { pointInRect, pointInRoom } from './shapes.js';
 import { selectedRoomId } from '../selected.js';
 
@@ -137,23 +137,20 @@ export const ROOMS_METHODS = {
     if (!vertices?.length) return;
     const ctx = this.ctx;
     ctx.save();
-    clipOutside(ctx, vertices);
     ctx.beginPath();
-    ctx.moveTo(vertices[0].x, vertices[0].y);
-    for (const point of vertices.slice(1)) ctx.lineTo(point.x, point.y);
-    ctx.closePath();
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = this.planTheme.accent;
-    ctx.stroke();
+    tracePolygon(ctx, outlineAround(vertices, markWidth('room', this.px(1))));
+    tracePolygon(ctx, vertices);
+    ctx.fillStyle = this.planTheme.accent;
+    ctx.fill('evenodd');
     ctx.restore();
   },
 
   drawDraftRoom(rect) {
     const ctx = this.ctx;
     ctx.save();
-    ctx.setLineDash([6, 4]);
+    ctx.setLineDash([this.px(6), this.px(4)]);
     ctx.strokeStyle = this.planTheme.symbol;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = this.px(1);
     ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
     ctx.restore();
   },
