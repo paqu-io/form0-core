@@ -6,7 +6,8 @@ import { plainAnswer } from './element-fields.js';
  * The lists a form's author added to what is in the plan (the defects of a room), and their rows
  * (2026-12-27). Core keeps them with the element's answers, by the names the author gave, and takes
  * all of an element's lists in one edit (`set_custom_rows`). A row goes by its own id, whichever room
- * its wall is seen from.
+ * its wall is seen from. A list for each side of a wall is there twice, as the wall's fields are: the
+ * room side's, and `<name>_outside` for the outside of an exterior wall or a free wall's other side.
  */
 
 const NODES = {
@@ -23,7 +24,7 @@ const NODES = {
 
 /**
  * What can have lists on a floor: `subject`, where core keeps them; `elements`, the ids it goes by
- * (a wall two rooms share has two); `address`, how an edit says it.
+ * (a wall two rooms share has two); `address`, how an edit says it, with `outside` for that side.
  */
 function owners(floor) {
   const own = (nodeKey) => (subject) => ({
@@ -46,11 +47,13 @@ function owners(floor) {
             },
           ]
         : []),
-      ...seen.map((face) => ({
-        subject: wallSide(floor, face),
-        elements: [face.id],
-        address: address(face, 'wall_face'),
-      })),
+      ...seen.flatMap((face) =>
+        [false, true].map((outside) => ({
+          subject: wallSide(floor, face, outside),
+          elements: [face.id],
+          address: { ...address(face, 'wall_face'), ...(outside ? { outside } : {}) },
+        }))
+      ),
       ...wall.doors.map(own('doors')),
       ...wall.windows.map(own('windows')),
       ...(wall.beams || []).map(own('wall_beams')),
@@ -70,14 +73,16 @@ function owners(floor) {
 /**
  * The rows of the authors' own lists on a floor, each before those inside it.
  * @returns {{ row: object, list: string, elements: string[], trail: { list: string, id: string }[],
- *   owner: object }[]} `trail`: the way to it from its element, itself last
+ *   owner: object }[]} `trail`: the way to it from its element, itself last, by the names core keeps
  */
 export function ownRows(floor) {
   const inside = (owner, repeatable, trail) =>
     Object.entries(repeatable || {}).flatMap(([list, rows]) =>
       rows.flatMap((row) => {
         const there = [...trail, { list, id: row.id }];
-        const entry = { row, list, elements: owner.elements, trail: there, owner };
+        const isOutside = owner.address.outside && !trail.length;
+        const name = isOutside ? `${list}_outside` : list;
+        const entry = { row, list: name, elements: owner.elements, trail: there, owner };
         return [entry, ...inside(owner, row.repeatable, there)];
       })
     );
@@ -108,9 +113,7 @@ export const rowView = ({ row, list, elements, trail }) => ({
   answers: rowAnswers(row),
 });
 
-/** An outside surface's lists are the same author's again; no command takes those yet. */
-export const ownLists = (fields) =>
-  fields.filter(({ type, binding }) => type === 'RepeatableSection' && !binding?.outside);
+export const ownLists = (fields) => fields.filter(({ type }) => type === 'RepeatableSection');
 
 /** A list's name where core keeps it. */
 export const storedName = ({ binding, originalDataName }) =>
@@ -148,9 +151,13 @@ export function ownerOf({ kind, floor, face, ...found }, list) {
   const nodeKey = NODES[kind];
   const id = (found.opening ?? found.item ?? (kind === 'floor' ? floor : (face ?? found.room))).id;
   const scope = nodeKey === 'walls' ? (list.binding?.scope ?? 'wall_face') : undefined;
+  const isOutside = list.binding?.outside === true;
   return owners(floor).find(
     ({ address, elements }) =>
-      address.nodeKey === nodeKey && address.scope === scope && elements.includes(id)
+      address.nodeKey === nodeKey &&
+      address.scope === scope &&
+      (address.outside === true) === isOutside &&
+      elements.includes(id)
   );
 }
 

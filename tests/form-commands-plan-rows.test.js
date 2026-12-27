@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawnForm, formByCommands, surveyWithDefects } from './helpers/form-by-commands.js';
+import {
+  drawnForm,
+  formByCommands,
+  surveyWithDefects,
+  surveyWithPlan,
+} from './helpers/form-by-commands.js';
+import { field, repeatable } from './helpers/session-fields.js';
 
 // Lists that a form's author added to what is in the plan, by the form's commands: the same
 // `add_row`, `set` and `remove_row` as for its own lists, with nothing to open or save.
@@ -55,6 +61,37 @@ test('a row of a room is added, answered, listed, saved and there again', async 
   );
   ok(await again.run({ command: 'undo' }));
   assert.equal((await again.run({ command: 'inspect', name: 'shots' })).rows.rows.length, 1);
+  again.session.dispose();
+});
+
+test('a list for each side of a wall is filled, checked, saved and there again', async () => {
+  const stains = repeatable('stains', [field('TextField', 'stain_note', { required: true })]);
+  const survey = () => surveyWithPlan({ node_overrides: { walls: { extra_elements: [stains] } } });
+  const { run, walls, written, session } = await drawnForm(survey());
+  const wall = walls[0].id;
+  const add = (list, more = {}) => run({ command: 'add_row', list, element: wall, ...more });
+  const inside = ok(await add('stains', { values: { stain_note: 'In' } })).id;
+  const { id, problems } = ok(await add('stains_outside'));
+  assert.equal(problems, 1);
+  const { toFix } = await run({ command: 'inspect', what: 'problems' });
+  assert.deepEqual(
+    toFix.map(({ code, field: name, elements }) => [code, name, elements]),
+    [['required', 'stain_note', [{ kind: 'row', id, list: 'stains_outside' }]]]
+  );
+  assert.deepEqual(codes(ok(await run({ command: 'save' }), 'refused')), ['required']);
+  ok(await run({ command: 'set', element: id, values: { stain_note: 'Out' } }));
+  ok(await run({ command: 'save' }));
+  session.dispose();
+
+  const again = await formByCommands(survey(), { record: written.get('record.json') });
+  assert.equal((await again.open()).problems, 0);
+  for (const [name, row, stain_note] of [
+    ['stains', inside, 'In'],
+    ['stains_outside', id, 'Out'],
+  ])
+    assert.deepEqual((await again.run({ command: 'inspect', name })).rows.rows, [
+      { id: row, within: [wall], answers: { stain_note } },
+    ]);
   again.session.dispose();
 });
 

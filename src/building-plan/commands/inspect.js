@@ -2,7 +2,7 @@ import { refusalError, said } from '../refusal-words.js';
 import { getBuildingPlanProblems } from '../plan-problems.js';
 import { answersPlace } from './answer-operations.js';
 import { refuseArgument } from './command-arguments.js';
-import { elementFields } from './element-fields.js';
+import { elementFields, whatStops } from './element-fields.js';
 import { ROW_KINDS } from './element-rows.js';
 import { findElement, findFloor } from './find-element.js';
 import { ownLists, rowAnswers } from './own-rows.js';
@@ -18,8 +18,12 @@ const inRoom = (view, id) =>
 
 /** The author's own lists of an element or a row, each with its rows. */
 function listsView(id, context, t) {
-  const { node, row } = answersPlace({ element: id }, [], context);
-  return ownLists(node.fields).map(({ originalDataName, preferredKey, field, children = [] }) => ({
+  const { node, row, values } = answersPlace({ element: id }, [], context);
+  // A wall between two rooms has no outside.
+  const isThere = (list) =>
+    !list.binding?.outside || !whatStops(list, { values, row, meta: context.meta });
+  const lists = ownLists(node.fields).filter(isThere);
+  return lists.map(({ originalDataName, preferredKey, field, children = [] }) => ({
     list: originalDataName,
     label: t(field.label || ''),
     rows: (row.repeatable?.[preferredKey] || []).map((entry) => ({

@@ -120,6 +120,56 @@ test('a floor, a wall, what is on it and a column have lists of their own', asyn
   assert.deepEqual(seen[0], seen[1]);
 });
 
+test('a list for each side of a wall has the outside’s rows apart', async () => {
+  const { run, A, wallOfA, element, plan } = await twoRooms({
+    overrides: { walls: { extra_elements: [list('stains', [list('shots')])] } },
+  });
+  const outer = (await plan()).walls.find(
+    ({ room, sharedWith }) => room === A && !sharedWith.length
+  ).id;
+  const start = { x: 2, y: 1 };
+  const end = { x: 2, y: 2 };
+  const free = ok(await run({ command: 'add_free_wall', room: A, start, end })).id;
+  for (const wall of [outer, free]) {
+    const add = (name, note) =>
+      run({ command: 'add_row', list: name, element: wall, values: { stains_note: note } });
+    const inside = ok(await add('stains', 'Room')).id;
+    const { id, created } = ok(await add('stains_outside', 'Other'));
+    assert.deepEqual(created, [{ kind: 'row', id, list: 'stains_outside' }]);
+    const shot = ok(await run({ command: 'add_row', list: 'shots', element: id })).id;
+    ok(await run({ command: 'set', element: shot, values: { shots_note: 'North' } }));
+    ok(await run({ command: 'set', element: id, values: { stains_note: 'Changed' } }));
+    const lists = [
+      { list: 'stains', label: 'stains', rows: [{ id: inside, answers: { stains_note: 'Room' } }] },
+      {
+        list: 'stains_outside',
+        label: 'stains',
+        rows: [{ id, answers: { stains_note: 'Changed' } }],
+      },
+    ];
+    assert.deepEqual((await element(wall)).lists, lists);
+    assert.deepEqual((await element(shot)).within, [wall, id]);
+    assert.deepEqual((await element(shot)).answers, { shots_note: 'North' });
+    const { removed } = ok(await run({ command: 'remove', element: id }));
+    assert.deepEqual(
+      removed.map((row) => [row.id, row.list]),
+      [
+        [id, 'stains_outside'],
+        [shot, 'shots'],
+      ]
+    );
+    ok(await run({ command: 'undo' }));
+    assert.deepEqual((await element(wall)).lists, lists);
+  }
+  // A wall between two rooms has no outside.
+  assert.deepEqual(
+    (await element(wallOfA)).lists.map((entry) => entry.list),
+    ['stains']
+  );
+  const refused = await run({ command: 'add_row', list: 'stains_outside', element: wallOfA });
+  assert.equal(refused.issues[0]?.code, 'hidden_field', JSON.stringify(refused));
+});
+
 test('what can’t be done in a list is refused, and nothing is kept', async () => {
   const { run, A, wallOfA, editor } = await drawn();
   const { id } = ok(await run({ command: 'add_row', list: 'defects', element: A }));

@@ -636,13 +636,16 @@ export function createBuildingPlanBlueprint(overrides = {}) {
       if (outside) {
         result.data_name = sourceName;
         result.key = `${field.key}_outside`;
-        // Its conditions read the outside side too, as the plaster thickness's do (2026-12-13).
-        for (const attribute of [
-          'visible_conditions',
-          'required_conditions',
-          'read_only_conditions',
-        ])
-          if (attribute in result) result[attribute] = readOutside(result[attribute]);
+        // Its conditions read the outside side too, as the plaster thickness's do (2026-12-13), and
+        // so do those of a list's fields (2026-12-27).
+        walk([result], (entry) => {
+          for (const attribute of [
+            'visible_conditions',
+            'required_conditions',
+            'read_only_conditions',
+          ])
+            if (attribute in entry) entry[attribute] = readOutside(entry[attribute]);
+        });
       }
       if (field.type === 'RepeatableSection') {
         // Ordinary child records are owned by their canonical wall/side; projections share row IDs.

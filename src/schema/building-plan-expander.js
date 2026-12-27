@@ -157,13 +157,21 @@ function buildRepeatableTree(
   // A field's stored key is its own key plus a code from the plan's key, its element and that key
   // (step 6, 2, unit 2, 2026-12-10): no data name, section or position, so a saved record keeps
   // its answers when a form is edited, as ordinary fields do. Keys are unique in an element.
+  // `inOutsideList`: a wall's list for its outside has the same fields as the room side's, under the
+  // same names, so only the keys they are stored by tell them apart (2026-12-27).
   const identities = new Set();
-  function compileFields(fields, parts = [], owner = repeatableMeta, register = true) {
+  function compileFields(
+    fields,
+    parts = [],
+    owner = repeatableMeta,
+    register = true,
+    inOutsideList = false
+  ) {
     return fields.map((field) => {
       const cloned = deepClone(field);
       const originalKey = cloned.key || null;
       const originalDataName = cloned.data_name || null;
-      const identity = originalKey || originalDataName;
+      const identity = `${originalKey || originalDataName}${inOutsideList ? '_outside' : ''}`;
       if (identities.has(identity))
         throw new TypeError(
           `BuildingPlan ${nodeKey} has two fields with the key "${identity}"; keys must be unique.`
@@ -191,7 +199,9 @@ function buildRepeatableTree(
           cloned.elements = compileFields(
             field.elements,
             [...parts, originalKey || originalDataName],
-            childOwner
+            childOwner,
+            true,
+            inOutsideList || entry.binding?.outside === true
           );
           entry.children = childOwner.fields;
           // Its title names its fields as the author wrote them (2026-12-13).
@@ -202,7 +212,8 @@ function buildRepeatableTree(
             field.elements,
             [...parts, originalKey || originalDataName],
             owner,
-            register
+            register,
+            inOutsideList
           );
       }
       return cloned;

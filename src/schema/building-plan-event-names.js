@@ -47,19 +47,22 @@ export function buildingPlanEventNames(metas) {
       const elementPath = node.path.slice(1).map((part) => elements.get(part));
       if (opened)
         add(repeatables, element, { dataName: node.dataName, element, plan: meta.dataName, depth });
-      const visit = (entries, parentPath) => {
+      // `suffix`: the fields of a wall's list for its outside have the names of the room side's, so
+      // events tell them apart as they do the outside's own fields (2026-12-27).
+      const visit = (entries, parentPath, suffix = '') => {
         for (const entry of entries || []) {
           if (entry.binding?.applicabilityFor) continue;
+          const name = `${entry.originalDataName}${suffix}`;
           const isWritten =
             WRITTEN_ROLES.has(entry.binding?.role) || WRITTEN_ROLES.has(entry.binding?.storageRole);
-          if (isWritten) written.set(entry.dataName, entry.originalDataName);
+          if (isWritten) written.set(entry.dataName, name);
           if (opened) {
             const where = { element, plan: meta.dataName, depth, field: entry.field };
             const isJson =
               entry.binding?.role === 'storage' ||
               entry.binding?.storageRole === 'storage' ||
               (Boolean(entry.binding?.system) && PLAN_JSON.has(entry.originalDataName));
-            add(fields, entry.originalDataName, {
+            add(fields, name, {
               ...where,
               dataName: entry.dataName,
               isWritten,
@@ -67,13 +70,12 @@ export function buildingPlanEventNames(metas) {
               parentPath,
             });
             if (entry.type === 'RepeatableSection')
-              add(repeatables, entry.originalDataName, { ...where, dataName: entry.dataName });
+              add(repeatables, name, { ...where, dataName: entry.dataName });
           }
           visit(
             entry.children,
-            entry.type === 'RepeatableSection'
-              ? [...parentPath, entry.originalDataName]
-              : parentPath
+            entry.type === 'RepeatableSection' ? [...parentPath, name] : parentPath,
+            entry.binding?.outside ? '_outside' : suffix
           );
         }
       };

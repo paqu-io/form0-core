@@ -5,14 +5,15 @@ import { expandBuildingPlanSchema } from '../src/index.js';
 import { FLOOR, formByCommands, surveyWithPlan } from './helpers/form-by-commands.js';
 import { field, repeatable } from './helpers/session-fields.js';
 
-// A list that a form's author added to the plan's rooms and doors, filled on the screen: its rows are
-// opened, saved and removed as any row, and are in the plan with the room or the door they are of.
+// A list that a form's author added to the plan's rooms, walls and doors, filled on the screen: its rows
+// are opened, saved and removed as any row, and are in the plan with what they are of.
 
 const list = (name) => repeatable(name, [field('TextField', `${name}_note`, { required: true })]);
 const authored = () =>
   surveyWithPlan({
     node_overrides: {
       rooms: { extra_elements: [list('defects')] },
+      walls: { extra_elements: [list('stains')] },
       doors: { extra_elements: [list('locks')] },
     },
   });
@@ -52,11 +53,16 @@ async function opened() {
       return { repeatableKey, instanceId: above.id, index: rows.indexOf(above), identity: 'id' };
     });
   }
-  const listOf = (node) => nodes[node].fields.find(({ type }) => type === 'RepeatableSection');
+  const listOf = (node, isOutside = false) =>
+    nodes[node].fields.find(
+      ({ type, binding }) =>
+        type === 'RepeatableSection' && (binding?.outside === true) === isOutside
+    );
   return {
     send,
     onFloor: wayTo('floors'),
     onRoom: wayTo('floors', 'rooms'),
+    onWall: wayTo('floors', 'rooms', 'walls'),
     onDoor: wayTo('floors', 'rooms', 'walls', 'face_doors'),
     listOf,
   };
@@ -72,16 +78,18 @@ const inList = (path, { preferredKey }, instanceId) => [
 ];
 const count = (answer, text) => JSON.stringify(answer.state).split(text).length - 1;
 
-for (const [name, node] of [
+for (const [name, node, isOutside] of [
   ['room', 'rooms'],
+  ['wall', 'walls'],
+  ['wall’s outside', 'walls', true],
   ['door', 'face_doors'],
 ])
   test(`a row in a ${name}’s own list is added, changed and removed on the screen`, async () => {
-    const { send, onFloor, onRoom, onDoor, listOf } = await opened();
-    const owner = name === 'room' ? onRoom : onDoor;
+    const { send, onFloor, onRoom, onWall, onDoor, listOf } = await opened();
+    const owner = { rooms: onRoom, walls: onWall, face_doors: onDoor }[node];
     for (let depth = 1; depth <= owner.length; depth += 1)
       await send('open-row', owner.slice(0, depth));
-    const own = listOf(node);
+    const own = listOf(node, isOutside);
     const path = inList(owner, own, 'defect-1');
     await send('open-row', path, { recordKind: 'new', row: rowOf(own, 'defect-1', 'Crack') });
     await send('accept-row', path, { intent: 'submit' });
