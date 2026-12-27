@@ -1,8 +1,9 @@
 # The plan's commands
 
 Where the commands for a form and its building plan stand, what was decided and what comes next. Kept up to date with
-each unit. Merged into `experiment/building-plan-model` on 2026-12-26, from `feat/building-plan-commands`; code in
-`src/building-plan/commands/`.
+each unit. Work goes on in the worktrees of `feat/building-plan-commands` (form0-core) and `feat/form-fill` (form0-cli), and is
+merged into `experiment/building-plan-model` of each. Code in `src/building-plan/commands/`, `src/form-session/` and
+`src/form-commands/`.
 
 ## Direction
 
@@ -52,12 +53,15 @@ Order of work:
      (form0-cli `4d57f97`).
    - Checked on 2026-12-27: both full suites, and in a browser, a defect added to a room in the preview and still there after the
      saves. The user's hand test of a and b is to do (`HAND-TEST-FORM-FILL.md`, part 5).
-8. The two branches are merged (asking the user first), right after the other chat commits its work on `derive/` in form0-core;
-   the three additions needn't be in. That commit comes into `feat/building-plan-commands` first, in the worktree, with the whole
-   suites run there; the main folder moves forward after. Tried on 2026-12-27 in a throwaway copy, with that chat's uncommitted
-   changes: the one conflict is the list of tests in `package.json`, where both add some. form0-cli after core.
-   Then form0-cli's README and the public documents (form0-docs-zudoku).
-9. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
+8. The two branches are merged into `experiment/building-plan-model`, at the user's word (2026-12-27), core first, without waiting
+   for the other chat's work on `derive/`: its uncommitted files stay as they are in the main folder. Only `package.json` was in
+   both, for the list of tests, which now has both sides' (theirs still uncommitted).
+9. **Next, in this order** (2026-12-27):
+   - a. a list on a wall's side stops the form from opening: to fix, agreed (see "Known gaps");
+   - b. `undo` only for what the canvas shows: the user's rule, with two points open (see "Undo");
+   - c. a number field's default of 0: being discussed with the user (see "Known gaps");
+   - d. form0-cli's README and the public documents (form0-docs-zudoku).
+10. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
 Later: an AI mode, commands on a form that is open on the screen (see "The form's session and commands in core"), where a wall
@@ -191,6 +195,30 @@ is a list on that element, and its rows can have lists of their own.
 
 Code: `commands/own-rows.js`, `row-operation.js`; in the form, `row-commands.js` and `plan-commands.js`.
 
+## Undo
+
+The user's rule (2026-12-27): a field of the form has no undo, and one an author adds to the plan should behave the same. Undo is for
+changes made on the canvas, for the plan's own fields that change its geometry, and for adding and removing the plan's elements. It is
+core's undo, so the canvas's in every host changes too. **Not built yet.**
+
+- **Today** one history has everything (`session.js`, `past`): `set #2 radiators=2` and `undo` takes the 2 back.
+- **An author's field can move walls when its author links it to a measure** (`building_plan: { property: 'wall_thickness',
+  scope: 'physical_wall', inherit_to: 'walls' }`). Tried on 2026-12-27: set on a room, it made the wall it shares thicker and the
+  next room 4.8 m wide instead of 5. Such a field stays in undo, as the plan's own do; it is written by `set_property`,
+  `set_defaults` or `set_provider`, a plain one by `set_values`.
+- **Open: the rows of an author's own list** (`add row room_defects`). They don't show on the canvas, so by the rule they would be out
+  of undo too, as the form's rows are; the user had agreed to have them in it, before the rule. Proposed: out.
+- **Open: the plan's own names and labels** (`room_name`, `door_label`) change no geometry, but the canvas shows them. Proposed: they
+  stay in undo, so that the rule is short: the plan's own fields are in, an author's are out unless linked to a measure.
+- What makes it more than leaving entries out of the history:
+  - Cancel of an open entry gives back what was typed in it, and reads the same history (`cancelScope`): the answers must stay in it,
+    passed over by undo only.
+  - A change is undone only if what it left is still there (`patch` in `history-changes.js`). `add room`, `set #2 room_notes`, `undo` must
+    still remove the room, and `redo` bring it back with its note.
+  - One edit can change both (an event that sets a note and a thickness): undo takes back only the thickness.
+  - An answer shouldn't clear what there is to redo.
+- `session.js` has uncommitted changes of the other chat, in other places of the file.
+
 ## The plan in characters
 
 `draw` (2026-12-27): with no element, the floor from above; a room, by itself and larger; a wall, from inside its room, left to
@@ -293,9 +321,12 @@ Added after this comparison (agreed 2026-12-26):
   copy of its fields for the outside, and the copy of a list keeps the keys of the fields in it. That is the default for a list
   on a wall; one for the whole wall (`building_plan: { scope: 'physical_wall' }`) works. In core's schema
   (`building-plan-contract.js`, `routeTree`), found on 2026-12-27; not from the commands.
-- **A number field with a default of 0 starts empty** in a new form or row: the engine takes 0 for no default (`field.default_value ||
-  null`, `src/schema/field-specs.js`), as an empty text. Any other default works. Not from the commands, which start a row of the
-  plan with its 0; found on 2026-12-27, to decide with the user since every form has it.
+- **A number field with a default of 0 starts empty**, in any form, not only in plans: the engine takes 0 for no default
+  (`field.default_value || null`, NumericField in `src/schema/field-specs.js`). Any other number works. Tried on 2026-12-27: a new form
+  has it empty, so a condition "equal to 0" isn't met and a required field still asks for an answer. With `??` a new form would start
+  with 0; a record saved with it empty stays empty, and one saved before the field was added gets the 0, as it gets any other default.
+  form0-cli's Form.io import writes such defaults (`formio-schema-converter.js`). Found from the commands, which start a row of the
+  plan with its 0. The user is to decide.
 - An author's field with a default is told as changed from nothing the first time it is set (`none → 2`), though `inspect fields`
   shows its default (`0`).
 - An author's number out of its range is refused on the plan without saying the range; in the form it is kept, with an issue.
