@@ -44,9 +44,11 @@ session moved to form0-core, an AI mode.
 
 - **One `set` for every answer** of every element, by the names the form gives its fields, several in one edit; `reset` has
   an answer follow the floor's or the room's again. No command per field.
-- **The canvas's ids.** A wall is a wall as one room sees it. A door or window has an id for each room that sees it
-  (`<wall>:<opening>`) and one of its own, taken where the room makes no difference; where it does, the command refuses
-  and gives the ids.
+- **The canvas's ids.** A wall is a wall as one room sees it. A door or window goes by its own id, which `add_door` and
+  `add_window` answer with; it stays when its wall changes. On a wall two rooms share, what depends on the side it is seen
+  from (its offset, how it opens, `set_distance` from the left or right end) needs the `room`: `set #7 door_offset 0.5 --room #2`.
+  Without it the command is refused and gives the two rooms, rather than guess one. The canvas's id for a door seen from a
+  room, `<wall>:<opening>`, is still taken, but works only until the wall changes (it was the answer's until 2026-12-26).
 - **Offsets, left and right are as seen from the room.** A wall's `start` is its left end.
 - **A shared wall follows the form's setting** when it goes away from its neighbour (`widen` by default: it gets
   thicker), with `shared_wall: move_wall` to move it whole.
@@ -175,7 +177,6 @@ Added after this comparison (agreed 2026-12-26):
 - Undo brings a removed room back with every answer, but its rows have new ids and lose what the host kept beside the
   answers (a creation date): core's undo, also on the canvas.
 - Core takes a room 1 mm wide.
-- After a split, a door may be seen on another wall of the room, so its `<wall>:<opening>` id changes; its own id stays.
 - `set_length` and `set_distance` don't take free walls, columns or beams yet; core's `set_length` does.
 
 ## For form0-cli
@@ -266,7 +267,7 @@ what it changed in the form (a calculated field, a section that appeared) follow
 - `undo` takes back the last edit of the plan, also when something in the form was answered since, and after a save. What was
   drawn before the record was opened isn't undone.
 - **In the terminal**: `add room --rect 0 0 5 4`, `--corners 0,0 6,0 6,4`, `move wall #4 0.5`, `set length #3 4.2`,
-  `set distance #3:#9 left 0.5`. An id exists once it has been shown, so a reopened record starts with `inspect plan`.
+  `set distance #9 left 0.5 --room #2`. An id exists once it has been shown, so a reopened record starts with `inspect plan`.
 
 Found on the way, fixed in core: a wrong reply said no question was open; an emptied wall label was not told, since the wall
 goes by the same name; a room placed too near another was refused by the name and id it would have had ("would run into Room
@@ -324,21 +325,23 @@ and after a draft of a finished record, plain `save` goes to the draft's file, t
 The prototype's walkthroughs are tests (`form-fill-walkthroughs.test.js`, `form-fill-walkthroughs-plan.test.js`), on its two forms.
 Each takes every id from an answer, as a script would.
 
-Found by them, to decide with the user: **`add_door` and `add_window` answer with the id of the wall they were added to**
-(`<wall>:<opening>`), while `created` and `inspect` give the door's own. The first stops working when that wall changes, as when
-the room behind it is moved away: "Nothing in the plan has the id". Suggested: answer with the door's own id, in core. Until then
-a script takes it from `created`.
+Found by them: `add_door` and `add_window` answered with the id of the wall they were added to, which stopped working when that
+wall changed. **Changed with the user** (core `5d19c96`, form0-cli `9e40a89`): they answer with the door's own id, and `room` says from where it is seen (see
+"Decided"). `set`, `clear`, `set_distance` and `inspect fields` take it. Given where it means nothing, `room` is refused, and so
+is `anchor` for the form's own fields, which was passed over before.
 
 Where it stands (2026-12-26):
 
 - Units a to e, the words above, `preview` and the four changes are committed on `feat/form-fill` (`47abf41`, `6ccf5e2`,
-  `d0c16c4`, `79fb37e`, `da9da27`, `ad50d3c`, `877646e`, `cfe8422`).
+  `d0c16c4`, `79fb37e`, `da9da27`, `ad50d3c`, `877646e`, `cfe8422`), and the room of a door (`9e40a89`; core `5d19c96`).
 - **Still to be tried by hand by the user:** the four changes, unit d and unit e, committed ahead of it with their agreement. The steps are in
   `.local-test-harnesses/form0-command-first/HAND-TEST-FORM-FILL.md`, beside the repositories.
-- Whole suites: core 1613 of 1613; form0-cli 459 of 461 with unit e, the two being the lockfile checks that fail on the
+- Whole suites: core 1614 of 1614; form0-cli 460 of 462, the two being the lockfile checks that fail on the
   worktree's linked `node_modules`.
 - `experiment/building-plan-model` (`99feb0c`) is merged into `feat/building-plan-commands`; since then it has tests and CI only
   (`5c3c9fe`). Nothing is pushed or merged back.
+- **When merging:** `tests/building-plan-commands-shown-units.test.js` isn't in core's `npm test` list yet. The main folder has
+  changed that same line of `package.json`, so it is added then, to avoid a conflict.
 
 ## An AI that fills forms (form0-cli, later)
 
