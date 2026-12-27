@@ -8,8 +8,8 @@ each unit. Merged into `experiment/building-plan-model` on 2026-12-26, from `fea
 
 A person in a terminal, an app or an AI fills a form and draws its building plan by short commands, reads each answer, and
 replies to the questions the engine asks. The commands live in form0-core; form0-cli is a thin layer over them (the typed
-line, printing, files). They replace the prototype (`.local-test-harnesses/form0-command-first/`), which stays as the
-reference until form0-cli covers it.
+line, printing, files). They replace the prototype (`.local-test-harnesses/form0-command-first/`), whose walkthroughs are
+now form0-cli's tests.
 
 Order of work:
 
@@ -30,9 +30,10 @@ Order of work:
      Then four small changes to how it is typed and read. **Done** (`da9da27`; see "Differences from the prototype").
    - d. drafts (`save --draft`), and a warning when leaving with unsaved changes. **Done** (`ad50d3c`, on
      `feat/form-fill`), the user's hand test still to come.
-   - e. **Next:** JSON Lines for scripts, with the prototype's walkthroughs as tests.
-4. The prototype retires.
-5. The missing plan commands (columns, beams, free walls, moving a corner; the list below).
+   - e. JSON Lines for scripts (`--jsonl`), and the prototype's walkthroughs as tests. **Done** (`877646e`, `cfe8422`, on
+     `feat/form-fill`), the user's hand test still to come.
+4. The prototype retires. **Done** (2026-12-26): its README says so and points to `form fill`; nothing was deleted.
+5. **Next:** the missing plan commands (columns, beams, free walls, moving a corner; the list below).
 6. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
@@ -299,13 +300,42 @@ Known gaps:
 Agreed (2026-12-26): `save draft` is `save --draft`, since `save row` is typed that way (a file of that name: `save --to draft`);
 and after a draft of a finished record, plain `save` goes to the draft's file, the last one saved to.
 
+### JSON Lines for scripts (unit e)
+
+`form0 form fill <schema> --jsonl [--open <record>]`: a command as JSON on each line, one line back for each, in order. Code in
+`json-lines.js`, over the same commands as the terminal.
+
+```
+→ {"command":"set","values":{"survey_reference":"0012"}}
+← {"command":"set","status":"applied","problems":1,"changed":[{"kind":"form","what":[{"field":"survey_reference","from":null,"to":"0012"}]}]}
+```
+
+- The first line back is the form as it opens. The last one, after `exit` or the end of the input, has `unsavedChanges`.
+- **Empty parts are left out** (agreed), of the lines only: a script takes a missing list as empty. `status` and `problems`
+  are always there, and so is what `inspect` was asked for, empty or not.
+- **Ids are the record's own** (agreed), not `#3`: they are the same after saving and opening again.
+- **Exit code** (agreed): 1 when the form can't open (its only line says why) or when changes are lost, otherwise 0. A
+  refused command doesn't change it.
+- A line that isn't JSON (`not_json`) or has no command (`no_command`) is refused, and the next one is read.
+- `{"command":"help"}` gives the commands with what they take, and how a value of each type is written. The form's commands
+  have their descriptions in their definitions now, in English as core's; the locale files keep how they are typed.
+- Only JSON goes to the standard output; the reason a form can't open also goes to the error output, to read.
+
+The prototype's walkthroughs are tests (`form-fill-walkthroughs.test.js`, `form-fill-walkthroughs-plan.test.js`), on its two forms.
+Each takes every id from an answer, as a script would.
+
+Found by them, to decide with the user: **`add_door` and `add_window` answer with the id of the wall they were added to**
+(`<wall>:<opening>`), while `created` and `inspect` give the door's own. The first stops working when that wall changes, as when
+the room behind it is moved away: "Nothing in the plan has the id". Suggested: answer with the door's own id, in core. Until then
+a script takes it from `created`.
+
 Where it stands (2026-12-26):
 
-- Units a to d, the words above, `preview` and the four changes are committed on `feat/form-fill` (`47abf41`, `6ccf5e2`,
-  `d0c16c4`, `79fb37e`, `da9da27`, `ad50d3c`).
-- **Still to be tried by hand by the user:** the four changes and unit d, committed ahead of it with their agreement. The steps are in
+- Units a to e, the words above, `preview` and the four changes are committed on `feat/form-fill` (`47abf41`, `6ccf5e2`,
+  `d0c16c4`, `79fb37e`, `da9da27`, `ad50d3c`, `877646e`, `cfe8422`).
+- **Still to be tried by hand by the user:** the four changes, unit d and unit e, committed ahead of it with their agreement. The steps are in
   `.local-test-harnesses/form0-command-first/HAND-TEST-FORM-FILL.md`, beside the repositories.
-- Whole suites: core 1613 of 1613; form0-cli 439 of 441 with unit d, the two being the lockfile checks that fail on the
+- Whole suites: core 1613 of 1613; form0-cli 459 of 461 with unit e, the two being the lockfile checks that fail on the
   worktree's linked `node_modules`.
 - `experiment/building-plan-model` (`99feb0c`) is merged into `feat/building-plan-commands`; since then it has tests and CI only
   (`5c3c9fe`). Nothing is pushed or merged back.
@@ -335,10 +365,10 @@ What it needs from the commands:
 - [x] Commands and answers as plain data, apart from the terminal (units a and b).
 - [x] The plan's commands with the same shape (unit c).
 - [ ] Short ids an AI can use too: they are in the terminal's code (`short-ids.js`).
-- [ ] JSON Lines, and the empty lists left out of an answer (unit e): a form's answers are short on the screen, but as data
-      about as long as the prototype's (5,372 characters against 5,133 for 14 commands).
+- [x] JSON Lines, and the empty parts left out of an answer (unit e): 16% shorter over 13 commands, over 40% for a simple
+      `set`. That is done in the lines (`json-lines.js`); an AI's tools need the same.
 - [ ] Every field of the form as data, hidden ones too, with types and choices: `preview` has them only as lines.
-- [ ] The commands' descriptions, which are in the locale files, given with their definitions.
+- [x] The commands' descriptions given with their definitions (unit e, `described-commands.js`).
 
 ## Trying it by hand
 
