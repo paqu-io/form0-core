@@ -63,7 +63,9 @@ Order of work:
    - d. a Section with a condition inside a plan stopped the form from opening. **Done** (the user, 2026-12-27);
    - e. form0-cli's README and the public documents (form0-docs-zudoku), **after 10** (the user, 2026-12-27).
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
-   AI that fills forms". Its shape is to propose and align first, and what of a record may go to a provider comes before all.
+   AI that fills forms": the approach is agreed, its units are next.
+   - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits". Its shape
+     is to propose first. What core lacks for it has to be in before core's release.
 11. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
@@ -589,28 +591,49 @@ it (`src/ai/pi-session.js`, tools `form0_authoring_context` and `form0_propose_m
 To settle before it is switched on: **what of a record may go to a provider** (today a form can refuse the cloud or ask
 first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
 
-**Proposed shape (2026-12-27, waiting for the user's word):**
+**The approach, agreed with the user on 2026-12-27** (it replaces a line that starts with `ai` in `form fill`, "not very first class"):
 
-- **In `form0 form fill`, a line that starts with `ai`**: `ai add a 3 by 4 m bathroom right of the kitchen, with a door between them`.
-  The AI works in the same session as the person, who can type commands before and after. Each command it gives is shown with its
-  answer, as if typed, and both use the same short ids (`#3`); a real id is 36 characters each time.
+- **`form0 ai` is the one place for natural language.** Plain text is a request, commands start with `/`, as today. What is new is what
+  one works on: the schema, or a record of it.
+- **`/fill [record]`** opens a new or a saved record of the form one is working on, `/schema` goes back; the record stays open. The switch
+  is the person's, never the AI's guess: "add a phone number" can be a field or an answer, and it is the point from which people's
+  answers can go to a provider.
+- **After `/apply` the record is opened again on the changed form.** Tried: a field added, a question added to the plan's rooms, an
+  answered field removed, a number turned into a text; the plan and the other answers stay. A removed field's answer goes without a
+  word, so say it. A number answered before stays a number in the text field: to look at.
+- **While filling, the typed commands work with a `/`** (`/set #3 wall_thickness 300`, `/draw`, `/save`), on the same record and with the
+  same short ids. Each command the AI gives is shown with its answer, as if typed.
+- **`/undo` takes back the last request whole**, as it does for a schema: the record as it was before it. Needed because the form's answers
+  have no undo, and the plan's takes one command at a time. Tried: a draft kept before the request and opened again, in 0.3 s, with the
+  same answers, plan and ids. The plan's earlier undo steps are lost, and it is refused with a row open.
 - **One tool, `form0_form_command`**, which takes one command as data and gives its answer without its empty parts. The commands are
-  described once, in the instructions (`describeFormCommands`: 32 commands, 15,720 characters, about 4,000 tokens).
-- **It has no `save`**: the tool refuses it, and nothing is in a file until the person saves.
-- **A request can be taken back whole**: `ai undo` goes back to the record as it was before the request. Needed because the form's
-  answers have no undo, and the plan's takes one command at a time. Tried: a draft kept before the request and reopened, in 0.3 s,
-  with the same answers, plan and ids. What `undo` could take back before the request is lost, so it is refused with a row open.
+  described once, in the instructions (`describeFormCommands`: 32 commands, 15,720 characters, about 4,000 tokens). The AI has the
+  tools of what one works on, not both.
+- **The AI can't save**: nothing is in a file until the person says `/save`, as nothing of a schema is until `/apply`. A question of the
+  plan or the form goes to the person.
 - **What goes to a provider**: the form's questions, and the answers the AI reads or is given with a command's answer, not the whole
   record with each request. Never photos, signatures, or what the host keeps beside the answers (author, project, dates).
-- **Consent is always asked for a cloud provider**, once for each session and provider, also when the form doesn't say
+- **Consent is always asked for a cloud provider at `/fill`**, once for each session and provider, also when the form doesn't say
   `requiresConsent`: a schema is its author's, a record can be about other people. `allowCloud: false` on the form or on any field blocks
   the cloud, as for schemas; a local model (Ollama) always works.
-- **The conversation isn't kept on disk** (Pi's `SessionManager.inMemory`), unlike the schemas', since it holds answers.
-- The providers, sign-in and model are those of `form0 ai`: chosen there, or with `ai model <provider>/<model>`.
-- Units: the part of `pi-session.js` that both need (providers, model, sign-in, consent) in a file of its own, with no other change;
-  the tool and its instructions, tried with a scripted model; `ai` in the terminal, with consent, questions and Ctrl+C; `ai undo`;
-  then the user's trial with a real model, on the journeys of the hand test.
+- **The conversation while filling is another one, and isn't kept on disk** (Pi's `SessionManager.inMemory`), since it holds answers.
+- **The names of the operations stay** (`addField`, `add_room`): only the AI sees them, and the schema's are published in form0-core
+  (`applyFormMutationBatch`, `getFormAuthoringContext`). What is made alike is how it behaves: nothing in a file until said, `/undo`,
+  and how changes and refusals are shown.
+
+Still to settle, with a proposal:
+
+- **The prompts.** Today `form0(schema)>` is the typed editor, `form0(ai)>` the schema AI, and there is no `form0(schema,ai)>`: in the
+  typed editor `ai` is an unknown command. With two things to work on, the prompt should say which: `form0(schema,ai)>` and
+  `form0(fill,ai)>`, in the order the shell has already (`form0(server,ai)>`), and `ai` typed in either editor would go there.
+- **A typed `fill` in the shell**, `form0(fill)>`, as `schema edit` is: today it is only `form0 form fill`, with its own reading of lines.
+- **Names in both sets**: `/clear` empties a field, and removes the stored conversation; `/undo` is the last request, or the plan's last
+  edit; `/preview`, `/help`, `/exit`.
 - The public documents and the README say today that the AI has no access to records: to change with it.
+
+Units, to confirm: the part of `pi-session.js` that both need (providers, model, sign-in, consent) in a file of its own, with no other
+change; the tool and its instructions, tried with a scripted model (Pi's `registerFauxProvider`); `/fill` and `/schema`, with consent,
+questions and `/cancel`; `/undo`; the record opened again after `/apply`; then the user's trial with a real model, on the hand test's journeys.
 
 What it needs from the commands:
 
@@ -621,6 +644,23 @@ What it needs from the commands:
       `set`. That is done in the lines (`json-lines.js`); an AI's tools need the same.
 - [ ] Every field of the form as data, hidden ones too, with types and choices: `preview` has them only as lines.
 - [x] The commands' descriptions given with their definitions (unit e; `describeFormCommands`, in core).
+
+## Typed schema edits
+
+`schema edit` in the shell has code of its own (form0-cli, `managers/schema-editor.js`, 737 lines, no tests): it is from 2026-01-12, and
+core's operations, made for the schema AI, are from 2026-09-15 (`src/authoring/form-authoring.js`). The user wants both on core
+(2026-12-27). Read and tried on that day:
+
+- **Core's are better at** renaming (they also change calculations and events; the typed editor only conditions, form links and
+  record defaults) and removing (refused while something reads the field; the typed editor removes it and saves).
+- **What core lacks**, for the typed editor and for the AI:
+  - the fields an author adds inside a plan (`node_overrides.<node>.extra_elements`), its `system_bindings` and `property_overrides`:
+    `updateField` doesn't find such a field; only the plan's whole `node_overrides` can be replaced;
+  - **a fault**: `addField` with the plan as `parentKey` is accepted and called valid, but the field goes in the plan's `elements` and the
+    form no longer opens ("BuildingPlan structure is compiler-owned; use node_overrides for custom content."). `form0 ai` checks no
+    more than that before it saves (`schema-workspace.js`), and what it tells the AI doesn't name `extra_elements`;
+  - taking an attribute out of a field: `updateField` only sets. In the typed editor one deletes the line.
+- **What would change for a person**: the typed editor saves a form with errors, with a warning; core refuses it. To decide with the user.
 
 ## Trying it by hand
 
