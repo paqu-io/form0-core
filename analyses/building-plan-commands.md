@@ -29,21 +29,42 @@ Order of work:
      `buildingPlanShownUnit` (`fdeeaca`).
      Then four small changes to how it is typed and read. **Done** (`da9da27`; see "Differences from the prototype").
    - d. drafts (`save --draft`), and a warning when leaving with unsaved changes. **Done** (`ad50d3c`, on
-     `feat/form-fill`), the user's hand test still to come.
+     `feat/form-fill`).
    - e. JSON Lines for scripts (`--jsonl`), and the prototype's walkthroughs as tests. **Done** (`877646e`, `cfe8422`, on
-     `feat/form-fill`), the user's hand test still to come.
+     `feat/form-fill`).
 4. The prototype retires. **Done** (2026-12-26): its README says so and points to `form fill`; nothing was deleted.
 5. The missing plan commands, in four units (see "Columns, beams, free walls and corners").
-   - a. columns, and one `move` for a room or a column. **Done** (core `c26de56`, form0-cli `b7b7ae4`), hand test still to come.
-   - b. beams, in a room and on a wall. **Done** (core `a8f5e5c`, form0-cli `94635cd`), hand test still to come.
-   - c. free walls, with the two faults found. **Done** (core `7b77469`, `02c2732`, form0-cli `dc98761`), hand test still to come.
-   - d. moving a corner. **Done** (core `e2f220a`, form0-cli `e499145`), hand test still to come.
-   - **Next, to decide with the user:** what was left out of these units; then whether the form's session moves into form0-core.
-6. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
+   - a. columns, and one `move` for a room or a column. **Done** (core `c26de56`, form0-cli `b7b7ae4`).
+   - b. beams, in a room and on a wall. **Done** (core `a8f5e5c`, form0-cli `94635cd`).
+   - c. free walls, with the two faults found. **Done** (core `7b77469`, `02c2732`, form0-cli `dc98761`).
+   - d. moving a corner. **Done** (core `e2f220a`, form0-cli `e499145`).
+   - The user's hand test of everything up to here passed on 2026-12-27 (`HAND-TEST-FORM-FILL.md`, all 14 steps).
+6. **The form's session and commands move into form0-core. Next** (agreed 2026-12-27; its shape is being agreed, see "Moving the
+   form's session").
+7. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
-Later: pins, room objects, where a wall can be rejoined, the form's
-session moved to form0-core, an AI mode.
+Later: an AI mode, where a wall can be rejoined, and what is in "Left out, to pick up later".
+
+## Left out, to pick up later
+
+Agreed with the user on 2026-12-27: none of these is in the coming release, and each can be added without changing the commands
+there are.
+
+- **Room objects**: core itself doesn't support them in full yet, so they wait for that.
+- **Turning a column.**
+- **Resizing a column from a side that stays**: its size, then `move`, does the same.
+- **Snapping**: places are typed exactly.
+- **Pins.**
+- In the form: photos, videos, signatures, form links, rows without an id, sending to a connector, undo for the form's answers.
+
+Asked by the user on 2026-12-27, not decided yet:
+
+- **An author's own lists inside a plan** (a list of defects in a room): the commands can't fill them (see "Known gaps").
+- **A drawing in characters** of a floor, a room or a wall's front, for people and for an AI. A quick try from the data of
+  `inspect plan` and `inspect fields` alone was readable, one character for 0.15 m. Core has a wall's front already
+  (`front-view.js`).
+- **`Added` in place of `New`** in the terminal's answers: `undo` of a removal says `New` of what comes back.
 
 ## Decided (2026-12-26, with the user)
 
@@ -57,7 +78,7 @@ session moved to form0-core, an AI mode.
 - **Offsets, left and right are as seen from the room.** A wall's `start` is its left end.
 - **A shared wall follows the form's setting** when it goes away from its neighbour (`widen` by default: it gets
   thicker), with `shared_wall: move_wall` to move it whole.
-- **The form's session stays in form0-cli** for now.
+- The form's session stayed in form0-cli until the commands were done; it moves to form0-core before the release (2026-12-27).
 - Lengths are metres everywhere, also where the form shows millimetres.
 - **Answers are short by default, and everything stays readable on request** (below).
 
@@ -213,11 +234,16 @@ Added after this comparison (agreed 2026-12-26):
   that end was and is; moved whole, its other changes say enough.
 - Found with them, and fixed for the canvas too: on a slanted free wall just split, the split's handle could be centimetres away
   (`7b77469`).
-- **Left out for now**, to be decided after these: room objects, turning a column, resizing one from a side that stays, snapping,
-  pins.
+- What was left out is in "Left out, to pick up later".
 
 ## Known gaps
 
+- **An author's own list of rows inside a plan** (a RepeatableSection in a room's or a wall's `extra_elements`) can't be read or
+  filled by commands. Its own fields can, also in a Section, by the id of what they are on: `set #2 room_notes damp`, and
+  when it is added (`add room … radiator_count=2`). Tried on 2026-12-27.
+- An author's field with a default is told as changed from nothing the first time it is set (`none → 2`), though `inspect fields`
+  shows its default (`0`).
+- An author's number out of its range is refused on the plan without saying the range; in the form it is kept, with an issue.
 - A question in a Section its author hides can still be set: the plan's metadata has the fields, not their Sections.
 - Core takes a negative interior wall thickness on a floor that no wall follows.
 - Undo brings a removed room back with every answer, but its rows have new ids and lose what the host kept beside the
@@ -388,12 +414,36 @@ Where it stands (2026-12-26):
 
 - Units a to e, the words above, `preview` and the four changes are committed on `feat/form-fill` (`47abf41`, `6ccf5e2`,
   `d0c16c4`, `79fb37e`, `da9da27`, `ad50d3c`, `877646e`, `cfe8422`), and the room of a door (`9e40a89`; core `5d19c96`).
-- **Still to be tried by hand by the user:** the four changes, unit d and unit e, committed ahead of it with their agreement. The steps are in
+- All of it tried by hand by the user (2026-12-27), with the steps in
   `.local-test-harnesses/form0-command-first/HAND-TEST-FORM-FILL.md`, beside the repositories.
 - Whole suites: core 1655 of 1655; form0-cli 467 of 469, the two being the lockfile checks that fail on the
   worktree's linked `node_modules`.
 - `experiment/building-plan-model` (`ae594c1`) is merged into `feat/building-plan-commands` (`9c7f858`). Nothing is pushed or
   merged back.
+
+## Moving the form's session (proposed 2026-12-27, not agreed yet)
+
+What it is made of today, in form0-cli:
+
+- **The session**: `createPreviewEditor` (`server/preview-events/editor.js`, 1,491 lines with the server's part), its helpers
+  (`record-coordinator.js`, `session-dispatcher.js`, `building-plan-updates.js`, `whole-plan.js`, `storage.js`,
+  `submission-presentation.js`), and the making of the saved record, which is in `express-server.js`.
+- **The commands**: `src/form-fill/`, less what is the terminal's.
+
+`record-coordinator.js` and `session-dispatcher.js` (`managed-events.js` there) are also in form0-react and form0-react-native,
+nearly the same: 27 and 91 lines apart for the first.
+
+Proposed:
+
+1. The session goes to core as it is; the preview's server uses core's, and keeps what is a server's (its sessions' ids and
+   order, replays, time limits). Its own tests say whether anything changed. Nothing of Node's in core: it runs in browsers and
+   on phones too.
+2. The form's commands, their definitions and their sentences in four languages go to core. They take a session, so that an app
+   can later give them the form that is open on the screen. `save` hands the record to its host, which writes it. The typed
+   line, short ids, printing, Tab, help, files and JSON Lines stay in form0-cli.
+3. The big file is split, with no other change in that commit.
+
+form0-react and form0-react-native change to core's copy later, apart from this: other work is going on in them.
 
 ## An AI that fills forms (form0-cli, later)
 
