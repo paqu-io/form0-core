@@ -116,4 +116,14 @@ export const ADD_COMMANDS = [
       },
     ],
   },
+  {
+    name: 'add_row',
+    description:
+      "Adds a row to a list the form's author added to the plan, such as the defects of a room. It is there at once.",
+    arguments: [
+      { name: 'list', type: 'text', required: true, description: "The list's name." },
+      id('element', 'The element the list is of, or the row it is in.', { required: true }),
+      values("The row's answers."),
+    ],
+  },
 ];

@@ -138,7 +138,7 @@ export function createFormCommands({ schema, session, store, locale = 'en' }) {
 
   const context = { form, session, view, question, settle, sessionIssues, unsaved };
   const fields = createFieldAnswers(context);
-  const rows = createRowCommands({ ...context, fields });
+  const rows = createRowCommands({ ...context, fields, drawing, draw });
 
   async function set(command, values) {
     const answers = fields.check(values);
@@ -219,10 +219,10 @@ export function createFormCommands({ schema, session, store, locale = 'en' }) {
       ['floors', 'plan', 'fields'].includes(what) ||
       what in LISTED_KINDS ||
       (plan && name === plan.section.name) ||
+      (!what && drawing.hasList(name)) ||
       drawing.names(name);
     if (isOfPlan) return answer(command, 'unchanged', await drawing.inspect(command));
-    const asked = read(command);
-    if (what !== 'last' || !last?.drawn) return answer(command, 'unchanged', asked);
+    if (what !== 'last' || !last?.drawn) return answer(command, 'unchanged', read(command));
     const drawn = (await drawing.inspect({ what })).last;
     return answer(command, 'unchanged', { last: withDrawn(last, drawn) });
   }

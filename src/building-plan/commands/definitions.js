@@ -124,7 +124,7 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
     name: 'set',
     description: "Answers an element's fields, all in one edit: a room's name, a wall's thickness.",
     arguments: [
-      id('element', 'The element: a floor, a room, a wall or anything in a room.', {
+      id('element', 'The element: a floor, a room, a wall, anything in a room, or a row.', {
         required: true,
       }),
       { ...values('Each answer by the name of its field, from inspect fields.'), required: true },
@@ -207,7 +207,7 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
     name: 'remove',
     description:
-      'Removes a floor or a room with everything in it, a free wall with what is on it, or a door, a window, a column or a beam. A wall shared with a neighbour stays, as the neighbour’s.',
+      'Removes a floor or a room with everything in it, a free wall with what is on it, or a door, a window, a column, a beam or a row. A wall shared with a neighbour stays, as the neighbour’s.',
     arguments: [id('element', 'What to remove.', { required: true })],
   },
   { name: 'undo', description: 'Takes back the last edit.', arguments: [] },

@@ -4,6 +4,7 @@ import { buildingPlanFaceSegments } from '../model.js';
 import { offsetSeenFrom } from '../opening-sides.js';
 import { buildingPlanProblems } from '../plan-problems.js';
 import { bandOf } from '../band-rows.js';
+import { ownRows, rowView } from './own-rows.js';
 import { roomPart, sayRoomName } from '../room-names.js';
 import { buildingPlanFloorTitle } from '../row-title.js';
 import { nameOf, spanOf } from '../wall-children.js';
@@ -178,7 +179,7 @@ export function floorSummary(floor, index) {
 }
 
 /**
- * A floor with all its elements.
+ * A floor with all its elements, and the rows of the authors' own lists (`rows`), if it has any.
  * @param {object} floor the plan's floor
  * @param {number} index its place in the plan
  * @param {(text: string) => string} t the plan's language (room names chosen from the list)
@@ -186,6 +187,7 @@ export function floorSummary(floor, index) {
 export function floorView(floor, index, t) {
   const onWalls = (list, view) =>
     floor.walls.flatMap((wall) => (wall[list] || []).map((child) => view(floor, wall, child)));
+  const rows = ownRows(floor).map(rowView);
   return {
     ...floorSummary(floor, index),
     rooms: floor.rooms.map((room) => roomView(floor, room, t)),
@@ -208,6 +210,7 @@ export function floorView(floor, index, t) {
       depth: height,
     })),
     cuts: cutViews(floor),
+    ...(rows.length ? { rows } : {}),
   };
 }
 
@@ -240,4 +243,5 @@ export const VIEW_KINDS = Object.freeze({
   columns: 'column',
   beams: 'beam',
   cuts: 'cut',
+  rows: 'row',
 });

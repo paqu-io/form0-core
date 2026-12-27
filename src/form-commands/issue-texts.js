@@ -35,6 +35,8 @@ export const ISSUE_TEXTS = Object.freeze({
     not_possible: "That can't be done: {reason}",
     unknown_list: 'There is no list {list} in this form.',
     unknown_row: 'There is no such row.',
+    row_of_plan:
+      'This row is in the building plan: inspect, set and remove work on it without opening it.',
     no_open_row: '{field} is in a row of {list}: open or add one first.',
     no_row_for_list: '{list} is in a row of {outer}: open or add one first.',
     not_in_list: "{field} isn't a field of {list}.",
@@ -77,6 +79,8 @@ export const ISSUE_TEXTS = Object.freeze({
     not_possible: 'Impossible : {reason}',
     unknown_list: "Il n'y a pas de liste {list} dans ce formulaire.",
     unknown_row: "Cette ligne n'existe pas.",
+    row_of_plan:
+      "Cette ligne est dans le plan : inspect, set et remove s'y appliquent sans l'ouvrir.",
     no_open_row: "{field} est dans une ligne de {list} : ouvrez-en ou ajoutez-en une d'abord.",
     no_row_for_list: "{list} est dans une ligne de {outer} : ouvrez-en ou ajoutez-en une d'abord.",
     not_in_list: "{field} n'est pas un champ de {list}.",
@@ -120,6 +124,7 @@ export const ISSUE_TEXTS = Object.freeze({
     not_possible: 'Non si può fare: {reason}',
     unknown_list: "Non c'è nessuna lista {list} in questo modulo.",
     unknown_row: 'Questa riga non esiste.',
+    row_of_plan: 'Questa riga è nella pianta: inspect, set e remove funzionano senza aprirla.',
     no_open_row: '{field} è in una riga di {list}: aprine o aggiungine una prima.',
     no_row_for_list: '{list} è in una riga di {outer}: aprine o aggiungine una prima.',
     not_in_list: '{field} non è un campo di {list}.',
@@ -162,6 +167,7 @@ export const ISSUE_TEXTS = Object.freeze({
     not_possible: 'No se puede hacer: {reason}',
     unknown_list: 'No hay ninguna lista {list} en este formulario.',
     unknown_row: 'No existe esa fila.',
+    row_of_plan: 'Esta fila está en el plano: inspect, set y remove funcionan sin abrirla.',
     no_open_row: '{field} está en una fila de {list}: abre o añade una primero.',
     no_row_for_list: '{list} está en una fila de {outer}: abre o añade una primero.',
     not_in_list: '{field} no es un campo de {list}.',

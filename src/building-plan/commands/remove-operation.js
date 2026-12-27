@@ -2,12 +2,13 @@ import { refusalError } from '../refusal-words.js';
 import { resolveBuildingPlanRow } from '../transactions.js';
 import { elementRow } from './element-rows.js';
 import { findElement, sidesOf } from './find-element.js';
+import { rowsOperation } from './own-rows.js';
 
 /**
  * `remove`: a floor or a room with all that is in it, a free wall with what is on it, or a door, a
- * window, a column or a beam. A room's own walls stay as long as it does, which core says.
- * Core keeps a wall shared with a neighbour, and its doors, for the neighbour. Nothing asks first:
- * the answer says what went, and `undo` brings it back.
+ * window, a column, a beam or a row of an author's own list. A room's own walls stay as long as it
+ * does, which core says. Core keeps a wall shared with a neighbour, and its doors, for the
+ * neighbour. Nothing asks first: the answer says what went, and `undo` brings it back.
  */
 
 const REMOVED = [
@@ -20,6 +21,7 @@ const REMOVED = [
   'wall_beam',
   'column',
   'beam',
+  'row',
 ];
 
 /** The rows of what is open in the form, each with those it is in. */
@@ -41,8 +43,12 @@ function refuseOpen(found, context) {
 
 export function removeOperation({ element }, context) {
   const found = findElement(context.plan, element, REMOVED);
-  const { kind, floor, room, face, wall, opening, item } = found;
+  const { kind, floor, room, face, wall, opening, item, own } = found;
   refuseOpen(found, context);
+  if (own)
+    return rowsOperation(floor, own.owner, own.trail, (rows) =>
+      rows.filter(({ id }) => id !== own.row.id)
+    );
   if (kind === 'floor') return { type: 'remove_floor', floorId: floor.id };
   if (kind === 'room') return { type: 'remove_room', floorId: floor.id, roomId: room.id };
   if (item)

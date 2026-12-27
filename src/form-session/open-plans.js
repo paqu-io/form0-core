@@ -68,7 +68,14 @@ export function createOpenPlans({
   function planPath(entry) {
     return entry.path.slice(entry.buildingPlan.floorPath.length - 1);
   }
+  /** Whether a row is one the plan draws or keeps itself, not one in a list its author added. */
+  const planLists = new Set(
+    buildingPlans.flatMap((meta) => meta.repeatables.map(({ preferredKey }) => preferredKey))
+  );
+  const isPlanRow = (path) => planLists.has(path.at(-1).repeatableKey);
   function attachBuildingPlan(entry) {
+    // An author's own row is edited as any row; the plan takes it with what it is of.
+    if (!isPlanRow(entry.path)) return;
     const parent = owner(parentPath(entry.path));
     if (parent?.buildingPlan) entry.buildingPlan = parent.buildingPlan;
     else {
@@ -166,6 +173,7 @@ export function createOpenPlans({
     stageCanvasFloor,
     wholePlanFor,
     planPath,
+    isPlanRow,
     attachBuildingPlan,
     distributeBuildingPlan,
     queueBuildingPlanQuestions,

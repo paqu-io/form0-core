@@ -49,6 +49,19 @@ export function createPlanCommands({ plan, session, view, sessionIssues }) {
     for (const floor of floors) groups.push(await wholeFloor(floor));
     return { kind: LISTED_KINDS[what], groups };
   }
+  /** The rows of a list in the plan, on whichever element: as those of a list of the form. */
+  async function rowsOf(list) {
+    const rows = [];
+    for (const { id: floor } of (await read({ what: 'floors' })).floors)
+      rows.push(...((await read({ what: 'plan', floor })).plan.rows ?? []));
+    return {
+      list,
+      label: plan.lists.get(list).label,
+      rows: rows
+        .filter((row) => row.list === list)
+        .map(({ id, within, answers }) => ({ id, within, answers })),
+    };
+  }
   const isHere = () => plan !== null && isShown(plan.section, view.now().state);
 
   /** The findings on one field, alike, as one problem with the elements it is about. */
@@ -86,6 +99,13 @@ export function createPlanCommands({ plan, session, view, sessionIssues }) {
       typeof id === 'string' &&
       ID.test(id) &&
       !view.now().rows.some((row) => row.id === id),
+    /** Whether a list is one of those in the plan, on its elements or their rows. */
+    hasList: (name) => plan?.lists.has(name) === true,
+    /** @throws a refusal when what a command names is no row of such a list */
+    async checkRow(id) {
+      if ((await read({ element: id })).element.kind !== 'row')
+        throw refusal(formIssue('unknown_row'));
+    },
     isInPlan: ({ instancePath = [] }) =>
       plan !== null && instancePath[0]?.repeatableKey === plan.key,
 
@@ -110,6 +130,7 @@ export function createPlanCommands({ plan, session, view, sessionIssues }) {
     /** What `inspect` reads of the plan: by what is asked, or by the element or the plan named. */
     async inspect({ what, name, room }) {
       if (what in LISTED_KINDS) return { listed: await listed(what, name) };
+      if (!what && plan.lists.has(name)) return { rows: await rowsOf(name) };
       const floorOutline = async (floor) => ({ floor: (await read({ floor })).outline });
       if (what === 'last') return { last: (await read({ what })).last };
       if (what === 'fields') return { fields: (await read({ what, element: name, room })).fields };

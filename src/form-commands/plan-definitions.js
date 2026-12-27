@@ -13,9 +13,9 @@ export const LISTED_KINDS = Object.freeze({
 
 /**
  * The commands of a form with a building plan (2026-12-26): the form's and the plan's, in one list.
- * Three are about both, by what they name, and marked `both`: `inspect`, `set` and `clear`;
- * `answer` goes to whichever asked. The rest of the plan's are as they are, marked `plan`: the plan
- * checks and carries them out.
+ * Some are about both, by what they name, and marked `both`: `inspect`, `set`, `clear`, `add_row` and
+ * `remove_row`; `answer` goes to whichever asked. The rest of the plan's are as they are, marked
+ * `plan`: the plan checks and carries them out.
  */
 
 const ELEMENT = {
@@ -50,8 +50,20 @@ const BOTH = {
     arguments: [ELEMENT, ...takes, given('set', 'anchor'), given('set', 'room')],
   }),
   clear: ({ arguments: takes }) => ({ arguments: [ELEMENT, ...takes, given('set', 'room')] }),
+  add_row: ({ description, arguments: [list, ...others] }) => ({
+    description: `${description} A list of what is in the plan has its row at once, with nothing to open or save.`,
+    arguments: [
+      list,
+      {
+        ...ELEMENT,
+        description: 'For a list in the plan: the element it is of, or the row it is in.',
+      },
+      ...others,
+    ],
+  }),
+  remove_row: () => ({}),
 };
-const SHARED = new Set(['inspect', 'set', 'answer']);
+const SHARED = new Set(['inspect', 'set', 'add_row', 'answer']);
 
 const WITH_PLAN = Object.freeze([
   ...FORM_COMMANDS.map((definition) => {

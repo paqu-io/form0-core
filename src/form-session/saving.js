@@ -36,6 +36,8 @@ export function createSaving({ controller, coordinator, payloads, scopes, plans,
     }
     if (index < 0 || entry.kind === 'new') rows.push(result.payload);
     else rows[index] = result.payload;
+    // A row its author added to a room of the plan, which then has it too.
+    const planned = entry.buildingPlan ? null : await updateBuildingPlan(parent);
     parent.handle.dataChanged();
     await parent.engine.eval();
     if (!parent.path.length) await refreshCommitted();
@@ -49,7 +51,8 @@ export function createSaving({ controller, coordinator, payloads, scopes, plans,
         affectedInstancePath: entry.path,
       },
     });
-    if (membership.issues.length) return { ...result, notificationIssues: membership.issues };
+    const notices = [...(planned?.issues ?? []), ...membership.issues];
+    if (notices.length) return { ...result, notificationIssues: notices };
     return result;
   }
 

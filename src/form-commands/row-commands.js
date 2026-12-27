@@ -1,4 +1,5 @@
 import { generateUuidV7 } from '../utilities/uuid.js';
+import { refuseGiven } from './check-command.js';
 import { isShown } from './form-fields.js';
 import { rowOutline } from './inspect-form.js';
 import { formIssue, refusal } from './refusals.js';
@@ -6,10 +7,13 @@ import { formIssue, refusal } from './refusals.js';
 /**
  * The commands about rows. A row is edited open, one inside the other for nested ones, and is in the
  * form only once `save_row` has checked it (2026-12-26, agreed); `cancel_row` drops what was done.
+ * A row in a list of the building plan's elements is one of the plan's edits instead: there at once,
+ * and taken back by `undo` (2026-12-27, agreed).
  * @param {object} context `form-commands.js`'
  * @returns {Record<string, (command: object) => Promise<object>>} by the command's name
  */
-export function createRowCommands({ form, session, view, fields, settle, sessionIssues, unsaved }) {
+export function createRowCommands(context) {
+  const { form, session, view, fields, settle, sessionIssues, unsaved, drawing, draw } = context;
   const rowIsOpen = ({ id, list }) => formIssue('row_open', { list }, { row: id, list });
 
   /** The row a command names, with the open record it is in; refused when that isn't open. */
@@ -26,8 +30,11 @@ export function createRowCommands({ form, session, view, fields, settle, session
   }
 
   async function add_row(command) {
-    const { list: name, values = {} } = command;
+    const { list: name, element, values = {} } = command;
     const list = form.lists.get(name);
+    if (list) refuseGiven(command, ['element']);
+    else if (element != null || drawing.hasList(name))
+      return draw(command, { command: 'add_row', list: name, element, values });
     if (!list) {
       const lists = [...form.lists.keys()];
       throw refusal(formIssue('unknown_list', { list: name }, { lists }));
@@ -69,6 +76,7 @@ export function createRowCommands({ form, session, view, fields, settle, session
   }
 
   async function open_row(command) {
+    if (drawing.names(command.row)) throw refusal(formIssue('row_of_plan'));
     const row = find(command.row);
     const here = view.here();
     if (here && here.id !== row.within.at(-1)) throw refusal(rowIsOpen(here));
@@ -95,6 +103,10 @@ export function createRowCommands({ form, session, view, fields, settle, session
   };
 
   async function remove_row(command) {
+    if (drawing.names(command.row)) {
+      await drawing.checkRow(command.row);
+      return draw(command, { command: 'remove', element: command.row });
+    }
     const row = find(command.row);
     const before = view.now();
     const issues = sessionIssues(await session.removeRow(row.path));

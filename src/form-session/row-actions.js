@@ -12,6 +12,7 @@ export function createRowActions({ configuration, controller, scopes, plans, res
   const { entries, root, makeEntry, state, definition, owner, rowsFor, refreshCommitted } = scopes;
   const { buildingPlans, buildingPlanOptions, planEvaluator } = plans;
   const { attachBuildingPlan, distributeBuildingPlan, queueBuildingPlanQuestions } = plans;
+  const { isPlanRow, updateBuildingPlan } = plans;
   // The record as it opened, which cancelling goes back to.
   let source;
 
@@ -184,7 +185,7 @@ export function createRowActions({ configuration, controller, scopes, plans, res
         });
         if (close.issues.length) return response(close);
       }
-      if (entry.buildingPlan) {
+      if (entry.buildingPlan && isPlanRow(targetPath)) {
         const removed = entry.buildingPlan.editor.removeRow(
           targetPath.slice(entry.buildingPlan.floorPath.length - 1),
           {
@@ -195,7 +196,10 @@ export function createRowActions({ configuration, controller, scopes, plans, res
         if (removed.issues.length || removed.status === 'pending') return response(removed);
         await entry.buildingPlan.editor.evaluate(planEvaluator, state(root).values);
         distributeBuildingPlan(entry.buildingPlan);
-      } else rows.splice(index, 1);
+      } else {
+        rows.splice(index, 1);
+        await updateBuildingPlan(entry);
+      }
       entry.handle.dataChanged();
       await entry.engine.eval();
       if (!entry.path.length) await refreshCommitted();

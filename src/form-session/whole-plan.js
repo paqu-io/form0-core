@@ -12,6 +12,7 @@ const KINDS = {
   wallBeams: 'wall_beam',
   columns: 'column',
   beams: 'beam',
+  rows: 'row',
 };
 
 /** Rows by their answers. A save, also a refused one, drops what is worked out from these. */
@@ -101,12 +102,19 @@ export function createWholePlan({ meta, words, readFloors, writeFloors, evaluato
         known.set(floor.id, { kind: 'floor', id: floor.id, name: floor.name });
         const { plan } = await read({ what: 'plan', floor: floor.id });
         for (const [list, kind] of Object.entries(KINDS))
-          for (const { id, name } of plan[list]) known.set(id, { kind, id, ...(name && { name }) });
+          for (const { id, name, list: ofList } of plan[list] ?? [])
+            known.set(id, { kind, id, ...(name && { name }), ...(ofList && { list: ofList }) });
       }
+      const nodes = new Set(meta.repeatables.map(({ preferredKey }) => preferredKey));
       return paths.map((path) => {
-        const { node, model, floorId, roomId, faceId } = editor.resolveRow(path);
-        const element = known.get(node.nodeKey === 'walls' ? faceId : model.id);
-        return element ? { ...element, within: [floorId, roomId, faceId].filter(Boolean) } : null;
+        // A row of an author's own list is on an element, or in another such row.
+        const onElement = path.filter(({ repeatableKey }) => nodes.has(repeatableKey));
+        const rows = path.slice(onElement.length).map(({ instanceId }) => instanceId);
+        const { node, model, floorId, roomId, faceId } = editor.resolveRow(onElement);
+        const id = node.nodeKey === 'walls' ? faceId : model.id;
+        const element = known.get(rows.at(-1) ?? id);
+        const within = [floorId, roomId, faceId, ...(rows.length ? [id, ...rows] : [])];
+        return element ? { ...element, within: [...new Set(within.filter(Boolean))] } : null;
       });
     },
   };

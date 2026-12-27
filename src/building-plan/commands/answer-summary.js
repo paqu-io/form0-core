@@ -69,7 +69,11 @@ function movedEnd(what) {
   return ends.length === 1 ? ends : [];
 }
 
-function listed({ what, ...entry }) {
+function listed({ what, answers, ...entry }) {
+  if (answers) {
+    const short = Object.entries(answers).filter(([, value]) => isShort(value));
+    return { ...entry, answers: Object.fromEntries(short.slice(0, LISTED)) };
+  }
   if (!what) return entry;
   const places = entry.kind === 'wall' ? movedEnd(what) : PLACES[entry.kind];
   return { ...entry, what: what.map((one) => shortDifference(one, places)) };

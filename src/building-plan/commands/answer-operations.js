@@ -43,15 +43,21 @@ const anchored = (operation, anchor) =>
   anchor ? { ...operation, thicknessAnchor: anchor } : operation;
 
 /** The answers are these already: no edit, and no step to undo. */
-const nothingToDo = ({ floorId }) => ({ type: 'batch', operations: [], floorId });
+const nothingToDo = ({ floorId, floor }) => ({
+  type: 'batch',
+  operations: [],
+  floorId: floorId ?? floor.id,
+});
 
-export function setOperation({ element, values, anchor, room }, context) {
-  const names = Object.keys(values);
-  const at = answersPlace({ element, room }, names, context);
-  const { answers, issues } = checkedAnswers(at.node, values);
+/**
+ * Answers checked against their fields and what the form asks with them, as core keeps them.
+ * @throws a refusal with every one that is wrong
+ */
+export function checkedValues({ node, values: known, row }, given, { meta }) {
+  const { answers, issues } = checkedAnswers(node, given);
   const edited = Object.fromEntries(answers.map(({ entry, value }) => [entry.dataName, value]));
   // As the form would stand with these answers: one may show the field of the next.
-  const form = { values: { ...at.values, ...edited }, row: at.row, meta: context.meta };
+  const form = { values: { ...known, ...edited }, row, meta };
   for (const { entry } of answers) {
     const stop = whatStops(entry, form);
     if (!stop) continue;
@@ -67,9 +73,16 @@ export function setOperation({ element, values, anchor, room }, context) {
     );
   }
   if (issues.length) throw refuseAll(issues);
+  return answers;
+}
+
+export function setOperation({ element, values, anchor, room }, context) {
+  const at = answersPlace({ element, room }, Object.keys(values), context);
+  const answers = checkedValues(at, values, context);
   const isNew = ({ entry, value }) =>
     !equalValue(normalizeFieldValue(entry.field, at.row.values[entry.dataName] ?? null), value);
   if (!answers.some(isNew)) return nothingToDo(at);
+  const edited = Object.fromEntries(answers.map(({ entry, value }) => [entry.dataName, value]));
   return anchored(rowOperation(at, { values: edited }, context), anchor);
 }
 

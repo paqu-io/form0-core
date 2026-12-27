@@ -22,8 +22,11 @@ function elements(plan, t) {
       shown: { name, elevation, clearHeight },
       answers: floor.values,
     });
+    const { rows = [], ...drawn } = lists;
+    for (const { id: rowId, list, answers } of rows)
+      found.set(rowId, { kind: 'row', list, shown: {}, answers });
     for (const [list, kind] of Object.entries(VIEW_KINDS))
-      for (const { id: elementId, ...shown } of lists[list])
+      for (const { id: elementId, ...shown } of drawn[list] ?? [])
         found.set(elementId, {
           kind: shown.free ? 'free_wall' : kind,
           name: shown.name,
@@ -139,10 +142,11 @@ function differences(before, after) {
   ];
 }
 
-const entry = (id, { kind, name, room }) => ({
+const entry = (id, { kind, name, list, room }) => ({
   kind,
   id,
   ...(name ? { name } : {}),
+  ...(list ? { list } : {}),
   ...(room ? { room } : {}),
 });
 
@@ -152,7 +156,8 @@ const entry = (id, { kind, name, room }) => ({
  * @param {(text: string) => string} t the plan's language
  * @returns {{ created: object[], changed: object[], removed: object[] }} `changed`'s `what`: each
  *   thing that differs, named as `inspect` shows it or by its field's name, before and after
- *   (`{ field, from, to }`; an offset with the `wall` it is along)
+ *   (`{ field, from, to }`; an offset with the `wall` it is along). An author's own row has its
+ *   `list`, and one that is removed the `answers` it had
  */
 export function planChanges(before, after, t) {
   const old = elements(before, t);
@@ -165,6 +170,11 @@ export function planChanges(before, after, t) {
   return {
     created: [...now].filter(([id]) => !old.has(id)).map(([id, element]) => entry(id, element)),
     changed,
-    removed: [...old].filter(([id]) => !now.has(id)).map(([id, element]) => entry(id, element)),
+    removed: [...old]
+      .filter(([id]) => !now.has(id))
+      .map(([id, element]) => ({
+        ...entry(id, element),
+        ...(element.kind === 'row' ? { answers: element.answers } : {}),
+      })),
   };
 }

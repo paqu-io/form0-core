@@ -1,9 +1,10 @@
 import { buildingPlanShownUnit } from '../building-plan/commands/shown-units.js';
+import { ownLists } from '../building-plan/commands/own-rows.js';
 import { getBuildingPlanMetadata } from '../building-plan/metadata.js';
 
 /** What core writes itself, so no command answers it. */
 const WRITTEN = new Set(['storage', 'geometry', 'derived', 'reference']);
-const NOT_ANSWERED = new Set(['CalculatedField', 'LabelField', 'TitleField']);
+const NOT_ANSWERED = new Set(['CalculatedField', 'LabelField', 'TitleField', 'RepeatableSection']);
 
 /** The rows an element's fields are in. */
 const NODES = {
@@ -43,14 +44,32 @@ export function readFormPlan(schema, section) {
   const { floors, rooms } = meta.repeatablesByNodeKey;
   const fields = new Map();
   const names = new Map();
-  for (const entry of meta.repeatables.flatMap((node) => node.fields)) {
-    names.set(entry.dataName, entry.originalDataName);
-    if (!fields.has(entry.originalDataName)) fields.set(entry.originalDataName, entry);
-  }
+  const lists = new Map();
+  const register = (entries, kinds) => {
+    for (const entry of entries) {
+      names.set(entry.dataName, entry.originalDataName);
+      if (!fields.has(entry.originalDataName)) fields.set(entry.originalDataName, entry);
+    }
+    for (const { originalDataName: name, field, children = [] } of ownLists(entries)) {
+      const on = [...new Set([...(lists.get(name)?.on ?? []), ...kinds])];
+      lists.set(name, { label: field.label, on, fields: children.filter(takesAnswers) });
+    }
+    for (const { originalDataName: name, children } of entries) register(children ?? [], [name]);
+  };
+  for (const { nodeKey, fields: entries } of meta.repeatables)
+    register(
+      entries,
+      Object.keys(NODES).filter((kind) => NODES[kind] === nodeKey)
+    );
   const unit = (name, kind) => buildingPlanShownUnit(name, { kind, measurementSystem });
   return {
     section,
     key: floors.preferredKey,
+    /**
+     * The lists its author added to what is in the plan, by name, each with its `label` and what it
+     * is `on`: kinds of elements, or the list whose rows have it.
+     */
+    lists,
     /** A field by the name commands know it by. */
     field: (name) => fields.get(name)?.field,
     labelOf: (name) => fields.get(name)?.field.label?.replace(UNIT, ''),
@@ -66,8 +85,9 @@ export function readFormPlan(schema, section) {
       ];
       return known.find((one) => fields.has(one)) ?? name;
     },
+    /** What `set` takes on a kind of element, or in one of those lists. */
     fieldsOf: (kind) =>
-      (meta.repeatablesByNodeKey[NODES[kind]]?.fields ?? [])
+      (lists.get(kind)?.fields ?? meta.repeatablesByNodeKey[NODES[kind]]?.fields ?? [])
         .filter(takesAnswers)
         .map(({ originalDataName }) => originalDataName),
     unit,

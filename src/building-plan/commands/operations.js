@@ -11,6 +11,7 @@ import { setDistanceOperation, setLengthOperation } from './length-operations.js
 import { moveEndOperation } from './line-operations.js';
 import { moveOperation, moveWallOperation, seated } from './move-operation.js';
 import { removeOperation } from './remove-operation.js';
+import { addRowOperation } from './row-operation.js';
 
 /**
  * Each command that edits, as one of core's operations: the same ones the canvas sends, so a plan
@@ -84,6 +85,7 @@ const OPERATIONS = {
     const { floor, room } = findElement(plan, id, ['room']);
     return { type: 'create_free_wall', floorId: floor.id, roomId: room.id, start, end };
   },
+  add_row: addRowOperation,
   move: moveOperation,
   move_end: moveEndOperation,
   move_wall: moveWallOperation,

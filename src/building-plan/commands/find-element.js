@@ -1,5 +1,6 @@
 import { refusalError, roomPart, openingPart, said, wallPart } from '../refusal-words.js';
 import { wallChildren } from '../wall-children.js';
+import { ownRows } from './own-rows.js';
 import { VIEW_KINDS, openingSides, wallKind } from './plan-view.js';
 
 /**
@@ -48,11 +49,13 @@ function onFloor(floor, id) {
     )
       return { kind: 'cut', floor, room };
   }
-  return onWalls(floor, id);
+  const own = onWalls(floor, id) ? null : ownRows(floor).find(({ row }) => row.id === id);
+  return own ? { kind: 'row', floor, own } : onWalls(floor, id);
 }
 
 /** An element by its name, for a refusal; a floor or a split has none of its own to say. */
-export function partOf({ kind, floor, room, wall, opening, item }, id) {
+export function partOf({ kind, floor, room, wall, opening, item, own }, id) {
+  if (own) return `${own.list} ${id}`;
   if (kind === 'room') return roomPart(room, floor.rooms);
   if (['wall', 'free_wall'].includes(kind))
     return wallPart(wall.values?.wall_label || wall.autoLabel);

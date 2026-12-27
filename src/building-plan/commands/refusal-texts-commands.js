@@ -27,6 +27,7 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{argument} must be more than {limit}.': '{argument} doit être supérieur à {limit}.',
     '{argument} must be at least {limit}.': '{argument} doit être au moins {limit}.',
     'There is no field {field} to set here.': 'Il n’y a pas de champ {field} à remplir ici.',
+    'There is no list {list} here.': 'Il n’y a pas de liste {list} ici.',
     '{value} is not an answer for {field}.': '{value} n’est pas une réponse pour {field}.',
     'Nothing in the plan has the id {id}.': 'Aucun élément du plan n’a l’identifiant {id}.',
     'This command does not work on {element}.': 'Cette commande ne s’applique pas à {element}.',
@@ -97,6 +98,7 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{argument} must be more than {limit}.': '{argument} deve essere maggiore di {limit}.',
     '{argument} must be at least {limit}.': '{argument} deve essere almeno {limit}.',
     'There is no field {field} to set here.': 'Qui non c’è un campo {field} da compilare.',
+    'There is no list {list} here.': 'Qui non c’è un elenco {list}.',
     '{value} is not an answer for {field}.': '{value} non è una risposta per {field}.',
     'Nothing in the plan has the id {id}.':
       'Nessun elemento della pianta ha l’identificativo {id}.',
@@ -168,6 +170,7 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{argument} must be more than {limit}.': '{argument} debe ser mayor que {limit}.',
     '{argument} must be at least {limit}.': '{argument} debe ser al menos {limit}.',
     'There is no field {field} to set here.': 'Aquí no hay un campo {field} que rellenar.',
+    'There is no list {list} here.': 'Aquí no hay una lista {list}.',
     '{value} is not an answer for {field}.': '{value} no es una respuesta para {field}.',
     'Nothing in the plan has the id {id}.':
       'Ningún elemento del plano tiene el identificador {id}.',

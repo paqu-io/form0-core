@@ -151,8 +151,11 @@ function packCustom(entries, row) {
         (child) => packCustom(entry.children || [], child)
       );
     else
+      // An answer taken back stays so: only a row that never had one starts with the default.
       target.values[entry.dataName] = copy(
-        row.values?.[entry.originalDataName] ?? entry.field.default_value ?? null
+        own(row.values, entry.originalDataName)
+          ? row.values[entry.originalDataName]
+          : (entry.field.default_value ?? null)
       );
   }
   return target;

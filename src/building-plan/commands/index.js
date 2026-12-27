@@ -139,9 +139,12 @@ export function createBuildingPlanCommands({
       return refused(command, result.issues);
     // An edit to where things already are: applied, for core, with no changes.
     if (result.changes?.length === 0) return answer(command, 'unchanged');
+    const changes = planChanges(before, editor.getSnapshot(), t);
+    // Core makes no element for a row: it is what is new.
+    const row = command.command === 'add_row' ? changes.created[0] : null;
     return answer(command, 'applied', {
-      ...madeBy(result),
-      ...planChanges(before, editor.getSnapshot(), t),
+      ...(row ? { id: row.id } : madeBy(result)),
+      ...changes,
     });
   }
 
