@@ -4,6 +4,7 @@ import { isLiteralEventRegistration } from '../src/engine/event-registration.js'
 import { ON, EVAL } from '../src/builtins/registry.js';
 import assert from 'node:assert/strict';
 import { copyRecordData, copyRecordDataCooperatively } from '../src/utilities/record-data.js';
+import { getFormSchemaRevision } from '../src/utilities/schema-revision.js';
 import {
   createRecordEvaluator,
   createFormEngine,
@@ -147,6 +148,17 @@ await test('confirmation retains consistent root totals and requires host permis
   });
   assert.equal(refreshed.snapshot.values.grand_total, 360);
   assert.equal(refreshed.freshness.status, 'current');
+});
+
+await test('a submission names the revision of the schema its evaluator was made with', async () => {
+  const schema = lineSchema();
+  const revision = getFormSchemaRevision(schema);
+  const instance = evaluator(schema);
+  // Worked out at the first submission, from what the evaluator kept.
+  schema.form.name = 'Changed since';
+  assert.notEqual(getFormSchemaRevision(schema), revision);
+  for (let round = 0; round < 2; round += 1)
+    assert.equal((await instance.prepareSubmission(input())).freshness.schemaRevision, revision);
 });
 await test('review captures the proposal, is single use and rejects changed values', async () => {
   let helperCalls = 0;
