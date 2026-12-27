@@ -2,7 +2,8 @@
  * The plan's grid, magicplan style: a cross on every metre at every zoom, with finer dots when
  * they are far enough apart on screen. Crosses fade, then disappear, when zoomed far out. In
  * imperial (4c, C6) a cross on every foot once they are far enough apart, else every 5 feet; dots
- * every inch, 6 inches or foot.
+ * every inch, 6 inches or foot. Both are dashed lines, one a row or a column: thousands of small
+ * shapes were most of what a phone drew of a large floor (2026-12-27).
  */
 
 const FOOT_M = 0.3048;
@@ -70,37 +71,60 @@ export function drawGrid(ctx, { bounds, metre, zoom, pixelRatio = 1, theme, meas
   ctx.save();
   if (levels.dotStep) {
     const step = levels.dotStep * metre;
-    const size = DOT_SIZE_PX * pixel;
-    ctx.fillStyle = theme.dot;
-    const rows = indices(bounds.minY, bounds.maxY, step);
-    for (const i of indices(bounds.minX, bounds.maxX, step)) {
-      const x = i * step;
-      const onCrossColumn = levels.crossAlpha > 0 && onStep(x, cross);
-      for (const j of rows) {
-        const y = j * step;
-        if (onCrossColumn && onStep(y, cross)) continue;
-        ctx.fillRect(x - size / 2, y - size / 2, size, size);
-      }
-    }
+    drawDots(ctx, { bounds, step, cross: levels.crossAlpha > 0 ? cross : null, pixel, theme });
   }
   if (levels.crossAlpha > 0) {
     const arm = CROSS_ARM_PX * pixel;
     ctx.globalAlpha = levels.crossAlpha;
     ctx.strokeStyle = theme.cross;
     ctx.lineWidth = devicePixel;
+    ctx.setLineDash([2 * arm, cross - 2 * arm]);
+    const [columns, rows] = [
+      indices(bounds.minX, bounds.maxX + cross, cross),
+      indices(bounds.minY, bounds.maxY + cross, cross),
+    ];
+    const ends = (list) => [list[0] * cross - arm, list.at(-1) * cross + arm];
+    const [[left, right], [top, bottom]] = [ends(columns), ends(rows)];
     ctx.beginPath();
-    const rows = indices(bounds.minY, bounds.maxY + cross, cross);
-    for (const i of indices(bounds.minX, bounds.maxX + cross, cross)) {
-      const x = i * cross;
-      for (const j of rows) {
-        const y = j * cross;
-        ctx.moveTo(x - arm, y);
-        ctx.lineTo(x + arm, y);
-        ctx.moveTo(x, y - arm);
-        ctx.lineTo(x, y + arm);
-      }
-    }
+    for (const row of rows) line(ctx, left, row * cross, right, row * cross);
+    for (const column of columns) line(ctx, column * cross, top, column * cross, bottom);
     ctx.stroke();
   }
   ctx.restore();
+}
+
+function line(ctx, x0, y0, x1, y1) {
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+}
+
+// The dots, but where a cross stands (`cross` null: no crosses).
+function drawDots(ctx, { bounds, step, cross, pixel, theme }) {
+  const size = DOT_SIZE_PX * pixel;
+  const [columns, rows] = [
+    indices(bounds.minX, bounds.maxX, step),
+    indices(bounds.minY, bounds.maxY, step),
+  ];
+  if (!columns.length) return;
+  const right = columns.at(-1) * step + size / 2;
+  const isCrossRow = (row) => cross != null && onStep(row * step, cross);
+  ctx.strokeStyle = theme.dot;
+  ctx.lineWidth = size;
+  ctx.setLineDash([size, step - size]);
+  ctx.beginPath();
+  for (const row of rows)
+    if (!isCrossRow(row)) line(ctx, columns[0] * step - size / 2, row * step, right, row * step);
+  ctx.stroke();
+  if (cross == null) return;
+  // From one cross to the next: the dots between them, then a gap over the cross.
+  const between = Math.round(cross / step) - 1;
+  const dash = Array.from({ length: between }, (_, index) => [
+    size,
+    (index === between - 1 ? 2 : 1) * step - size,
+  ]);
+  const left = Math.floor(bounds.minX / cross) * cross + step - size / 2;
+  ctx.setLineDash(dash.flat());
+  ctx.beginPath();
+  for (const row of rows) if (isCrossRow(row)) line(ctx, left, row * step, right, row * step);
+  ctx.stroke();
 }
