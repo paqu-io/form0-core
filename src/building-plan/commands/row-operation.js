@@ -32,10 +32,7 @@ export function addRowOperation({ list: name, element, values = {} }, context) {
   // What a row opened on the screen starts with.
   const defaults = place.node.fields
     .filter(({ field }) => field.default_value != null)
-    .map(({ originalDataName, field }) => [
-      originalDataName,
-      getDefaultValue(field) ?? field.default_value,
-    ]);
+    .map(({ originalDataName, field }) => [originalDataName, getDefaultValue(field)]);
   const given = answers.map(({ entry, value }) => [entry.originalDataName, value]);
   const row = {
     id: generateUuidV7(),

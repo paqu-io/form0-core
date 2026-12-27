@@ -212,7 +212,8 @@ export const FIELD_SPECS = {
     ],
     valueValidator: validateNumericFieldValue,
     defaultProducer: (field) => {
-      return field.default_value || null;
+      // A default of 0 is one.
+      return field.default_value ?? null;
     },
     outputProducer: (field, value) => {
       // NumericField output is just the raw numeric value
