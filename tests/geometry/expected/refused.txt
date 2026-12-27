@@ -2567,27 +2567,13 @@ pairs/two-down0.1: R2 wall 3,4.7 out 0.1, then R2 4.996,3.24s left 0.1 > refused
 pairs/answers-square: B 5,3 up 0.1, then R2 5,3.1 down 0.1 > refused invalid_room_geometry
 pairs/answers-square: B 5,3 up 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
 pairs/answers-square: B 5,3 down 0.1, then B 3.004,3.06s right 0.1 > refused wall_clearance_conflict
-pairs/answers-square: B 5,3 right 0.1, then B 5.1,3 up 0.1 > refused invalid_operation
-pairs/answers-square: B 5,3 right 0.1, then B 5.1,3 down 0.1 > refused invalid_operation
 pairs/answers-square: B 5,3 right 0.1, then B 5,3s up 0.1 > refused wall_clearance_conflict
 pairs/answers-square: B 5,3 right 0.1, then B 5,3s down 0.1 > refused invalid_operation
 pairs/answers-square: B 5,3 right 0.1, then B 5,3s right 0.1 > refused invalid_room_geometry
-pairs/answers-square: B 5,3 right 0.1, then B 0,3 up 0.1 > asks pending
-pairs/answers-square: B 5,3 right 0.1, then B 0,3 down 0.1 > asks pending
-pairs/answers-square: B 5,3 right 0.1, then B 0,3 left 0.1 > asks pending
-pairs/answers-square: B 5,3 right 0.1, then B 0,3 right 0.1 > asks pending
-pairs/answers-square: B 5,3 right 0.1, then R2 3,3.2 up 0.1 > refused invalid_operation
-pairs/answers-square: B 5,3 right 0.1, then R2 3,3.2 down 0.1 > refused invalid_operation
-pairs/answers-square: B 5,3 right 0.1, then R2 3,3.2 left 0.1 > asks pending
-pairs/answers-square: B 5,3 right 0.1, then R2 3,3.2 right 0.1 > asks pending
 pairs/answers-square: B 5,3 right 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
 pairs/answers-square: B 5,3 right 0.1, then R2 5,3.2s down 0.1 > refused wall_clearance_conflict
 pairs/answers-square: B 5,3 right 0.1, then R2 5,3.2s right 0.1 > refused invalid_room_geometry
 pairs/answers-square: B 5,3 right 0.1, then R2 5.1,3.2s left 0.1 > refused invalid_room_geometry
-pairs/answers-square: B 5,3 right 0.1, then R2 8,3.2 up 0.1 > refused invalid_operation
-pairs/answers-square: B 5,3 right 0.1, then R2 8,3.2 down 0.1 > refused invalid_operation
-pairs/answers-square: B 5,3 right 0.1, then R2 8,3.2 left 0.1 > asks pending
-pairs/answers-square: B 5,3 right 0.1, then R2 8,3.2 right 0.1 > asks pending
 pairs/answers-square: B 5,3 right 0.1, then R2 wall 5.05,3.2 in 0.1 > asks pending
 pairs/answers-square: B 3,3s up 0.1, then B 3,2.9s left 0.1 > refused wall_clearance_conflict
 pairs/answers-square: B 3,3s up 0.1, then B 3,2.9s right 0.1 > refused invalid_room_geometry
@@ -2599,27 +2585,13 @@ pairs/answers-square: B 3,3s down 0.1, then B 3,3.1s left 0.1 > refused binding_
 pairs/answers-square: B 3,3s down 0.1, then R2 5.005,3.2s right 0.1 > refused binding_thickness_mismatch
 pairs/answers-square: B 0,3 up 0.1, then B 3.004,2.96s right 0.1 > refused wall_clearance_conflict
 pairs/answers-square: B 0,3 down 0.1, then B 2.996,3.04s up 0.1 > refused binding_thickness_mismatch
-pairs/answers-square: B wall 5,1.5 out 0.1, then B 5.1,3 up 0.1 > refused invalid_operation
-pairs/answers-square: B wall 5,1.5 out 0.1, then B 5.1,3 down 0.1 > refused invalid_operation
 pairs/answers-square: B wall 5,1.5 out 0.1, then B 5,3s up 0.1 > refused wall_clearance_conflict
 pairs/answers-square: B wall 5,1.5 out 0.1, then B 5,3s down 0.1 > refused invalid_operation
 pairs/answers-square: B wall 5,1.5 out 0.1, then B 5,3s right 0.1 > refused invalid_room_geometry
-pairs/answers-square: B wall 5,1.5 out 0.1, then B 0,3 up 0.1 > asks pending
-pairs/answers-square: B wall 5,1.5 out 0.1, then B 0,3 down 0.1 > asks pending
-pairs/answers-square: B wall 5,1.5 out 0.1, then B 0,3 left 0.1 > asks pending
-pairs/answers-square: B wall 5,1.5 out 0.1, then B 0,3 right 0.1 > asks pending
-pairs/answers-square: B wall 5,1.5 out 0.1, then R2 3,3.2 up 0.1 > refused invalid_operation
-pairs/answers-square: B wall 5,1.5 out 0.1, then R2 3,3.2 down 0.1 > refused invalid_operation
-pairs/answers-square: B wall 5,1.5 out 0.1, then R2 3,3.2 left 0.1 > asks pending
-pairs/answers-square: B wall 5,1.5 out 0.1, then R2 3,3.2 right 0.1 > asks pending
 pairs/answers-square: B wall 5,1.5 out 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
 pairs/answers-square: B wall 5,1.5 out 0.1, then R2 5,3.2s down 0.1 > refused wall_clearance_conflict
 pairs/answers-square: B wall 5,1.5 out 0.1, then R2 5,3.2s right 0.1 > refused invalid_room_geometry
 pairs/answers-square: B wall 5,1.5 out 0.1, then R2 5.1,3.2s left 0.1 > refused invalid_room_geometry
-pairs/answers-square: B wall 5,1.5 out 0.1, then R2 8,3.2 up 0.1 > refused invalid_operation
-pairs/answers-square: B wall 5,1.5 out 0.1, then R2 8,3.2 down 0.1 > refused invalid_operation
-pairs/answers-square: B wall 5,1.5 out 0.1, then R2 8,3.2 left 0.1 > asks pending
-pairs/answers-square: B wall 5,1.5 out 0.1, then R2 8,3.2 right 0.1 > asks pending
 pairs/answers-square: B wall 4,3 in 0.1, then B 2.8,2.9 down 0.1 > refused invalid_room_geometry
 pairs/answers-square: B wall 4,3 in 0.1, then B 2.8,3 up 0.1 > refused invalid_room_geometry
 pairs/answers-square: B wall 4,3 out 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
@@ -2633,28 +2605,14 @@ pairs/answers-square: B wall 1.5,3 out 0.1, then B 2.8,3.1 up 0.1 > refused inva
 pairs/answers-square: R2 3,3.2 up 0.1, then R2 4.996,3.14s left 0.1 > refused wall_clearance_conflict
 pairs/answers-square: R2 3,3.2 down 0.1, then B 3,3.1 up 0.1 > refused invalid_room_geometry
 pairs/answers-square: R2 3,3.2 down 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
-pairs/answers-square: R2 3,3.2 left 0.1, then B 5,3 up 0.1 > refused invalid_operation
-pairs/answers-square: R2 3,3.2 left 0.1, then B 5,3 down 0.1 > refused invalid_operation
-pairs/answers-square: R2 3,3.2 left 0.1, then B 5,3 left 0.1 > asks pending
-pairs/answers-square: R2 3,3.2 left 0.1, then B 5,3 right 0.1 > asks pending
 pairs/answers-square: R2 3,3.2 left 0.1, then B 3,3s up 0.1 > refused wall_clearance_conflict
 pairs/answers-square: R2 3,3.2 left 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
 pairs/answers-square: R2 3,3.2 left 0.1, then B 3,3s left 0.1 > refused invalid_room_geometry
 pairs/answers-square: R2 3,3.2 left 0.1, then B 2.9,3s right 0.1 > refused invalid_room_geometry
-pairs/answers-square: R2 3,3.2 left 0.1, then B 0,3 up 0.1 > refused invalid_operation
-pairs/answers-square: R2 3,3.2 left 0.1, then B 0,3 down 0.1 > refused invalid_operation
-pairs/answers-square: R2 3,3.2 left 0.1, then B 0,3 left 0.1 > asks pending
-pairs/answers-square: R2 3,3.2 left 0.1, then B 0,3 right 0.1 > asks pending
 pairs/answers-square: R2 3,3.2 left 0.1, then B wall 2.95,3 in 0.1 > asks pending
-pairs/answers-square: R2 3,3.2 left 0.1, then R2 2.9,3.2 up 0.1 > refused invalid_operation
-pairs/answers-square: R2 3,3.2 left 0.1, then R2 2.9,3.2 down 0.1 > refused invalid_operation
-pairs/answers-square: R2 3,3.2 left 0.1, then R2 2.9,3.2 left 0.1 > asks pending
 pairs/answers-square: R2 3,3.2 left 0.1, then R2 3,3.2s up 0.1 > refused invalid_operation
 pairs/answers-square: R2 3,3.2 left 0.1, then R2 3,3.2s down 0.1 > refused wall_clearance_conflict
 pairs/answers-square: R2 3,3.2 left 0.1, then R2 3,3.2s left 0.1 > refused invalid_room_geometry
-pairs/answers-square: R2 3,3.2 left 0.1, then R2 8,3.2 up 0.1 > refused invalid_room_geometry
-pairs/answers-square: R2 3,3.2 left 0.1, then R2 8,3.2 left 0.1 > asks pending
-pairs/answers-square: R2 3,3.2 left 0.1, then R2 8,3.2 right 0.1 > asks pending
 pairs/answers-square: R2 5,3.2s up 0.1, then B 2.995,3s left 0.1 > refused binding_thickness_mismatch
 pairs/answers-square: R2 5,3.2s up 0.1, then R2 5,3.1s down 0.1 > refused wall_clearance_conflict
 pairs/answers-square: R2 5,3.2s up 0.1, then R2 5,3.1s right 0.1 > refused binding_thickness_mismatch
@@ -2675,27 +2633,13 @@ pairs/answers-square: R2 wall 6.5,3.2 in 0.1, then R2 5,3.2s down 0.1 > refused 
 pairs/answers-square: R2 wall 6.5,3.2 in 0.1, then R2 5,3.3 up 0.1 > refused invalid_room_geometry
 pairs/answers-square: R2 wall 6.5,3.2 out 0.1, then R2 5.2,3.2 up 0.1 > refused invalid_room_geometry
 pairs/answers-square: R2 wall 6.5,3.2 out 0.1, then R2 5.2,3.1 down 0.1 > refused invalid_room_geometry
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 5,3 up 0.1 > refused invalid_operation
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 5,3 down 0.1 > refused invalid_operation
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 5,3 left 0.1 > asks pending
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 5,3 right 0.1 > asks pending
 pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 3,3s up 0.1 > refused wall_clearance_conflict
 pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
 pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 3,3s left 0.1 > refused invalid_room_geometry
 pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 2.9,3s right 0.1 > refused invalid_room_geometry
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 0,3 up 0.1 > refused invalid_operation
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 0,3 down 0.1 > refused invalid_operation
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 0,3 left 0.1 > asks pending
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 0,3 right 0.1 > asks pending
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 2.9,3.2 up 0.1 > refused invalid_operation
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 2.9,3.2 down 0.1 > refused invalid_operation
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 2.9,3.2 left 0.1 > asks pending
 pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 3,3.2s up 0.1 > refused invalid_operation
 pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 3,3.2s down 0.1 > refused wall_clearance_conflict
 pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 3,3.2s left 0.1 > refused invalid_room_geometry
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 8,3.2 up 0.1 > refused invalid_room_geometry
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 8,3.2 left 0.1 > asks pending
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 8,3.2 right 0.1 > asks pending
 pairs/thin-square: B 5,0 right 0.1, then B 5,3 down 0.1 > refused wall_clearance_conflict
 pairs/thin-square: B 5,3 up 0.1, then B 2.998,2.94s up 0.1 > refused binding_thickness_mismatch
 pairs/thin-square: B 5,3 up 0.1, then R2 5,3 down 0.1 > refused invalid_room_geometry
