@@ -5,7 +5,7 @@ import { answersPlace, checkedValues } from './answer-operations.js';
 import { ROW_KINDS } from './element-rows.js';
 import { whatStops } from './element-fields.js';
 import { findElement } from './find-element.js';
-import { ownLists, ownerOf, rowsOperation, storedName } from './own-rows.js';
+import { inOrder, ownLists, ownerOf, rowsOperation, storedName } from './own-rows.js';
 
 /**
  * `add_row`: a row in a list the form's author added to an element, or to another row. It is there at
@@ -39,7 +39,7 @@ export function addRowOperation({ list: name, element, values = {} }, context) {
   const given = answers.map(({ entry, value }) => [entry.originalDataName, value]);
   const row = {
     id: generateUuidV7(),
-    values: Object.fromEntries([...defaults, ...given]),
+    values: inOrder(place.node.fields, Object.fromEntries([...defaults, ...given])),
     repeatable: {},
   };
   const { owner, trail } = found.own ?? { owner: ownerOf(found, list), trail: [] };

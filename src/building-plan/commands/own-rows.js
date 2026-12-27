@@ -84,6 +84,14 @@ export function ownRows(floor) {
   return owners(floor).flatMap((owner) => inside(owner, owner.subject.repeatable, []));
 }
 
+/** Answers in the order the form asks for them, whichever came first. */
+export const inOrder = (fields, values) =>
+  Object.fromEntries(
+    fields.flatMap(({ originalDataName: name }) =>
+      Object.hasOwn(values, name) ? [[name, values[name]]] : []
+    )
+  );
+
 /** A row's answers, as `set` would take them; one not answered is left out. */
 export const rowAnswers = ({ values = {} }) =>
   Object.fromEntries(

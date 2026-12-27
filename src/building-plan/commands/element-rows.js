@@ -1,5 +1,5 @@
 import { copyBuildingPlanData as copy } from '../model.js';
-import { rowInRecord, rowsOperation } from './own-rows.js';
+import { inOrder, rowInRecord, rowsOperation } from './own-rows.js';
 import { buildingPlanOperationsForRow } from '../transactions.js';
 
 /**
@@ -74,11 +74,13 @@ export function rowOperation(place, { values = {}, reset = [] }, { meta, record 
   const { node, path, row, floor, own } = place;
   if (own) {
     const named = (name) => node.fields.find(({ dataName }) => dataName === name).originalDataName;
-    const answers = Object.entries(values).map(([name, value]) => [named(name), copy(value)]);
+    const edited = Object.fromEntries(
+      Object.entries(values).map(([name, value]) => [named(name), copy(value)])
+    );
     return rowsOperation(floor, own.owner, own.trail, (rows) =>
       rows.map((entry) =>
         entry.id === own.row.id
-          ? { ...entry, values: { ...entry.values, ...Object.fromEntries(answers) } }
+          ? { ...entry, values: inOrder(node.fields, { ...entry.values, ...edited }) }
           : entry
       )
     );

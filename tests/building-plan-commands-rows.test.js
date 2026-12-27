@@ -191,6 +191,10 @@ test('a row starts with its fields’ defaults, and an answer taken back stays s
   ok(await run({ command: 'set', element: id, values: { pieces: null } }));
   assert.deepEqual((await element(id)).answers, { severity: 'low' });
   assert.deepEqual((await element(A)).lists[0].rows, [{ id, answers: { severity: 'low' } }]);
+  // In the order the form asks for them, whichever came first.
+  ok(await run({ command: 'set', element: id, values: { pieces: 5 } }));
+  const inOrder = ['pieces', 'severity'];
+  assert.deepEqual(Object.keys((await element(id)).answers), inOrder);
   const given = ok(await run({ ...add, values: { severity: 'high' } })).id;
   assert.deepEqual((await element(given)).answers, { pieces: 0, severity: 'high' });
 });
