@@ -6,7 +6,7 @@ import { wallChildForType } from '../wall-children.js';
 import { ROW_KINDS, elementRow, rowOperation } from './element-rows.js';
 import { followsAnother, whatStops } from './element-fields.js';
 import { checkedAnswers, namedField } from './field-answers.js';
-import { findElement, sidesOf } from './find-element.js';
+import { findElement, seenFrom, sidesOf } from './find-element.js';
 
 /**
  * `set` and `reset`: an element's answers, by the names of its fields. One command for a room's
@@ -21,11 +21,11 @@ const refuseAll = (issues) => Object.assign(new Error(issues[0].message), { issu
 const seenFromASide = ({ type }) => [wallChildForType(type).offset, ...swingFieldsOf(type)];
 
 /**
- * The element with the row its answers are in. A door named by its own id, on a wall two rooms
- * share, is read where the wall is; the fields that differ by room (`bySide`) need a room's id.
+ * The element with the row its answers are in. A door on a wall two rooms share is read where the
+ * wall is; the fields that differ by room (`bySide`) need the `room` it is seen from.
  */
-export function answersPlace(id, names, context) {
-  const found = findElement(context.plan, id, ROW_KINDS);
+export function answersPlace({ element: id, room }, names, context) {
+  const found = seenFrom(context.plan, findElement(context.plan, id, ROW_KINDS), id, room);
   const { opening, face } = found;
   if (!opening || face) return { ...elementRow(found, context), bySide: [] };
   const seen = seenFromASide(opening);
@@ -45,9 +45,9 @@ const anchored = (operation, anchor) =>
 /** The answers are these already: no edit, and no step to undo. */
 const nothingToDo = ({ floorId }) => ({ type: 'batch', operations: [], floorId });
 
-export function setOperation({ element, values, anchor }, context) {
+export function setOperation({ element, values, anchor, room }, context) {
   const names = Object.keys(values);
-  const at = answersPlace(element, names, context);
+  const at = answersPlace({ element, room }, names, context);
   const { answers, issues } = checkedAnswers(at.node, values);
   const edited = Object.fromEntries(answers.map(({ entry, value }) => [entry.dataName, value]));
   // As the form would stand with these answers: one may show the field of the next.
@@ -74,7 +74,8 @@ export function setOperation({ element, values, anchor }, context) {
 }
 
 export function resetOperation({ element, field, anchor }, context) {
-  const at = answersPlace(element, [field], context);
+  // What differs by room follows nothing, whichever room it is.
+  const at = answersPlace({ element }, [], context);
   const { entry, issue } = namedField(at.node, field);
   if (issue) throw refuseAll([issue]);
   const follows = followsAnother(entry, at.path, context);

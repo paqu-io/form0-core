@@ -7,11 +7,12 @@ import { FLOOR_ANSWERS, planByCommands, twoRooms } from './helpers/plan-commands
 
 const codes = (answer) => answer.issues.map(({ code }) => code);
 const length = (wall, metres, more) => ({ command: 'set_length', wall, length: metres, ...more });
-const apart = (element, from, metres) => ({
+const apart = (element, from, metres, more) => ({
   command: 'set_distance',
   element,
   from,
   length: metres,
+  ...more,
 });
 
 /** `twoRooms`, with each room as [left, top, width, height] and a wall by its room and name. */
@@ -113,7 +114,7 @@ test('left and right are the room’s own, whichever way its corners were given'
     await run({ command: 'split_wall', wall: id, offset: 1.5 });
     const [{ places }] = (await plan()).cuts;
     assert.deepEqual([places[0].x, places[0].y], [start.x + toward * 1.5, start.y]);
-    assert.equal((await element(door.split(':')[1])).sides[0].offset, 0.5);
+    assert.equal((await element(door)).sides[0].offset, 0.5);
   }
 });
 
@@ -166,29 +167,31 @@ test('a wall that is a part of its side takes the whole side’s length, once th
 });
 
 test('a door goes to a distance from either end of its wall, as its room sees it', async () => {
-  const { run, plan, wallOfA, wallOfB } = await drawn();
-  const { id } = await run({ command: 'add_door', wall: wallOfA, offset: 0.3, width: 0.8 });
-  const own = id.split(':')[1];
+  const { run, plan, A, B, wallOfA, wallOfB } = await drawn();
+  const { id: door } = await run({ command: 'add_door', wall: wallOfA, offset: 0.3, width: 0.8 });
+  const fromA = { room: A };
   // From A's left end and from B's, along the 3 m wall.
   const offsets = async () => (await plan()).doors[0].sides.map(({ offset }) => offset);
-  assert.equal((await run(apart(id, 'left', 0.5))).status, 'applied');
+  assert.equal((await run(apart(door, 'left', 0.5, fromA))).status, 'applied');
   assert.deepEqual(await offsets(), [0.5, 1.7]);
-  await run(apart(id, 'right', 0.4));
+  await run(apart(door, 'right', 0.4, fromA));
   assert.deepEqual(await offsets(), [1.8, 0.4]);
-  await run(apart(`${wallOfB}:${own}`, 'right', 0.6));
+  await run(apart(door, 'right', 0.5, { room: B }));
+  assert.deepEqual(await offsets(), [0.5, 1.7]);
+  await run(apart(`${wallOfB}:${door}`, 'right', 0.6));
   assert.deepEqual(await offsets(), [0.6, 1.6]);
   // Against the end, and away from it again.
   for (const [distance, expected] of [
     [0, [2.2, 0]],
     [0.3, [1.9, 0.3]],
   ]) {
-    await run(apart(id, 'right', distance));
+    await run(apart(door, 'right', distance, fromA));
     assert.deepEqual(await offsets(), expected);
   }
-  assert.equal((await run(apart(id, 'right', 0.3))).status, 'unchanged');
-  const either = await run(apart(own, 'left', 0.5));
+  assert.equal((await run(apart(door, 'right', 0.3, fromA))).status, 'unchanged');
+  const either = await run(apart(door, 'left', 0.5));
   assert.deepEqual([either.status, codes(either)], ['refused', ['choose_side']]);
-  assert.equal(either.issues[0].ids.length, 2);
+  assert.deepEqual(either.issues[0].rooms.toSorted(), [A, B].toSorted());
 });
 
 test('on a wall that was split, a door is measured from the ends of its own part', async () => {
@@ -208,19 +211,18 @@ test('on a wall that was split, a door is measured from the ends of its own part
 });
 
 test('a window goes to a distance from a door, on the side of it where it stands', async () => {
-  const { run, plan, wall, A, wallOfA } = await drawn();
+  const { run, plan, wall, A, wallOfA, wallOfB } = await drawn();
   const door = (await run({ command: 'add_door', wall: wallOfA, offset: 1, width: 0.8 })).id;
   const window = (await run({ command: 'add_window', wall: wallOfA, offset: 2.2, width: 0.5 })).id;
-  const [doorOwn, windowOwn] = [door, window].map((id) => id.split(':')[1]);
   const offsets = async () => {
     const { doors, windows } = await plan();
-    const { sides } = doors.find(({ id }) => id === doorOwn);
+    const { sides } = doors.find(({ id }) => id === door);
     return [sides[0].offset, windows[0].sides[0].offset];
   };
   await run(apart(window, door, 0.1));
   assert.deepEqual(await offsets(), [1, 1.9]);
-  // The one named moves; ids of their own do, since the distance is the same from both rooms.
-  await run(apart(doorOwn, windowOwn, 0.3));
+  // The one named moves; no room has to be said, since the distance is the same from both.
+  await run(apart(door, `${wallOfB}:${window}`, 0.3));
   assert.deepEqual(await offsets(), [0.8, 1.9]);
   await run(apart(door, window, 0));
   assert.deepEqual(await offsets(), [1.1, 1.9]);
@@ -230,11 +232,11 @@ test('a window goes to a distance from a door, on the side of it where it stands
   const elsewhere = (await run({ command: 'add_door', wall: await wall(A, 'W1') })).id;
   const refusals = [
     [apart(door, elsewhere, 0.5), 'length_ends_apart'],
-    [apart(door, doorOwn, 0.5), 'wrong_element'],
+    [apart(door, `${wallOfA}:${door}`, 0.5), 'wrong_element'],
     [apart(door, wallOfA, 0.5), 'wrong_element'],
     [apart(wallOfA, 'left', 0.5), 'wrong_element'],
-    [apart(door, 'left', 2.8), 'opening_outside_wall'],
-    [apart(door, 'left', -1), 'invalid_argument'],
+    [apart(door, 'left', 2.8, { room: A }), 'opening_outside_wall'],
+    [apart(door, 'left', -1, { room: A }), 'invalid_argument'],
     [length(door, 1), 'wrong_element'],
     [length(wallOfA, 0), 'invalid_argument'],
     [length(wallOfA, 4, { keep: 'middle' }), 'invalid_argument'],

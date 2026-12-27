@@ -206,7 +206,7 @@ for (const [title, steps] of Object.entries(plans))
         line
       );
       if (words[1] === 'floor' && words[0] === 'add') floor = answer.id;
-      if (as) names.set(as, answer.id?.split(':').at(-1));
+      if (as) names.set(as, answer.id);
       assert.deepEqual(shape(editor, floor, names), recorded, line);
       compared++;
     }

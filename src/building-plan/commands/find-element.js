@@ -1,6 +1,6 @@
 import { refusalError, roomPart, openingPart, said, wallPart } from '../refusal-words.js';
 import { wallChildren } from '../wall-children.js';
-import { VIEW_KINDS, openingIdFrom, openingSides } from './plan-view.js';
+import { VIEW_KINDS, openingSides } from './plan-view.js';
 
 /**
  * The element an id names, in the plan's own terms. What is on a wall goes by its own id or by the
@@ -101,10 +101,27 @@ export function sidesOf({ floor, room, face, wall, opening }, differs = null) {
   if (differs == null || sides.length < 2) return sides;
   throw refusalError(
     'choose_side',
-    said('{field} depends on the room it is seen from: use the id one of the rooms sees.', {
-      field: differs,
-    }),
-    { ids: sides.map((side) => openingIdFrom(side.face.id, opening.id)) }
+    said('{field} depends on the room it is seen from: say which room.', { field: differs }),
+    { rooms: sides.map((side) => side.room.id) }
+  );
+}
+
+/**
+ * What is on a wall, as the room a command names sees it: the same as by its id from there. Both
+ * ids stay when the wall changes; `<wall>:<opening>` doesn't.
+ * @param {object} found `findElement`'s for `id`
+ * @param {string} [roomId]
+ */
+export function seenFrom(plan, found, id, roomId) {
+  if (roomId == null) return found;
+  const { room } = findElement(plan, roomId, ['room']);
+  const sides = found.opening ? sidesOf(found) : [];
+  const side = sides.find((entry) => entry.room.id === room.id);
+  if (side) return { ...found, ...side };
+  throw refusalError(
+    'wrong_room',
+    said('{element} is not on a wall of this room.', { element: partOf(found, id) }),
+    { subject: { type: found.kind, id }, rooms: sides.map((entry) => entry.room.id) }
   );
 }
 

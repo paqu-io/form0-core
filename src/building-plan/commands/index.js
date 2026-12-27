@@ -11,16 +11,11 @@ import { inspectPlan } from './inspect.js';
 import { withMetres } from './lengths.js';
 import { operationFor } from './operations.js';
 import { planChanges } from './plan-changes.js';
-import { openingIdFrom } from './plan-view.js';
 
 export { BUILDING_PLAN_COMMANDS };
 
-/** What the edit made; a door or window as the room it was added from sees it. */
-function madeBy(command, { created }) {
-  if (!created) return {};
-  const opening = ['door', 'window'].includes(created.type);
-  return { id: opening ? openingIdFrom(command.wall, created.id) : created.id };
-}
+/** What the edit made, by its own id, which stays whatever changes around it. */
+const madeBy = ({ created }) => (created ? { id: created.id } : {});
 
 const lastOf = ({ command, status, id, created, changed, removed, issues }) => ({
   command,
@@ -145,7 +140,7 @@ export function createBuildingPlanCommands({
     // An edit to where things already are: applied, for core, with no changes.
     if (result.changes?.length === 0) return answer(command, 'unchanged');
     return answer(command, 'applied', {
-      ...madeBy(command, result),
+      ...madeBy(result),
       ...planChanges(before, editor.getSnapshot(), t),
     });
   }

@@ -96,9 +96,9 @@ test('corners that make no room are refused, and so are none, or a rectangle too
 
 test('a room goes with its walls; the shared one and its door stay the neighbour’s', async () => {
   const { run, plan, editor, A, B, wallOfA, wallOfB } = await twoRooms();
-  const door = (await run({ command: 'add_door', wall: wallOfA })).id.split(':')[1];
+  const door = (await run({ command: 'add_door', wall: wallOfA })).id;
   const outer = (await plan()).walls.find((wall) => wall.room === A && !wall.sharedWith.length).id;
-  const window = (await run({ command: 'add_window', wall: outer })).id.split(':')[1];
+  const window = (await run({ command: 'add_window', wall: outer })).id;
   const before = [editor.getSnapshot(), answersIn(editor.getRecord())];
 
   const { status, removed, changed } = await run({ command: 'remove', element: A });
@@ -145,7 +145,7 @@ test('what is open in the form is not removed, nor what it is in', async () => {
   // The way to a row, as the form opens it: each step a list, and which of its rows.
   const drawn = await twoRooms({ scopeId: (floorId) => floorId && entry });
   const { run, editor, meta, floor, A, B, wallOfA, wallOfB } = drawn;
-  const door = (await run({ command: 'add_door', wall: wallOfA })).id.split(':')[1];
+  const door = (await run({ command: 'add_door', wall: wallOfA })).id;
   const open = (...steps) => {
     let row = editor.getRecord();
     const path = steps.map(([nodeKey, holds = () => true]) => {
@@ -186,9 +186,9 @@ test('inspect problems lists what to fix before saving: of the plan, a floor or 
   const problems = async (more = {}) =>
     (await run({ command: 'inspect', what: 'problems', ...more })).problems;
   assert.deepEqual(await problems(), []);
-  const door = (await run({ command: 'add_door', wall: wallOfA })).id.split(':')[1];
+  const door = (await run({ command: 'add_door', wall: wallOfA })).id;
   const outer = (await plan()).walls.find((wall) => wall.room === A && !wall.sharedWith.length).id;
-  const window = (await run({ command: 'add_window', wall: outer })).id.split(':')[1];
+  const window = (await run({ command: 'add_window', wall: outer })).id;
   const band = {
     floor_lintel_band: 'yes',
     floor_lintel_band_underside: 1.9,

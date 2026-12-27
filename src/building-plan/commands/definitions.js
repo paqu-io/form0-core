@@ -5,9 +5,9 @@
  *
  * Lengths are metres and y points down, as in the plan; one can also be given as a text with its
  * unit ("420 cm", "12 ft 6 in"), read by `lengths.js`. Elements go by the canvas's ids: a wall is
- * a wall as one room sees it, so a wall two rooms share has two ids. A door or window has an id for
- * each room that sees it, and one of its own (`id` in what `inspect` gives), taken where the side
- * it is seen from makes no difference.
+ * a wall as one room sees it, so a wall two rooms share has two ids. A door or window goes by its
+ * own id, with the `room` it is seen from where that makes a difference; the canvas's id for it,
+ * `<wall>:<opening>`, says both, but only until the wall changes.
  *
  * Argument types: `id` (`words` it may be instead), `length` (`min`, `above`), `point` ({ x, y }),
  * `rectangle` ({ x, y, width, height }), `corners` (three `point`s or more), `yesNo`, `text`,
@@ -26,6 +26,10 @@ const size = (name, description, more = {}) => ({
 const values = (description) => ({ name: 'values', type: 'values', description });
 const FLOOR = id('floor', 'The floor; not needed when the plan has only one.');
 const WALL = id('wall', 'The wall, as the room it is seen from sees it.', { required: true });
+const SEEN_FROM = id(
+  'room',
+  'For what is on a wall two rooms share: the room it is seen from. Its offset and the way it opens depend on it.'
+);
 const RECTANGLE = {
   name: 'rectangle',
   type: 'rectangle',
@@ -80,6 +84,10 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
       },
       FLOOR,
       id('element', 'The element to read.'),
+      id(
+        'room',
+        'With fields: the room a door or a window is seen from, on a wall two rooms share.'
+      ),
     ],
   },
   {
@@ -160,6 +168,7 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
       }),
       { ...values('Each answer by the name of its field, from inspect fields.'), required: true },
       ANCHOR,
+      SEEN_FROM,
     ],
   },
   {
@@ -204,6 +213,7 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
         { required: true, words: ['left', 'right'] }
       ),
       { name: 'length', type: 'length', min: 0, required: true, description: 'Between the two.' },
+      SEEN_FROM,
     ],
   },
   {

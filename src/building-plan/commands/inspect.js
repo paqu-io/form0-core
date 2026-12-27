@@ -70,8 +70,14 @@ function problemsView(plan, { floor, element }, speech) {
  * of the rest), `plan` (one floor with all its elements), `element`, `fields` (an element's, for
  * `set`), `problems` or `last` (the last command's answer, with every element it touched).
  */
-export function inspectPlan({ what, floor, element }, context, t) {
+export function inspectPlan({ what, floor, element, room }, context, t) {
   const { plan, last, speech } = context;
+  if (room != null && what !== 'fields')
+    throw refusalError(
+      'unknown_argument',
+      said('This command does not take {argument}.', { argument: 'room' }),
+      { argument: 'room' }
+    );
   if (what === 'last') return { last };
   if (what === 'problems') return { problems: problemsView(plan, { floor, element }, speech) };
   if (what === 'floors') return { floors: plan.floors.map(floorSummary) };
@@ -82,7 +88,7 @@ export function inspectPlan({ what, floor, element }, context, t) {
       { argument: 'element' }
     );
   if (what === 'fields')
-    return { fields: elementFields(answersPlace(element, [], context), context, t) };
+    return { fields: elementFields(answersPlace({ element, room }, [], context), context, t) };
   if (element != null) return { element: elementView(plan, element, t) };
   const shown = findFloor(plan, floor);
   const [name, view] = what === 'plan' ? ['plan', floorView] : ['outline', floorOutline];

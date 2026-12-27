@@ -1,7 +1,7 @@
 import { cleanLength as clean, distance, dot, subtract } from '../geometry.js';
 import { refusalError, said } from '../refusal-words.js';
 import { buildingPlanRoomSides } from '../room-sides.js';
-import { findElement, outsideWall, refuseElement, sidesOf } from './find-element.js';
+import { findElement, outsideWall, refuseElement, seenFrom, sidesOf } from './find-element.js';
 
 /**
  * `set_length` and `set_distance`: a length given instead of a move, as one typed on the canvas.
@@ -99,8 +99,8 @@ function fromOpening(found, id, from, plan, length) {
   throw refusalError('length_ends_apart', 'These two ends are not on one side of the room.');
 }
 
-export function setDistanceOperation({ element, from, length }, { plan }) {
-  const found = findElement(plan, element, ['door', 'window']);
+export function setDistanceOperation({ element, from, length, room }, { plan }) {
+  const found = seenFrom(plan, findElement(plan, element, ['door', 'window']), element, room);
   return ['left', 'right'].includes(from)
     ? fromWallEnd(found, from, length)
     : fromOpening(found, element, from, plan, length);

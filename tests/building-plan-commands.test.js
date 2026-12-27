@@ -62,9 +62,9 @@ test('ids and places are the canvas’s, and a door’s offset is its row’s in
   }
   assert.deepEqual(ids(shown.doors[0].sides), ids(canvas.doors));
   assert.deepEqual(ids(shown.windows[0].sides), ids(canvas.windows));
-  // The answer's id is the door as the room it was added from sees it.
-  assert.equal(door.id, canvas.doors.find(({ wallId }) => wallId === wallOfA).id);
-  assert.equal(window.id, canvas.windows.find(({ wallId }) => wallId === wallOfB).id);
+  // The answer's id is the door's own, which the canvas has after the wall's.
+  assert.deepEqual([door.id, window.id], [shown.doors[0].id, shown.windows[0].id]);
+  assert.equal(`${wallOfA}:${door.id}`, canvas.doors.find(({ wallId }) => wallId === wallOfA).id);
 
   // The offset is the one the form shows on that room's row; each room counts from its own left.
   const field = meta.repeatablesByNodeKey.face_doors.fieldsByOriginalDataName.door_offset.dataName;
@@ -116,10 +116,11 @@ test('inspect reads the floors, one floor, and one element with what is on it', 
     [wall.kind, wall.room, wall.sharedWith, wall.length, wall.thickness, wall.height],
     ['wall', A, [B], 3, 0.2, 3]
   );
-  assert.equal(wall.doors[0].sides[0].id, door);
-  // By its own id too.
-  const own = door.split(':')[1];
-  assert.equal((await run({ command: 'inspect', element: own })).element.kind, 'door');
+  assert.equal(wall.doors[0].id, door);
+  // By the id a room sees it by too.
+  const [{ id: seen }] = wall.doors[0].sides;
+  for (const element of [door, seen])
+    assert.equal((await run({ command: 'inspect', element })).element.id, door);
 
   await run({ command: 'add_floor', values: { floor_name: { other: 'Cellar' } } });
   const which = await run({ command: 'inspect' });
@@ -189,7 +190,7 @@ test('an edit that would cut a door asks first; until then nothing is done', asy
   const again = (await run(move)).question.id;
   const done = await run({ command: 'answer', question: again, choice: 'remove-openings' });
   assert.equal(done.status, 'applied');
-  assert.deepEqual(done.removed, [{ kind: 'door', id: door.split(':')[1], name: 'Door 1' }]);
+  assert.deepEqual(done.removed, [{ kind: 'door', id: door, name: 'Door 1' }]);
   // One edit, undone as one.
   const undone = await run({ command: 'undo' });
   assert.deepEqual(kinds(undone.created), ['door']);

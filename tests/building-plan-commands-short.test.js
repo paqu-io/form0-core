@@ -58,7 +58,7 @@ test('a change gives its values, before and after; a shape is only named', async
   await run({ command: 'undo' });
   // A door's place is a distance in each room.
   const door = (await run({ command: 'add_door', wall: wallOfA, offset: 0.3, width: 0.8 })).id;
-  const moved = await run(set(door, { door_offset: 0.5 }));
+  const moved = await run(set(`${wallOfA}:${door}`, { door_offset: 0.5 }));
   assert.deepEqual(moved.changed[0].what, [
     { field: 'offset', wall: wallOfA, from: 0.3, to: 0.5 },
     { field: 'offset', wall: wallOfB, from: 1.9, to: 1.7 },
