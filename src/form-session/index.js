@@ -12,7 +12,8 @@ export {
   normalizeEventOptions,
 } from './event-session.js';
 export { createRecordBackend, hasRecordCollections } from './record-coordinator.js';
-export { createRecordEditor, failed } from './record-editor.js';
+export { failed } from './failed.js';
+export { createRecordEditor } from './record-editor.js';
 export { restoreRecord } from './restore-record.js';
 export { serializeRecord } from './serialize-record.js';
 export { answered } from './whole-plan.js';
