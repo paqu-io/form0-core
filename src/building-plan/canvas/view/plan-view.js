@@ -23,6 +23,7 @@ import { NAMES_METHODS } from './names.js';
 import { OPENING_GESTURES_METHODS } from './opening-gestures.js';
 import { OPENING_EDITS_METHODS } from './opening-edits.js';
 import { OPENINGS_METHODS } from './openings.js';
+import { PANEL_METHODS } from './panel.js';
 import { RENDER_METHODS } from './render.js';
 import { REPORTS_METHODS } from './reports.js';
 import { ROOM_GESTURES_METHODS } from './room-gestures.js';
@@ -56,6 +57,10 @@ export class PlanView {
    * @param {boolean} [options.readOnly] nothing is edited, whatever is open
    * @param {boolean} [options.lockedSelection] a click selects even when read only
    * @param {boolean} [options.windowSwing] windows show how they open, and their buttons
+   * @param {boolean} [options.onePanel] the frontend shows the tools and what is selected in one
+   *   place (a phone's panel): a floor's rooms are selected only by a tap, and a drawing tool gives
+   *   way to Select once it drew
+   * @param {number} [options.lengthScale] how much larger than on a web page the lengths are drawn
    */
   constructor({
     controller,
@@ -64,6 +69,8 @@ export class PlanView {
     readOnly = false,
     lockedSelection = false,
     windowSwing = false,
+    onePanel = false,
+    lengthScale = 1,
   }) {
     // A refused edit (1e): its messages, the one shown, and where the gesture would have put the
     // element (the ghost of the running gesture, and the one kept with the messages).
@@ -82,6 +89,8 @@ export class PlanView {
     this.readOnly = readOnly;
     this.lockedSelection = lockedSelection;
     this.windowSwing = windowSwing;
+    this.onePanel = onePanel;
+    this.lengthScale = lengthScale;
 
     this.mode = MODE_SELECT;
     // An element marked from outside (a view-only entry, a hovered list row): { collection, id }.
@@ -91,6 +100,8 @@ export class PlanView {
     this.levels = null;
     // The view fits the plan once it has rooms and a size (on open, after a floor switch).
     this.fitPending = true;
+    // How much of its bottom is covered, in screen pixels (`covered.js`).
+    this.covered = 0;
     this.rooms = [];
     this.walls = [];
     this.doors = [];
@@ -264,6 +275,7 @@ Object.assign(
   OPENING_GESTURES_METHODS,
   OPENING_EDITS_METHODS,
   OPENINGS_METHODS,
+  PANEL_METHODS,
   RENDER_METHODS,
   REPORTS_METHODS,
   ROOM_GESTURES_METHODS,

@@ -1,5 +1,5 @@
 import { PILL_HEIGHT } from './dimension-layout.js';
-import { drawPill, formatLength, pillWidth } from './dimensions.js';
+import { drawPill, formatLength, pillWidth, typedOnPill } from './dimensions.js';
 import { arcRadius, formatAngle, slopePillSpots } from '../slope-lengths.js';
 
 /**
@@ -20,9 +20,10 @@ const SQUARE = 8;
  * @param {CanvasRenderingContext2D} ctx
  * @param {NonNullable<ReturnType<typeof import('../slope-lengths.js').slopeLengths>>} slope
  * @param {{ theme: Readonly<Record<string, string>>, pixel: number, presentation: object,
- *   hot: string | null, editing: string | null, changing: (dimension: object) => boolean,
+ *   hot: string | null, editing: string | null, typed?: string | null, changing: (dimension: object) => boolean,
  *   avoid?: Array<object> }} style `hot`: the key under the pointer (`length:<key>`);
- *   `editing`: the key being typed; `avoid`: the pills drawn already, its own kept clear
+ *   `editing`: the key being typed; `typed`: what is typed for it, where its field stands elsewhere
+ *   (as in `drawDimensions`); `avoid`: the pills drawn already, its own kept clear
  *   of them
  * @returns {Array<{ centre: object, angle: number, width: number, height: number,
  *   dimension: object }>} the pills, for `lengthPills`
@@ -37,12 +38,14 @@ export function drawSlopeTriangle(ctx, slope, style) {
         : formatLength(dimension.value, presentation),
     ])
   );
-  const widths = Object.fromEntries(
-    Object.entries(texts).map(([measure, text]) => [measure, pillWidth(ctx, text)])
-  );
   const typed = slope.dimensions.find(
     (dimension) => dimension.key && dimension.key === editing
   )?.measure;
+  const written = typed && typeof style.typed === 'string' ? style.typed : null;
+  if (written !== null) texts[typed] = typedOnPill(written);
+  const widths = Object.fromEntries(
+    Object.entries(texts).map(([measure, text]) => [measure, pillWidth(ctx, text)])
+  );
   const accent = (measure) =>
     typed === measure ||
     changing(slope.dimensions.find((dimension) => dimension.measure === measure));
@@ -103,6 +106,7 @@ export function drawSlopeTriangle(ctx, slope, style) {
       changing: accent(measure) && typed !== measure,
       hot: Boolean(dimension.key) && hot === `length:${dimension.key}`,
       editing: typed === measure,
+      typed: typed === measure ? written : null,
       dashed: true,
     };
     drawPill(ctx, line, spots[measure], { theme, pixel });

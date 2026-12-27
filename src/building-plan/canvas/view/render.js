@@ -4,16 +4,24 @@
 import { drawFloorBelow } from '../draw/floor-below.js';
 import { drawGrid as drawPlanGrid } from '../draw/grid.js';
 import { drawGuides } from '../draw/guides.js';
-import { drawHandle } from '../draw/handles.js';
+import { drawHandle, drawHeading } from '../draw/handles.js';
 import { drawInsertionMark } from '../draw/insertion-mark.js';
 import { drawPlasterBands, plasterBands } from '../draw/plaster-bands.js';
 import { scopeLevels } from '../draw/scope-levels.js';
+import { followTyped } from '../covered.js';
 import { reportOpeningFlips } from '../opening-flips.js';
 import { planText } from '../plan-text.js';
 import { drawQuestion } from '../question-mode.js';
 import { MODE_DRAW_ROOM } from './modes.js';
 
 export const RENDER_METHODS = {
+  /** Where what is drawn by typing starts, and which way it goes: a finger doesn't hover there. */
+  drawTypedStart({ corner, start, toward }) {
+    const style = { theme: this.planTheme, pixel: this.px(1) };
+    if (corner) drawHandle(this.ctx, corner, style);
+    else drawHeading(this.ctx, start, toward, style);
+  },
+
   render() {
     if (!this.ctx) return;
     // A move draws once, when all it changes is known (`flushPointerMove`).
@@ -23,6 +31,7 @@ export const RENDER_METHODS = {
     }
     this.updateStatusLine();
     this.reportSelection();
+    this.reportPanel();
 
     const ctx = this.ctx;
     const { width, height } = this.canvas;
@@ -77,7 +86,11 @@ export const RENDER_METHODS = {
     const draftRoom = this.draftRoomRect();
     const lengths = this.planLengths(draftRoom);
     this.nameReach = lengths.reach
-      ? { roomId: lengths.roomId, pixels: lengths.reach, side: lengths.side || null }
+      ? {
+          roomId: lengths.roomId,
+          pixels: lengths.reach * (this.lengthScale || 1),
+          side: lengths.side || null,
+        }
       : null;
 
     this.drawPhysicalWalls();
@@ -109,12 +122,15 @@ export const RENDER_METHODS = {
     if (draftRoom) this.drawDraftRoom(draftRoom);
     else if (this.draftStart && this.mode === MODE_DRAW_ROOM)
       drawHandle(this.ctx, this.draftStart, { theme: this.planTheme, pixel: this.px(1) });
+    if (this.onePanel && this.drawEdit) this.drawTypedStart(this.drawEdit);
     this.drawLengths(lengths);
 
     this.drawFindings();
     // A plan question open: what it names, not the gesture's refused ghost (G34).
     if (!this.questionView) this.drawRefusal();
     drawQuestion(this);
+    // What is typed next may be elsewhere: the view goes there (one panel, a phone's).
+    followTyped(this);
 
     // Reset transform for any subsequent operations
     ctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -154,6 +154,8 @@ export { MESSAGEBOX } from './builtins/event/ui/messagebox.js';
 export { createUIRequestRegistry } from './utilities/ui-requests.js';
 
 export { settleBuildingPlanQuestions } from './building-plan/questions.js';
+export { ownsBuildingPlanHistory } from './building-plan/history-owner.js';
+export { buildingPlanEntryElement } from './building-plan/entry-element.js';
 export { buildingPlanIssueFocus } from './building-plan/issue-focus.js';
 export { getBuildingPlanProblems } from './building-plan/plan-problems.js';
 export {

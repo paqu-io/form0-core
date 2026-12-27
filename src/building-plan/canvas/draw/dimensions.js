@@ -54,10 +54,12 @@ export function formatLength(metres, presentation, options = {}) {
  * or, when it doesn't fit there, past an end or stepped out (S11, `dimension-layout.js`).
  * @param {CanvasRenderingContext2D} ctx
  * @param {Array<{ from: Point, to: Point, normal: Point, text: string, changing?: boolean,
- *   offset?: number, hot?: boolean, editing?: boolean }>} dimensions `normal`: the unit vector
+ *   offset?: number, hot?: boolean, editing?: boolean, typed?: string | null }>} dimensions
+ *   `normal`: the unit vector
  *   the line stands off along; `offset` in screen pixels; `hot`: a length you can type under the
  *   pointer, ringed (step 4, T2); `editing`: the length being typed, its line in the accent and
- *   no pill (its field stands there); `readOnly`: one that can't be typed on a canvas that types
+ *   no pill (its field stands there); `typed`: what is typed for it, where its field stands
+ *   elsewhere: on its pill, ringed; `readOnly`: one that can't be typed on a canvas that types
  *   lengths, drawn without its pill, its value muted in a gap of its line (4d-4); `faded`: one
  *   behind a diagonal's run, rise and angle while they show (D11), line, pill and value at about
  *   30%, unless it changes
@@ -86,10 +88,14 @@ export function drawDimensions(ctx, dimensions, { theme, pixel, isInside = null 
   }));
 }
 
+/** What is typed as a pill shows it, a mark while there is nothing. */
+export const typedOnPill = (text) => text.trim() || '…';
+
 // A length's line, standing off what it measures, and its pill's angle (upright).
 function lineOf(dimension, pixel) {
   const { from, to, normal: n, text, changing = false, offset = DIMENSION_OFFSET } = dimension;
   const { hot = false, editing = false, readOnly = false, faded = false } = dimension;
+  const typed = editing ? (dimension.typed ?? null) : null;
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   if (!length) return null;
   const u = { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
@@ -107,10 +113,11 @@ function lineOf(dimension, pixel) {
     b: shift(to, offset),
     offset,
     angle,
-    text,
+    text: typed === null ? text : typedOnPill(typed),
     changing: changing || editing,
     hot,
     editing,
+    typed,
     readOnly: readOnly && !changing && !editing,
     faded: faded && !changing && !editing,
   };
@@ -183,13 +190,15 @@ export function pillWidth(ctx, text) {
  * run, rise and angle (D11) are drawn with it, their border dashed.
  * @param {CanvasRenderingContext2D} ctx
  * @param {{ text: string, angle: number, width: number, changing?: boolean, hot?: boolean,
- *   editing?: boolean, readOnly?: boolean, dashed?: boolean }} line
+ *   editing?: boolean, typed?: string | null, readOnly?: boolean, dashed?: boolean }} line
  * @param {Point} centre
  * @param {{ theme: Readonly<Record<string, string>>, pixel: number }} style
  */
 export function drawPill(ctx, line, centre, { theme, pixel }) {
-  const { text, changing, angle, width, hot, editing, readOnly, dashed = false } = line;
-  if (editing) return;
+  const { text, angle, width, editing, readOnly, dashed = false } = line;
+  const typed = editing && typeof line.typed === 'string';
+  if (editing && !typed) return;
+  const [changing, hot] = [line.changing || typed, line.hot || typed];
   // Faded behind a diagonal's run, rise and angle (D11).
   const alpha = line.faded ? FADED : 1;
   if (readOnly) {

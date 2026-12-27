@@ -357,6 +357,10 @@ export class BuildingPlanCanvasController {
   getActiveFloor() {
     return this.floors[this.activeFloorIndex] || null;
   }
+  /** The floor shown as core's model has it, its last edit applied (read only), or null. */
+  getActiveFloorModel() {
+    return this.semanticSnapshot?.floors.find((floor) => floor.id === this.floorId) || null;
+  }
   dispose() {
     this.disposed = true;
     this.session?.cancelUIRequests();

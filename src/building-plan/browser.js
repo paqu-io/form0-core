@@ -46,6 +46,8 @@ export {
 } from './transactions.js';
 
 export { settleBuildingPlanQuestions } from './questions.js';
+export { ownsBuildingPlanHistory } from './history-owner.js';
+export { buildingPlanEntryElement } from './entry-element.js';
 export { buildingPlanIssueFocus } from './issue-focus.js';
 export { getBuildingPlanProblems } from './plan-problems.js';
 export { buildingPlanIssueMessages, groupBuildingPlanIssues } from './issue-messages.js';

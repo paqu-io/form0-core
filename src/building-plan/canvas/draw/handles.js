@@ -17,6 +17,8 @@ export const PIN_BADGE_RADIUS = 8;
 
 const CAPSULE_LENGTH = 20;
 const CAPSULE_WIDTH = 8;
+// The arrow from a typed wall's first end.
+const HEADING_LENGTH = 44;
 // The tint a grip takes under the pointer (the handles fill with the accent instead).
 const GRIP_HOT_ALPHA = 0.16;
 // Lucide's "pin", on its 24-unit grid.
@@ -46,6 +48,35 @@ export function drawHandle(ctx, point, { theme, pixel, hot = false }) {
   ctx.lineWidth = 2 * pixel;
   ctx.stroke();
   ctx.restore();
+}
+
+/**
+ * The first end of a wall or beam whose length is typed, and an arrow the way it goes: for a
+ * frontend where no pointer shows it.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Point} start
+ * @param {Point} toward any point on its way
+ * @param {HandleStyle} style
+ */
+export function drawHeading(ctx, start, toward, { theme, pixel }) {
+  const length = Math.hypot(toward.x - start.x, toward.y - start.y) || 1;
+  const way = { x: (toward.x - start.x) / length, y: (toward.y - start.y) / length };
+  const at = (along, aside) => [
+    start.x + (way.x * along - way.y * aside) * pixel,
+    start.y + (way.y * along + way.x * aside) * pixel,
+  ];
+  ctx.save();
+  ctx.strokeStyle = theme.accent;
+  ctx.lineWidth = 2 * pixel;
+  ctx.beginPath();
+  ctx.moveTo(...at(0, 0));
+  ctx.lineTo(...at(HEADING_LENGTH, 0));
+  ctx.moveTo(...at(HEADING_LENGTH - 7, -6));
+  ctx.lineTo(...at(HEADING_LENGTH, 0));
+  ctx.lineTo(...at(HEADING_LENGTH - 7, 6));
+  ctx.stroke();
+  ctx.restore();
+  drawHandle(ctx, start, { theme, pixel });
 }
 
 /**

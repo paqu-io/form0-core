@@ -219,7 +219,7 @@ export const BEAM_GESTURES_METHODS = {
           width: DEFAULT_BEAM_WIDTH_M,
           height: DEFAULT_BEAM_HEIGHT_M,
         });
-        if (created) this.selection = { collection: 'beams', id: created.id };
+        if (created) this.selectDrawn('beams', created.id);
       }
     }
     this.beamDraft = null;

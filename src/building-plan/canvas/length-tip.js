@@ -1,4 +1,4 @@
-import { canTypeLengths, readOnlyPillAt } from './length-pills.js';
+import { canTypeLengths, lengthPixel, readOnlyPillAt } from './length-pills.js';
 import { planText } from './plan-text.js';
 
 /**
@@ -22,7 +22,7 @@ const tipId = (pill) => pill.dimension.id || `${pill.centre.x},${pill.centre.y}`
 export function updateLengthTip(canvas, point) {
   const pill =
     point && canTypeLengths(canvas)
-      ? readOnlyPillAt(canvas.lengthPills, point, canvas.px(1))
+      ? readOnlyPillAt(canvas.lengthPills, point, lengthPixel(canvas))
       : null;
   const id = pill ? tipId(pill) : null;
   if (id === (canvas.lengthTip ?? null)) return;

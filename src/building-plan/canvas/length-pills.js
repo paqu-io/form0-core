@@ -18,6 +18,13 @@ const gap = (p, q) => Math.hypot(q.x - p.x, q.y - p.y);
 const HIT_PAD = 3;
 
 /**
+ * One screen pixel in canvas units for the lengths: larger where a frontend draws them larger, as a
+ * phone does (`lengthScale`). Their lines, pills, ends and hit distances all count in it.
+ * @param {{ px: (value: number) => number, lengthScale?: number }} canvas
+ */
+export const lengthPixel = (canvas) => canvas.px(canvas.lengthScale || 1);
+
+/**
  * Whether lengths can be typed on a canvas with the Select tool (T2): a room or element entry's
  * canvas that edits (not the plan page, a Floor canvas or a view-only one), core's controller.
  * Its lengths that can't be typed are drawn as such, whatever the tool (4d-4).

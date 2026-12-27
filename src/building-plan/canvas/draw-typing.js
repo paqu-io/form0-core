@@ -4,6 +4,7 @@ import { DIMENSION_OFFSET } from './draw/dimensions.js';
 import { LineDrawEdit } from './line-draw-edit.js';
 import { RoomDrawEdit } from './room-draw-edit.js';
 import { LENGTH_PREVIEW_DELAY } from './length-typing.js';
+import { toolDone } from './tool-done.js';
 
 /**
  * Drawing by typing (step 4, 4g, T14, TD1 to TD9). A drag draws as before; a click places the first
@@ -112,6 +113,15 @@ export function swapDraw(canvas) {
   refresh(canvas);
 }
 
+/** A quarter turn of the wall or beam being typed, where no pointer gives its direction. */
+export function turnDraw(canvas) {
+  const edit = canvas.drawEdit;
+  if (!edit?.turn) return;
+  previewTyped(canvas, { draw: false });
+  edit.turn();
+  refresh(canvas);
+}
+
 /**
  * Enter (TD5): draws what is shown, one undo step, and selects it; a room's length that has
  * nothing to draw yet takes the field instead; refused or not a length, it stays.
@@ -127,8 +137,10 @@ export async function applyDraw(canvas) {
   const created = await edit.apply();
   if (canvas.drawEdit !== edit) return;
   if (!created) return refresh(canvas);
-  select(canvas, edit.kind, created);
+  // The created element selected, as its drag selects it.
+  if (created.id) canvas.selection = { collection: `${edit.kind}s`, id: created.id };
   endDraw(canvas);
+  toolDone(canvas);
   canvas.updateCursor?.();
 }
 
@@ -165,12 +177,6 @@ function begin(canvas, edit) {
   clearTimeout(canvas.drawPreviewTimer);
   canvas.drawEdit = edit;
   refresh(canvas);
-}
-
-// The created element selected, as its drag selects it.
-function select(canvas, kind, created) {
-  if (!created?.id) return;
-  canvas.selection = { collection: `${kind}s`, id: created.id };
 }
 
 function previewTyped(canvas, { draw = true } = {}) {

@@ -61,7 +61,7 @@ export const SNAPSHOT_METHODS = {
         this.wallDragState = null;
         this.openingDragState = null;
       } else if (this.selection) this.selection = firstShown(this, trail);
-      else if (!this.questionView) this.selection = primaryRoom(this);
+      else if (!this.questionView && !this.showsTools()) this.selection = primaryRoom(this);
 
       this.applyHighlight();
       if (this.fitPending && this.fit({ render: false })) this.fitPending = false;
@@ -69,6 +69,11 @@ export const SNAPSHOT_METHODS = {
       this.updateCursor();
       this.render();
     });
+  },
+
+  /** Whether nothing selected is a state to stay in: one panel, showing a floor's tools. */
+  showsTools() {
+    return this.onePanel && !this.controller?.scope?.roomId;
   },
 
   /** Tells the floors to choose from (`reports.js`). */

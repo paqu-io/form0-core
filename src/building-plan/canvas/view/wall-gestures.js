@@ -233,7 +233,7 @@ export const WALL_GESTURES_METHODS = {
       if (distance(this.wallDraft.start, endPoint) > 3) {
         const wallPoints = roundPoints([this.wallDraft.start, endPoint]);
         const created = await this.controller?.createWall(room.id, wallPoints);
-        if (created) this.selection = { collection: 'walls', id: created.id };
+        if (created) this.selectDrawn('walls', created.id);
       }
     }
     this.wallDraft = null;

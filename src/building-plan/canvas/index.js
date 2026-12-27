@@ -10,7 +10,8 @@
  * ```
  *
  * **The view.** `new PlanView({ controller, presentation, labelSettings, readOnly, lockedSelection,
- * windowSwing })`, extended with its screen (below), then `start()`; `destroy()` when it closes.
+ * windowSwing, onePanel, lengthScale })`, extended with its screen (below), then `start()`;
+ * `destroy()` when it closes. `lengthScale`: how much larger than on a web page the lengths are.
  *
  * **The record.** `controller` is a `BuildingPlanCanvasController`, between the view and whatever
  * keeps the record. That can be `createBuildingPlanEditor({ meta, record })`, with its undo and the
@@ -48,6 +49,18 @@
  * **How it looks.** `setTheme(theme)` (`DEFAULT_PLAN_THEME`), `setLayers(layers)`,
  * `setPresentation(presentation)`, `setLabelSettings(settings)`, `setOptions(options)`.
  *
+ * **One panel, as on a phone.** With `onePanel: true` the tools and what is selected share one place:
+ * a floor's room is selected only by a tap, and a drawing tool gives way to what it drew.
+ * The report `panel` is what to say and offer there; `runAction(id)` does one of its actions, or
+ * answers false for the frontend's own: 'open' (a room), 'details' (the fields) and 'remove'.
+ * `stepBack()` is its × and a phone's back button, false when there is nothing to put away. When
+ * `lengthField` tells of a field that isn't shown over its length, `typedLength()` is what surrounds
+ * it, `{ title, was, unit, apply, swap, next }`: the texts of its buttons, which are `applyTyped()`,
+ * `swapTyped()` and `lengthFieldKey('Tab')`; what is typed shows on the length's own pill too.
+ * `cover(bottom)`: a sheet or a keyboard covers that many screen pixels of the plan; what is
+ * selected stays in sight above it, and what is typed is looked at closely there, the next length
+ * too.
+ *
  * **What it is told.** `showIssues(issues)`: what the controller's `reportIssues` gives, or an undo
  * refused; `showHint(key, params)`: a hint in the status line, until the next press. While a plan
  * question is asked: `openQuestion()`, `frameQuestion(inset)` (its card's height), `closeQuestion()`,
@@ -62,8 +75,10 @@
  *
  * **Fingers.** Give each finger as a pointer of its own, with `pointerType: 'touch'` and its own
  * `pointerId`; the plan does the rest. A tap selects what is under the finger, or the nearest
- * element a fingertip around; a drag moves what is already selected, or draws with a drawing tool,
- * and any other drag moves the view; two fingers move and zoom it.
+ * element a fingertip around, and two taps open its row; a drag moves what is already selected, or
+ * draws with a drawing tool, and any other drag moves the view; two fingers move and zoom it. While
+ * a length is typed a drag moves the view too, unless it starts on a split's mark or on an end of
+ * what is drawn.
  *
  * **Its screen.** What a frontend's class gives:
  * - `ctx`, a 2D context, and `canvas`, what it draws on, with the bitmap's `width` and `height`;

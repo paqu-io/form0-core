@@ -5,6 +5,7 @@ import {
   canTypeLengths,
   lengthBaseline,
   lengthLineEnds,
+  lengthPixel,
   nextTypeablePill,
   slopeSiblingAt,
   typeablePillAt,
@@ -51,13 +52,18 @@ export function pillValue(dimension, { gridSize, presentation }) {
 export function lengthHover(canvas, point) {
   if (canvas.lengthEdit) {
     const marks = lengthEditMarks(canvas);
-    if (marks?.swappable && onLengthArrow(marks, point, canvas.px(1)))
+    if (marks?.swappable && onLengthArrow(marks, point, lengthPixel(canvas)))
       return { type: 'length-end', key: 'length-end' };
-    const sibling = slopeSiblingAt(canvas.lengthPills, point, canvas.px(1), canvas.lengthEdit.key);
+    const sibling = slopeSiblingAt(
+      canvas.lengthPills,
+      point,
+      lengthPixel(canvas),
+      canvas.lengthEdit.key
+    );
     return sibling ? { type: 'length', key: `length:${sibling.dimension.key}` } : null;
   }
   if (!canTypeLengths(canvas)) return null;
-  const pill = typeablePillAt(canvas.lengthPills, point, canvas.px(1));
+  const pill = typeablePillAt(canvas.lengthPills, point, lengthPixel(canvas));
   return pill ? { type: 'length', key: `length:${pill.dimension.key}` } : null;
 }
 
@@ -71,20 +77,20 @@ export function lengthPress(canvas, point) {
   const edit = canvas.lengthEdit;
   if (edit) {
     const marks = lengthEditMarks(canvas);
-    if (marks?.swappable && onLengthArrow(marks, point, canvas.px(1))) {
+    if (marks?.swappable && onLengthArrow(marks, point, lengthPixel(canvas))) {
       swapLengthEnd(canvas);
       return true;
     }
     // Its own pill and its kept end's square are the edit's: nothing changes.
-    if (marks && onLengthSquare(marks, point, canvas.px(1))) return true;
-    const pill = typeablePillAt(canvas.lengthPills, point, canvas.px(1));
+    if (marks && onLengthSquare(marks, point, lengthPixel(canvas))) return true;
+    const pill = typeablePillAt(canvas.lengthPills, point, lengthPixel(canvas));
     if (pill?.dimension.key === edit.key) return true;
     // Anywhere else applies what was typed (another length's pill opens next).
     commitLengthEdit(canvas, pill?.dimension.key ?? null);
     return true;
   }
   if (!canTypeLengths(canvas)) return false;
-  const pill = typeablePillAt(canvas.lengthPills, point, canvas.px(1));
+  const pill = typeablePillAt(canvas.lengthPills, point, lengthPixel(canvas));
   if (!pill) return false;
   startLengthEdit(canvas, pill);
   return true;
@@ -205,7 +211,8 @@ export function swapLengthEnd(canvas) {
  */
 export function afterLengthsDrawn(canvas) {
   const marks = lengthEditMarks(canvas);
-  if (marks) drawLengthEnds(canvas.ctx, marks, { theme: canvas.planTheme, pixel: canvas.px(1) });
+  if (marks)
+    drawLengthEnds(canvas.ctx, marks, { theme: canvas.planTheme, pixel: lengthPixel(canvas) });
   if (canvas.lengthEdit) reportLengthEdit(canvas);
   const pending = canvas.pendingLengthStep;
   if (!pending || canvas.lengthEdit) return;
@@ -229,7 +236,7 @@ export function lengthEditMarks(canvas) {
   if (!edit) return null;
   const pill = (canvas.lengthPills || []).find((entry) => entry.dimension.key === edit.key);
   if (!pill) return null;
-  const ends = lengthLineEnds(pill.dimension, canvas.px(1));
+  const ends = lengthLineEnds(pill.dimension, lengthPixel(canvas));
   const keptFrom = edit.keep === 'from';
   return {
     kept: keptFrom ? ends.from : ends.to,

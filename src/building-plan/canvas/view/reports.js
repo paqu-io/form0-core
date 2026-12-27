@@ -17,6 +17,13 @@ export const PLAN_REPORTS = Object.freeze({
    * and `beamId`.
    */
   selection: null,
+  /**
+   * With one panel for everything (`onePanel`), what it says and offers, null until then: `{ title,
+   * facts, hint, actions, closes }`, the name of what is selected or open, its measures, what a
+   * finger does now or null, `[{ id, label, on, disabled }]` for `runAction`, and whether there is
+   * something to put away (`stepBack`).
+   */
+  panel: null,
   /** The tool on (`setTool`). */
   tool: 'select',
   /** The zoom, 1 being 100%. */

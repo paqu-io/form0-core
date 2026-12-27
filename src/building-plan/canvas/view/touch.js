@@ -2,20 +2,30 @@
  * Fingers on the plan. A finger hides what it points at and never stays still, so it doesn't press
  * as a mouse does (decided 2026-12-26):
  * - a tap takes what is under it, else the nearest element a finger's width around
- *   (`touch-picks.js`);
+ *   (`touch-picks.js`); a second one at once opens it, as a double-click does;
  * - a drag moves only what is already selected, by a handle or its body, or draws with a drawing
  *   tool; any other drag moves the view;
- * - two fingers move and zoom the view. One more finger on a drag of the plan changes nothing.
+ * - two fingers move and zoom the view, also when the first one had just started a drag of the plan:
+ *   fingers seldom land together. One more finger later in that drag changes nothing;
+ * - while a length is typed a drag moves the view too, but for one from a split's mark or an end of
+ *   what is drawn, which moves that.
  *
  * Nothing changes until a finger lifts or has moved `TOUCH_SLOP`: only then is it known which.
- * `this.touch` holds the fingers down, `{ fingers, first, does, shift }`: `does` is 'wait' until
+ * `this.touch` holds the fingers down, `{ fingers, first, since, does, shift }`: `does` is 'wait' until
  * then, 'drag' for the plan, 'view' for the view, 'nothing' for fingers left after a drag.
  */
 import { lockedPress } from '../canvas-selection.js';
 import { lengthPress } from '../length-typing.js';
 import { selectedId, selectedRoom, shownEntry } from '../selected.js';
 import { stopViewMotion } from '../view-motion.js';
-import { aimAtWall, grabUnderFinger, tapUnderFinger } from './touch-picks.js';
+import {
+  aimAtLength,
+  aimAtWall,
+  besideWall,
+  grabsTyped,
+  grabUnderFinger,
+  tapUnderFinger,
+} from './touch-picks.js';
 import {
   DRAW_TYPED_MODES,
   getCapabilities,
@@ -23,11 +33,17 @@ import {
   MODE_DRAW_WINDOW,
   MODE_SELECT,
 } from './modes.js';
-import { BUILDING_PLAN_ZOOM_LIMITS } from '../../interaction.js';
 import { clamp } from './shapes.js';
 
 /** Within this many screen pixels of its press a finger taps, past them it drags. */
 export const TOUCH_SLOP = 8;
+
+// A second finger this soon after the first, in milliseconds, means both for the view.
+const TOGETHER_MS = 250;
+// The furthest fingers zoom in: a phone's screen is then about 70 cm of the plan.
+const FINGERS_MAX_ZOOM = 6;
+// Two taps this close, in milliseconds and screen pixels, are one double tap.
+const DOUBLE_TAP = { time: 300, reach: 24 };
 
 // The tools that act on a wall: a finger beside one means it.
 const CUT_MODES = ['split', 'rejoin'];
@@ -50,12 +66,18 @@ export const TOUCH_METHODS = {
       stopViewMotion(this);
       // A plan question open on the canvas: the view only moves (G34).
       const does = this.questionView ? 'view' : 'wait';
-      this.touch = { fingers: new Map(), first: event, does, shift: null };
+      this.touch = { fingers: new Map(), first: event, since: Date.now(), does, shift: null };
     }
     const { touch } = this;
     touch.fingers.set(event.pointerId, { x: event.x, y: event.y });
     this.holdPointer(event.pointerId);
-    if (touch.does === 'wait' && touch.fingers.size > 1) touch.does = 'view';
+    if (touch.fingers.size > 1) {
+      if (touch.does === 'drag' && Date.now() - touch.since < TOGETHER_MS) {
+        this.giveUpGesture();
+        touch.does = 'wait';
+      }
+      if (touch.does === 'wait') touch.does = 'view';
+    }
     this.isPanning = touch.does === 'view';
     return this.isPanning ? 'pan' : 'press';
   },
@@ -71,6 +93,7 @@ export const TOUCH_METHODS = {
       if (touch.does === 'view') Object.assign(finger, { x: event.x, y: event.y });
     }
     if (touch.does === 'drag') {
+      Object.assign(finger, { x: event.x, y: event.y });
       if (event.pointerId === touch.first.pointerId) this.movePointer(this.touchPointer(event));
       return;
     }
@@ -84,11 +107,15 @@ export const TOUCH_METHODS = {
   startTouchDrag() {
     const { touch } = this;
     const { first } = touch;
+    const point = this.getCanvasPoint(first);
     const typed = Boolean(this.drawEdit) && DRAW_TYPED_MODES.includes(this.mode);
-    const tool = typed || DRAW_TYPED_MODES.includes(this.mode) || CUT_MODES.includes(this.mode);
+    let tool = false;
+    if (this.lengthEdit || this.splitEdit || typed) tool = grabsTyped(this, point);
+    else if (CUT_MODES.includes(this.mode)) tool = besideWall(this, point);
+    else tool = DRAW_TYPED_MODES.includes(this.mode);
     const grab =
-      this.mode === MODE_SELECT && !this.readOnly
-        ? grabUnderFinger(this, this.getCanvasPoint(first), getCapabilities(this.controller))
+      this.mode === MODE_SELECT && !this.readOnly && !this.lengthEdit
+        ? grabUnderFinger(this, point, getCapabilities(this.controller))
         : null;
     touch.does = !this.readOnly && (tool || grab) ? 'drag' : 'view';
     this.isPanning = touch.does === 'view';
@@ -114,9 +141,10 @@ export const TOUCH_METHODS = {
 
   /** The view moved from the fingers' middle to where it is now, zoomed by how they spread. */
   followFingers(from, to) {
-    const { min, max } = BUILDING_PLAN_ZOOM_LIMITS;
     const spreads = from.spread > 0 && to.spread > 0 ? to.spread / from.spread : 1;
-    const zoom = clamp(this.zoomLevel * spreads, min, max);
+    // Zoomed in further by a wheel or a button, they go on from there.
+    const most = Math.max(FINGERS_MAX_ZOOM, this.zoomLevel);
+    const zoom = clamp(this.zoomLevel * spreads, this.lowestZoom(), most);
     const scale = zoom / this.zoomLevel;
     this.panOffset = {
       x: to.x - (from.x - this.panOffset.x) * scale,
@@ -158,9 +186,12 @@ export const TOUCH_METHODS = {
 
   /** A tap: a click where the finger was pressed, on what it means there. */
   async touchTap(event) {
+    if (this.tapsAgain(event)) return this.doubleClick();
     const point = this.getCanvasPoint(event);
     // A length typed on the canvas takes it (step 4, `length-typing.js`).
-    if (lengthPress(this, point)) return;
+    if (lengthPress(this, aimAtLength(this, point))) return;
+    // Off the walls, a split's mark stays: a click there gives it up.
+    if (this.splitEdit && !besideWall(this, point)) return;
     const pointer = WALL_MODES.includes(this.mode) ? aimAtWall(this, event) : event;
     this.startGesture(pointer, () => {
       if (!this.readOnly && this.mode !== MODE_SELECT) return this.handleMouseDown(pointer);
@@ -173,6 +204,19 @@ export const TOUCH_METHODS = {
     return this.releasePress(pointer);
   },
 
+  /** Whether a tap is the second of a double tap with the Select tool; a third starts anew. */
+  tapsAgain({ x, y }) {
+    const last = this.lastTap;
+    const time = Date.now();
+    const again =
+      this.mode === MODE_SELECT &&
+      Boolean(last && this.clickFocus) &&
+      time - last.time < DOUBLE_TAP.time &&
+      Math.hypot(x - last.x, y - last.y) < DOUBLE_TAP.reach;
+    this.lastTap = again ? null : { x, y, time };
+    return again;
+  },
+
   /** A press on the element of `hit`, off its handles, or on nothing: a click's on it. */
   pressElement(hit, point, caps) {
     // A wall beam selected from a problem stays until the next press (D1c).
@@ -180,6 +224,7 @@ export const TOUCH_METHODS = {
     const entry = shownEntry(this, hit);
     if (!entry) return this.clearSelection();
     if (hit.collection === 'rooms') return this.pressRoom(entry, point, caps);
+    if (hit.collection === 'cuts') return void this.select(hit);
     if (hit.collection === 'walls') return this.pressWall(entry, point, caps);
     if (hit.collection === 'columns') return this.pressColumnBody(entry, point, caps);
     if (hit.collection === 'beams') return this.pressBeamBody(entry, point, caps);

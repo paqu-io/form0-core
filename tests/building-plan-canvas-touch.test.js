@@ -39,7 +39,9 @@ function opened(options) {
   };
   const edits = [];
   controller.updateWall = async (id, points) => void edits.push({ id, points });
-  const tap = async (at) => {
+  // A tap long after the one before, or at once (`soon`).
+  const tap = async (at, soon = false) => {
+    if (!soon) view.lastTap = null;
     view.pointerDown(finger(at));
     await view.pointerUp(finger(at));
   };
@@ -154,6 +156,34 @@ test('a handle too near the middle to tell apart leaves the drag to move the doo
   view.pointerCancel();
 });
 
+test('a floor wider than the screen at the furthest zoom still fits, and is as far as fingers go', async () => {
+  const { view } = show();
+  view.open({ floorId: view.controller.scope.floorId });
+  Object.assign(view, { nextFrame: () => 1, cancelFrame() {} });
+  const closest = (from, to) => {
+    view.pointerDown(finger({ x: 100 - from, y: 100 }, 1));
+    view.pointerDown(finger({ x: 100 + from, y: 100 }, 2));
+    view.pointerMove(finger({ x: 100 - to, y: 100 }, 1));
+    view.pointerMove(finger({ x: 100 + to, y: 100 }, 2));
+    view.pointerCancel();
+  };
+  closest(90, 1);
+  assert.equal(view.zoomLevel, 0.25, 'with room for all of it, the limit');
+
+  view.setSize(200, 400);
+  view.fit();
+  const fitted = view.zoomLevel;
+  assert.ok(fitted < 0.25, `${fitted}`);
+  const xs = view.rooms.flatMap(({ rect }) => [rect.x, rect.x + rect.width]);
+  const [left, right] = [Math.min(...xs), Math.max(...xs)].map(
+    (x) => view.worldToScreen({ x, y: 0 }).x
+  );
+  assert.ok(left >= 0 && right <= 200, `${left} to ${right}`);
+  view.setZoom(1);
+  closest(90, 1);
+  assert.equal(view.zoomLevel, fitted);
+});
+
 test('two fingers move and zoom the view, what is under them staying there', async () => {
   const { view, middle } = opened();
   const selected = view.selection;
@@ -178,13 +208,14 @@ test('two fingers move and zoom the view, what is under them staying there', asy
   assert.equal(view.selection, selected, 'and none of it was a tap');
 });
 
-test('another finger on a wall being dragged changes nothing', async () => {
+test('another finger on a wall dragged for a while changes nothing', async () => {
   const { view, wall, beside, edits, tap } = opened();
   const from = beside(0.1);
   await tap(from);
   const pan = { ...view.panOffset };
   view.pointerDown(finger(from, 1));
   view.pointerMove(finger(by(from, 20, 20), 1));
+  view.touch.since -= 1000;
   view.pointerDown(finger(by(from, 90, 90), 2));
   view.pointerMove(finger(by(from, 190, 90), 2));
   assert.deepEqual(view.panOffset, pan);
@@ -199,6 +230,42 @@ test('another finger on a wall being dragged changes nothing', async () => {
   assert.deepEqual(view.panOffset, pan);
   await view.pointerUp(finger(by(from, 10, 10), 2));
   assert.equal(view.touch, null);
+});
+
+test('two fingers that land one after the other zoom, even on what is selected', async () => {
+  const { view, beside, edits, tap } = opened();
+  const from = beside(0.1);
+  await tap(from);
+  const zoom = view.zoomLevel;
+  view.pointerDown(finger(from, 1));
+  view.pointerMove(finger(by(from, 12, 0), 1));
+  assert.ok(view.wallDragState, 'the first one took the wall');
+  assert.equal(view.pointerDown(finger(by(from, 112, 0), 2)), 'pan');
+  assert.equal(view.wallDragState, null);
+  view.pointerMove(finger(by(from, 212, 0), 2));
+  assert.ok(Math.abs(view.zoomLevel / zoom - 2) < 1e-9, 'zoomed from where both are');
+  await view.pointerUp(finger(by(from, 212, 0), 2));
+  await view.pointerUp(finger(by(from, 12, 0), 1));
+  assert.deepEqual(edits, []);
+  assert.equal(view.touch, null);
+});
+
+test('fingers zoom in as far as a few steps on a wall, or from where a wheel went', () => {
+  const { view, middle } = opened();
+  const spread = (from, to) => {
+    view.pointerDown(finger(by(middle, -from), 1));
+    view.pointerDown(finger(by(middle, from), 2));
+    view.pointerMove(finger(by(middle, -to), 1));
+    view.pointerMove(finger(by(middle, to), 2));
+    view.pointerCancel();
+  };
+  spread(10, 300);
+  assert.equal(view.zoomLevel, 6);
+  view.setZoom(9);
+  spread(100, 200);
+  assert.equal(view.zoomLevel, 9);
+  spread(200, 100);
+  assert.equal(view.zoomLevel, 4.5);
 });
 
 test('a finger the system takes gives up its drag; one that has lifted changes nothing', async () => {
@@ -279,4 +346,21 @@ test('a plan only looked at still moves under a finger, and opens what a tap is 
   assert.equal(view.panOffset.x, pan.x + 3);
   await view.pointerUp(finger(by(from, 3)));
   assert.equal(view.selection, null);
+});
+
+test('two taps in one place open its row, as a double-click does; two places are two taps', async () => {
+  const asked = [];
+  const { view, middle, beside, tap } = opened({
+    focusRow: (path, { collection }) => asked.push([collection, path.length]),
+  });
+  await tap(beside(0.1));
+  await tap(middle, true);
+  assert.deepEqual(asked, [], 'one tap each');
+  assert.equal(view.selection.collection, 'rooms');
+  await tap(beside(0.1), true);
+  await tap(beside(0.1, 6), true);
+  assert.deepEqual(asked, [['walls', 3]]);
+  assert.equal(view.selection.collection, 'walls');
+  await tap(beside(0.1), true);
+  assert.equal(asked.length, 1, 'a third tap starts anew');
 });

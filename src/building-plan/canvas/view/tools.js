@@ -142,7 +142,7 @@ export const TOOLS_METHODS = {
       return;
     }
     if (result.status !== 'added') return;
-    this.selection = { collection: `${kind}s`, id: result.id };
+    this.selectDrawn(`${kind}s`, result.id);
     this.insertionMark = null;
     this.render();
   },
