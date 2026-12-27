@@ -37,7 +37,8 @@ Order of work:
    - a. columns, and one `move` for a room or a column. **Done** (core `c26de56`, form0-cli `b7b7ae4`), hand test still to come.
    - b. beams, in a room and on a wall. **Done** (core `a8f5e5c`, form0-cli `94635cd`), hand test still to come.
    - c. free walls, with the two faults found. **Done** (core `7b77469`, `02c2732`, form0-cli `dc98761`), hand test still to come.
-   - d. moving a corner. **Next.**
+   - d. moving a corner. **Done** (core `e2f220a`, form0-cli `e499145`), hand test still to come.
+   - **Next, to decide with the user:** what was left out of these units; then whether the form's session moves into form0-core.
 6. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
@@ -125,7 +126,7 @@ On a floor of 30 rooms and 120 walls, in characters of JSON:
 ## Commands so far
 
 `inspect` (`outline`, `plan`, `floors`, `element`, `fields`, `problems`, `last`), `add_floor`, `add_room`, `add_door`,
-`add_window`, `add_column`, `add_beam`, `add_wall_beam`, `add_free_wall`, `move`, `move_end`, `move_wall`, `resize_room`, `set`,
+`add_window`, `add_column`, `add_beam`, `add_wall_beam`, `add_free_wall`, `move`, `move_end`, `move_wall`, `move_corner`, `resize_room`, `set`,
 `reset`, `set_length`, `set_distance`, `split_wall`, `rejoin_wall`, `remove` (a floor, a room, a free wall, a door, a window, a
 column, a beam), `undo`, `redo`, `answer`. Their arguments and texts are in `commands/definitions.js` (`add-definitions.js` for
 what adds), which a host's help and an AI's tools are made from.
@@ -190,6 +191,8 @@ Added after this comparison (agreed 2026-12-26):
 
 - **One `move`** replaces `move_room` (typed the same). `move_wall` stays for a room's own walls.
 - **A corner is named by a wall and its end** (`#4 right`), ids already shown: corners of their own would lengthen every room.
+  Either of the two walls that meet there does. Where a wall is split, the point bends it. Where a neighbour's wall only touches
+  this one there is no corner, and `move_corner` is refused (`no_corner`); the canvas offers none there either.
 - **Free walls and beams have a `start` and an `end`**: left and right depend on the side they are seen from.
 - `set_length` also takes free walls and beams; `set_distance` a column, a beam or a free wall, from a wall; `remove` them all.
 - They go where they are told, with none of the canvas's pulls. Core says whether one fits.
@@ -206,6 +209,8 @@ Added after this comparison (agreed 2026-12-26):
   Their `length` stays the form's `wall_length`, which stops a few centimetres short of it.
 - What is given to the wrong command is refused with the one that does it (`use`): `move` of a room's wall, `move_wall` of a free
   one. The terminal reads `move wall #7 0.5 0` as `move` when `#7` is free.
+- In what an edit changed, a difference under a millionth is rounding and isn't told. A room's wall moved at one end says where
+  that end was and is; moved whole, its other changes say enough.
 - Found with them, and fixed for the canvas too: on a slanted free wall just split, the split's handle could be centimetres away
   (`7b77469`).
 - **Left out for now**, to be decided after these: room objects, turning a column, resizing one from a side that stays, snapping,
@@ -218,6 +223,12 @@ Added after this comparison (agreed 2026-12-26):
 - Undo brings a removed room back with every answer, but its rows have new ids and lose what the host kept beside the
   answers (a creation date): core's undo, also on the canvas.
 - Core takes a room 1 mm wide.
+- **A corner's move can crash in core** ("Cannot read properties of undefined (reading 'edges')", `invalid_operation`; the plan
+  stays as it was): rare, where the walls of two rooms meet and are split, on the canvas too. The move drops an edge it had just
+  made, and `anchorNewEdges` (`derive/run-edits.js`) then looks for its line. To fix with the work on corners going on in
+  `derive/`: leave out the additions whose edge is gone, as `settleBareStretches` does. With only that look-up guarded, the one
+  plan that crashed (in some 2,000 random corner moves) came out sound. Four stored results of `tests/geometry` are
+  refused with the same code (`refused.txt`, `pairs/answers-square`), maybe for this, and would change.
 - **A free wall split, with one part removed:** what is left still counts as split, on the canvas too. It moves sideways, but
   can't be lengthened, turned or given a length. Removing it and drawing it again does. To fix in core
   (`derive/partition-commands.js`), once the other work on `derive/` is in.
@@ -379,7 +390,7 @@ Where it stands (2026-12-26):
   `d0c16c4`, `79fb37e`, `da9da27`, `ad50d3c`, `877646e`, `cfe8422`), and the room of a door (`9e40a89`; core `5d19c96`).
 - **Still to be tried by hand by the user:** the four changes, unit d and unit e, committed ahead of it with their agreement. The steps are in
   `.local-test-harnesses/form0-command-first/HAND-TEST-FORM-FILL.md`, beside the repositories.
-- Whole suites: core 1650 of 1650; form0-cli 465 of 467, the two being the lockfile checks that fail on the
+- Whole suites: core 1655 of 1655; form0-cli 467 of 469, the two being the lockfile checks that fail on the
   worktree's linked `node_modules`.
 - `experiment/building-plan-model` (`ae594c1`) is merged into `feat/building-plan-commands` (`9c7f858`). Nothing is pushed or
   merged back.
