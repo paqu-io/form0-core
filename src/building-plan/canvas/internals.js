@@ -74,6 +74,7 @@ export { elementAtPath, findingMarkerAnchors, drawFindingMarkers } from './draw/
 export { onLengthSquare, onLengthArrow, drawLengthEnds } from './draw/length-ends.js';
 export { plasterBands, clipInside, drawPlasterBands } from './draw/plaster-bands.js';
 export { bandAlong, markWidth, outlineAround, tracePolygon } from './draw/selection-band.js';
+export { drawSplitMark } from './draw/split-mark.js';
 export { questionPillBox, drawQuestionMarks } from './draw/question-marks.js';
 export {
   refusalGhost,
