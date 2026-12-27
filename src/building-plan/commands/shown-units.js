@@ -18,15 +18,17 @@ const LENGTHS = new Set([
  * @param {string} name a field's (`wall_thickness`), a command's argument (`by`), or what an answer
  *   gives of an element (`thickness`, with the element's `kind`)
  * @param {object} [options]
- * @param {string} [options.kind] the element's, as answers have it: `wall`, `wall_beam`
+ * @param {string} [options.kind] the element's, as answers have it: `wall`, `free_wall`
  * @param {'si' | 'imperial'} [options.measurementSystem]
  * @returns {{ unit: string, factor: number, decimals: number } | null} the value in metres times
  *   `factor`, with as many `decimals` as a form shows; null for what is no measure
  */
 export function buildingPlanShownUnit(name, { kind, measurementSystem = 'si' } = {}) {
+  // A free wall's fields are a wall's.
+  const own = kind === 'free_wall' ? 'wall' : kind;
   const measure =
     BUILDING_PLAN_MEASURES[name] ??
-    BUILDING_PLAN_MEASURES[`${kind}_${name}`] ??
+    BUILDING_PLAN_MEASURES[`${own}_${name}`] ??
     (LENGTHS.has(name) ? 'length' : null);
   return measure && buildingPlanDisplayUnit(measurementSystem, measure);
 }

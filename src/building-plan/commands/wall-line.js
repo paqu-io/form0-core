@@ -1,6 +1,6 @@
 import { cleanLength as clean, distance } from '../geometry.js';
 import { refusalError, said } from '../refusal-words.js';
-import { outsideWall, partOf } from './find-element.js';
+import { WALL_ENDS, findElement, partOf } from './find-element.js';
 import { wallEnds } from './plan-view.js';
 
 /**
@@ -20,18 +20,19 @@ export function wallLine({ floor, room, face }) {
 }
 
 /**
- * The wall that `set_distance` measures from, for a column or a beam: one of its room's.
+ * The wall that `set_distance` measures from, for what stands in a room: one of the room's own.
  * @param {object} found `findElement`'s, of what moves
  */
 export function measuredFrom(plan, found, { element, from }) {
-  if (['left', 'right'].includes(from))
+  const isWall = !WALL_ENDS.includes(from) && findElement(plan, from).kind === 'wall';
+  if (!isWall)
     throw refusalError(
       'needs_wall',
       said('The distance of {element} is from a wall of its room: give the wall’s id.', {
         element: partOf(found, element),
       })
     );
-  const wall = outsideWall(plan, from);
+  const wall = findElement(plan, from);
   if (wall.room.id !== found.room.id)
     throw refusalError(
       'wrong_room',

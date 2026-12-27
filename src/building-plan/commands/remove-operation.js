@@ -4,12 +4,23 @@ import { elementRow } from './element-rows.js';
 import { findElement, sidesOf } from './find-element.js';
 
 /**
- * `remove`: a floor or a room with all that is in it, or a door, a window, a column or a beam.
+ * `remove`: a floor or a room with all that is in it, a free wall with what is on it, or a door, a
+ * window, a column or a beam. A room's own walls stay as long as it does, which core says.
  * Core keeps a wall shared with a neighbour, and its doors, for the neighbour. Nothing asks first:
  * the answer says what went, and `undo` brings it back.
  */
 
-const REMOVED = ['floor', 'room', 'door', 'window', 'wall_beam', 'column', 'beam'];
+const REMOVED = [
+  'floor',
+  'room',
+  'wall',
+  'free_wall',
+  'door',
+  'window',
+  'wall_beam',
+  'column',
+  'beam',
+];
 
 /** The rows of what is open in the form, each with those it is in. */
 const openRows = (record, scopes) =>
@@ -30,7 +41,7 @@ function refuseOpen(found, context) {
 
 export function removeOperation({ element }, context) {
   const found = findElement(context.plan, element, REMOVED);
-  const { kind, floor, room, wall, opening, item } = found;
+  const { kind, floor, room, face, wall, opening, item } = found;
   refuseOpen(found, context);
   if (kind === 'floor') return { type: 'remove_floor', floorId: floor.id };
   if (kind === 'room') return { type: 'remove_room', floorId: floor.id, roomId: room.id };
@@ -42,5 +53,6 @@ export function removeOperation({ element }, context) {
       collection: `${kind}s`,
       elementId: item.id,
     };
+  if (!opening) return { type: 'remove_face', floorId: floor.id, faceId: face.id };
   return { type: 'remove_opening', floorId: floor.id, wallId: wall.id, openingId: opening.id };
 }

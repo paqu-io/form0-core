@@ -237,7 +237,7 @@ test('a mistake in a command is refused with every reason, and nothing is done',
     [{ command: 'move_wall', wall: 'w1', by: 0.3 }, ['unknown_element']],
     [{ command: 'move_wall', wall: A, by: 0.3 }, ['wrong_element']],
     [{ command: 'move', element: A, by: { x: 1 } }, ['invalid_argument']],
-    [{ command: 'remove', element: wallOfA }, ['wrong_element']],
+    [{ command: 'remove', element: wallOfA }, ['boundary_row_required']],
     [{ command: 'inspect', what: 'roof' }, ['invalid_argument']],
     [
       { command: 'add_floor', values: { floor_name: 'cellar', nonsense: 1, floor_elevation: '0' } },
@@ -332,7 +332,7 @@ test('each definition says enough for a help text or a tool', () => {
     'oneOf',
     'values',
   ];
-  assert.equal(new Set(BUILDING_PLAN_COMMANDS.map(({ name }) => name)).size, 22);
+  assert.equal(new Set(BUILDING_PLAN_COMMANDS.map(({ name }) => name)).size, 23);
   for (const command of BUILDING_PLAN_COMMANDS) {
     assert.match(command.name, /^[a-z]+(_[a-z]+)*$/);
     assert.ok(command.description.endsWith('.'), command.name);

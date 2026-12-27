@@ -1,17 +1,24 @@
 import { cleanLength as clean, distance, dot, subtract } from '../geometry.js';
-import { refusalError, said } from '../refusal-words.js';
+import {
+  faceSeesSegmentReversed,
+  offsetFromOtherEnd,
+  offsetSeenFrom,
+  segmentLength,
+} from '../opening-sides.js';
+import { refusalError } from '../refusal-words.js';
 import { buildingPlanRoomSides } from '../room-sides.js';
 import { columnDistanceOperation } from './column-operations.js';
 import { refuseArgument } from './command-arguments.js';
 import {
   findElement,
-  outsideWall,
-  partOf,
+  WALL_ENDS,
   refuseElement,
+  refuseEnd,
   seenFrom,
   sidesOf,
 } from './find-element.js';
-import { lineDistanceOperation, lineLengthOperation } from './line-operations.js';
+import { LINES, lineDistanceOperation, lineLengthOperation } from './line-operations.js';
+import { wallKind } from './plan-view.js';
 
 /**
  * `set_length` and `set_distance`: a length given instead of a move, as one typed on the canvas.
@@ -44,21 +51,14 @@ const boundAt = ({ stations }, point) =>
 
 export function setLengthOperation(command, { plan }) {
   const { element: id, length, keep, whole_side: whole, shared_wall: sharedWallDrag } = command;
-  const named = findElement(plan, id, ['wall', 'beam']);
-  if (named.kind === 'beam') {
+  const named = findElement(plan, id, ['wall', ...LINES]);
+  if (named.kind !== 'wall') {
     if (whole != null) throw refuseArgument('whole_side');
     if (sharedWallDrag) throw refuseArgument('shared_wall');
     return lineLengthOperation(named, command);
   }
-  const { floor, room, face } = outsideWall(plan, id);
-  if (['start', 'end'].includes(keep))
-    throw refusalError(
-      'invalid_argument',
-      said('{element} has a left and a right end, seen from its room: keep one of those.', {
-        element: partOf(named, id),
-      }),
-      { argument: 'keep', choices: ['left', 'right'] }
-    );
+  const { floor, room, face } = named;
+  if (['start', 'end'].includes(keep)) throw refuseEnd(named, id, 'keep');
   const { side } = sideWith(floor, room, face);
   const walls = [...new Set(side.pieces.map(({ faceId }) => faceId).filter(Boolean))];
   if (walls.length > 1 && !whole)
@@ -106,6 +106,36 @@ function fromWallEnd(found, from, length) {
   return distanceOperation(floor, room, { own: ref(opening), other, otherFirst }, length);
 }
 
+/**
+ * On a free wall, by its place from the wall's `start`, as an answer gives it: core's own typed
+ * lengths there are only between neighbours, and not where the wall is split.
+ * @param {string} from `start`, `end`, or another door or window of the wall
+ */
+function alongFreeWall({ floor, wall, face, opening }, id, from, plan, length) {
+  const { segments } = wall;
+  const seen = (one) => offsetSeenFrom(face, one, segments);
+  const total = segmentLength(segments, opening.segmentId);
+  let offset = from === 'start' ? length : total - length - opening.width;
+  if (!WALL_ENDS.includes(from)) {
+    const { opening: next } = findElement(plan, from, ['door', 'window']);
+    if (next.id === opening.id) throw refuseElement({ kind: opening.type, opening }, id);
+    if (next.segmentId !== opening.segmentId)
+      throw refusalError('length_ends_apart', 'These two are not on the same wall.');
+    offset =
+      seen(next) < seen(opening)
+        ? seen(next) + next.width + length
+        : seen(next) - length - opening.width;
+  }
+  const isReversed = faceSeesSegmentReversed(face, opening.segmentId);
+  return {
+    type: 'update_opening',
+    floorId: floor.id,
+    wallId: wall.id,
+    openingId: opening.id,
+    offset: isReversed ? offsetFromOtherEnd(offset, opening.width, total) : clean(offset),
+  };
+}
+
 function fromOpening(found, id, from, plan, length) {
   const { floor, opening } = found;
   const { opening: next } = findElement(plan, from, ['door', 'window']);
@@ -125,14 +155,22 @@ function fromOpening(found, id, from, plan, length) {
 
 export function setDistanceOperation(command, { plan }) {
   const { element, from, length, room } = command;
-  const named = findElement(plan, element, ['door', 'window', 'column', 'beam']);
-  if (named.item) {
+  const named = findElement(plan, element, ['door', 'window', 'column', ...LINES]);
+  if (!named.opening) {
     if (room != null) throw refuseArgument('room');
-    const distanceFrom = { column: columnDistanceOperation, beam: lineDistanceOperation };
-    return distanceFrom[named.kind](named, command, plan);
+    const isColumn = named.kind === 'column';
+    return (isColumn ? columnDistanceOperation : lineDistanceOperation)(named, command, plan);
   }
   const found = seenFrom(plan, named, element, room);
-  return ['left', 'right'].includes(from)
+  const [{ room: seenIn, face }] = sidesOf(found);
+  const isFree = wallKind(face) === 'free_wall';
+  const ends = isFree ? ['start', 'end'] : ['left', 'right'];
+  if (WALL_ENDS.includes(from) && !ends.includes(from)) {
+    const on = { ...found, kind: wallKind(face), room: seenIn, face, opening: null };
+    throw refuseEnd(on, element, 'from');
+  }
+  if (isFree) return alongFreeWall({ ...found, face }, element, from, plan, length);
+  return ends.includes(from)
     ? fromWallEnd(found, from, length)
     : fromOpening(found, element, from, plan, length);
 }

@@ -20,17 +20,20 @@ function elementView(plan, id, t) {
   const index = plan.floors.indexOf(floor);
   if (kind === 'floor') return { kind, ...floorSummary(floor, index) };
   const view = floorView(floor, index, t);
-  const list = Object.keys(VIEW_KINDS).find((name) => VIEW_KINDS[name] === kind);
+  // A free wall is one of the walls.
+  const isWall = ['wall', 'free_wall'].includes(kind);
+  const list = isWall ? 'walls' : Object.keys(VIEW_KINDS).find((name) => VIEW_KINDS[name] === kind);
   const element = view[list].find((entry) => entry.id === (opening?.id ?? id));
-  const seenOn = (side) => side[kind] === id;
-  const inside = ['room', 'wall'].includes(kind)
-    ? {
-        ...(kind === 'room' ? inRoom(view, id) : {}),
-        doors: view.doors.filter((door) => door.sides.some(seenOn)),
-        windows: view.windows.filter((window) => window.sides.some(seenOn)),
-        wallBeams: view.wallBeams.filter((beam) => beam.sides.some(seenOn)),
-      }
-    : {};
+  const seenOn = (side) => side[isWall ? 'wall' : 'room'] === id;
+  const inside =
+    isWall || kind === 'room'
+      ? {
+          ...(kind === 'room' ? inRoom(view, id) : {}),
+          doors: view.doors.filter((door) => door.sides.some(seenOn)),
+          windows: view.windows.filter((window) => window.sides.some(seenOn)),
+          wallBeams: view.wallBeams.filter((beam) => beam.sides.some(seenOn)),
+        }
+      : {};
   return { kind, floor: floor.id, ...element, ...inside };
 }
 
@@ -38,7 +41,7 @@ function elementView(plan, id, t) {
 function concerns({ kind, room, face, opening }, { segmentId, elements }) {
   if (kind === 'floor') return true;
   if (opening) return elements.some(({ id }) => id === opening.id);
-  const faces = { room: room?.faces, wall: [face] }[kind] || [];
+  const faces = { room: room?.faces, wall: [face], free_wall: [face] }[kind] || [];
   return faces.some(({ bindings }) => bindings.some((part) => part.segmentId === segmentId));
 }
 

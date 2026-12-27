@@ -14,8 +14,8 @@ import { planChanges } from './plan-changes.js';
 
 export { BUILDING_PLAN_COMMANDS };
 
-/** What the edit made, by its own id, which stays whatever changes around it. */
-const madeBy = ({ created }) => (created ? { id: created.id } : {});
+/** What the edit made, by its own id, which stays whatever changes around it; a free wall's, by the one its room has for it. */
+const madeBy = ({ created, createdFace }) => (created ? { id: (createdFace ?? created).id } : {});
 
 const lastOf = ({ command, status, id, created, changed, removed, issues }) => ({
   command,

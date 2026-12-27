@@ -53,9 +53,9 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   ...ADD_COMMANDS,
   {
     name: 'move',
-    description: 'Moves a room with everything in it, a column or a beam.',
+    description: 'Moves a room with everything in it, a column, a beam or a free wall.',
     arguments: [
-      id('element', 'The room, the column or the beam.', { required: true }),
+      id('element', 'The room, the column, the beam or the free wall.', { required: true }),
       { name: 'by', type: 'point', description: 'How far, along x and y.' },
       { name: 'to', type: 'point', description: 'With a column, instead of by: its new centre.' },
       {
@@ -68,9 +68,10 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   },
   {
     name: 'move_end',
-    description: 'Moves one end of a beam; the other stays.',
+    description:
+      'Moves one end of a beam or a free wall; the other stays. Where a free wall is split, it bends there.',
     arguments: [
-      id('element', 'The beam.', { required: true }),
+      id('element', 'The beam or the free wall.', { required: true }),
       {
         name: 'end',
         type: 'oneOf',
@@ -127,18 +128,20 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
     name: 'set_length',
     description:
-      "Gives a wall a length: the wall next to it, at the end that doesn't stay, moves. Or a beam, whose other end stays.",
+      "Gives a wall a length: the wall next to it, at the end that doesn't stay, moves. Or a beam or a free wall, whose other end stays.",
     arguments: [
       id('element', 'The wall, as the room it is seen from sees it, or the beam.', {
         required: true,
       }),
-      size('length', "A wall's is inside the room, from corner to corner.", { required: true }),
+      size('length', "A room's wall's is inside the room, from corner to corner.", {
+        required: true,
+      }),
       {
         name: 'keep',
         type: 'oneOf',
         choices: ['left', 'right', 'start', 'end'],
         description:
-          "The end that stays: a wall's left or right, seen from the room; a beam's start or end. The first of the two, if the other can move.",
+          "The end that stays: a wall's left or right, seen from the room; a beam's or a free wall's start or end. The first of the two, if the other can move.",
       },
       {
         name: 'whole_side',
@@ -152,13 +155,13 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
     name: 'set_distance',
     description:
-      "Moves a door or a window to a distance from its wall's end or from another one, or a column or a beam to a distance from a wall.",
+      "Moves a door or a window to a distance from its wall's end or from another one, or a column, a beam or a free wall to a distance from a wall of the room.",
     arguments: [
-      id('element', 'The door, window, column or beam, which moves.', { required: true }),
+      id('element', 'What moves: the door, window, column, beam or free wall.', { required: true }),
       id(
         'from',
-        "What stays: left or right, the end of its wall seen from the room; or another door's or window's id. For a column or a beam, the id of a wall of its room.",
-        { required: true, words: ['left', 'right'] }
+        "What stays: left or right, the end of its wall seen from the room, or start or end on a free wall; or another door's or window's id. For a column, a beam or a free wall, the id of a wall of its room.",
+        { required: true, words: ['left', 'right', 'start', 'end'] }
       ),
       { name: 'length', type: 'length', min: 0, required: true, description: 'Between the two.' },
       SEEN_FROM,
@@ -174,7 +177,8 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
         type: 'length',
         above: 0,
         required: true,
-        description: "The point, from the wall's left end seen from its room.",
+        description:
+          "The point, from the wall's left end seen from its room, or a free wall's start.",
       },
     ],
   },
@@ -186,7 +190,7 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
     name: 'remove',
     description:
-      'Removes a floor or a room with everything in it, or a door, a window, a column or a beam. A wall shared with a neighbour stays, as the neighbour’s.',
+      'Removes a floor or a room with everything in it, a free wall with what is on it, or a door, a window, a column or a beam. A wall shared with a neighbour stays, as the neighbour’s.',
     arguments: [id('element', 'What to remove.', { required: true })],
   },
   { name: 'undo', description: 'Takes back the last edit.', arguments: [] },

@@ -118,7 +118,7 @@ test('a column goes to a distance from any wall of its room, straight away from 
   const refusals = [
     [{ from: 'left', length: 1 }, 'needs_wall'],
     [{ from: wallOfB, length: 1 }, 'wrong_room'],
-    [{ from: A, length: 1 }, 'wrong_element'],
+    [{ from: A, length: 1 }, 'needs_wall'],
     [{ from: left, length: 1, room: A }, 'unknown_argument'],
     [{ from: left, length: 6 }, 'column_outside_room'],
   ];
@@ -147,7 +147,7 @@ test('what a column can’t do is refused, and nothing is done', async () => {
     [{ command: 'move', element, by: at(1, 0), attach: true }, 'unknown_argument'],
     [{ command: 'move', element, to: at(9, 9) }, 'column_outside_room'],
     [{ command: 'move', element: A, to: at(1, 0) }, 'unknown_argument'],
-    [{ command: 'move', element: top, by: at(1, 0) }, 'wrong_element'],
+    [{ command: 'move', element: top, by: at(1, 0) }, 'room_wall'],
     [{ command: 'move', element: door, by: at(1, 0) }, 'wrong_element'],
   ];
   for (const [command, code] of refusals) {

@@ -5,10 +5,10 @@ import { resetOperation, setOperation } from './answer-operations.js';
 import { addBeamOperation, addWallBeamOperation } from './beam-operations.js';
 import { addColumnOperation } from './column-operations.js';
 import { checkedAnswers } from './field-answers.js';
-import { findElement, findFloor, outsideWall } from './find-element.js';
+import { findElement, findFloor } from './find-element.js';
 import { setDistanceOperation, setLengthOperation } from './length-operations.js';
 import { moveEndOperation } from './line-operations.js';
-import { moveOperation, seated } from './move-operation.js';
+import { moveOperation, moveWallOperation, seated } from './move-operation.js';
 import { removeOperation } from './remove-operation.js';
 
 /**
@@ -38,7 +38,7 @@ function newAnswers(meta, nodeKey, answers, roles) {
  * the room, whichever way the wall itself runs.
  */
 function createOpening(kind, { wall: id, offset, width, height, sill }, plan) {
-  const { floor, wall, face } = findElement(plan, id, ['wall']);
+  const { floor, wall, face } = findElement(plan, id, ['wall', 'free_wall']);
   const [{ segmentId, side }] = face.bindings;
   const across = width ?? (kind === 'window' ? WINDOW_WIDTH : DOOR_WIDTH);
   const length = segmentLength(wall.segments, segmentId);
@@ -79,25 +79,19 @@ const OPERATIONS = {
   add_column: addColumnOperation,
   add_beam: addBeamOperation,
   add_wall_beam: addWallBeamOperation,
+  add_free_wall: ({ room: id, start, end }, { plan }) => {
+    const { floor, room } = findElement(plan, id, ['room']);
+    return { type: 'create_free_wall', floorId: floor.id, roomId: room.id, start, end };
+  },
   move: moveOperation,
   move_end: moveEndOperation,
-  move_wall: ({ wall: id, by, shared_wall: sharedWallDrag }, { plan }) => {
-    const { floor, face } = outsideWall(plan, id);
-    return {
-      type: 'resize_face',
-      floorId: floor.id,
-      faceId: face.id,
-      edgeId: face.bindings[0].edgeId,
-      distance: by,
-      ...(sharedWallDrag ? { sharedWallDrag } : {}),
-    };
-  },
+  move_wall: moveWallOperation,
   resize_room: ({ room: id, rectangle }, { plan }) => {
     const { floor, room } = findElement(plan, id, ['room']);
     return { type: 'resize_room', floorId: floor.id, roomId: room.id, rectangle };
   },
   split_wall: ({ wall: id, offset }, { plan }) => {
-    const { floor, face } = findElement(plan, id, ['wall']);
+    const { floor, face } = findElement(plan, id, ['wall', 'free_wall']);
     return { type: 'split_face', floorId: floor.id, faceId: face.id, offset };
   },
   rejoin_wall: ({ cut }, { plan }) => ({

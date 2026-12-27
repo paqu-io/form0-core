@@ -73,6 +73,15 @@ export const ADD_COMMANDS = [
     either: ['at', 'wall'],
   },
   {
+    name: 'add_free_wall',
+    description: 'Adds a wall inside a room, from one point to another.',
+    arguments: [
+      id('room', 'The room.', { required: true }),
+      { name: 'start', type: 'point', required: true, description: 'One end of its middle line.' },
+      { name: 'end', type: 'point', required: true, description: 'The other end.' },
+    ],
+  },
+  {
     name: 'add_beam',
     description: 'Adds a beam across a room, from one point to another.',
     arguments: [
@@ -92,9 +101,10 @@ export const ADD_COMMANDS = [
         name: 'offset',
         type: 'length',
         min: 0,
-        description: "From the wall's left end, seen from its room; 0 if not given.",
+        description:
+          "From the wall's left end, seen from its room, or a free wall's start; 0 if not given.",
       },
-      size('length', "Along the wall; up to the wall's right end if not given."),
+      size('length', 'Along the wall; up to its other end if not given.'),
       size('width', "Across the wall; the wall's thickness if not given."),
       size('depth', 'Its height; 0.3 m if not given.'),
       {

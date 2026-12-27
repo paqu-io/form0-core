@@ -1,23 +1,28 @@
 import { add, distance, dot, multiply, subtract } from '../geometry.js';
 import { crossing, linearEdit } from '../linear-length-commands.js';
 import { ON_FACE_M, gapTo, roomLinearElements } from '../linear-lengths.js';
-import { refusalError, said } from '../refusal-words.js';
+import { refusalError } from '../refusal-words.js';
 import { buildingPlanRoomSides } from '../room-sides.js';
-import { findElement, partOf } from './find-element.js';
+import { findElement, refuseEnd } from './find-element.js';
+import { wallEnds } from './plan-view.js';
 import { measuredFrom } from './wall-line.js';
 
 /**
- * What runs straight across a room, from its `start` to its `end` (2026-12-26): a beam. Moved
- * whole or by one end, given a length, or a distance from a wall. An end that rests on a wall or
- * on another beam stays on it.
+ * What runs straight across a room, from its `start` to its `end` (2026-12-26): a beam or a free
+ * wall. Moved whole or by one end, given a length, or a distance from a wall. An end that rests on
+ * a wall, or on another of these, stays on it. What a free wall that is split or bent can't do,
+ * core says.
  */
+
+export const LINES = ['beam', 'free_wall'];
 
 /** Ends closer than this (metres) leave nothing between them. */
 const SHORTEST = 0.01;
 const PARALLEL = 1e-6;
 
-function lineOf({ floor, room, item }) {
-  const line = roomLinearElements(floor, room).find(({ id }) => id === item.id);
+function lineOf({ floor, room, item, face }) {
+  const own = (item ?? face).id;
+  const line = roomLinearElements(floor, room).find(({ id }) => id === own);
   const along = multiply(subtract(line.end, line.start), 1 / distance(line.start, line.end));
   const segments = [
     ...buildingPlanRoomSides(floor, room, 1).flatMap(({ pieces }) =>
@@ -42,27 +47,28 @@ export function moveLine(found, by) {
 }
 
 export function moveEndOperation({ element, end, by, to }, { plan }) {
-  const found = findElement(plan, element, ['beam']);
+  const found = findElement(plan, element, LINES);
+  const { floor, room, face } = found;
+  const cutId = face && face.freePath.at(end === 'start' ? 0 : -1).editingCutId;
+  if (cutId) {
+    // Where it is split, its two parts meet: both follow, and the wall bends.
+    const [start, last] = wallEnds(floor, room, face);
+    const point = to ?? add(end === 'start' ? start : last, by);
+    return { type: 'move_free_wall_point', floorId: floor.id, roomId: room.id, cutId, point };
+  }
   const line = lineOf(found);
   return placed(found, line, { [end]: to ?? add(line[end], by) });
 }
 
 export function lineLengthOperation(found, { element, length, keep }) {
-  const { floor, room, item, kind } = found;
-  if (['left', 'right'].includes(keep))
-    throw refusalError(
-      'invalid_argument',
-      said('{element} has a start and an end: keep one of those.', {
-        element: partOf(found, element),
-      }),
-      { argument: 'keep', choices: ['start', 'end'] }
-    );
+  const { floor, room, item, face, kind } = found;
+  if (['left', 'right'].includes(keep)) throw refuseEnd(found, element, 'keep');
   const { under } = lineOf(found);
   const rests = { start: under('start'), end: under('end') };
   if (rests.start && rests.end)
     throw refusalError('length_end_fixed', 'Both ends rest on walls, so neither can move.');
   const stays = keep ?? (rests.end ? 'end' : 'start');
-  const ref = (end) => ({ kind, beamId: item.id, end });
+  const ref = (end) => ({ kind, ...(item ? { beamId: item.id } : { faceId: face.id }), end });
   return {
     type: 'set_length',
     floorId: floor.id,

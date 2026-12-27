@@ -21,7 +21,7 @@ export function addBeamOperation({ room: id, start, end, width, depth }, { plan 
 /** As the wall's own list adds one, unless told otherwise: all along it, its top at the wall's. */
 export function addWallBeamOperation(command, { plan }) {
   const { wall: id, offset, length, width, depth = NEW_BEAM_DEPTH, underside } = command;
-  const { floor, wall, face } = findElement(plan, id, ['wall']);
+  const { floor, wall, face } = findElement(plan, id, ['wall', 'free_wall']);
   const whole = newWallBeamOperation({ floorId: floor.id }, wall, face);
   const total = segmentLength(wall.segments, whole.segmentId);
   const reversed = face.bindings[0].side === -1;

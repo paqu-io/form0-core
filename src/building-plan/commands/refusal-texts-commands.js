@@ -42,12 +42,17 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} depends on the room it is seen from: say which room.':
       '{field} dépend de la pièce d’où on le voit : dites laquelle.',
     '{element} is not on a wall of this room.': '{element} n’est pas sur un mur de cette pièce.',
+    '{element} is a free wall, inside its room: it is moved along x and y.':
+      '{element} est un mur libre, dans sa pièce : il se déplace selon x et y.',
+    '{element} is a wall of its room: it is moved out of the room or into it.':
+      '{element} est un mur de sa pièce : il se déplace vers l’extérieur ou l’intérieur de la pièce.',
+    'These two are not on the same wall.': 'Ces deux éléments ne sont pas sur le même mur.',
     'The distance of {element} is from a wall of its room: give the wall’s id.':
       'La distance de {element} part d’un mur de sa pièce : donnez l’identifiant du mur.',
-    '{element} has a start and an end: keep one of those.':
-      '{element} a un début et une fin : gardez l’un des deux (start, end).',
-    '{element} has a left and a right end, seen from its room: keep one of those.':
-      '{element} a une extrémité gauche et une droite, vues de sa pièce : gardez l’une des deux (left, right).',
+    '{element} has a start and an end: name one of those.':
+      '{element} a un début et une fin : indiquez l’un des deux (start, end).',
+    '{element} has a left and a right end, seen from its room: name one of those.':
+      '{element} a une extrémité gauche et une droite, vues de sa pièce : indiquez l’une des deux (left, right).',
     '{element} is not in the room this wall is seen from.':
       '{element} n’est pas dans la pièce d’où ce mur est vu.',
     '{element} moves by a distance along x and y: give by instead of to.':
@@ -101,15 +106,20 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     'This question also needs a text.': 'Questa domanda richiede anche un testo.',
     '{field} depends on the room it is seen from: say which room.':
       '{field} dipende dalla stanza da cui si guarda: indica quale.',
-    '{element} is not on a wall of this room.': '{element} non è su un muro di questa stanza.',
+    '{element} is not on a wall of this room.': '{element} non è su una parete di questa stanza.',
+    '{element} is a free wall, inside its room: it is moved along x and y.':
+      '{element} è una parete libera, dentro la sua stanza: si sposta lungo x e y.',
+    '{element} is a wall of its room: it is moved out of the room or into it.':
+      '{element} è una parete della sua stanza: si sposta verso l’esterno o l’interno della stanza.',
+    'These two are not on the same wall.': 'Questi due elementi non sono sulla stessa parete.',
     'The distance of {element} is from a wall of its room: give the wall’s id.':
-      'La distanza di {element} è da un muro della sua stanza: dai l’identificativo del muro.',
-    '{element} has a start and an end: keep one of those.':
-      '{element} ha un inizio e una fine: tieni uno dei due (start, end).',
-    '{element} has a left and a right end, seen from its room: keep one of those.':
-      '{element} ha un’estremità sinistra e una destra, viste dalla sua stanza: tieni una delle due (left, right).',
+      'La distanza di {element} è da una parete della sua stanza: dai l’identificativo della parete.',
+    '{element} has a start and an end: name one of those.':
+      '{element} ha un inizio e una fine: indica uno dei due (start, end).',
+    '{element} has a left and a right end, seen from its room: name one of those.':
+      '{element} ha un’estremità sinistra e una destra, viste dalla sua stanza: indica una delle due (left, right).',
     '{element} is not in the room this wall is seen from.':
-      '{element} non è nella stanza da cui si vede questo muro.',
+      '{element} non è nella stanza da cui si vede questa parete.',
     '{element} moves by a distance along x and y: give by instead of to.':
       '{element} si sposta di una distanza lungo x e y: usa by invece di to.',
     '{field} does not apply here: the form does not show it.':
@@ -162,12 +172,17 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} depends on the room it is seen from: say which room.':
       '{field} depende de la habitación desde la que se ve: indica cuál.',
     '{element} is not on a wall of this room.': '{element} no está en un muro de esta habitación.',
+    '{element} is a free wall, inside its room: it is moved along x and y.':
+      '{element} es un muro libre, dentro de su habitación: se mueve a lo largo de x e y.',
+    '{element} is a wall of its room: it is moved out of the room or into it.':
+      '{element} es un muro de su habitación: se mueve hacia fuera o hacia dentro de la habitación.',
+    'These two are not on the same wall.': 'Estos dos elementos no están en el mismo muro.',
     'The distance of {element} is from a wall of its room: give the wall’s id.':
       'La distancia de {element} es desde un muro de su habitación: da el identificador del muro.',
-    '{element} has a start and an end: keep one of those.':
-      '{element} tiene un inicio y un final: conserva uno de los dos (start, end).',
-    '{element} has a left and a right end, seen from its room: keep one of those.':
-      '{element} tiene un extremo izquierdo y uno derecho, vistos desde su habitación: conserva uno de los dos (left, right).',
+    '{element} has a start and an end: name one of those.':
+      '{element} tiene un inicio y un final: indica uno de los dos (start, end).',
+    '{element} has a left and a right end, seen from its room: name one of those.':
+      '{element} tiene un extremo izquierdo y uno derecho, vistos desde su habitación: indica uno de los dos (left, right).',
     '{element} is not in the room this wall is seen from.':
       '{element} no está en la habitación desde la que se ve este muro.',
     '{element} moves by a distance along x and y: give by instead of to.':

@@ -12,6 +12,7 @@ const NODES = Object.freeze({
   floor: 'floors',
   room: 'rooms',
   wall: 'walls',
+  free_wall: 'walls',
   door: 'face_doors',
   window: 'face_windows',
   wall_beam: 'face_beams',

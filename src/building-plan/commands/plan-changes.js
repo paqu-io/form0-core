@@ -25,7 +25,7 @@ function elements(plan, t) {
     for (const [list, kind] of Object.entries(VIEW_KINDS))
       for (const { id: elementId, ...shown } of lists[list])
         found.set(elementId, {
-          kind,
+          kind: shown.free ? 'free_wall' : kind,
           name: shown.name,
           room: shown.room,
           shown,

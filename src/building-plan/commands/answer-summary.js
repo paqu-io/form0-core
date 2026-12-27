@@ -30,8 +30,8 @@ function alike(entries, key) {
   return [...groups.values()];
 }
 
-/** Where a column or a beam is. A wall's ends say no more than the other changes do. */
-const PLACES = { column: ['position'], beam: ['start', 'end'] };
+/** Where what stands in a room is. A room's wall's ends say no more than the other changes do. */
+const PLACES = { column: ['position'], beam: ['start', 'end'], free_wall: ['start', 'end'] };
 
 /** What differs, with its values; a shape, a list or a long text is only named. */
 const shortDifference = ({ from, to, ...named }, kind) => {

@@ -52,6 +52,7 @@ export const OPENING = [
     name: 'offset',
     type: 'length',
     min: 0,
-    description: "From the wall's left end, seen from its room. In the middle if not given.",
+    description:
+      "From the wall's left end, seen from its room, or a free wall's start. In the middle if not given.",
   },
 ];

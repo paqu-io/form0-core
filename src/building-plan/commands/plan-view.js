@@ -1,4 +1,5 @@
-import { cleanLength as clean, distance, polygonArea, roomBounds } from '../geometry.js';
+import { cleanLength as clean, distance, polygonArea, roomBounds, samePoint } from '../geometry.js';
+import { freeWallBendCorners, freeWallCutPoints } from '../free-wall-lines.js';
 import { buildingPlanFaceSegments } from '../model.js';
 import { offsetSeenFrom } from '../opening-sides.js';
 import { buildingPlanProblems } from '../plan-problems.js';
@@ -16,6 +17,8 @@ import { nameOf, spanOf } from '../wall-children.js';
 
 const EPSILON = 1e-6;
 const point = ({ x, y }) => ({ x: clean(x), y: clean(y) });
+/** A free wall is kept by its face, so its middle line is worked out, a billionth of a metre off. */
+const micron = ({ x, y }) => point({ x: Math.round(x * 1e6) / 1e6, y: Math.round(y * 1e6) / 1e6 });
 
 function roomView(floor, room, t) {
   const bounds = roomBounds(room);
@@ -31,6 +34,19 @@ function roomView(floor, room, t) {
   };
 }
 
+/** A wall of the room's outline, or one that stands inside the room. */
+export const wallKind = ({ freePath }) => (freePath ? 'free_wall' : 'wall');
+
+/**
+ * Where a free wall is split, by the split's id: where the middle lines of its two parts meet, as
+ * the canvas has it. Bent there, neither part's own line reaches that far.
+ */
+function freeWallCuts(floor, room) {
+  const bends = new Map(freeWallBendCorners(floor, room).map((bend) => [bend.cutId, bend.point]));
+  const onLine = freeWallCutPoints(floor, room);
+  return (place) => bends.get(place.editingCutId) ?? onLine.get(place.id) ?? place;
+}
+
 const wallParts = (floor, room, face) =>
   face.freePath
     ? floor.walls.find((entry) => entry.id === face.wallId).segments
@@ -38,12 +54,19 @@ const wallParts = (floor, room, face) =>
         part.direction > 0 ? part : { ...part, start: part.end, end: part.start }
       );
 
-/** A wall's ends as `room` sees it, left to right; a free wall's by its centreline. */
+/** A wall's ends as `room` sees it, left to right; a free wall's middle line, start to end. */
 export function wallEnds(floor, room, face) {
   const parts = wallParts(floor, room, face);
   const ends = [parts[0].start, parts.at(-1).end].map(point);
+  if (face.freePath) {
+    const cutAt = freeWallCuts(floor, room);
+    const places = [face.freePath[0], face.freePath.at(-1)];
+    return ends
+      .map((end, index) => (places[index].editingCutId ? cutAt(places[index]) : end))
+      .map(micron);
+  }
   // The outline's way round, turned to left to right for a room given anticlockwise.
-  return face.freePath || polygonArea(room.vertices) > 0 ? ends : ends.reverse();
+  return polygonArea(room.vertices) > 0 ? ends : ends.reverse();
 }
 
 function wallView(floor, room, face) {
@@ -94,6 +117,8 @@ const sidesView = (floor, wall, child) =>
     room: room.id,
     wall: face.id,
     offset: clean(offsetSeenFrom(face, { ...child, width: spanOf(child) }, wall.segments)),
+    // From its start, not from a left end.
+    ...(face.freePath ? { free: true } : {}),
   }));
 
 const openingView = (floor, wall, opening) => ({
@@ -120,12 +145,19 @@ const wallBeamView = (floor, wall, beam) => ({
 /** Where walls were split, by the split's id, once for each room it is seen in. */
 function cutViews(floor) {
   const cuts = new Map();
-  for (const room of floor.rooms)
-    for (const place of [...room.vertices, ...room.faces.flatMap((face) => face.freePath || [])]) {
-      if (!place.editingCutId) continue;
-      const places = cuts.get(place.editingCutId) || [];
-      cuts.set(place.editingCutId, [...places, { room: room.id, ...point(place) }]);
-    }
+  const add = (room, id, place) => {
+    const places = cuts.get(id) || [];
+    // Both parts of a free wall end there.
+    if (places.some((other) => other.room === room.id && samePoint(other, place))) return;
+    cuts.set(id, [...places, { room: room.id, ...place }]);
+  };
+  for (const room of floor.rooms) {
+    for (const place of room.vertices)
+      if (place.editingCutId) add(room, place.editingCutId, point(place));
+    const cutAt = freeWallCuts(floor, room);
+    for (const place of room.faces.flatMap((face) => face.freePath || []))
+      if (place.editingCutId) add(room, place.editingCutId, micron(cutAt(place)));
+  }
   return [...cuts].map(([id, places]) => ({ id, places }));
 }
 
