@@ -46,7 +46,8 @@ import {
 import { distanceToStart, stepsPastStart } from './derive/past-start.js';
 import { dragsInARow, rowDrag, rowStartedAt } from './derive/drags-in-a-row.js';
 import { applyPlanDataOperation, buildingPlanOperationPath } from './derive/plan-data-commands.js';
-import { applyChanges, diffBuildingPlanSnapshots, patch } from './history-changes.js';
+import { createEditHistory } from './edit-history.js';
+import { diffBuildingPlanSnapshots } from './history-changes.js';
 
 /**
  * A command on the derived core is prepared again for "Keep previous values": an attached room
@@ -61,26 +62,6 @@ const reseatsDerivedRoom = (operation) =>
   (operation.type === 'create_room' && operation.attach !== false) ||
   (operation.type === 'move_room' && operation.attach !== false) ||
   operation.type === 'resize_face';
-
-/**
- * What stops an editor's edit from being undone on cancel, for hosts to log: the edit, the path
- * of its first change whose value is no longer the one it left, and the edits made since in other
- * editors (none means the value changed outside the history).
- */
-function dependentEditDetails(current, past, owned, blocked) {
-  const scratch = copy(current);
-  const later = past.slice(past.indexOf(blocked) + 1);
-  for (const entry of [...later].reverse())
-    if (owned.has(entry.scopeId)) applyChanges(scratch, entry.changes, true);
-  const change = [...blocked.changes].reverse().find((entry) => !patch(scratch, entry, true));
-  return {
-    operation: blocked.operation?.type ?? null,
-    path: change ? copy(change.path) : null,
-    laterEdits: later
-      .filter((entry) => !owned.has(entry.scopeId))
-      .map((entry) => ({ operation: entry.operation?.type ?? null, scopeId: entry.scopeId })),
-  };
-}
 
 function validate(snapshot) {
   try {
@@ -123,8 +104,7 @@ export function createBuildingPlanSession({
   let current = copy(snapshot);
   for (const floor of current?.floors || []) reconcileWallLabels(floor);
   let revision = 0;
-  let past = [];
-  let future = [];
+  const edits = createEditHistory();
   const proposals = new WeakMap();
   const scopes = new Map();
   const entryPlans = createEntryPlans();
@@ -607,13 +587,12 @@ export function createBuildingPlanSession({
     questions.cancelAll();
     if (prepared.changes.length) {
       current = prepared.candidate;
-      past.push({
+      edits.record({
         changes: prepared.changes,
         operation: prepared.operation,
         scopeId: prepared.scopeId,
         ...(prepared.opening ? { opening: true } : {}),
       });
-      future = [];
       revision++;
       remember(prepared.operation, prepared.asked ? null : prepared.drag);
     }
@@ -671,16 +650,10 @@ export function createBuildingPlanSession({
       return response('blocked', [
         planIssue('open_child_editor', 'Save or cancel the entry open inside this one first.'),
       ]);
-    for (const entry of past)
-      if (entry.scopeId === scopeId) {
-        entry.scopeId = scope.parentScopeId;
-        // Saved, the row's creation is an ordinary edit of the parent (Undo removes the row).
-        delete entry.opening;
-      }
+    edits.accept(scopeId, scope.parentScopeId);
     scopes.delete(scopeId);
     questions.cancelAll();
     pendingGeneration++;
-    future = [];
     revision++;
     return response('accepted', [], { snapshot: getSnapshot() });
   }
@@ -691,26 +664,23 @@ export function createBuildingPlanSession({
     const owned = descendants(scopeId);
     questions.cancelAll();
     pendingGeneration++;
-    const candidate = copy(current);
-    const entries = past.filter((entry) => owned.has(entry.scopeId));
-    for (const entry of [...entries].reverse())
-      if (!applyChanges(candidate, entry.changes, true))
-        return response('conflict', [
-          planIssue(
-            'dependent_edit',
-            'A later edit depends on this entry. Undo it before cancelling.',
-            null,
-            dependentEditDetails(current, past, owned, entry)
-          ),
-        ]);
+    const { candidate, blocked } = edits.withoutScopes(owned, current);
+    if (blocked)
+      return response('conflict', [
+        planIssue(
+          'dependent_edit',
+          'A later edit depends on this entry. Undo it before cancelling.',
+          null,
+          blocked
+        ),
+      ]);
     const issues = [
       ...reconcileBuildingPlanProperties(candidate, specifications),
       ...validate(candidate),
     ];
     if (issues.length) return response('conflict', issues);
     current = candidate;
-    past = past.filter((entry) => !owned.has(entry.scopeId));
-    future = [];
+    edits.forgetScopes(owned);
     for (const id of owned) scopes.delete(id);
     revision++;
     remember();
@@ -719,8 +689,7 @@ export function createBuildingPlanSession({
 
   function history(direction, { scopeId = null } = {}) {
     if (readOnly) return locked();
-    const source = direction === 'undo' ? past : future;
-    const entry = source.at(-1);
+    const entry = edits.next(direction);
     if (!entry) return response('unchanged', [], { snapshot: getSnapshot() });
     if (!scopeExists(scopeId) || entry.scopeId !== scopeId)
       return response('blocked', [
@@ -731,13 +700,12 @@ export function createBuildingPlanSession({
       ]);
     // The edit that created the editor's own row: Cancel reverses it, Undo leaves it.
     if (entry.opening) return response('unchanged', [], { snapshot: getSnapshot() });
-    const candidate = copy(current);
-    if (!applyChanges(candidate, entry.changes, direction === 'undo')) return stale();
+    const candidate = edits.without(direction, current);
+    if (!candidate) return stale();
     const issues = validate(candidate);
     if (issues.length) return response('conflict', issues);
     current = candidate;
-    source.pop();
-    (direction === 'undo' ? future : past).push(entry);
+    edits.take(direction);
     revision++;
     remember();
     return response(direction === 'undo' ? 'undone' : 'redone', [], { snapshot: getSnapshot() });
@@ -800,7 +768,7 @@ export function createBuildingPlanSession({
       if (issues.length) return response('conflict', issues);
       if (!equalValue(candidate, current)) {
         current = candidate;
-        future = [];
+        edits.forgetRedo();
         revision++;
         remember(operation, asked ? null : rowDrag(operation));
       }
@@ -814,12 +782,7 @@ export function createBuildingPlanSession({
     getState: () => ({
       revision,
       readOnly,
-      canUndo: past.length > 0 && !past.at(-1).opening,
-      canRedo: future.length > 0,
-      // The editor that owns the next undo and redo: only that one may take them (none when the
-      // next undo would remove an editor's own new row).
-      undoScopeId: past.at(-1)?.opening ? null : (past.at(-1)?.scopeId ?? null),
-      redoScopeId: future.at(-1)?.scopeId ?? null,
+      ...edits.state(),
       scopes: copy([...scopes.values()]),
     }),
     validate: () => validate(current),
