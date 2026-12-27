@@ -57,15 +57,17 @@ Order of work:
    for the other chat's work on `derive/`: its uncommitted files stay as they are in the main folder. Only `package.json` was in
    both, for the list of tests, which now has both sides' (theirs still uncommitted).
 9. **Next, in this order** (2026-12-27):
-   - a. a list on a wall's side stops the form from opening: to fix, agreed (see "Known gaps");
-   - b. `undo` only for what the canvas shows: the user's rule, with two points open (see "Undo");
-   - c. a number field's default of 0: being discussed with the user (see "Known gaps");
+   - a. a list on a wall's side stopped the form from opening. **Done** (see "Rows of an author's own list");
+   - b. `undo` only for what the canvas shows: the user's rule. **The shape is proposed, waiting for the user** (see "Undo");
+   - c. a number field's default of 0: to fix, with a line in the release notes (the user, 2026-12-27; see "Known gaps");
    - d. form0-cli's README and the public documents (form0-docs-zudoku).
-10. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
+10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
+   AI that fills forms". Its shape is to propose and align first, and what of a record may go to a provider comes before all.
+11. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
-Later: an AI mode, commands on a form that is open on the screen (see "The form's session and commands in core"), where a wall
-can be rejoined, and what is in "Left out, to pick up later".
+Later: commands on a form that is open on the screen (see "The form's session and commands in core"), where a wall can be
+rejoined, and what is in "Left out, to pick up later".
 
 ## Left out, to pick up later
 
@@ -190,6 +192,11 @@ is a list on that element, and its rows can have lists of their own.
 - A row starts with its fields' defaults, and its answers keep the order of the form's fields (`7cd19c0`). An answer taken back
   stays so (core put the default back at the next edit).
 - Changes, counts and what is removed are told as any element's, `{ kind: 'row', id, list }`.
+- **A list on a wall is one for each side**, unless its author says `scope: 'physical_wall'` (2026-12-27). The wall has it twice, as its
+  fields: `cracks` for the room's side and `cracks_outside` for the outside of an exterior wall, or a free wall's other side. On a wall
+  between two rooms the second is refused and not listed. The fields of its rows have the same names in both; only the keys
+  they are stored by differ, which stopped the form from opening ("BuildingPlan walls has two fields with the key …"). In events,
+  where a name must be one field's, the outside's are `<name>_outside`. Their conditions read the outside's answers.
 - On the screen, a session opens such a row as any other, and the plan takes it with what it is of (`open-plans.js`, `saving.js`,
   `row-actions.js`); before, the preview refused it. A door's lists are kept on the door, not on its copy in a room's wall.
 
@@ -206,10 +213,8 @@ core's undo, so the canvas's in every host changes too. **Not built yet.**
   scope: 'physical_wall', inherit_to: 'walls' }`). Tried on 2026-12-27: set on a room, it made the wall it shares thicker and the
   next room 4.8 m wide instead of 5. Such a field stays in undo, as the plan's own do; it is written by `set_property`,
   `set_defaults` or `set_provider`, a plain one by `set_values`.
-- **Open: the rows of an author's own list** (`add row room_defects`). They don't show on the canvas, so by the rule they would be out
-  of undo too, as the form's rows are; the user had agreed to have them in it, before the rule. Proposed: out.
-- **Open: the plan's own names and labels** (`room_name`, `door_label`) change no geometry, but the canvas shows them. Proposed: they
-  stay in undo, so that the rule is short: the plan's own fields are in, an author's are out unless linked to a measure.
+- **Decided by the user (2026-12-27)**: the rows of an author's own list are out of undo, as the form's rows are. The plan's own names
+  and labels (`room_name`, `door_label`) stay in it: the canvas shows them.
 - What makes it more than leaving entries out of the history:
   - Cancel of an open entry gives back what was typed in it, and reads the same history (`cancelScope`): the answers must stay in it,
     passed over by undo only.
@@ -217,7 +222,27 @@ core's undo, so the canvas's in every host changes too. **Not built yet.**
     still remove the room, and `redo` bring it back with its note.
   - One edit can change both (an event that sets a note and a thickness): undo takes back only the thickness.
   - An answer shouldn't clear what there is to redo.
-- `session.js` has uncommitted changes of the other chat, in other places of the file.
+- `session.js` has uncommitted changes of the other chat, in `preview`, not in what is about history.
+
+**Proposed shape (2026-12-27, waiting for the user's word):**
+
+- **Which fields are in**, worked out once from the form: the plan's own; an author's linked to one of the plan's measures; and one
+  that the condition of such a link reads. Tried: with a thickness that applies only when `wet` is yes, answering `wet` on a room
+  asks the plan's own question about its walls, or is refused because a wall would run into the next room. All others are out,
+  also on walls, where they are written by `set_property` as the plan's own are: the name of the field tells, not the operation.
+- **Two lists in place of one.** A log of everything in order, undo and redo included, which only Cancel reads: it always goes back
+  exactly. And the steps, which only undo and redo read.
+- **Undo takes the plan apart**: the drawing, and the authors' answers by element. The step is taken back on the drawing, and the
+  answers are put back as they are now. Those of an element that goes are kept with the step, so `redo` brings it back with
+  its note.
+- An edit that draws can move answers too (a split copies them, a join merges them): they are taken back with it, unless answered
+  again since.
+- An answer alone makes no step and leaves what there is to redo. An edit that does both gives back only the drawing.
+- **What it changes for a person**: `add window`, `set #2 room_notes=x`, `undo` removes the window, not the note. So the answer to
+  `undo` should say which edit it took back, before what changed.
+- Units: the history moved out of `session.js` (over 800 lines) into a file of its own, with no other change; the log and the
+  steps; which fields are in, with the plan taken apart; `undo`'s answer. Then step 15 of the hand test, and the tests of `982a31f`.
+- The hosts only call undo and redo and read `canUndo`: nothing to change in form0-react, form0-react-native or the preview.
 
 ## The plan in characters
 
@@ -317,16 +342,15 @@ Added after this comparison (agreed 2026-12-26):
 
 ## Known gaps
 
-- **A list on a wall's side stops the form from opening** ("BuildingPlan walls has two fields with the key …"): a wall's side has a
-  copy of its fields for the outside, and the copy of a list keeps the keys of the fields in it. That is the default for a list
-  on a wall; one for the whole wall (`building_plan: { scope: 'physical_wall' }`) works. In core's schema
-  (`building-plan-contract.js`, `routeTree`), found on 2026-12-27; not from the commands.
+- **A Section with a condition inside a plan stops the form from opening** ("Condition references unknown field …"), when the condition
+  reads a field of the plan: the expander gives the plan's fields their stored names in the conditions of fields, not in those of
+  Sections (`building-plan-expander.js`; they aren't in the metadata). Found on 2026-12-27, not from the commands. To ask the user.
 - **A number field with a default of 0 starts empty**, in any form, not only in plans: the engine takes 0 for no default
   (`field.default_value || null`, NumericField in `src/schema/field-specs.js`). Any other number works. Tried on 2026-12-27: a new form
   has it empty, so a condition "equal to 0" isn't met and a required field still asks for an answer. With `??` a new form would start
   with 0; a record saved with it empty stays empty, and one saved before the field was added gets the 0, as it gets any other default.
   form0-cli's Form.io import writes such defaults (`formio-schema-converter.js`). Found from the commands, which start a row of the
-  plan with its 0. The user is to decide.
+  plan with its 0. **To fix, with a line in the release notes** (the user, 2026-12-27).
 - An author's field with a default is told as changed from nothing the first time it is set (`none → 2`), though `inspect fields`
   shows its default (`0`).
 - An author's number out of its range is refused on the plan without saying the range; in the form it is kept, with an issue.
@@ -545,10 +569,10 @@ Agreed and done on 2026-12-27, before the release, so that an app or an AI can f
 - `event-session.js` (572 lines) and `record-coordinator.js` (530) are still long; they stay alike in the three packages until those
   share them.
 
-## An AI that fills forms (form0-cli, later)
+## An AI that fills forms (form0-cli, before the release)
 
 Agreed in the earlier notes (`reform-backend-nestjs/docs/building-plan-command-first-record-editing.md` and its next-chat
-prompt), kept here from 2026-12-26. It comes after unit e, once a script has proved the commands.
+prompt), kept here from 2026-12-26. The user wants it before the release (2026-12-27), for the plan's geometry and the form's answers.
 
 Today `form0 ai` only changes **schemas**: it reads the authoring context, proposes a batch of changes, and a person applies
 it (`src/ai/pi-session.js`, tools `form0_authoring_context` and `form0_propose_mutations`). That stays as it is. For records:
