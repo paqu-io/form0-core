@@ -184,3 +184,7 @@ export {
   BUILDING_PLAN_COMMANDS,
 } from './building-plan/commands/index.js';
 export { buildingPlanShownUnit } from './building-plan/commands/shown-units.js';
+export { createFormSession } from './form-session/form-session.js';
+export { createFormCommands } from './form-commands/form-commands.js';
+export { FORM_COMMANDS } from './form-commands/definitions.js';
+export { describeFormCommands } from './form-commands/describe-commands.js';
