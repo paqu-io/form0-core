@@ -44,7 +44,7 @@ const same = (a, b) =>
         (a.end ?? a.side) === (b.end ?? b.side));
 
 // Where the line through `p` along `dir` crosses the line through `a`–`b` (null: parallel).
-function crossing(p, dir, [a, b]) {
+export function crossing(p, dir, [a, b]) {
   const edge = sub(b, a);
   const denominator = cross(dir, edge);
   if (Math.abs(denominator) <= PARALLEL) return null;
@@ -134,7 +134,7 @@ export function resolveLinearLength(floor, room, { from, to, keep, length }) {
 }
 
 // The edit that puts a free wall's centreline or a beam's ends at `start` and `end`.
-function linearEdit(floor, room, element, start, end) {
+export function linearEdit(floor, room, element, start, end) {
   [start, end] = [micron(start), micron(end)];
   if (element.kind === 'beam')
     return {

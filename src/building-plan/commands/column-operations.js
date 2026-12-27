@@ -1,8 +1,8 @@
-import { cleanLength as clean, distance, dot, subtract } from '../geometry.js';
+import { add, dot, multiply, subtract } from '../geometry.js';
 import { refusalError, said } from '../refusal-words.js';
 import { refuseArgument } from './command-arguments.js';
-import { findElement, outsideWall, partOf } from './find-element.js';
-import { wallEnds } from './plan-view.js';
+import { findElement, outsideWall } from './find-element.js';
+import { clearPoint, measuredFrom, wallLine } from './wall-line.js';
 
 /**
  * A room's columns (2026-12-26): one is added by its centre, or flush against a wall as a door is
@@ -11,17 +11,6 @@ import { wallEnds } from './plan-view.js';
  */
 
 const COLUMN_SIZE = 0.3;
-
-const clearPoint = ({ x, y }) => ({ x: clean(x), y: clean(y) });
-
-/** A wall's left end, the way along it to its right one, and the way into its room. */
-function lineOf({ floor, room, face }) {
-  const [start, end] = wallEnds(floor, room, face);
-  const length = distance(start, end);
-  const along = { x: (end.x - start.x) / length, y: (end.y - start.y) / length };
-  // y points down: into the room is a right turn from left to right.
-  return { start, length, along, inwards: { x: -along.y, y: along.x } };
-}
 
 /** How far a column reaches from its centre along a direction; one that slopes meets a corner. */
 const reach = ({ width, height }, { x, y }) => (Math.abs(x) * width + Math.abs(y) * height) / 2;
@@ -59,7 +48,7 @@ export function addColumnOperation(command, { plan }) {
     );
   const size = { width, height: depth };
   const place = wall ? outsideWall(plan, wall) : findElement(plan, id, ['room']);
-  const position = wall ? againstWall(lineOf(place), size, offset) : at;
+  const position = wall ? againstWall(wallLine(place), size, offset) : at;
   return {
     type: 'create_element',
     floorId: place.floor.id,
@@ -70,27 +59,10 @@ export function addColumnOperation(command, { plan }) {
 }
 
 /** Straight away from the wall, or to it: the gap from its inside face to the column's side. */
-export function columnDistanceOperation(found, { element, from, length }, plan) {
-  const { room, item } = found;
-  if (['left', 'right'].includes(from))
-    throw refusalError(
-      'needs_wall',
-      'A column’s distance is from a wall of its room: give the wall’s id.'
-    );
-  if (item.rotation)
-    throw refusalError('length_end_fixed', "A turned column's lengths can't be typed.");
-  const wall = outsideWall(plan, from);
-  if (wall.room.id !== room.id)
-    throw refusalError(
-      'wrong_room',
-      said('{element} is not in the room this wall is seen from.', {
-        element: partOf(found, element),
-      }),
-      { subject: { type: 'column', id: item.id }, rooms: [room.id] }
-    );
-  const { start, inwards } = lineOf(wall);
-  const gap = dot(subtract(item.position, start), inwards) - reach(item, inwards);
-  const { x, y } = item.position;
-  const by = length - gap;
-  return columnAt(found, { x: x + inwards.x * by, y: y + inwards.y * by });
+export function columnDistanceOperation(found, command, plan) {
+  const { position, rotation } = found.item;
+  if (rotation) throw refusalError('length_end_fixed', "A turned column's lengths can't be typed.");
+  const { start, inwards } = measuredFrom(plan, found, command);
+  const gap = dot(subtract(position, start), inwards) - reach(found.item, inwards);
+  return columnAt(found, add(position, multiply(inwards, command.length - gap)));
 }

@@ -3,7 +3,15 @@ import { refusalError, said } from '../refusal-words.js';
 import { buildingPlanRoomSides } from '../room-sides.js';
 import { columnDistanceOperation } from './column-operations.js';
 import { refuseArgument } from './command-arguments.js';
-import { findElement, outsideWall, refuseElement, seenFrom, sidesOf } from './find-element.js';
+import {
+  findElement,
+  outsideWall,
+  partOf,
+  refuseElement,
+  seenFrom,
+  sidesOf,
+} from './find-element.js';
+import { lineDistanceOperation, lineLengthOperation } from './line-operations.js';
 
 /**
  * `set_length` and `set_distance`: a length given instead of a move, as one typed on the canvas.
@@ -35,8 +43,22 @@ const boundAt = ({ stations }, point) =>
     .refs.find(({ kind }) => kind !== 'opening');
 
 export function setLengthOperation(command, { plan }) {
-  const { wall: id, length, keep, whole_side: whole, shared_wall: sharedWallDrag } = command;
+  const { element: id, length, keep, whole_side: whole, shared_wall: sharedWallDrag } = command;
+  const named = findElement(plan, id, ['wall', 'beam']);
+  if (named.kind === 'beam') {
+    if (whole != null) throw refuseArgument('whole_side');
+    if (sharedWallDrag) throw refuseArgument('shared_wall');
+    return lineLengthOperation(named, command);
+  }
   const { floor, room, face } = outsideWall(plan, id);
+  if (['start', 'end'].includes(keep))
+    throw refusalError(
+      'invalid_argument',
+      said('{element} has a left and a right end, seen from its room: keep one of those.', {
+        element: partOf(named, id),
+      }),
+      { argument: 'keep', choices: ['left', 'right'] }
+    );
   const { side } = sideWith(floor, room, face);
   const walls = [...new Set(side.pieces.map(({ faceId }) => faceId).filter(Boolean))];
   if (walls.length > 1 && !whole)
@@ -103,10 +125,11 @@ function fromOpening(found, id, from, plan, length) {
 
 export function setDistanceOperation(command, { plan }) {
   const { element, from, length, room } = command;
-  const named = findElement(plan, element, ['door', 'window', 'column']);
-  if (named.kind === 'column') {
+  const named = findElement(plan, element, ['door', 'window', 'column', 'beam']);
+  if (named.item) {
     if (room != null) throw refuseArgument('room');
-    return columnDistanceOperation(named, command, plan);
+    const distanceFrom = { column: columnDistanceOperation, beam: lineDistanceOperation };
+    return distanceFrom[named.kind](named, command, plan);
   }
   const found = seenFrom(plan, named, element, room);
   return ['left', 'right'].includes(from)

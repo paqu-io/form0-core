@@ -6,7 +6,12 @@ import { FLOOR_ANSWERS, planByCommands, twoRooms } from './helpers/plan-commands
 // corner", as typed on the canvas. Which end stays is said as the room sees it: left or right.
 
 const codes = (answer) => answer.issues.map(({ code }) => code);
-const length = (wall, metres, more) => ({ command: 'set_length', wall, length: metres, ...more });
+const length = (wall, metres, more) => ({
+  command: 'set_length',
+  element: wall,
+  length: metres,
+  ...more,
+});
 const apart = (element, from, metres, more) => ({
   command: 'set_distance',
   element,
@@ -47,7 +52,7 @@ test('a wall’s length moves the wall at its right end, or the end that is not 
     assert.deepEqual([answer.status, answer.issues], ['applied', []], JSON.stringify(command));
     assert.deepEqual(await rooms(), expected, JSON.stringify(command));
     assert.equal(
-      (await run({ command: 'inspect', element: command.wall })).element.length,
+      (await run({ command: 'inspect', element: command.element })).element.length,
       command.length
     );
     assert.equal((await run(command)).status, 'unchanged');

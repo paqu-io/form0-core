@@ -30,10 +30,12 @@ function alike(entries, key) {
   return [...groups.values()];
 }
 
+/** Where a column or a beam is. A wall's ends say no more than the other changes do. */
+const PLACES = { column: ['position'], beam: ['start', 'end'] };
+
 /** What differs, with its values; a shape, a list or a long text is only named. */
-const shortDifference = ({ from, to, ...named }) => {
-  // Where a column is: a wall's ends and a room's corners say no more than its other changes.
-  const isTold = named.field === 'position' ? isPlace : isShort;
+const shortDifference = ({ from, to, ...named }, kind) => {
+  const isTold = PLACES[kind]?.includes(named.field) ? isPlace : isShort;
   return isTold(from) && isTold(to) ? { ...named, from, to } : named;
 };
 
@@ -50,7 +52,7 @@ function differencesIn(group) {
     const count = new Set(entries.map(({ id }) => id)).size;
     const same = entries.every((entry) => equalValue([entry.from, entry.to], [from, to]));
     const named = { field, ...(count < group.length ? { count } : {}) };
-    return same ? shortDifference({ ...named, from, to }) : named;
+    return same ? shortDifference({ ...named, from, to }, group[0].kind) : named;
   });
 }
 
@@ -62,7 +64,7 @@ const counted = (group) => ({
 });
 
 const listed = ({ what, ...entry }) =>
-  what ? { ...entry, what: what.map(shortDifference) } : entry;
+  what ? { ...entry, what: what.map((one) => shortDifference(one, entry.kind)) } : entry;
 
 /** A list with the elements of a kind counted past the first few, but for the ones `named`. */
 function shortList(entries, named) {

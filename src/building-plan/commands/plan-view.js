@@ -171,6 +171,7 @@ export function floorView(floor, index, t) {
       name: values?.beam_label || '',
       start: start && point(start),
       end: end && point(end),
+      length: start && end ? clean(distance(start, end)) : null,
       width,
       depth: height,
     })),

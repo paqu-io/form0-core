@@ -2,10 +2,12 @@ import { cleanLength as clean, samePoint } from '../geometry.js';
 import { newOpeningHeights } from '../opening-heights.js';
 import { offsetFromOtherEnd, segmentLength } from '../opening-sides.js';
 import { resetOperation, setOperation } from './answer-operations.js';
+import { addBeamOperation, addWallBeamOperation } from './beam-operations.js';
 import { addColumnOperation } from './column-operations.js';
 import { checkedAnswers } from './field-answers.js';
 import { findElement, findFloor, outsideWall } from './find-element.js';
 import { setDistanceOperation, setLengthOperation } from './length-operations.js';
+import { moveEndOperation } from './line-operations.js';
 import { moveOperation, seated } from './move-operation.js';
 import { removeOperation } from './remove-operation.js';
 
@@ -75,7 +77,10 @@ const OPERATIONS = {
   add_door: (command, { plan }) => createOpening('door', command, plan),
   add_window: (command, { plan }) => createOpening('window', command, plan),
   add_column: addColumnOperation,
+  add_beam: addBeamOperation,
+  add_wall_beam: addWallBeamOperation,
   move: moveOperation,
+  move_end: moveEndOperation,
   move_wall: ({ wall: id, by, shared_wall: sharedWallDrag }, { plan }) => {
     const { floor, face } = outsideWall(plan, id);
     return {

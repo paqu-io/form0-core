@@ -42,8 +42,12 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} depends on the room it is seen from: say which room.':
       '{field} dépend de la pièce d’où on le voit : dites laquelle.',
     '{element} is not on a wall of this room.': '{element} n’est pas sur un mur de cette pièce.',
-    'A column’s distance is from a wall of its room: give the wall’s id.':
-      'La distance d’un poteau part d’un mur de sa pièce : donnez l’identifiant du mur.',
+    'The distance of {element} is from a wall of its room: give the wall’s id.':
+      'La distance de {element} part d’un mur de sa pièce : donnez l’identifiant du mur.',
+    '{element} has a start and an end: keep one of those.':
+      '{element} a un début et une fin : gardez l’un des deux (start, end).',
+    '{element} has a left and a right end, seen from its room: keep one of those.':
+      '{element} a une extrémité gauche et une droite, vues de sa pièce : gardez l’une des deux (left, right).',
     '{element} is not in the room this wall is seen from.':
       '{element} n’est pas dans la pièce d’où ce mur est vu.',
     '{element} moves by a distance along x and y: give by instead of to.':
@@ -98,8 +102,12 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} depends on the room it is seen from: say which room.':
       '{field} dipende dalla stanza da cui si guarda: indica quale.',
     '{element} is not on a wall of this room.': '{element} non è su un muro di questa stanza.',
-    'A column’s distance is from a wall of its room: give the wall’s id.':
-      'La distanza di un pilastro è da un muro della sua stanza: dai l’identificativo del muro.',
+    'The distance of {element} is from a wall of its room: give the wall’s id.':
+      'La distanza di {element} è da un muro della sua stanza: dai l’identificativo del muro.',
+    '{element} has a start and an end: keep one of those.':
+      '{element} ha un inizio e una fine: tieni uno dei due (start, end).',
+    '{element} has a left and a right end, seen from its room: keep one of those.':
+      '{element} ha un’estremità sinistra e una destra, viste dalla sua stanza: tieni una delle due (left, right).',
     '{element} is not in the room this wall is seen from.':
       '{element} non è nella stanza da cui si vede questo muro.',
     '{element} moves by a distance along x and y: give by instead of to.':
@@ -154,8 +162,12 @@ export const COMMAND_REFUSAL_TEXTS = Object.freeze({
     '{field} depends on the room it is seen from: say which room.':
       '{field} depende de la habitación desde la que se ve: indica cuál.',
     '{element} is not on a wall of this room.': '{element} no está en un muro de esta habitación.',
-    'A column’s distance is from a wall of its room: give the wall’s id.':
-      'La distancia de un pilar es desde un muro de su habitación: da el identificador del muro.',
+    'The distance of {element} is from a wall of its room: give the wall’s id.':
+      'La distancia de {element} es desde un muro de su habitación: da el identificador del muro.',
+    '{element} has a start and an end: keep one of those.':
+      '{element} tiene un inicio y un final: conserva uno de los dos (start, end).',
+    '{element} has a left and a right end, seen from its room: keep one of those.':
+      '{element} tiene un extremo izquierdo y uno derecho, vistos desde su habitación: conserva uno de los dos (left, right).',
     '{element} is not in the room this wall is seen from.':
       '{element} no está en la habitación desde la que se ve este muro.',
     '{element} moves by a distance along x and y: give by instead of to.':

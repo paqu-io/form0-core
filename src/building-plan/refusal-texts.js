@@ -31,6 +31,8 @@ export const ENGLISH_ONLY_FILES = Object.freeze([
   'records.js',
   'editing-policy.js',
   'commands/definitions.js',
+  'commands/add-definitions.js',
+  'commands/argument-definitions.js',
 ]);
 
 export const ENGLISH_ONLY_MESSAGES = Object.freeze([

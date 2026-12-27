@@ -1,3 +1,17 @@
+import { ADD_COMMANDS } from './add-definitions.js';
+import {
+  ANCHOR,
+  ATTACH,
+  FLOOR,
+  RECTANGLE,
+  SEEN_FROM,
+  SHARED_WALL,
+  WALL,
+  id,
+  size,
+  values,
+} from './argument-definitions.js';
+
 /**
  * The plan's commands (2026-12-26): what a person types in the CLI, or an AI calls, to read a
  * building plan and draw it. One list, so a host's help, its completion and an AI's tools say the
@@ -14,60 +28,6 @@
  * `oneOf` (`choices`), `values` (answers by their field's name). `either`: arguments of which a
  * command takes one, and only one.
  */
-
-const id = (name, description, more = {}) => ({ name, type: 'id', description, ...more });
-const size = (name, description, more = {}) => ({
-  name,
-  type: 'length',
-  above: 0,
-  description,
-  ...more,
-});
-const values = (description) => ({ name: 'values', type: 'values', description });
-const FLOOR = id('floor', 'The floor; not needed when the plan has only one.');
-const WALL = id('wall', 'The wall, as the room it is seen from sees it.', { required: true });
-const SEEN_FROM = id(
-  'room',
-  'For what is on a wall two rooms share: the room it is seen from. Its offset and the way it opens depend on it.'
-);
-const RECTANGLE = {
-  name: 'rectangle',
-  type: 'rectangle',
-  description: "The room's inside, from its top left corner.",
-};
-const CORNERS = {
-  name: 'corners',
-  type: 'corners',
-  description:
-    "For a room that isn't a rectangle, instead of rectangle: the corners of its inside, in order, either way round.",
-};
-const ATTACH = {
-  name: 'attach',
-  type: 'yesNo',
-  description: 'Seat the room against a neighbour within 0.25 m. Otherwise it goes exactly there.',
-};
-const ANCHOR = {
-  name: 'anchor',
-  type: 'oneOf',
-  choices: ['room_face', 'midline'],
-  description: "What stays when a wall's thickness changes; the side in this room if not given.",
-};
-const SHARED_WALL = {
-  name: 'shared_wall',
-  type: 'oneOf',
-  choices: ['widen', 'move_wall'],
-  description:
-    "What a wall shared with a neighbour does when it goes away from it: gets thicker (widen), or moves whole and the neighbour grows (move_wall). The form's own setting if not given.",
-};
-const OPENING = [
-  WALL,
-  {
-    name: 'offset',
-    type: 'length',
-    min: 0,
-    description: "From the wall's left end, seen from its room. In the middle if not given.",
-  },
-];
 
 export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
@@ -90,71 +50,12 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
       ),
     ],
   },
-  {
-    name: 'add_floor',
-    description: 'Adds a floor.',
-    arguments: [values("The floor's answers, such as floor_name and floor_elevation.")],
-  },
-  {
-    name: 'add_room',
-    description: 'Adds a room, with its walls: a rectangle, or any shape by its corners.',
-    arguments: [
-      FLOOR,
-      RECTANGLE,
-      CORNERS,
-      ATTACH,
-      values("The room's answers, such as room_name."),
-    ],
-    either: ['rectangle', 'corners'],
-  },
-  {
-    name: 'add_door',
-    description: "Adds a door to a wall, opening into the wall's room.",
-    arguments: [
-      ...OPENING,
-      size('width', '0.9 m if not given.'),
-      size('height', "2 m, or up to the wall's lintel band, if not given."),
-    ],
-  },
-  {
-    name: 'add_window',
-    description: "Adds a window to a wall, opening into the wall's room.",
-    arguments: [
-      ...OPENING,
-      size('width', '1.2 m if not given.'),
-      size('height', "1.2 m, or as the wall's bands allow, if not given."),
-      {
-        name: 'sill',
-        type: 'length',
-        min: 0,
-        description: "The sill's height above the floor; 0.9 m if not given.",
-      },
-    ],
-  },
-  {
-    name: 'add_column',
-    description: 'Adds a column to a room: by its centre, or flush against a wall.',
-    arguments: [
-      id('room', 'The room, with at.'),
-      { name: 'at', type: 'point', description: "The column's centre." },
-      id('wall', 'Instead of room and at: the wall it stands against, inside its room.'),
-      {
-        name: 'offset',
-        type: 'length',
-        min: 0,
-        description:
-          "With wall: from the wall's left end to the column, seen from the room. In the middle if not given.",
-      },
-      size('width', 'Along x; 0.3 m if not given.'),
-      size('depth', 'Along y; 0.3 m if not given.'),
-    ],
-    either: ['at', 'wall'],
-  },
+  ...ADD_COMMANDS,
   {
     name: 'move',
-    description: 'Moves a room with everything in it, or a column.',
+    description: 'Moves a room with everything in it, a column or a beam.',
     arguments: [
-      id('element', 'The room or the column.', { required: true }),
+      id('element', 'The room, the column or the beam.', { required: true }),
       { name: 'by', type: 'point', description: 'How far, along x and y.' },
       { name: 'to', type: 'point', description: 'With a column, instead of by: its new centre.' },
       {
@@ -162,6 +63,23 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
         description:
           'With a room: seat it against a neighbour within 0.25 m. Otherwise it goes exactly there.',
       },
+    ],
+    either: ['by', 'to'],
+  },
+  {
+    name: 'move_end',
+    description: 'Moves one end of a beam; the other stays.',
+    arguments: [
+      id('element', 'The beam.', { required: true }),
+      {
+        name: 'end',
+        type: 'oneOf',
+        choices: ['start', 'end'],
+        required: true,
+        description: 'Which one, as inspect gives them.',
+      },
+      { name: 'by', type: 'point', description: 'How far, along x and y.' },
+      { name: 'to', type: 'point', description: 'Instead of by: its new place.' },
     ],
     either: ['by', 'to'],
   },
@@ -208,15 +126,19 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   },
   {
     name: 'set_length',
-    description: "Gives a wall a length: the wall next to it, at the end that doesn't stay, moves.",
+    description:
+      "Gives a wall a length: the wall next to it, at the end that doesn't stay, moves. Or a beam, whose other end stays.",
     arguments: [
-      WALL,
-      size('length', 'Inside the room, from corner to corner.', { required: true }),
+      id('element', 'The wall, as the room it is seen from sees it, or the beam.', {
+        required: true,
+      }),
+      size('length', "A wall's is inside the room, from corner to corner.", { required: true }),
       {
         name: 'keep',
         type: 'oneOf',
-        choices: ['left', 'right'],
-        description: 'The end that stays, seen from the room. The left one, if the other can move.',
+        choices: ['left', 'right', 'start', 'end'],
+        description:
+          "The end that stays: a wall's left or right, seen from the room; a beam's start or end. The first of the two, if the other can move.",
       },
       {
         name: 'whole_side',
@@ -230,12 +152,12 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
     name: 'set_distance',
     description:
-      "Moves a door or a window to a distance from its wall's end or from another one, or a column to a distance from a wall.",
+      "Moves a door or a window to a distance from its wall's end or from another one, or a column or a beam to a distance from a wall.",
     arguments: [
-      id('element', 'The door, window or column, which moves.', { required: true }),
+      id('element', 'The door, window, column or beam, which moves.', { required: true }),
       id(
         'from',
-        "What stays: left or right, the end of its wall seen from the room; or another door's or window's id. For a column, the id of a wall of its room.",
+        "What stays: left or right, the end of its wall seen from the room; or another door's or window's id. For a column or a beam, the id of a wall of its room.",
         { required: true, words: ['left', 'right'] }
       ),
       { name: 'length', type: 'length', min: 0, required: true, description: 'Between the two.' },
@@ -264,7 +186,7 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
   {
     name: 'remove',
     description:
-      'Removes a floor or a room with everything in it, or a door, a window, a column or a beam on a wall. A wall shared with a neighbour stays, as the neighbour’s.',
+      'Removes a floor or a room with everything in it, or a door, a window, a column or a beam. A wall shared with a neighbour stays, as the neighbour’s.',
     arguments: [id('element', 'What to remove.', { required: true })],
   },
   { name: 'undo', description: 'Takes back the last edit.', arguments: [] },
