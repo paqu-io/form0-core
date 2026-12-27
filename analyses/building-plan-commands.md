@@ -35,8 +35,8 @@ Order of work:
 4. The prototype retires. **Done** (2026-12-26): its README says so and points to `form fill`; nothing was deleted.
 5. The missing plan commands, in four units (see "Columns, beams, free walls and corners").
    - a. columns, and one `move` for a room or a column. **Done** (core `c26de56`, form0-cli `b7b7ae4`), hand test still to come.
-   - b. beams, in a room and on a wall. **Next.**
-   - c. free walls, with the two faults found (known gaps).
+   - b. beams, in a room and on a wall. **Done** (core `a8f5e5c`, form0-cli `94635cd`), hand test still to come.
+   - c. free walls, with the two faults found (known gaps). **Next.**
    - d. moving a corner.
 6. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
@@ -125,9 +125,9 @@ On a floor of 30 rooms and 120 walls, in characters of JSON:
 ## Commands so far
 
 `inspect` (`outline`, `plan`, `floors`, `element`, `fields`, `problems`, `last`), `add_floor`, `add_room`, `add_door`,
-`add_window`, `add_column`, `move`, `move_wall`, `resize_room`, `set`, `reset`, `set_length`, `set_distance`, `split_wall`,
-`rejoin_wall`, `remove` (a floor, a room, a door, a window, a column, a beam on a wall), `undo`, `redo`, `answer`. Their arguments
-and texts are in `commands/definitions.js`, which a host's help and an AI's tools are made from.
+`add_window`, `add_column`, `add_beam`, `add_wall_beam`, `move`, `move_end`, `move_wall`, `resize_room`, `set`, `reset`,
+`set_length`, `set_distance`, `split_wall`, `rejoin_wall`, `remove` (a floor, a room, a door, a window, a column, a beam), `undo`,
+`redo`, `answer`. Their arguments and texts are in `commands/definitions.js` (`add-definitions.js` for what adds), which a host's help and an AI's tools are made from.
 
 - `set_length`: a wall's length, corner to corner inside the room. The left end stays, or the right one with `keep`, or when
   the other can't move. A wall that is only a part of its side of the room is refused, with the whole side's length;
@@ -194,6 +194,11 @@ Added after this comparison (agreed 2026-12-26):
 - They go where they are told, with none of the canvas's pulls. Core says whether one fits.
 - `set_distance` of a column works its move out here, straight away from the wall: core's own `set_length` takes only the nearer
   wall on each axis. A column's `depth` is along y, its `width` along x.
+- **An end that rests on a wall, or on another beam, stays on it** (beams, and free walls next). With both ends resting,
+  `set_length` is refused. `set_distance` from a wall alongside moves the beam whole, its ends sliding on what they rest on; from
+  a wall it runs to, only its nearer end moves when the other rests on something.
+- `set_length` names what it changes `element` (it was `wall`): it takes more than walls now. Typed as before.
+- `inspect beams` lists those on the walls too; a wall lists its own.
 - **Left out for now**, to be decided after these: room objects, turning a column, resizing one from a side that stays, snapping,
   pins.
 
@@ -204,7 +209,7 @@ Added after this comparison (agreed 2026-12-26):
 - Undo brings a removed room back with every answer, but its rows have new ids and lose what the host kept beside the
   answers (a creation date): core's undo, also on the canvas.
 - Core takes a room 1 mm wide.
-- `set_length` and `set_distance` don't take free walls, columns or beams yet; core's `set_length` does.
+- `set_length` and `set_distance` don't take free walls yet; core's `set_length` does.
 - **`set_distance` crashes for a door or window on a free wall** (a TypeError, not a refusal; found 2026-12-26). Commands can't
   draw a free wall yet, but a plan drawn on the canvas can have one. To fix with the free walls' commands.
 - Where a free wall bends, the two parts' ends, as `inspect` gives them, are a few centimetres apart, and not where the bend was put.
@@ -367,7 +372,7 @@ Where it stands (2026-12-26):
   `d0c16c4`, `79fb37e`, `da9da27`, `ad50d3c`, `877646e`, `cfe8422`), and the room of a door (`9e40a89`; core `5d19c96`).
 - **Still to be tried by hand by the user:** the four changes, unit d and unit e, committed ahead of it with their agreement. The steps are in
   `.local-test-harnesses/form0-command-first/HAND-TEST-FORM-FILL.md`, beside the repositories.
-- Whole suites: core 1636 of 1636; form0-cli 461 of 463, the two being the lockfile checks that fail on the
+- Whole suites: core 1642 of 1642; form0-cli 463 of 465, the two being the lockfile checks that fail on the
   worktree's linked `node_modules`.
 - `experiment/building-plan-model` (`ae594c1`) is merged into `feat/building-plan-commands` (`9c7f858`). Nothing is pushed or
   merged back.
