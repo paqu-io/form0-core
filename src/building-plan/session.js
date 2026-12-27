@@ -84,9 +84,9 @@ function dependentEditDetails(current, past, owned, blocked) {
   };
 }
 
-function validate(snapshot) {
+function validate(snapshot, settled) {
   try {
-    return validateBuildingPlanSnapshot(snapshot);
+    return validateBuildingPlanSnapshot(snapshot, settled);
   } catch {
     return [
       planIssue(
@@ -158,6 +158,8 @@ export function createBuildingPlanSession({
       planIssue('stale_proposal', 'The plan changed after this preview. Try the edit again.'),
     ]);
   const getSnapshot = () => copy(current);
+  /** The plan itself, for core's own reading: it is never changed, an edit makes another. */
+  const currentPlan = () => current;
 
   /**
    * `opening`: the edit that creates the row an editor scope opened on (`openRow`). Cancel
@@ -479,8 +481,8 @@ export function createBuildingPlanSession({
     if (!prepared || prepared.revision !== revision || !scopeExists(prepared.scopeId))
       return stale();
     if (prepared.generation !== pendingGeneration) return stale();
-    // The answers below change the candidate: the proposal keeps what it previewed.
-    void proposal.snapshot;
+    // An answer changes the candidate: the proposal keeps what it previewed.
+    if (decision) void proposal.snapshot;
     prepared.settled = false;
     // Walls the edit removes go with their own answers (point 2, 2026-12-14, buried inside other
     // walls; queue item 1, 2026-12-15, on no room's edge): asked first, since it decides whether
@@ -754,6 +756,7 @@ export function createBuildingPlanSession({
 
   return {
     getSnapshot,
+    currentPlan,
     resolveUIRequest(requestId, responseValue) {
       try {
         const result = questions.resolve(requestId, responseValue);
@@ -787,6 +790,15 @@ export function createBuildingPlanSession({
      * each step of a drag: to be read only. Others take the proposal's `snapshot`.
      */
     previewedPlan: (proposal) => proposals.get(proposal)?.candidate ?? proposal.snapshot,
+    /** Whether a proposal could be committed: nothing was edited, previewed or closed since. */
+    isCurrent(proposal) {
+      const prepared = proposals.get(proposal);
+      return (
+        prepared?.revision === revision &&
+        prepared.generation === pendingGeneration &&
+        scopeExists(prepared.scopeId)
+      );
+    },
     /**
      * Whether the previewed plan is as its edit wrote and checked it, so that nothing is left for
      * the writing of its record to refuse.
@@ -821,7 +833,10 @@ export function createBuildingPlanSession({
       });
       const issues = [
         ...reconcileBuildingPlanProperties({ ...candidate, floors: changed }, specifications),
-        ...validate(candidate),
+        ...validate(
+          candidate,
+          candidate.floors.filter((floor) => !changed.includes(floor))
+        ),
       ];
       if (issues.length) return response('conflict', issues);
       if (!equalValue(candidate, current)) {

@@ -196,6 +196,7 @@ export function readBuildingPlanRecord(options) {
   const { known } = options;
   const knownRows = known ? previousBySubject(meta, 'floors', known.record) : new Map();
   const changed = [];
+  const shared = [];
   for (const row of rows(meta, 'floors', record)) {
     const model = modelOf(meta, 'floors', row);
     const same =
@@ -204,6 +205,7 @@ export function readBuildingPlanRecord(options) {
       known.plan.floors.find((floor) => floor.id === model.id);
     if (same) {
       snapshot.floors.push(same);
+      shared.push(same);
       continue;
     }
     const floor = {
@@ -353,7 +355,7 @@ export function readBuildingPlanRecord(options) {
   }
   const issues = [
     ...reconcileBuildingPlanProperties({ ...snapshot, floors: changed }, meta.properties),
-    ...validateBuildingPlanSnapshot(snapshot),
+    ...validateBuildingPlanSnapshot(snapshot, shared),
   ];
   if (issues.length) {
     const error = new TypeError(issues[0].message);
@@ -489,7 +491,10 @@ function writablePlan(plan, meta, refuses, kept = new Set()) {
   for (const floor of changed) reconcileWallLabels(floor);
   const problems = [
     ...reconcileBuildingPlanProperties({ ...plan, floors: changed }, meta.properties),
-    ...validateBuildingPlanSnapshot(written),
+    ...validateBuildingPlanSnapshot(
+      written,
+      floors.filter((floor) => kept.has(floor.id))
+    ),
   ].filter(refuses);
   if (problems.length) {
     const error = new TypeError(problems[0].message);

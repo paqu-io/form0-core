@@ -344,10 +344,10 @@ export function createBuildingPlanRecordSession({
     createRowId,
   });
   // The plan `source` was written from, while nothing else has changed it.
-  let written = session.getSnapshot();
+  let written = session.currentPlan();
   const materialize = (result) => {
     if (['applied', 'accepted', 'cancelled', 'undone', 'redone'].includes(result.status)) {
-      const plan = session.getSnapshot();
+      const plan = session.currentPlan();
       source = writeBuildingPlanRecord({ meta, record: source, plan, createRowId, written });
       written = plan;
     }
@@ -381,7 +381,7 @@ export function createBuildingPlanRecordSession({
     setEditingPolicy: session.setEditingPolicy,
     getRecord: () => copy(source),
     adoptRowMetadata(record) {
-      written = session.getSnapshot();
+      written = session.currentPlan();
       source = writeBuildingPlanRecord({ meta, record, plan: written, createRowId });
       return copy(source);
     },

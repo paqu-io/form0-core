@@ -21,3 +21,17 @@ export function lazily(target, name, make) {
     configurable: true,
   });
 }
+
+/**
+ * The record `make` gives, made when something of it is first read; `like` is the record it is made
+ * from, with the same parts.
+ * @param {object} like
+ * @param {() => object} make
+ */
+export function recordWhenRead(like, make) {
+  let made = null;
+  const record = {};
+  for (const part of new Set([...Object.keys(like), 'repeatable']))
+    lazily(record, part, () => (made ??= make())[part]);
+  return record;
+}

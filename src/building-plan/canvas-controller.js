@@ -1,4 +1,4 @@
-import { lazily } from './lazily.js';
+import { lazily, recordWhenRead } from './lazily.js';
 import { flippedSwingValues } from './opening-swing.js';
 import { settleBuildingPlanQuestions } from './questions.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
@@ -10,7 +10,7 @@ import {
   writeBuildingPlanPreviewRecord,
   writeBuildingPlanRecord,
 } from './records.js';
-import { BUILDING_PLAN_PROPERTIES, copyBuildingPlanData as copy } from './model.js';
+import { BUILDING_PLAN_PROPERTIES, copyBuildingPlanData as copy, equalValue } from './model.js';
 import { distance, polygonArea, project, segmentFrame } from './geometry.js';
 import { normalizeBuildingPlanEditingPolicy } from './editing-policy.js';
 import { createBuildingPlanInteraction } from './interaction.js';
@@ -117,6 +117,8 @@ export class BuildingPlanCanvasController {
     this.busy = false;
     // The marks of the question open on this canvas (G34), in the view's units.
     this.question = null;
+    // The last edit previewed (`proposalOf`).
+    this.lastPreview = null;
     this.syncFromState();
     if (scope) this.setScope(scope);
   }
@@ -169,7 +171,7 @@ export class BuildingPlanCanvasController {
       }
       this.record = copy(record);
       this.refresh();
-      this.follow(plan);
+      this.follow();
     } catch (error) {
       this.reportIssues(
         error.issues || [
@@ -182,17 +184,22 @@ export class BuildingPlanCanvasController {
       );
     }
   }
-  /** The host's record taken over (`record`), what was read from it, and the plan's revision. */
-  follow(plan) {
-    this.followed = { record: this.record, plan, revision: this.session.getState().revision };
+  /** The host's record taken over (`record`), the plan it holds, and the plan's revision. */
+  follow() {
+    this.followed = {
+      record: this.record,
+      plan: this.session.currentPlan(),
+      revision: this.session.getState().revision,
+      text: null,
+    };
   }
   /** Whether nothing changed since the host's record was taken over. */
   followsRecord() {
-    return (
-      (this.pinScopeId === undefined || this.pinScopeId === this.scopeId()) &&
-      this.followed?.revision === this.session.getState().revision &&
-      JSON.stringify(this.followed.record) === JSON.stringify(this.readRecord())
-    );
+    const { followed } = this;
+    if (this.pinScopeId !== undefined && this.pinScopeId !== this.scopeId()) return false;
+    if (followed?.revision !== this.session.getState().revision) return false;
+    followed.text ??= JSON.stringify(followed.record);
+    return followed.text === JSON.stringify(this.readRecord());
   }
   /** The plan a record holds, read only: the floors changed since the last one taken over. */
   planOf(record) {
@@ -200,6 +207,7 @@ export class BuildingPlanCanvasController {
   }
   refresh(plan = this.session.getSnapshot(), record = this.record) {
     this.semanticSnapshot = plan;
+    this.lastPreview = null;
     const shown = plan.floors.findIndex((floor) => floor.id === this.shownFloorId);
     if (shown >= 0) this.activeFloorIndex = shown;
     this.activeFloorIndex = Math.max(0, Math.min(this.activeFloorIndex, plan.floors.length - 1));
@@ -358,6 +366,7 @@ export class BuildingPlanCanvasController {
   }
   setEditingPolicy(policy) {
     this.editingPolicy = normalizeBuildingPlanEditingPolicy(policy);
+    this.lastPreview = null;
     this.session?.setEditingPolicy(this.editingPolicy);
     this.interaction.reset();
     this.emitUpdate();
@@ -377,7 +386,8 @@ export class BuildingPlanCanvasController {
       thicknessAnchor: operation.thicknessAnchor ?? this.editingPolicy.thicknessAnchor,
     };
     this.previewView = null;
-    let proposal = this.session.preview(operation, { scopeId: this.previewScopeId() });
+    const { proposal: first, view } = this.proposalOf(operation);
+    let proposal = first;
     const cut = proposal.issues?.find(
       (issue) => issue.code === 'opening_cut_requires_confirmation'
     );
@@ -441,16 +451,16 @@ export class BuildingPlanCanvasController {
     }
     this.busy = true;
     try {
-      this.previewView = this.proposalView(proposal);
+      this.previewView = (proposal === first && view) || this.proposalView(proposal);
     } catch {
       this.previewView = null;
     }
     this.emitUpdate();
-    const before = this.session.getSnapshot();
-    const observedRecord = JSON.stringify(this.readRecord());
+    const before = this.session.currentPlan();
     let committed = null;
     try {
       if (!this.managedTransactions) {
+        const observedRecord = JSON.stringify(this.readRecord());
         committed = await settleBuildingPlanQuestions(
           this.session,
           this.session.commit(proposal),
@@ -481,18 +491,18 @@ export class BuildingPlanCanvasController {
       }
       // Managed hosts commit the operation themselves and ask its questions there, so the proposal
       // may still hold them; the host's result (its record, or 'pending') replaces this one.
-      const next = (
-        this.managedTransactions ? writeBuildingPlanPreviewRecord : writeBuildingPlanRecord
-      )({
-        meta: this.meta,
-        record: this.record,
-        plan: committed?.snapshot || proposal.snapshot,
-        // A managed host writes the record itself: in this one the other floors stay as read.
-        written:
-          this.managedTransactions && this.followed?.record === this.record
-            ? this.followed.plan
-            : null,
-      });
+      const { meta, record, followed } = this;
+      const next = this.managedTransactions
+        ? recordWhenRead(record, () =>
+            writeBuildingPlanPreviewRecord({
+              meta,
+              record,
+              plan: this.session.previewedPlan(proposal),
+              // The host writes the record itself: in this one the other floors stay as read.
+              written: followed?.record === record ? followed.plan : null,
+            })
+          )
+        : writeBuildingPlanRecord({ meta, record, plan: committed.snapshot });
       this.pending = Promise.resolve(
         this.writeRecord(next, { operation, proposal, floorId: operation.floorId })
       );
@@ -529,7 +539,7 @@ export class BuildingPlanCanvasController {
       }
       this.record = accepted?.record || next;
       this.refresh();
-      if (plan) this.follow(plan);
+      if (plan) this.follow();
       this.reportIssues([]);
       const created = result.createdFace || result.created;
       if (created)
@@ -603,16 +613,32 @@ export class BuildingPlanCanvasController {
   metric(point) {
     return { x: point.x / this.gridSize, y: point.y / this.gridSize };
   }
+  /**
+   * The proposal of an edit about to be applied, with what it draws when that is known: the last
+   * preview's when it was of the same edit, as the last step of a drag is of its release.
+   */
+  proposalOf(operation) {
+    const { lastPreview: last } = this;
+    const scopeId = this.previewScopeId();
+    this.lastPreview = null;
+    if (
+      last?.scopeId === scopeId &&
+      this.session.isCurrent(last.proposal) &&
+      equalValue(last.operation, operation)
+    )
+      return { proposal: last.proposal, view: last.record === this.record ? last.view : null };
+    return { proposal: this.session.preview(operation, { scopeId }), view: null };
+  }
   previewOperation(operation) {
     if (!this.canEdit() || !this.session) return { status: 'blocked', issues: [] };
-    const proposal = this.session.preview(
-      {
-        ...operation,
-        pinnedFaceIds: [...this.pinnedFaceIds],
-        thicknessAnchor: operation.thicknessAnchor ?? this.editingPolicy.thicknessAnchor,
-      },
-      { scopeId: this.previewScopeId() }
-    );
+    operation = {
+      ...operation,
+      pinnedFaceIds: [...this.pinnedFaceIds],
+      thicknessAnchor: operation.thicknessAnchor ?? this.editingPolicy.thicknessAnchor,
+    };
+    const scopeId = this.previewScopeId();
+    this.lastPreview = null;
+    const proposal = this.session.preview(operation, { scopeId });
     if (proposal.status !== 'ready') {
       this.reportIssues(proposal.issues);
       return proposal;
@@ -628,6 +654,7 @@ export class BuildingPlanCanvasController {
       return { status: 'conflict', issues };
     }
     this.previewView = previewView;
+    this.lastPreview = { operation, scopeId, proposal, view: previewView, record: this.record };
     this.reportIssues([]);
     this.emitUpdate();
     return proposal;
