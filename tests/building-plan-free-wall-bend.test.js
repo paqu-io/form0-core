@@ -55,6 +55,24 @@ test('a split point is a corner that bends the wall; far centreline ends stay pu
   t.controller.dispose();
 });
 
+test('on a slanted wall just split, the corner is where it was split', async () => {
+  const t = controllerFor();
+  // Its two parts are in line but for their rounding (2026-12-27: 9.5 cm further along).
+  await splitWall(t, [1, 0.5], [4, 1.7], 0.15);
+  const [{ point }] = t.bends();
+  const length = Math.hypot(3, 1.2);
+  const expected = [1 + (3 * 0.15) / length, 0.5 + (1.2 * 0.15) / length];
+  assert.ok(Math.hypot(point.x / t.g - expected[0], point.y / t.g - expected[1]) < 1e-5);
+  // Bent by a hair, and by more.
+  for (const by of [0.0002, 0.05]) {
+    const to = [expected[0], expected[1] + by];
+    await t.controller.updateCorner(t.room().id, t.bends()[0].id, t.px(to));
+    const [bent] = t.bends();
+    assert.ok(Math.hypot(bent.point.x / t.g - to[0], bent.point.y / t.g - to[1]) < 1e-5);
+  }
+  t.controller.dispose();
+});
+
 test('a bend between two split points keeps the wall joined at the other one', async () => {
   const t = controllerFor();
   await splitWall(t, [1, 1.5], [4, 1.5], 1);
