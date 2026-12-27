@@ -1,0 +1,54 @@
+name: Geometry suite
+
+# Every drag of the building plan's geometry suite (tests/geometry/README.md), about 35 minutes of work.
+# Not on pull requests, which have its quick part in `npm test`: after a merge into main that touches
+# the plan, and by hand.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/building-plan/**'
+      - 'src/schema/building-plan-*'
+      - 'examples/building-plan/**'
+      - 'tests/geometry/**'
+      - 'tests/helpers/**'
+      - '.github/workflows/geometry.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: geometry-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  geometry:
+    name: geometry (${{ matrix.parts }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        parts:
+          - singles
+          - long,floors,recorded
+          - splits
+          - pairs
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.1'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run the suite
+        run: npm run test:geometry -- --part ${{ matrix.parts }}

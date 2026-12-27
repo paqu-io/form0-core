@@ -99,8 +99,8 @@ export function looksWrong(before, after, drag, names) {
   for (const answer of answersIn(before))
     if (!answers.has(answer) && answer) say(`the answer ${answer} is on no wall any more`);
 
-  for (const door of before.doors) {
-    const now = after.doors.find(({ name }) => name === door.name);
+  for (const door of before.placed) {
+    const now = after.placed.find(({ name }) => name === door.name);
     if (!now) {
       say(`${door.name} is gone`);
       continue;

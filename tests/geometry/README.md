@@ -1,19 +1,24 @@
 # The geometry suite
 
 Every corner and wall of 14 building plans, dragged a little each way, alone and one after another,
-beside stored results. It tells whether a change to the building plan's geometry changes anything a
-person would see.
+and the plans saved while the building plan was developed, beside stored results. It tells whether a
+change to the building plan's geometry changes anything a person would see.
 
 ```bash
-npm run test:geometry                          # all of it, about 40 minutes, one process
-npm run test:geometry -- --part singles        # one part: singles, long, splits or pairs
+npm run test:geometry                          # all of it, about 35 minutes, one process
+npm run test:geometry -- --part singles        # one part, or several: singles,long
 npm run test:geometry -- --plan two,own-c0     # some plans, or one slant of a plan
 npm run test:geometry -- --all                 # every change listed, not ten of a kind
 npm run test:geometry -- --update              # the changes are meant: store them
 npm run test:geometry -- --part pairs --back   # each second drag dragged back too
 ```
 
-`npm test` runs a part of it, about half a minute: `tests/building-plan-geometry-quick.test.js`.
+The parts are `singles`, `long`, `splits`, `pairs`, `floors` and `recorded`. `npm test` runs some of it,
+under a minute: `tests/building-plan-geometry-quick.test.js`, with all of `floors` and `recorded`.
+
+On GitHub all of it runs after a merge into `main` that touches the plan's code or the suite, and by hand
+(Actions, "Geometry suite", "Run workflow"): `.github/workflows/geometry.yml`, a job for each list of
+parts. It doesn't run on pull requests, so run it here before you open one that changes the geometry.
 
 ## What it tries
 
@@ -40,13 +45,22 @@ meets the steps and walls that the first one added. On ten plans as drawn, and o
 rooms slanted (`PAIR_PLANS`). With `--back` each second drag is also dragged back at once, and those
 that don't return are listed. That never fails the run.
 
+**Floors** (`savedFloors` in `saved-plans.js`). 800 saved floors, each worked out again from its rooms
+and answers, as the first edit does. They have what the 14 plans don't: free walls, windows, columns,
+cleared thicknesses, many Splits, answers from a room or a floor.
+
+**Recorded** (`recordedDrags` in `saved-plans.js`). 351 drags of walls and corners recorded on 247 saved
+plans, with the settings each had, and dragged back at once. A drag that asks first gets the answer
+that was recorded.
+
 ## What counts as a changed result
 
 - A drag goes, is refused or asks when it didn't, or for another reason.
 - An outline, or the point where a shared wall ends, is 0.02 mm or more off.
 - A wall has another thickness, another answer, or another room beyond it.
 - A Split point is gone.
-- A door stands elsewhere.
+- A door, a window, a column or a free wall stands elsewhere.
+- A drag asks first when it didn't, or offers other answers.
 - What came back no longer does, or a turned plan goes another way than the plan as drawn.
 - A wall has another name. These are listed apart.
 
@@ -65,6 +79,9 @@ its line, and only what is refused now is listed.
   what that changes from there. A first drag that is refused is only with the single drags.
 - `expected/splits/`: the same, with a Split for the first drag. `back` under a Split is there only when
   Rejoin doesn't give the plan back.
+- `expected/floors.txt`: a line per saved floor with what it becomes.
+- `expected/recorded.txt`: a line per saved plan as it opens, and under it a line per drag recorded
+  there. `back` is there only when the plan doesn't return, also when only a wall's name differs.
 - `expected/refused.txt`: every refusal, a line each. A line added here is a drag that went before,
   unless its plan is new.
 
@@ -82,3 +99,11 @@ Read the kinds from the top: a new refusal comes first, names last. If a change 
 Add it to `PLANS` in `plans.js`, and to `PAIR_PLANS`, `SPLIT_PLANS` or `LONG_PLANS` if those parts are
 to try it. Run
 `npm run test:geometry -- --plan <name> --update`, and read what `expected/` got.
+
+## The saved plans
+
+`saved/floors.json.br` and `saved/drags.json.br` are JSON compressed with Brotli, 25 and 9 MB when read.
+They hold test values only. Most were captured in November 2026 from the tests of the engine before
+this one, so what is stored for them is what today's engine makes of them, not how they were saved.
+No form was ever published with those plans: a changed line is a difference to look at, not a record
+that breaks. The files aren't made again: a new case is easier to read as a plan in `plans.js`.

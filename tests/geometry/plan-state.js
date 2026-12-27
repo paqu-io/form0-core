@@ -5,19 +5,31 @@ import { far } from '../helpers/room-layouts.js';
 // Each corner, then the side that starts there: its wall, thickness and the room beyond. `s`: the
 // point where a shared wall ends; `x`: a Split point; `end of W3`: a stretch that is a wall's end.
 // `W3 brick/paint 0.2`: the wall's material and this side's finish, where they have
-// an answer of their own.
+// an answer of their own. `W3 none`: its thickness was cleared.
+// Saved plans also have windows (`window2 1,0 W1`), columns (`column1 2,1 room1`), free walls by their
+// middle line (`free W9 0.2 1,0.9 4,0.9`), and drags that ask first, with the answers
+// offered (`asks apply/preserve`).
 
 const kindOf = (vertex) => (vertex.editingCutId ? 'x' : vertex.physicalBoundaryId ? 's' : '');
 
-/** `brick`, `brick/paint`, `/paint`, or nothing when both follow the defaults. */
-function answersOf(wall, room) {
-  const { finish } = wall.sides.find((side) => side.roomId === room.id).overrides;
-  return `${wall.overrides.material ?? ''}${finish ? `/${finish}` : ''}`;
-}
+/** `brick`, `brick/paint`, `/paint`, or nothing when all follow the defaults. */
+const answersText = (wall, sides) =>
+  [wall.overrides.material, ...sides.map((side) => side.overrides.finish)]
+    .map((answer) => (answer ?? '').replace(/[\s;|/]+/g, '_'))
+    .join('/')
+    .replace(/\/+$/, '');
+const answersOf = (wall, room) =>
+  answersText(
+    wall,
+    wall.sides.filter((side) => side.roomId === room.id)
+  );
 
 function sidesOf(room, floor, turned) {
   const vertexOf = new Map(room.vertices.map((vertex) => [vertex.id, vertex]));
-  const faceOf = new Map(room.faces.flatMap((face) => face.edgeIds.map((id) => [id, face])));
+  // A free wall's face has a path of its own, no edges.
+  const faceOf = new Map(
+    room.faces.flatMap((face) => (face.edgeIds ?? []).map((id) => [id, face]))
+  );
   const corner = (id) => {
     const vertex = vertexOf.get(id);
     return { ...turned.back(vertex), kind: kindOf(vertex) };
@@ -42,16 +54,55 @@ function sidesOf(room, floor, turned) {
     : sides;
 }
 
-/** @returns {{ rooms: Array<{ sides: Array }>, doors: Array<{ name, at, wall }> }} */
+/** The free walls by their middle line, its ends always in the same order. */
+function freeWallsOf(floor, turned) {
+  const free = new Set(
+    floor.rooms.flatMap(({ faces }) => faces.filter((face) => face.freePath).map((f) => f.wallId))
+  );
+  const isBefore = (a, b) => a.x < b.x - 1e-9 || (Math.abs(a.x - b.x) < 1e-9 && a.y < b.y);
+  return floor.walls
+    .filter(({ id }) => free.has(id))
+    .map((wall) => {
+      const [{ start, end }] = wall.segments;
+      const [a, b] = [turned.back(start), turned.back(end)];
+      const isTurned = isBefore(b, a);
+      const sides = [...wall.sides].sort((p, q) => (isTurned ? p.sign - q.sign : q.sign - p.sign));
+      const { autoLabel, properties } = wall;
+      const answers = answersText(wall, sides);
+      const ends = isTurned ? { a: b, b: a } : { a, b };
+      return { wall: autoLabel, answers, thickness: properties.wall_thickness ?? null, ...ends };
+    })
+    .sort((p, q) => (isBefore(p.a, q.a) ? -1 : 1));
+}
+
+const columnsOf = (floor, turned) =>
+  floor.rooms
+    .flatMap(({ columns = [] }, room) => columns.map(({ position }) => ({ position, room })))
+    // A column may have no place yet.
+    .filter(({ position }) => position)
+    .map(({ position, room }, i) => ({
+      name: `column${i + 1}`,
+      at: turned.back(position),
+      wall: `room${room + 1}`,
+    }));
+
+/**
+ * @param {{ floor: () => Object, turned: Object, doorIds: string[], openings: () => Array }} plan
+ * @returns {{ rooms: Array<{ sides: Array }>, placed: Array<{ name, at, wall }>, free: Array }}
+ *   `placed`: the doors, windows and columns, each by its middle; a column's `wall` is its room.
+ *   `free`: the free walls.
+ */
 export function readState(plan) {
   const floor = plan.floor();
-  const nameOf = (id) => `door${plan.doorIds.indexOf(id) + 1}`;
+  const openings = plan.openings().map(({ id, kind, at, wall }) => {
+    return { name: `${kind}${plan.doorIds.indexOf(id) + 1}`, at, wall };
+  });
   return {
     rooms: floor.rooms.map((room) => ({ sides: sidesOf(room, floor, plan.turned) })),
-    doors: plan
-      .doorPlaces()
-      .map(({ id, at, wall }) => ({ name: nameOf(id), at, wall }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
+    placed: [...openings, ...columnsOf(floor, plan.turned)].sort((a, b) =>
+      a.name.localeCompare(b.name)
+    ),
+    free: freeWallsOf(floor, plan.turned),
   };
 }
 
@@ -80,33 +131,44 @@ const number = (value) => String(+value.toFixed(5) + 0);
 const place = ({ x, y }) => `${number(x)},${number(y)}`;
 
 function partsOf(state, names) {
-  const sideText = ({ a, cap, wall, thickness, answers, beyond }) =>
-    `${place(a)}${a.kind} ` +
-    (cap ? `end of ${wall}` : `${wall}${answers && ` ${answers}`} ${number(thickness)}`) +
+  const wallText = ({ wall, answers, thickness }) =>
+    `${wall}${answers && ` ${answers}`} ${thickness == null ? 'none' : number(thickness)}`;
+  const sideText = ({ a, cap, beyond, ...side }) =>
+    `${place(a)}${a.kind} ${cap ? `end of ${side.wall}` : wallText(side)}` +
     (beyond < 0 ? '' : ` ${names[beyond]}`);
+  const freeText = ({ a, b, ...wall }) => `${wallText(wall)} ${place(a)} ${place(b)}`;
   return [
     ...state.rooms.map(({ sides }, i) => [names[i], sides.map(sideText).join('; ')]),
-    ...state.doors.map(({ name, at, wall }) => [name, `${place(at)} ${wall}`]),
+    ...state.placed.map(({ name, at, wall }) => [name, `${place(at)} ${wall}`]),
+    ...(state.free.length ? [['free', state.free.map(freeText).join('; ')]] : []),
+    ...(state.asks ? [['asks', state.asks]] : []),
   ];
 }
+
+const NOTHING = 'nothing';
+/** Before a saved plan is opened. */
+export const EMPTY = { rooms: [], placed: [], free: [] };
 
 export const stateText = (state, names) =>
   partsOf(state, names)
     .map((part) => part.join(' '))
-    .join(' | ');
+    .join(' | ') || NOTHING;
 
-/** The rooms and doors that aren't as in `before`; `nothing` when they all are. */
+/** The rooms, doors and so on that aren't as in `before`; `nothing` when they all are. */
 export function changeText(before, after, names) {
   const was = new Map(partsOf(before, names));
   const is = new Map(partsOf(after, names));
   const changed = [...is].filter(([name, text]) => was.get(name) !== text);
   const gone = [...was.keys()].filter((name) => !is.has(name)).map((name) => [name, 'gone']);
-  return [...changed, ...gone].map((part) => part.join(' ')).join(' | ') || 'nothing';
+  return [...changed, ...gone].map((part) => part.join(' ')).join(' | ') || NOTHING;
 }
 
-const SIDE =
-  /^(-?[\d.]+),(-?[\d.]+)([sx]?) (?:end of (\S+)|(\S+)(?: ([A-Za-z/]\S*))? ([\d.]+)(?: (\S+))?)$/;
-const DOOR = /^(-?[\d.]+),(-?[\d.]+) (\S+)$/;
+const AT = '(-?[\\d.]+),(-?[\\d.]+)';
+const WALL = '(\\S+)(?: ([A-Za-z/]\\S*))? ([\\d.]+|none)';
+const SIDE = new RegExp(`^${AT}([sx]?) (?:end of (\\S+)|${WALL}(?: (\\S+))?)$`);
+const PLACED = new RegExp(`^${AT} (\\S+)$`);
+const FREE = new RegExp(`^${WALL} ${AT} ${AT}$`);
+const thicknessIn = (text) => (text === 'none' ? null : +text);
 
 function parseRoom(text, names) {
   const sides = text.split('; ').map((entry) => {
@@ -117,7 +179,7 @@ function parseRoom(text, names) {
     const side = {
       cap: capOf != null,
       wall: capOf ?? wall,
-      thickness: +(thickness ?? 0),
+      thickness: thicknessIn(thickness ?? 0),
       answers,
     };
     return { a, ...side, beyond: names.indexOf(beyond) };
@@ -125,19 +187,36 @@ function parseRoom(text, names) {
   return { sides: sides.map((side, i) => ({ ...side, b: sides[(i + 1) % sides.length].a })) };
 }
 
+const parseFree = (text) =>
+  text.split('; ').map((entry) => {
+    const [, wall, answers = '', thickness, ...at] = FREE.exec(entry);
+    const [ax, ay, bx, by] = at.map(Number);
+    return {
+      wall,
+      answers,
+      thickness: thicknessIn(thickness),
+      a: { x: ax, y: ay },
+      b: { x: bx, y: by },
+    };
+  });
+
 /** A stored state, or what a drag changed in `before`, read back. */
-export function parseState(text, names, before = { rooms: [], doors: [] }) {
-  const state = { rooms: [...before.rooms], doors: new Map(before.doors.map((d) => [d.name, d])) };
-  if (text !== 'nothing')
+export function parseState(text, names, before = EMPTY) {
+  const rooms = [...before.rooms];
+  const placed = new Map(before.placed.map((entry) => [entry.name, entry]));
+  const state = { free: before.free };
+  if (text !== NOTHING)
     for (const part of text.split(' | ')) {
       const [name] = part.split(' ', 1);
       const rest = part.slice(name.length + 1);
-      if (names.includes(name)) state.rooms[names.indexOf(name)] = parseRoom(rest, names);
-      else if (rest === 'gone') state.doors.delete(name);
+      if (names.includes(name)) rooms[names.indexOf(name)] = parseRoom(rest, names);
+      else if (name === 'free') state.free = rest === 'gone' ? [] : parseFree(rest);
+      else if (name === 'asks') state.asks = rest;
+      else if (rest === 'gone') placed.delete(name);
       else {
-        const [, x, y, wall] = DOOR.exec(rest);
-        state.doors.set(name, { name, at: { x: +x, y: +y }, wall });
+        const [, x, y, wall] = PLACED.exec(rest);
+        placed.set(name, { name, at: { x: +x, y: +y }, wall });
       }
     }
-  return { rooms: state.rooms, doors: [...state.doors.values()] };
+  return { rooms, placed: [...placed.values()], ...state };
 }
