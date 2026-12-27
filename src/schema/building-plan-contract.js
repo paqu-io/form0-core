@@ -617,13 +617,13 @@ export function createBuildingPlanBlueprint(overrides = {}) {
         const elements = routeTree(field.elements || [], nodeKey, scope, config.scope, outside);
         if (!elements.length) return [];
         // An outside copy is named like its fields (keys are unique in a node, unit 2).
-        const section = { ...clone(field), elements };
-        if (outside)
-          Object.assign(section, {
-            key: `${field.key}_outside`,
-            ...(field.data_name ? { data_name: `${field.data_name}_outside` } : {}),
-          });
-        return [section];
+        const section = clone(field);
+        if (outside) {
+          section.key = `${field.key}_outside`;
+          if (field.data_name) section.data_name = `${field.data_name}_outside`;
+          conditionsReadOutside(section);
+        }
+        return [{ ...section, elements }];
       }
       const chosen = config.scope;
       if (scope !== 'all' && chosen !== scope) return [];
@@ -638,14 +638,7 @@ export function createBuildingPlanBlueprint(overrides = {}) {
         result.key = `${field.key}_outside`;
         // Its conditions read the outside side too, as the plaster thickness's do (2026-12-13), and
         // so do those of a list's fields (2026-12-27).
-        walk([result], (entry) => {
-          for (const attribute of [
-            'visible_conditions',
-            'required_conditions',
-            'read_only_conditions',
-          ])
-            if (attribute in entry) entry[attribute] = readOutside(entry[attribute]);
-        });
+        walk([result], conditionsReadOutside);
       }
       if (field.type === 'RepeatableSection') {
         // Ordinary child records are owned by their canonical wall/side; projections share row IDs.
@@ -728,6 +721,10 @@ export function createBuildingPlanBlueprint(overrides = {}) {
     );
     if (sideNames.has(condition.field_id)) result.field_id = `${condition.field_id}_outside`;
     return result;
+  };
+  const conditionsReadOutside = (field) => {
+    for (const attribute of ['visible_conditions', 'required_conditions', 'read_only_conditions'])
+      if (attribute in field) field[attribute] = readOutside(field[attribute]);
   };
   physical.extra_elements = routeTree(wallExtras, 'physical_walls', 'physical_wall');
   sides.extra_elements = routeTree(wallExtras, 'wall_sides', 'wall_face');

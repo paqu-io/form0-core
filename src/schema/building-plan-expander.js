@@ -113,6 +113,7 @@ function buildRepeatableTree(
   blueprint,
   overridesByNode,
   buildingPlanMeta,
+  sections,
   ancestorDataNames = [],
   namespaceParts = []
 ) {
@@ -192,7 +193,9 @@ function buildRepeatableTree(
         binding: mergedNode.fieldRoles?.[originalDataName] || null,
         field: cloned,
       };
-      if (register && cloned.type !== 'Section') recordFieldMeta(owner, entry);
+      if (cloned.type === 'Section')
+        sections.set(owner.fields, [...(sections.get(owner.fields) || []), cloned]);
+      else if (register) recordFieldMeta(owner, entry);
       if (Array.isArray(field.elements)) {
         if (cloned.type === 'RepeatableSection') {
           const childOwner = { fields: [], fieldsByOriginalDataName: {}, fieldsByOriginalKey: {} };
@@ -292,6 +295,7 @@ function buildRepeatableTree(
       blueprint,
       overridesByNode,
       buildingPlanMeta,
+      sections,
       scopePath,
       nodeNamespaceParts
     )
@@ -362,16 +366,24 @@ function expandBuildingPlanSection(field, buildingPlanMeta) {
     properties: deepClone(blueprint.properties),
   };
 
+  // The authors' Sections, by the fields they are among: the metadata has only the fields.
+  const sections = new Map();
   // The plan's key roots its stored keys (unit 2): its data name can change.
   const rootRepeatable = buildRepeatableTree(
     blueprint.root,
     blueprint,
     overridesByNode,
     localMeta,
+    sections,
     [field.data_name],
     [field.key || field.data_name]
   );
 
+  const scopeConditions = (field, names, keys) => {
+    for (const attribute of ['visible_conditions', 'required_conditions', 'read_only_conditions'])
+      if (field[attribute])
+        field[attribute] = scopeBuildingPlanConditions(field[attribute], names, keys);
+  };
   for (const node of localMeta.repeatables) {
     const aliases = new Map();
     const fieldKeys = new Map();
@@ -444,31 +456,18 @@ function expandBuildingPlanSection(field, buildingPlanMeta) {
         for (const child of children || []) {
           if (typeof child.field.calculate === 'string')
             child.field.calculate = scopeBuildingPlanExpression(child.field.calculate, names);
-          for (const attribute of [
-            'visible_conditions',
-            'required_conditions',
-            'read_only_conditions',
-          ])
-            if (child.field[attribute])
-              child.field[attribute] = scopeBuildingPlanConditions(
-                child.field[attribute],
-                names,
-                keys
-              );
+          scopeConditions(child.field, names, keys);
           scopeChildren(child.children, names, keys);
         }
+        for (const section of sections.get(children) || []) scopeConditions(section, names, keys);
       };
       scopeChildren(entry.children, aliases, fieldKeys);
       if (typeof entry.field.calculate === 'string')
         entry.field.calculate = scopeBuildingPlanExpression(entry.field.calculate, aliases);
-      for (const attribute of ['visible_conditions', 'required_conditions', 'read_only_conditions'])
-        if (entry.field[attribute])
-          entry.field[attribute] = scopeBuildingPlanConditions(
-            entry.field[attribute],
-            aliases,
-            fieldKeys
-          );
+      scopeConditions(entry.field, aliases, fieldKeys);
     }
+    for (const section of sections.get(node.fields) || [])
+      scopeConditions(section, aliases, fieldKeys);
   }
 
   const linkChildren = (targets, sources) => {
