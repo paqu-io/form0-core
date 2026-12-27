@@ -59,8 +59,7 @@ test('a row of a room is added, answered, listed, saved and there again', async 
       [inner, { shot_note: 'North' }],
     ]
   );
-  ok(await again.run({ command: 'undo' }));
-  assert.equal((await again.run({ command: 'inspect', name: 'shots' })).rows.rows.length, 1);
+  assert.deepEqual((await again.run({ command: 'inspect', name: 'shots' })).rows.rows, []);
   again.session.dispose();
 });
 

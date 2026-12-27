@@ -35,8 +35,9 @@ const ok = (answer, status = 'applied') => {
   return answer;
 };
 
-test('a row is added to a room’s list, answered, read and removed; undo takes each back', async () => {
-  const { run, A, element } = await drawn();
+test('a row is added to a room’s list, answered, read and removed; undo passes over it', async () => {
+  const { run, A, element, editor } = await drawn();
+  const undoable = editor.getState().canUndo;
   const add = { command: 'add_row', list: 'defects', element: A };
   const { id, created, changed } = ok(await run({ ...add, values: { defects_note: 'Crack' } }));
   assert.deepEqual(created, [{ kind: 'row', id, list: 'defects' }]);
@@ -66,12 +67,13 @@ test('a row is added to a room’s list, answered, read and removed; undo takes 
 
   const gone = ok(await run({ command: 'remove', element: id }));
   assert.deepEqual(gone.removed, [{ kind: 'row', id, list: 'defects', answers }]);
-  const back = ok(await run({ command: 'undo' }));
-  assert.deepEqual(back.created, [{ kind: 'row', id, list: 'defects' }]);
-  ok(await run({ command: 'undo' }));
-  assert.deepEqual((await element(id)).answers, { defects_note: 'Crack' });
-  ok(await run({ command: 'undo' }));
   assert.deepEqual((await element(A)).lists[0].rows, []);
+  // Undo is for what is drawn: here, the last wall or room.
+  assert.equal(editor.getState().canUndo, undoable);
+  const kept = ok(await run({ ...add, values: { defects_note: 'Damp' } })).id;
+  const { created: drawnAgain } = ok(await run({ command: 'undo' }));
+  assert.ok(drawnAgain.every(({ kind }) => kind !== 'row'));
+  assert.deepEqual((await element(kept)).answers, { defects_note: 'Damp' });
 });
 
 test('a row can have rows of its own', async () => {
@@ -158,8 +160,7 @@ test('a list for each side of a wall has the outside’s rows apart', async () =
         [shot, 'shots'],
       ]
     );
-    ok(await run({ command: 'undo' }));
-    assert.deepEqual((await element(wall)).lists, lists);
+    assert.deepEqual((await element(wall)).lists, [lists[0], { ...lists[1], rows: [] }]);
   }
   // A wall between two rooms has no outside.
   assert.deepEqual(

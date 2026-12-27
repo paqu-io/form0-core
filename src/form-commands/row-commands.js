@@ -7,8 +7,8 @@ import { formIssue, refusal } from './refusals.js';
 /**
  * The commands about rows. A row is edited open, one inside the other for nested ones, and is in the
  * form only once `save_row` has checked it (2026-12-26, agreed); `cancel_row` drops what was done.
- * A row in a list of the building plan's elements is one of the plan's edits instead: there at once,
- * and taken back by `undo` (2026-12-27, agreed).
+ * A row in a list of the building plan's elements is one of the plan's edits instead: there at once
+ * (2026-12-27, agreed). `undo` takes back neither.
  * @param {object} context `form-commands.js`'
  * @returns {Record<string, (command: object) => Promise<object>>} by the command's name
  */

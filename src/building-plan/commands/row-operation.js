@@ -9,7 +9,7 @@ import { inOrder, ownLists, ownerOf, rowsOperation, storedName } from './own-row
 
 /**
  * `add_row`: a row in a list the form's author added to an element, or to another row. It is there at
- * once, like all that is drawn, and `undo` takes it back.
+ * once, like all that is drawn, but `undo` passes over it, as over the author's other answers.
  */
 export function addRowOperation({ list: name, element, values = {} }, context) {
   const found = findElement(context.plan, element, ROW_KINDS);

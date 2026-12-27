@@ -46,7 +46,7 @@ import {
 import { distanceToStart, stepsPastStart } from './derive/past-start.js';
 import { dragsInARow, rowDrag, rowStartedAt } from './derive/drags-in-a-row.js';
 import { applyPlanDataOperation, buildingPlanOperationPath } from './derive/plan-data-commands.js';
-import { createEditHistory } from './edit-history.js';
+import { createEditHistory, onlyAnswers } from './edit-history.js';
 import { diffBuildingPlanSnapshots } from './history-changes.js';
 
 /**
@@ -81,13 +81,14 @@ function validate(snapshot) {
  * Hosts own rendering, form lifecycle events, and actual record persistence.
  * `locale` names what an edit adds ("Pièce 2") and words its questions; `measurementSystem` ('si'
  * or 'imperial', the form's `measurement_system`) writes the questions' values as the fields show
- * them (G33).
- * @param {{snapshot?: Object, properties?: Object, createId?: () => string, readOnly?: boolean, editingPolicy?: {inheritedChangePolicy?: 'ask'|'apply', copyCustomAnswersAutomatically?: boolean, snapping?: boolean, edgeAutoPan?: boolean, thicknessAnchor?: 'room_face'|'midline', sharedWallDrag?: 'widen'|'move_wall'}, locale?: string, measurementSystem?: 'si'|'imperial'}} [options]
+ * them (G33). `answerNames`: the author's answers, which Undo leaves alone (`authorAnswerNames`).
+ * @param {{snapshot?: Object, properties?: Object, answerNames?: Record<string, Set<string>>, createId?: () => string, readOnly?: boolean, editingPolicy?: {inheritedChangePolicy?: 'ask'|'apply', copyCustomAnswersAutomatically?: boolean, snapping?: boolean, edgeAutoPan?: boolean, thicknessAnchor?: 'room_face'|'midline', sharedWallDrag?: 'widen'|'move_wall'}, locale?: string, measurementSystem?: 'si'|'imperial'}} [options]
  * @returns {Object} Portable building-plan session.
  */
 export function createBuildingPlanSession({
   snapshot = createBuildingPlanSnapshot(),
   properties = {},
+  answerNames = {},
   createId = generateUuidV7,
   readOnly = false,
   editingPolicy = {},
@@ -104,7 +105,7 @@ export function createBuildingPlanSession({
   let current = copy(snapshot);
   for (const floor of current?.floors || []) reconcileWallLabels(floor);
   let revision = 0;
-  const edits = createEditHistory();
+  const edits = createEditHistory(answerNames);
   const proposals = new WeakMap();
   const scopes = new Map();
   const entryPlans = createEntryPlans();
@@ -338,18 +339,7 @@ export function createBuildingPlanSession({
   function inheritedChanges(prepared) {
     const changes = [];
     // A property-only edit is already an explicit request, not an implicit topology transition.
-    const types =
-      prepared.operation.type === 'batch'
-        ? prepared.operation.operations.map((entry) => entry.type)
-        : [prepared.operation.type];
-    if (
-      types.every((type) =>
-        ['set_property', 'set_defaults', 'set_provider', 'set_values', 'set_custom_rows'].includes(
-          type
-        )
-      )
-    )
-      return changes;
+    if (onlyAnswers(prepared.operation)) return changes;
     for (const floor of prepared.candidate.floors)
       for (const wall of floor.walls) {
         const previousWalls = current.floors.find((entry) => entry.id === floor.id)?.walls || [];
@@ -586,13 +576,15 @@ export function createBuildingPlanSession({
     proposals.delete(proposal);
     questions.cancelAll();
     if (prepared.changes.length) {
-      current = prepared.candidate;
       edits.record({
+        before: current,
+        after: prepared.candidate,
         changes: prepared.changes,
         operation: prepared.operation,
         scopeId: prepared.scopeId,
-        ...(prepared.opening ? { opening: true } : {}),
+        opening: prepared.opening,
       });
+      current = prepared.candidate;
       revision++;
       remember(prepared.operation, prepared.asked ? null : prepared.drag);
     }
@@ -700,12 +692,13 @@ export function createBuildingPlanSession({
       ]);
     // The edit that created the editor's own row: Cancel reverses it, Undo leaves it.
     if (entry.opening) return response('unchanged', [], { snapshot: getSnapshot() });
-    const candidate = edits.without(direction, current);
+    const candidate = edits.stepped(direction, current);
     if (!candidate) return stale();
-    const issues = validate(candidate);
+    // An answer that others follow may have changed since.
+    const issues = [...planDataIssues(candidate).issues, ...validate(candidate)];
     if (issues.length) return response('conflict', issues);
+    edits.take(direction, current, candidate);
     current = candidate;
-    edits.take(direction);
     revision++;
     remember();
     return response(direction === 'undo' ? 'undone' : 'redone', [], { snapshot: getSnapshot() });
@@ -767,8 +760,8 @@ export function createBuildingPlanSession({
       ];
       if (issues.length) return response('conflict', issues);
       if (!equalValue(candidate, current)) {
+        edits.replaced(current, candidate);
         current = candidate;
-        edits.forgetRedo();
         revision++;
         remember(operation, asked ? null : rowDrag(operation));
       }

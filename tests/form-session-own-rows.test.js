@@ -101,11 +101,10 @@ for (const [name, node, isOutside] of [
     await send('accept-row', path, { intent: 'submit' });
     for (let depth = owner.length; depth > 1; depth -= 1)
       await send('accept-row', owner.slice(0, depth), { intent: 'submit' });
-    // It is one of the plan's edits, which its Undo takes back.
+    // The plan's Undo is for what is drawn: the row stays.
     assert.ok(count(await send('inspect', onFloor), 'Damp') > 0);
     await send('building-plan-history', onFloor, { direction: 'undo' });
-    assert.equal(count(await send('inspect', onFloor), 'Damp'), 0);
-    await send('building-plan-history', onFloor, { direction: 'redo' });
+    assert.ok(count(await send('inspect', onFloor), 'Damp') > 0);
 
     for (let depth = 2; depth <= owner.length; depth += 1)
       await send('open-row', owner.slice(0, depth));

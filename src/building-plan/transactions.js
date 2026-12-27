@@ -1,3 +1,4 @@
+import { authorAnswerNames } from './author-answers.js';
 import { bandFieldState } from './band-field-state.js';
 import { normalizeFieldValue } from '../utilities/field-value-normalization.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
@@ -332,6 +333,7 @@ export function createBuildingPlanRecordSession({
   const session = createBuildingPlanSession({
     snapshot: readBuildingPlanRecord({ meta, record: source }),
     properties: meta.properties,
+    answerNames: authorAnswerNames(meta),
     createId,
     readOnly,
     editingPolicy,

@@ -223,7 +223,12 @@ export const BUILDING_PLAN_COMMANDS = Object.freeze([
       'Removes a floor or a room with everything in it, a free wall with what is on it, or a door, a window, a column, a beam or a row. A wall shared with a neighbour stays, as the neighbour’s.',
     arguments: [id('element', 'What to remove.', { required: true })],
   },
-  { name: 'undo', description: 'Takes back the last edit.', arguments: [] },
+  {
+    name: 'undo',
+    description:
+      "Takes back the last change to what is drawn. Answers to the author's questions and rows of the author's lists stay as they are.",
+    arguments: [],
+  },
   { name: 'redo', description: 'Makes again the last edit taken back.', arguments: [] },
   {
     name: 'answer',

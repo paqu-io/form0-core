@@ -1,3 +1,4 @@
+import { authorAnswerNames } from './author-answers.js';
 import { flippedSwingValues } from './opening-swing.js';
 import { settleBuildingPlanQuestions } from './questions.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
@@ -153,6 +154,7 @@ export class BuildingPlanCanvasController {
         this.session = createBuildingPlanSession({
           snapshot: plan,
           properties: this.meta.properties,
+          answerNames: authorAnswerNames(this.meta),
           createId: this.createId,
           editingPolicy: this.editingPolicy,
           locale: this.locale,

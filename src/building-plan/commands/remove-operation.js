@@ -8,7 +8,8 @@ import { rowsOperation } from './own-rows.js';
  * `remove`: a floor or a room with all that is in it, a free wall with what is on it, or a door, a
  * window, a column, a beam or a row of an author's own list. A room's own walls stay as long as it
  * does, which core says. Core keeps a wall shared with a neighbour, and its doors, for the
- * neighbour. Nothing asks first: the answer says what went, and `undo` brings it back.
+ * neighbour. Nothing asks first: the answer says what went, and `undo` brings it back, but for a row
+ * of such a list, which has no undo.
  */
 
 const REMOVED = [
