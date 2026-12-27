@@ -41,11 +41,17 @@ export const WALL_PICKING_METHODS = {
 
   /**
    * The nearest wall to `point`, along its row; `lineOf` gives another line for each wall (a press
-   * picks along the line it lights up over, `wall-pick.js`).
+   * picks along the line it lights up over, `wall-pick.js`), `reach` how far at least, in screen
+   * pixels.
    */
-  findWallNearPoint(point, roomId = null, lineOf = (wall) => this.getRenderedWallPoints(wall)) {
+  findWallNearPoint(
+    point,
+    roomId = null,
+    lineOf = (wall) => this.getRenderedWallPoints(wall),
+    reach = 0
+  ) {
     let bestMatch = null;
-    let bestDistance = this.px(WALL_HIT_TOLERANCE);
+    let bestDistance = this.px(Math.max(WALL_HIT_TOLERANCE, reach));
 
     this.walls.forEach((wall) => {
       if (wall && wall.isDimmed) return;

@@ -1,7 +1,7 @@
 /**
- * The pointer on the plan, a mouse's or a finger's: its press, its moves (one step a frame, with
- * core's preview) and its release or loss, and the keys that act on a drag. What takes each is in
- * `tool-gestures.js`.
+ * The pointer on the plan: its press, its moves (one step a frame, with core's preview) and its
+ * release or loss, and the keys that act on a drag. What takes each is in `tool-gestures.js`; a
+ * finger comes here once what it does is known (`touch.js`).
  *
  * A pointer is `{ pointerId, pointerType, button, x, y, shiftKey, altKey }`, `x` and `y` in screen
  * pixels from the canvas's top left.
@@ -17,10 +17,6 @@ import { splitAtOnce } from '../split-typing.js';
 import { stopViewMotion } from '../view-motion.js';
 import { DRAW_TYPED_MODES, getCapabilities, MODE_SELECT } from './modes.js';
 
-// A finger never stays still: within this many screen pixels of its press it taps, past them it
-// drags. A mouse drags at once.
-const TOUCH_SLOP = 8;
-
 export const GESTURES_METHODS = {
   /**
    * A press: a gesture starts, unless another pointer's is running.
@@ -28,6 +24,8 @@ export const GESTURES_METHODS = {
    *   under it; 'press', the plan took it as anything else; null, it didn't
    */
   pointerDown(event) {
+    if (event.pointerType === 'touch') return this.touchDown(event);
+    if (this.touch) return null;
     // A press stops the view's move where it is (`view-motion.js`).
     stopViewMotion(this);
     // A plan question open on the canvas: a drag pans, nothing else (G34).
@@ -37,9 +35,14 @@ export const GESTURES_METHODS = {
     // A length typed on the canvas takes the press (step 4, `length-typing.js`).
     if (event.button === 0 && !event.shiftKey && lengthPress(this, this.getCanvasPoint(event)))
       return 'press';
+    this.startGesture(event, () => this.handleMouseDown(event));
+    return this.isPanning ? 'pan' : 'press';
+  },
+
+  /** `press` starts a gesture of the plan's, held by `event`'s pointer; `hover`, what is under it. */
+  startGesture(event, press, hover = this.hoverState) {
     this.activePointerId = event.pointerId;
     this.lastPointerEvent = event;
-    this.tapAt = event.pointerType === 'touch' ? { x: event.x, y: event.y } : null;
     this.gestureRooms = new Map(
       this.rooms.map((room) => [
         room.id,
@@ -55,8 +58,8 @@ export const GESTURES_METHODS = {
     this.pressPoint = this.getCanvasPoint(event);
     // A gesture keeps the handle it started on hot and its cursor (3-H1, 3-H3), a grab
     // turned into grabbing.
-    this.pressHover = this.hoverState;
-    this.pressCursor = hoverCursor(this.hoverState, getCapabilities(this.controller));
+    this.pressHover = hover;
+    this.pressCursor = hoverCursor(hover, getCapabilities(this.controller));
     if (this.hintOverride) {
       this.hintOverride = null;
       this.updateStatusLine();
@@ -64,27 +67,20 @@ export const GESTURES_METHODS = {
     this.controller?.clearPreview?.({ clearIssues: true });
     this.controller?.interaction?.begin();
     this.holdPointer(event.pointerId);
-    this.handleMouseDown(event);
-    return this.isPanning ? 'pan' : 'press';
+    press();
   },
 
   /** A move, held or not: taken at the next frame, the last one only. */
   pointerMove(event) {
-    if (questionPointer(this, 'move', event)) return;
-    if (this.isTap(event)) return;
+    if (event.pointerType === 'touch') return this.touchMove(event);
+    if (!this.touch && !questionPointer(this, 'move', event)) this.movePointer(event);
+  },
+
+  movePointer(event) {
     this.lastPointerEvent = event;
     this.queueEdgePan(event);
     this.pendingMove = event;
     if (this.moveFrame == null) this.moveFrame = this.nextFrame(() => this.flushPointerMove());
-  },
-
-  /** Whether a finger's press is still a tap, which moves nothing (`TOUCH_SLOP`). */
-  isTap({ x, y }) {
-    const { tapAt } = this;
-    if (!tapAt || this.activePointerId == null || this.isPanning) return false;
-    if (Math.hypot(x - tapAt.x, y - tapAt.y) <= TOUCH_SLOP) return true;
-    this.tapAt = null;
-    return false;
   },
 
   /** Takes the move that waits for its frame, if any, and previews what it changes in core. */
@@ -141,9 +137,13 @@ export const GESTURES_METHODS = {
     }
   },
 
-  /** The release: the gesture ends, its edit given to core. */
   async pointerUp(event) {
-    if (questionPointer(this, 'up', event)) return;
+    if (event.pointerType === 'touch') return this.touchUp(event);
+    if (!questionPointer(this, 'up', event)) return this.releasePress(event);
+  },
+
+  /** The release: the gesture ends, its edit given to core. */
+  async releasePress(event) {
     if (this.activePointerId !== event.pointerId) return;
     this.flushPointerMove();
     this.activePointerId = null;
@@ -189,8 +189,12 @@ export const GESTURES_METHODS = {
     if (this.activePointerId == null) this.handleMouseLeave();
   },
 
-  /** The pointer lost: its gesture is given up; without one, nothing changes. */
-  pointerCancel() {
+  /**
+   * The pointer lost, or every one of them when none is given: its gesture is given up; without one,
+   * nothing changes.
+   */
+  pointerCancel(pointer = null) {
+    if (this.touch) return this.touchCancel(pointer);
     if (this.questionPan) questionPointer(this, 'up', this.questionPan);
     else if (this.activePointerId != null) this.giveUpGesture();
   },
@@ -200,6 +204,8 @@ export const GESTURES_METHODS = {
     const pointerId = this.activePointerId;
     this.cornerDragState = null;
     this.activePointerId = null;
+    // The finger that did it is still down.
+    if (this.touch) this.touch.does = 'nothing';
     this.stopEdgePan();
     if (pointerId != null) this.releasePointer(pointerId);
     this.isPanning = false;

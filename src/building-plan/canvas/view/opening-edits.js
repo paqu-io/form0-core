@@ -69,7 +69,8 @@ export const OPENING_EDITS_METHODS = {
     return null;
   },
 
-  findOpeningNearPoint(point) {
+  /** The door or window at `point`, up to `atLeast` screen pixels from it, or a mouse's few. */
+  findOpeningNearPoint(point, atLeast = 0) {
     const candidates = this.selectedOpening();
     this.doors.forEach((door) => {
       if (door?.isDimmed) return;
@@ -86,7 +87,7 @@ export const OPENING_EDITS_METHODS = {
 
     let bestMatch = null;
     let bestDistance = Infinity;
-    const reach = this.px(OPENING_REACH);
+    const reach = this.px(Math.max(OPENING_REACH, atLeast));
 
     candidates.forEach(({ type, opening }) => {
       if (opening?.isDimmed) return;

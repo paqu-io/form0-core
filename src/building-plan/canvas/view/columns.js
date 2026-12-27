@@ -11,13 +11,14 @@ import { DEFAULT_COLUMN_HEIGHT_M, DEFAULT_COLUMN_WIDTH_M, OPENING_HIT_TOLERANCE 
 import { selectedId } from '../selected.js';
 
 export const COLUMNS_METHODS = {
-  findColumnHit(point) {
-    const tolerance = this.px(OPENING_HIT_TOLERANCE);
+  /** The column at `point`, up to `reach` screen pixels from it, or a mouse's few. */
+  findColumnHit(point, reach = 0) {
+    const around = this.px(Math.max(OPENING_HIT_TOLERANCE / 2, reach));
     for (let i = this.columns.length - 1; i >= 0; i -= 1) {
       const column = this.columns[i];
       if (!column) continue;
       if (column.isDimmed) continue;
-      const rect = column._renderRect ? inflateRect(column._renderRect, tolerance / 2) : null;
+      const rect = column._renderRect ? inflateRect(column._renderRect, around) : null;
       const labelRect = column._labelRect;
       if (labelRect && pointInRect(point, labelRect)) {
         return { type: 'label', column };

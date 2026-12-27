@@ -45,8 +45,9 @@ export const BEAMS_METHODS = {
     return null;
   },
 
-  findBeamHit(point) {
-    const tolerance = this.px(OPENING_HIT_TOLERANCE);
+  /** The beam at `point`, up to `reach` screen pixels from it, or a mouse's few. */
+  findBeamHit(point, reach = 0) {
+    const tolerance = this.px(Math.max(OPENING_HIT_TOLERANCE, reach));
     if (!Array.isArray(this.beams)) return null;
     for (let i = this.beams.length - 1; i >= 0; i -= 1) {
       const beam = this.beams[i];

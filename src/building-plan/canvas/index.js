@@ -56,9 +56,14 @@
  * **The pointer and the keys.** A pointer is `{ pointerId, pointerType, button, x, y, shiftKey,
  * altKey }`, in screen pixels from the canvas's top left. `pointerDown(pointer)` answers 'pan' when
  * the press moves the view (the page should stay still), 'press' when the plan took it otherwise,
- * null when it didn't; then `pointerMove`, `pointerUp`, or `pointerCancel()` for one lost;
- * `pointerLeave()`, `doubleClick()`; `wheelZoom({ x, y }, deltaY)`; `dragKey(event)`,
- * `escapeKey({ dismisses })`, true when the plan took the key.
+ * null when it didn't; then `pointerMove`, `pointerUp`, or `pointerCancel(pointer)` for one lost
+ * (none given: all of them); `pointerLeave()`, `doubleClick()`; `wheelZoom({ x, y }, deltaY)`;
+ * `dragKey(event)`, `escapeKey({ dismisses })`, true when the plan took the key.
+ *
+ * **Fingers.** Give each finger as a pointer of its own, with `pointerType: 'touch'` and its own
+ * `pointerId`; the plan does the rest. A tap selects what is under the finger, or the nearest
+ * element a fingertip around; a drag moves what is already selected, or draws with a drawing tool,
+ * and any other drag moves the view; two fingers move and zoom it.
  *
  * **Its screen.** What a frontend's class gives:
  * - `ctx`, a 2D context, and `canvas`, what it draws on, with the bitmap's `width` and `height`;

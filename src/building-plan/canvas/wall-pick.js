@@ -28,9 +28,10 @@ export function litWallPoints(canvas, wall) {
  * @param {object} canvas the plan canvas
  * @param {{ x: number, y: number }} point
  * @param {string | null} [roomId] only this room's walls
+ * @param {number} [reach] how far from it at least, in screen pixels (a finger's)
  */
-export const pickWall = (canvas, point, roomId = null) =>
-  canvas.findWallNearPoint?.(point, roomId, (wall) => litWallPoints(canvas, wall)) || null;
+export const pickWall = (canvas, point, roomId = null, reach = 0) =>
+  canvas.findWallNearPoint?.(point, roomId, (wall) => litWallPoints(canvas, wall), reach) || null;
 
 /**
  * The walls whose end handles a press at `point` can take: the selected one, whose handles are

@@ -22,12 +22,14 @@ const PRESS_SLOP = 4; // screen px a click may move and still be a click
  * What a press on a locked canvas hits, in the press's order: a door or window, a column, a room
  * beam, a wall, a room. A canvas scoped to a room picks the element (nothing in a faded room, as
  * the hover shows); a floor's picks the element's room, as an editable Floor canvas does.
+ * @param {object} canvas the plan canvas
+ * @param {{ x: number, y: number }} point
+ * @param {ReturnType<typeof hitAt>} [hit] what a finger's tap takes there (`view/touch-picks.js`)
  * @returns {{ target: { collection: string, id: string } | null, open: (() => void) | null }}
  *   `open`: what a double-click opens
  */
-export function lockedPress(canvas, point) {
+export function lockedPress(canvas, point, hit = hitAt(canvas, point)) {
   const { controller } = canvas;
-  const hit = hitAt(canvas, point);
   if (!hit) return { target: null, open: null };
   const focus = {
     doors: 'focusDoor',
@@ -61,19 +63,24 @@ export function lockedCursor(canvas, point) {
   return 'pointer';
 }
 
-function hitAt(canvas, point) {
+/**
+ * The element at `point`, handles aside: a door or window, a column, a beam, a wall, then the room;
+ * with `reach` (screen pixels), one up to that far from it.
+ * @returns {{ collection: string, id: string, roomId: string | null } | null}
+ */
+export function hitAt(canvas, point, reach = 0) {
   const roomOf = (collection, id) =>
     (canvas[collection] || []).find((entry) => entry.id === id)?.roomId || null;
-  const opening = canvas.findOpeningNearPoint?.(point);
+  const opening = canvas.findOpeningNearPoint?.(point, reach);
   if (opening) {
     const collection = opening.type === 'door' ? 'doors' : 'windows';
     return { collection, id: opening.openingId, roomId: roomOf(collection, opening.openingId) };
   }
-  const column = canvas.findColumnHit?.(point)?.column;
+  const column = canvas.findColumnHit?.(point, reach)?.column;
   if (column) return { collection: 'columns', id: column.id, roomId: column.roomId || null };
-  const beam = canvas.findBeamHit?.(point)?.beam;
+  const beam = canvas.findBeamHit?.(point, reach)?.beam;
   if (beam) return { collection: 'beams', id: beam.id, roomId: beam.roomId || null };
-  const wall = pickWall(canvas, point)?.wall;
+  const wall = pickWall(canvas, point, null, reach)?.wall;
   if (wall) return { collection: 'walls', id: wall.id, roomId: wall.roomId || null };
   const room = canvas.findRoomAtPoint?.(point);
   return room ? { collection: 'rooms', id: room.id, roomId: room.id } : null;

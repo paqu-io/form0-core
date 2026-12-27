@@ -32,6 +32,7 @@ import { SNAPSHOT_METHODS } from './snapshot.js';
 import { STATUS_METHODS } from './status.js';
 import { TOOL_GESTURES_METHODS } from './tool-gestures.js';
 import { TOOLS_METHODS } from './tools.js';
+import { TOUCH_METHODS } from './touch.js';
 import { WALL_GESTURES_METHODS } from './wall-gestures.js';
 import { WALL_PICKING_METHODS } from './wall-picking.js';
 import { WALLS_METHODS } from './walls.js';
@@ -128,6 +129,10 @@ export class PlanView {
     this.panStartPoint = null;
     this.panStartOffset = null;
 
+    // The fingers down and what they do (`touch.js`), and the frame that shows the view they moved.
+    this.touch = null;
+    this.touchFrame = null;
+
     this.unsubscribe = null;
   }
 
@@ -174,6 +179,7 @@ export class PlanView {
     cancelLengthEdit(this);
     this.stopEdgePan();
     if (this.moveFrame != null) this.cancelFrame(this.moveFrame);
+    if (this.touchFrame != null) this.cancelFrame(this.touchFrame);
     if (this.unsubscribe) {
       this.unsubscribe();
       this.unsubscribe = null;
@@ -267,6 +273,7 @@ Object.assign(
   STATUS_METHODS,
   TOOL_GESTURES_METHODS,
   TOOLS_METHODS,
+  TOUCH_METHODS,
   WALL_GESTURES_METHODS,
   WALL_PICKING_METHODS,
   WALLS_METHODS,
