@@ -1,5 +1,4 @@
 import { generateUuidV7 } from '../utilities/uuid.js';
-import { refuseGiven } from './check-command.js';
 import { isShown } from './form-fields.js';
 import { rowOutline } from './inspect-form.js';
 import { formIssue, refusal } from './refusals.js';
@@ -15,6 +14,12 @@ import { formIssue, refusal } from './refusals.js';
 export function createRowCommands(context) {
   const { form, session, view, fields, settle, sessionIssues, unsaved, drawing, draw } = context;
   const rowIsOpen = ({ id, list }) => formIssue('row_open', { list }, { row: id, list });
+
+  /** A list of the form, asked for on an element: what says where its row goes is what is open. */
+  const ofTheForm = ({ name: list, list: outer }, element) =>
+    outer === null
+      ? formIssue('list_of_form', { list, element }, { list, argument: 'element' })
+      : formIssue('list_in_row', { list, outer, element }, { list, argument: 'element' });
 
   /** The row a command names, with the open record it is in; refused when that isn't open. */
   function find(id) {
@@ -32,8 +37,8 @@ export function createRowCommands(context) {
   async function add_row(command) {
     const { list: name, element, values = {} } = command;
     const list = form.lists.get(name);
-    if (list) refuseGiven(command, ['element']);
-    else if (element != null || drawing.hasList(name))
+    if (list && element != null) throw refusal(ofTheForm(list, element));
+    if (!list && (element != null || drawing.hasList(name)))
       return draw(command, { command: 'add_row', list: name, element, values });
     if (!list) {
       const lists = [...form.lists.keys()];

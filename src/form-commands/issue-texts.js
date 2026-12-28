@@ -38,6 +38,10 @@ export const ISSUE_TEXTS = Object.freeze({
     row_of_plan:
       'This row is in the building plan: inspect, set and remove work on it without opening it.',
     no_open_row: '{field} is in a row of {list}: open or add one first.',
+    list_of_form: '{list} is a list of the form: leave out {element}. Its row goes in the form.',
+    list_in_row:
+      '{list} is a list in a row of {outer}: open that row, then add this one without {element}.',
+    fields_of_form: '{name} is of the form, not of the building plan: inspect it without fields.',
     no_row_for_list: '{list} is in a row of {outer}: open or add one first.',
     not_in_list: "{field} isn't a field of {list}.",
     row_open: 'Save or cancel the open row of {list} first.',
@@ -82,6 +86,11 @@ export const ISSUE_TEXTS = Object.freeze({
     row_of_plan:
       "Cette ligne est dans le plan : inspect, set et remove s'y appliquent sans l'ouvrir.",
     no_open_row: "{field} est dans une ligne de {list} : ouvrez-en ou ajoutez-en une d'abord.",
+    list_of_form:
+      '{list} est une liste du formulaire : ne donnez pas {element}. Sa ligne va dans le formulaire.',
+    list_in_row:
+      '{list} est une liste dans une ligne de {outer} : ouvrez cette ligne, puis ajoutez celle-ci sans {element}.',
+    fields_of_form: '{name} est dans le formulaire, pas dans le plan : demandez-le sans fields.',
     no_row_for_list: "{list} est dans une ligne de {outer} : ouvrez-en ou ajoutez-en une d'abord.",
     not_in_list: "{field} n'est pas un champ de {list}.",
     row_open: "Enregistrez ou annulez d'abord la ligne ouverte de {list}.",
@@ -126,6 +135,11 @@ export const ISSUE_TEXTS = Object.freeze({
     unknown_row: 'Questa riga non esiste.',
     row_of_plan: 'Questa riga è nella pianta: inspect, set e remove funzionano senza aprirla.',
     no_open_row: '{field} è in una riga di {list}: aprine o aggiungine una prima.',
+    list_of_form:
+      '{list} è una lista del modulo: non indicare {element}. La sua riga va nel modulo.',
+    list_in_row:
+      '{list} è una lista in una riga di {outer}: apri quella riga, poi aggiungi questa senza {element}.',
+    fields_of_form: '{name} è nel modulo, non nella planimetria: chiedilo senza fields.',
     no_row_for_list: '{list} è in una riga di {outer}: aprine o aggiungine una prima.',
     not_in_list: '{field} non è un campo di {list}.',
     row_open: 'Salva o annulla prima la riga aperta di {list}.',
@@ -169,6 +183,11 @@ export const ISSUE_TEXTS = Object.freeze({
     unknown_row: 'No existe esa fila.',
     row_of_plan: 'Esta fila está en el plano: inspect, set y remove funcionan sin abrirla.',
     no_open_row: '{field} está en una fila de {list}: abre o añade una primero.',
+    list_of_form:
+      '{list} es una lista del formulario: no indiques {element}. Su fila va en el formulario.',
+    list_in_row:
+      '{list} es una lista en una fila de {outer}: abre esa fila y añade esta sin {element}.',
+    fields_of_form: '{name} es del formulario, no del plano: pídelo sin fields.',
     no_row_for_list: '{list} está en una fila de {outer}: abre o añade una primero.',
     not_in_list: '{field} no es un campo de {list}.',
     row_open: 'Guarda o cancela primero la fila abierta de {list}.',

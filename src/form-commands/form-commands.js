@@ -207,11 +207,15 @@ export function createFormCommands(options) {
     return settle(command, before, { saved: place, ...(draft ? { draft } : {}) });
   }
 
+  const isOfForm = (name) =>
+    [form.fields, form.sections, form.lists].some((named) => named.has(name)) ||
+    view.now().rows.some(({ id }) => id === name);
   const read = (command) =>
     inspectForm(command, { form, plan, title: schema.form.name, now: view.now(), last });
   async function inspect(command) {
     const { what, name } = command;
     if (what !== 'fields') refuseGiven(command, ['room']);
+    else if (isOfForm(name)) throw refusal(formIssue('fields_of_form', { name }, { name }));
     if (what === 'problems')
       return answer(command, 'unchanged', { toFix: await toFix(await problemsHere(), name) });
     const isOfPlan =

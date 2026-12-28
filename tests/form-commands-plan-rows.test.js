@@ -130,7 +130,7 @@ test('each list has its rows added its own way', async () => {
     assert.deepEqual(codes(answer), [code], answer.issues[0].message);
   };
   await refused(add, 'missing_argument');
-  await refused({ ...add, list: 'rooms', element: room }, 'unknown_argument');
+  await refused({ ...add, list: 'rooms', element: room }, 'list_of_form');
   await refused({ ...add, list: 'nothing', element: room }, 'unknown_list');
   await refused({ ...add, element: walls[0].id }, 'unknown_list');
   const { id } = ok(await run({ ...add, element: room }));
@@ -173,4 +173,30 @@ test('an answer is known from where it is stored, apart from what core writes be
   const answers = stored.map(([name]) => name).filter((name) => form.plan.answerNameOf(name));
   assert.equal(new Set(answers).size, 3);
   assert.deepEqual(answers.map(form.plan.answerNameOf), ['note', 'note', 'note']);
+});
+
+test("a list or a field of the form, asked for as if it were the plan's, says what to do", async () => {
+  const { run, room } = await drawnForm(surveyWithDefects());
+  const added = await run({ command: 'add_row', list: 'rooms', values: { room: 'Hall' } });
+  const hall = added.row.id;
+  const said = async (command) => {
+    const { status, issues } = await run(command);
+    return [status, issues[0].code, issues[0].message];
+  };
+  assert.deepEqual(await said({ command: 'add_row', list: 'cracks', element: hall }), [
+    'refused',
+    'list_in_row',
+    `cracks is a list in a row of rooms: open that row, then add this one without ${hall}.`,
+  ]);
+  assert.equal(
+    (await said({ command: 'add_row', list: 'rooms', element: room }))[1],
+    'list_of_form'
+  );
+  for (const name of ['rooms', 'reference', hall])
+    assert.deepEqual(await said({ command: 'inspect', what: 'fields', name }), [
+      'refused',
+      'fields_of_form',
+      `${name} is of the form, not of the building plan: inspect it without fields.`,
+    ]);
+  assert.equal((await run({ command: 'inspect', what: 'fields', name: room })).status, 'unchanged');
 });
