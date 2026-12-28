@@ -603,9 +603,8 @@ first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
   word, so say it. A number answered before stays a number in the text field: to look at.
 - **While filling, the typed commands work with a `/`** (`/set #3 wall_thickness 300`, `/draw`, `/save`), on the same record and with the
   same short ids. Each command the AI gives is shown with its answer, as if typed.
-- **`/undo` takes back the last request whole**, as it does for a schema: the record as it was before it. Needed because the form's answers
-  have no undo, and the plan's takes one command at a time. Tried: a draft kept before the request and opened again, in 0.3 s, with the
-  same answers, plan and ids. The plan's earlier undo steps are lost, and it is refused with a row open.
+- **`/undo` while filling follows the rule in "Undo"**: only what is drawn, never an answer. (Until 2026-12-27 this line said that it takes
+  back the whole request, the form's answers too, which went against that rule.) What it does for a request: see "Waiting for the user".
 - **One tool, `form0_form_command`**, which takes one command as data and gives its answer without its empty parts. The commands are
   described once, in the instructions (`describeFormCommands`: 32 commands, 15,720 characters, about 4,000 tokens). The AI has the
   tools of what one works on, not both.
@@ -623,32 +622,41 @@ first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
 
 **Found on 2026-12-27, before the first unit** (`checks-2026-12-27/snapshot-events.mjs`, `cloud-policy-plan.mjs`):
 
-- **`/undo` by a draft and a new session runs the form's own code.** Taking the draft runs `save-record`: its alert shows, its question
-  opens, a field it sets is set, and a `validate-record` that fails means no draft. Opening it again runs `edit-record`, which can change
-  an answer. The earlier try had a form without such events. Also, a new session no longer knows what was unsaved.
+- **A record can't be put back by a draft and a new session without running the form's own code**: the draft runs `save-record` (its alert
+  shows, its question opens, a field it sets is set), and opening it again runs `edit-record`, which can change an answer. No longer
+  needed for `/undo`; it still matters for the record opened again after `/apply`.
 - **A field an author adds inside a plan can't block the cloud**: `getFormAICloudPolicy` doesn't look in `node_overrides`, so its
   `allowCloud: false` and `requiresConsent` are passed over on the form as authored, which is what the schema AI asks about today. On the
   expanded form it is seen.
 
-**Proposed on 2026-12-27, not agreed yet:**
+**Agreed with the user on 2026-12-27:**
 
 - **Prompts**: what one works on, then `ai`: `form0(schema)>`, `form0(fill)>`, `form0(schema,ai)>`, `form0(fill,ai)>`; `server` stays first,
   `busy` last. An open row follows: `form0(fill,ai) rooms #1>`. `ai` typed in either typed mode turns the AI on there; `/exit` goes back to
   where `ai` was typed.
 - **A typed `fill [record]` in the shell**, with the commands of `form0 form fill`, over the same code.
-- **Names in both sets**: `/undo` is the last step, a request or a typed command, and `/redo` puts it back; `/clear <field>` empties a field
-  and `/new` starts a conversation (while filling none is stored); `/cancel` stops the AI, `/cancel row` cancels a row; `/preview`, `/help` and
-  `/exit` are about what one works on; `/save` is only for a record, `/apply` only for a schema.
-- **The AI's tool refuses `save`, `answer`, `undo` and `redo`**, whatever the model asks: these are the person's.
-- **`/fill` opens the form as last applied**, not with a proposal still pending.
-- **`/undo` over a copy core takes of the record and puts back in place**, in the same session, with no event. Looks possible from the code
-  (the plan opens again when its floors were written by another); not tried. With a row open when the request starts, it can't be taken
-  back whole, and the person is told before it runs.
+- **Names in both sets**: `/clear <field>` empties a field and `/new` starts a conversation (while filling none is stored); `/cancel` stops
+  the AI, `/cancel row` cancels a row; `/preview`, `/help` and `/exit` are about what one works on; `/save` is only for a record, `/apply`
+  only for a schema.
+- **The cloud policy sees a plan's own fields**, fixed in core first.
+- **`ai-manager.js` is split.**
 
-Units, to confirm. Core: (1) the cloud policy sees a plan's own fields; (2) the copy of a record, taken and put back. form0-cli, the first
-three with no change in behaviour: (3) providers, model, sign-in and consent out of `pi-session.js`; (4) `ai-manager.js` (646 lines) split;
-(5) filling a record out of `form-fill.js`, for its three hosts; then (6) the prompts, `fill` in the shell, and `ai` from both typed modes;
-(7) the tool and its instructions, tried with a scripted model; (8) `/fill`, `/schema`, consent, questions, `/cancel`; (9) `/undo`, `/redo`;
+**Waiting for the user** (proposed on 2026-12-27):
+
+- **`/undo` is the plan's undo, as in typed `fill` and on the canvas.** After a request, one `/undo` takes back all that the request drew, and
+  `/redo` draws it again; its answers stay, and are listed with what they were before. Tried (`checks-2026-12-27/request-drawing-undone.mjs`):
+  the plan's own undo, once for each command that drew, gives the same drawing, with the form's answer and the author's question kept. It
+  works with a row open and runs none of the form's events. Core has to say which commands made an undo step. No copy of the record is needed.
+- **A row the AI wants to remove from a list of the form, or of an author's in the plan, is confirmed by the person**, since nothing brings it
+  back.
+- **`save`, `answer`, `undo` and `redo` aren't open to the AI**: the program refuses them, not only the instructions. Saving is the person's,
+  a question goes to the person, and undo could take back what the person drew; the AI corrects itself with `move`, `set` or `remove`.
+- **`/fill` opens the form as last applied**, not with a proposal still pending.
+
+Units, to confirm with those. Core: (1) the cloud policy; (2) which commands made an undo step. form0-cli, the first three with no change in
+behaviour: (3) providers, model, sign-in and consent out of `pi-session.js`; (4) `ai-manager.js` split; (5) filling a record out of
+`form-fill.js`, for its three hosts; then (6) the prompts, `fill` in the shell, and `ai` from both typed modes; (7) the tool and its
+instructions, tried with a scripted model; (8) `/fill`, `/schema`, consent, questions, `/cancel`; (9) `/undo`, `/redo` for a request;
 (10) the record opened again after `/apply`; (11) the user's trial with a real model, on the hand test's journeys.
 
 The public documents and the README say today that the AI has no access to records: to change with it.
