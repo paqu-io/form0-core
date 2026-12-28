@@ -272,18 +272,19 @@ test('nothing is drawn while nothing changes; an edit and other colours are', as
   frames(500);
   assert.equal(scene.drawn.length, length);
   assert.equal(waits(), 0);
+  controller.emitUpdate();
+  assert.equal(scene.views.length, 1, 'told of no change');
   const [floor] = controller.semanticSnapshot.floors;
   const [face] = floor.rooms[0].faces;
   const { edgeId } = face.bindings[0];
   const move = { type: 'resize_face', floorId: floor.id, faceId: face.id, edgeId, distance: 0.1 };
   assert.ok(await controller.apply(move));
-  const edited = scene.views.length;
-  assert.ok(edited > 1);
+  assert.equal(scene.views.length, 2);
   view.setTheme({ ...view.planTheme, accent: '#ff0000' });
-  assert.equal(scene.views.length, edited + 1);
-  assert.deepEqual(scene.views[edited].base.accent, [255, 0, 0]);
+  assert.equal(scene.views.length, 3);
+  assert.deepEqual(scene.views[2].base.accent, [255, 0, 0]);
   view.setLayers({ floorBelow: false });
-  assert.equal(scene.views.length, edited + 1, 'a room stands on its own');
+  assert.equal(scene.views.length, 3, 'a room stands on its own');
 });
 
 test('a sheet over it: it glides to the part left, and is fitted there', () => {
@@ -366,4 +367,21 @@ test('a plan question takes the plan, and 3D is back after it', () => {
   view.closeQuestion();
   assert.equal(told(view, 'view3d').shown, true);
   assert.equal(view.view3dDrawn(), true);
+});
+
+test('it says while it is on its way or in a finger’s hold', () => {
+  const { view, scene, openRoom, frames, finger } = phone();
+  openRoom();
+  frames(1000);
+  assert.equal(view.isMoving(), false);
+  view.setScene(scene);
+  view.show3d();
+  assert.equal(view.isMoving(), true);
+  frames(1000);
+  assert.equal(view.isMoving(), false);
+  view.pointerDown(finger(100, 300));
+  assert.equal(view.isMoving(), true);
+  view.pointerUp(finger(100, 300));
+  frames(1000);
+  assert.equal(view.isMoving(), false);
 });

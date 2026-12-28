@@ -28,6 +28,7 @@ import { newOpeningHeights } from './opening-heights.js';
 import { buildingPlanFrontView } from './front-view.js';
 import { frontViewWithRefs } from './front-view-refs.js';
 import { buildingPlan3dView } from './view-3d/index.js';
+import { keptViews3d } from './view-3d/kept-views.js';
 import { buildingPlan3dStoreys } from './view-3d/storeys.js';
 import { buildingPlanColumnCornerPlacement } from './column-resize.js';
 import { buildingPlanDrawnEnd } from './draw-commands.js';
@@ -57,6 +58,9 @@ const PREVIEW_SCOPE_ID = 'canvas-preview';
  * and problems it reports, in the units the measurement system gives (refusals unit). The
  * controller's own session takes both, as they are when it starts, for the questions it asks.
  * `focusRow(path, { collection, id })`: opens the row a double-click asks for (`focus`).
+ * `currentRecord()`: a host with core's editor gives that one's (`editor.currentRecord`), read in
+ * place of `readRecord`'s: never changed, only replaced, it isn't copied, nor compared but by what
+ * was replaced in it.
  * `confirmOpeningRemoval(question)`: asks a door cut, core's question (G34: title, message,
  * buttons, focus); true removes the openings.
  */
@@ -64,6 +68,7 @@ export class BuildingPlanCanvasController {
   constructor({
     meta,
     readRecord,
+    currentRecord = null,
     writeRecord,
     focusRow = () => {},
     reportIssues = () => {},
@@ -83,6 +88,7 @@ export class BuildingPlanCanvasController {
     Object.assign(this, {
       meta,
       readRecord,
+      currentRecord,
       writeRecord,
       focusRow,
       // Refusals in the canvas's language and units, as its session words its own.
@@ -124,6 +130,7 @@ export class BuildingPlanCanvasController {
     this.question = null;
     // The last edit previewed (`proposalOf`).
     this.lastPreview = null;
+    this.views3d = keptViews3d();
     this.syncFromState();
     if (scope) this.setScope(scope);
   }
@@ -157,7 +164,7 @@ export class BuildingPlanCanvasController {
       this.pinScopeId = undefined;
     }
     try {
-      const record = this.readRecord();
+      const record = this.currentRecord?.() ?? copy(this.readRecord());
       const plan = this.planOf(record);
       if (!this.session) {
         this.session = createBuildingPlanSession({
@@ -176,7 +183,7 @@ export class BuildingPlanCanvasController {
         if (result.issues.length)
           throw Object.assign(new Error(result.issues[0].message), { issues: result.issues });
       }
-      this.record = copy(record);
+      this.record = record;
       keepReadPlan(this.meta, { record: this.record, plan });
       this.refresh();
       this.follow();
@@ -212,6 +219,7 @@ export class BuildingPlanCanvasController {
     const { followed } = this;
     if (this.pinScopeId !== undefined && this.pinScopeId !== this.scopeId()) return false;
     if (followed?.revision !== this.session.getState().revision) return false;
+    if (this.currentRecord) return followed.record === this.currentRecord();
     followed.text ??= JSON.stringify(followed.record);
     return followed.text === JSON.stringify(this.readRecord());
   }
@@ -220,7 +228,8 @@ export class BuildingPlanCanvasController {
     const known = this.followed || lastReadPlan(this.meta);
     return readBuildingPlanRecord({ meta: this.meta, record, known });
   }
-  refresh(plan = this.session.getSnapshot(), record = this.record) {
+  /** `plan`: the session's own, not a copy: an edit makes another. */
+  refresh(plan = this.session.currentPlan(), record = this.record) {
     this.semanticSnapshot = plan;
     this.lastPreview = null;
     const shown = plan.floors.findIndex((floor) => floor.id === this.shownFloorId);
@@ -542,7 +551,8 @@ export class BuildingPlanCanvasController {
         return null;
       }
       let result = committed;
-      const plan = accepted?.record ? this.planOf(accepted.record) : null;
+      const taken = accepted?.record ? (this.currentRecord?.() ?? accepted.record) : null;
+      const plan = taken && this.planOf(taken);
       if (plan) {
         const synchronized = this.session.synchronize(plan, {
           operation,
@@ -558,7 +568,7 @@ export class BuildingPlanCanvasController {
         this.reportIssues(result.issues);
         return null;
       }
-      this.record = accepted?.record || next;
+      this.record = taken || next;
       this.refresh();
       if (plan) this.follow();
       this.reportIssues([]);
@@ -610,16 +620,23 @@ export class BuildingPlanCanvasController {
    *   floorsBelow?: boolean | null }} [options] `element`: what an entry is about, as the canvas
    *   names it; `floorsBelow`: the floor in its building (`view-3d/storeys.js`), with the floors
    *   below or without; null: on its own
+   * @returns {object | null} the same one until something it shows changes: to be read only
    */
   view3d({ roomId = null, element = null, floorsBelow = null } = {}) {
     const floors = this.semanticSnapshot?.floors || [];
     const floor = floors[this.activeFloorIndex];
     if (!floor) return null;
-    if (floorsBelow !== null) return buildingPlan3dStoreys(floors, floor, { below: floorsBelow });
+    const { ofFloor, ofBuilding } = this.views3d;
+    if (floorsBelow !== null)
+      return ofBuilding(floors, `${floor.id} ${floorsBelow}`, () =>
+        buildingPlan3dStoreys(floors, floor, { below: floorsBelow, ofFloor })
+      );
     // A door, window or wall beam is one entry per wall face; the others go by their own id.
-    const entry =
-      element && this.getSnapshot()[element.collection]?.find(({ id }) => id === element.id);
-    return buildingPlan3dView(floor, { roomId, subjectId: entry?.subjectId ?? element?.id });
+    const entry = element && this[element.collection]?.get?.(element.id);
+    const subjectId = entry?.subjectId ?? element?.id;
+    return ofFloor(floor, `room ${roomId} ${subjectId}`, () =>
+      buildingPlan3dView(floor, { roomId, subjectId })
+    );
   }
   /**
    * Whether drawing and dragging pull to the floor below (F3): on by default; a host turns it off

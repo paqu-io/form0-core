@@ -13,7 +13,11 @@ import {
   findWall,
 } from './model.js';
 import { roomBounds, distance } from './geometry.js';
-import { createBuildingPlanRecordSession, resolveBuildingPlanRow } from './transactions.js';
+import {
+  createBuildingPlanRecordSession,
+  replaceBuildingPlanRow,
+  resolveBuildingPlanRow,
+} from './transactions.js';
 import { NEW_BEAM_DEPTH, NEW_BEAM_WIDTH, newWallBeamOperation } from './beam-defaults.js';
 import { wallChildForNode, wallChildren } from './wall-children.js';
 import { newOpeningHeights } from './opening-heights.js';
@@ -33,7 +37,8 @@ const keyOf = (part) => part.repeatableKey || part.key;
  */
 export function createBuildingPlanEditor(options) {
   const createId = options.createId || generateUuidV7;
-  const { currentRecord, ...session } = createBuildingPlanRecordSession(options);
+  const { adoptOnFloor, ...session } = createBuildingPlanRecordSession(options);
+  const { currentRecord } = session;
   const { meta } = session;
   const issueWords = buildingPlanIssueWords(options);
   const editors = new Map();
@@ -261,7 +266,7 @@ export function createBuildingPlanEditor(options) {
             selected.values[field.dataName] = copy(values[field.dataName]);
         }
       }
-      session.adoptRowMetadata(record);
+      adoptOnFloor(record, selectedNode.nodeKey === 'floors' ? selectedId : operation.floorId);
     }
     const selected = resolveBuildingPlanRow(currentRecord(), path);
     if (!selected) {
@@ -313,13 +318,15 @@ export function createBuildingPlanEditor(options) {
         ? faceEditorConflict(proposal.snapshot) || session.commit(proposal)
         : { ...proposal, record: session.getRecord() };
     if (result.status === 'applied') {
-      const record = session.getRecord();
-      const target = resolveBuildingPlanRow(record, editor.path);
       const { values, repeatable, ...metadata } = copy(row);
-      Object.assign(target, metadata);
-      session.adoptRowMetadata(record);
-      result.record = session.getRecord();
-      editor.initialRow = copy(resolveBuildingPlanRow(result.record, editor.path));
+      const record = replaceBuildingPlanRow(currentRecord(), editor.path, (target) => ({
+        ...target,
+        ...metadata,
+      }));
+      adoptOnFloor(record, session.resolveRow(editor.path).floorId);
+      const at = currentRecord();
+      lazily(result, 'record', () => copy(at));
+      editor.initialRow = copy(resolveBuildingPlanRow(at, editor.path));
     }
     return publish(result);
   }
@@ -377,8 +384,8 @@ export function createBuildingPlanEditor(options) {
         if (result.status !== 'evaluated') return result;
         // What was worked out isn't an edit of the rows open: without it in what they started from,
         // each wrote the whole plan again at once, for nothing.
-        restartRows();
-        return publish(result);
+        if (result.changed) restartRows();
+        return result.changed ? publish(result) : result;
       });
       evaluation = { evaluator, stamp, input, promise };
       return promise;

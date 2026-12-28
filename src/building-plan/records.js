@@ -463,7 +463,8 @@ const ROW_IO = {
  * Preserve unrelated fields/row metadata while replacing this plan's canonical collections.
  *
  * `written`: the plan `record` was written from, by this function. A floor that is still the same
- * keeps its row as it is.
+ * keeps its row as it is. `shares`: that row is `record`'s own, not a copy, for a caller by whom
+ * neither record is ever changed.
  */
 export function writeBuildingPlanRecord(options) {
   return writeRecord(options);
@@ -519,9 +520,11 @@ export function checkBuildingPlanPreview(plan, meta, floorIds) {
 function writeRecord(options, refuses = () => true) {
   const meta = metadataFor(options);
   const createRowId = options.createRowId || generateUuidV7;
-  const record = copy(options.record || { values: {}, repeatable: {} });
-  record.repeatable ||= {};
-  const oldFloors = previousBySubject(meta, 'floors', record);
+  const source = options.record || { values: {}, repeatable: {} };
+  // The floors' rows are copied one by one below, those that are written again.
+  const lists = { ...source.repeatable, [keyFor(meta, 'floors')]: [] };
+  const record = copy({ ...source, repeatable: lists });
+  const oldFloors = previousBySubject(meta, 'floors', source);
   const kept = new Set(
     (options.written?.floors || [])
       .filter((old) => {
@@ -531,8 +534,14 @@ function writeRecord(options, refuses = () => true) {
       .map((floor) => floor.id)
   );
   const plan = writablePlan(options.plan, meta, refuses, kept);
+  const keptRows = new Set();
   record.repeatable[keyFor(meta, 'floors')] = plan.floors.map((floor) => {
-    if (kept.has(floor.id)) return oldFloors.get(floor.id);
+    if (kept.has(floor.id)) {
+      const old = oldFloors.get(floor.id);
+      const row = options.shares ? old : copy(old);
+      keptRows.add(row);
+      return row;
+    }
     const row = makeRow(oldFloors.get(floor.id), createRowId);
     writePlain(meta, 'floors', row, floor.values);
     writeProperties(meta, 'floors', row, floor);
@@ -741,7 +750,6 @@ function writeRecord(options, refuses = () => true) {
     });
     return row;
   });
-  const keptRows = new Set([...kept].map((id) => oldFloors.get(id)));
   refreshBuildingPlanProjections({ meta, record, keptRows });
   return record;
 }

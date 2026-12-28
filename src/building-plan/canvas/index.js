@@ -20,6 +20,9 @@
  * editor.apply(operation), ask)`, where `ask(question)` gives `{ value }`, the button's id. After a
  * change made elsewhere (an undo): `controller.followRecord()`, then `controller.emitUpdate()`;
  * `controller.syncFromState()` takes the record over even when it is the same. With
+ * `currentRecord: editor.currentRecord` beside `readRecord` it reads the editor's own record in
+ * place of a copy, which counts on a phone with several floors. An edit made elsewhere can wait
+ * while the view `isMoving()`, so as not to hold it up. With
  * `gridSize: PlanView.gridSize` it starts in the view's units, and works the plan out once.
  * `controller.getSnapshot()`: the floors, and the elements of the one shown, each with its `id`, its
  * row's `path` and its name (`label` for a floor, `displayLabel` for the others).

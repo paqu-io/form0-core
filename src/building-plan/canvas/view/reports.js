@@ -82,6 +82,15 @@ const reportsOf = (view) => (view.reports ??= { last: { ...PLAN_REPORTS }, liste
 
 export const REPORTS_METHODS = {
   /**
+   * Whether the view is on its way to a place, or fingers move 3D: a host leaves for later what
+   * would keep it from drawing.
+   */
+  isMoving() {
+    const { viewMotion, front, in3d } = this;
+    return Boolean(viewMotion || front.motion || in3d.motion || in3d.press);
+  },
+
+  /**
    * Listens to one of the view's reports (`PLAN_REPORTS`): the value there is now, at once, and
    * each new one.
    * @param {keyof typeof PLAN_REPORTS} name

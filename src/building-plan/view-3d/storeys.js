@@ -27,11 +27,40 @@ const ofClosed = ({ shows }) =>
 const hasRooms = (floor) => floor.rooms?.length > 0;
 const nameOf = (floor) => buildingPlanFloorTitle((name) => floor.values?.[name]);
 
+/** The floor shown, at its level. */
+function openStorey(floor) {
+  const view = buildingPlan3dView(floor);
+  if (!view) return null;
+  const level = floorElevation(floor) ?? 0;
+  return {
+    ...view,
+    level,
+    parts: view.parts.map((part) => ({ ...raisedPart(part, level), floorId: view.floorId })),
+    labels: view.labels.map((label) => ({ ...label, at: raised(label.at, level) })),
+  };
+}
+
+/** A floor below it, at its own. */
+function closedStorey(floor) {
+  const { floorId, parts, bounds } = buildingPlan3dView(floor, { closed: true });
+  const level = floorElevation(floor);
+  return {
+    floorId,
+    level,
+    bounds,
+    parts: parts
+      .filter(ofClosed)
+      .map((part) => ({ ...raisedPart(part, level), floorId, shows: { when: 'always' } })),
+  };
+}
+
+const eachTime = (_floor, _name, make) => make();
+
 /**
  * @param {object[]} floors the plan's
  * @param {object} floor the one shown
- * @param {{ below?: boolean }} [options] `below`: with the floors below; else the floor alone, at
- *   its level
+ * @param {{ below?: boolean, ofFloor?: Function }} [options] `below`: with the floors below; else
+ *   the floor alone, at its level; `ofFloor`: where a floor's part is kept (`kept-views.js`)
  * @returns {object | null} `buildingPlan3dView`'s, its parts each with their `floorId`, with
  *   - `level`: the shown floor's in the view;
  *   - `floorsBelow`: the ids of those drawn below, nearest first;
@@ -39,41 +68,27 @@ const nameOf = (floor) => buildingPlanFloorTitle((name) => floor.values?.[name])
  *     one shown (then none is drawn below), or others, which may be below;
  *   the names and what isn't drawn are the shown floor's; null when it has no room
  */
-export function buildingPlan3dStoreys(floors, floor, { below = true } = {}) {
-  const view = buildingPlan3dView(floor);
+export function buildingPlan3dStoreys(floors, floor, { below = true, ofFloor = eachTime } = {}) {
+  const view = ofFloor(floor, 'open storey', () => openStorey(floor));
   if (!view) return null;
-  const elevation = floorElevation(floor);
-  const level = elevation ?? 0;
   const others = below ? floors.filter((entry) => entry !== floor && hasRooms(entry)) : [];
   const unplaced = others.filter((entry) => floorElevation(entry) === null);
   const lower = (below ? buildingPlanFloorsBelow(floors, floor) : [])
     .filter(hasRooms)
-    .map((entry) => {
-      const made = buildingPlan3dView(entry, { closed: true });
-      return { ...made, by: floorElevation(entry) };
-    });
-  const at = [{ ...view, by: level }, ...lower];
+    .map((entry) => ofFloor(entry, 'closed storey', () => closedStorey(entry)));
   const reach = (end, pick) =>
     [0, 1, 2].map((axis) =>
-      pick(...at.map(({ bounds, by }) => bounds[end][axis] + (axis === 1 ? by : 0)))
+      pick(
+        ...[view, ...lower].map(({ bounds, level }) => bounds[end][axis] + (axis === 1 ? level : 0))
+      )
     );
   return {
     ...view,
-    level,
-    parts: [
-      ...lower.flatMap(({ floorId, parts, by }) =>
-        parts
-          .filter(ofClosed)
-          .map((part) => ({ ...raisedPart(part, by), floorId, shows: { when: 'always' } }))
-      ),
-      ...view.parts.map((part) => ({ ...raisedPart(part, level), floorId: view.floorId })),
-    ],
-    labels: view.labels.map((label) => ({ ...label, at: raised(label.at, level) })),
+    parts: [...lower.flatMap(({ parts }) => parts), ...view.parts],
     bounds: { min: reach('min', Math.min), max: reach('max', Math.max) },
     floorsBelow: lower.map(({ floorId }) => floorId),
-    noLevel: (elevation === null && others.length ? [floor] : unplaced).map((entry) => ({
-      id: entry.id,
-      name: nameOf(entry),
-    })),
+    noLevel: (floorElevation(floor) === null && others.length ? [floor] : unplaced).map(
+      (entry) => ({ id: entry.id, name: nameOf(entry) })
+    ),
   };
 }

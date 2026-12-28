@@ -1,5 +1,7 @@
 import { authorAnswerNames } from './author-answers.js';
 import { bandFieldState } from './band-field-state.js';
+import { evaluatedRecord } from './evaluated-record.js';
+import { lazily } from './lazily.js';
 import { normalizeFieldValue } from '../utilities/field-value-normalization.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
 import { createBuildingPlanSession } from './session.js';
@@ -30,6 +32,15 @@ export function resolveBuildingPlanRow(record, path = []) {
     if (!row) return null;
   }
   return row;
+}
+
+/** `record` with what `change` makes of the row at `path`; every other row is `record`'s own. */
+export function replaceBuildingPlanRow(record, [part, ...rest], change) {
+  const key = part.repeatableKey || part.key;
+  const row = resolveBuildingPlanRow(record, [part]);
+  const replaced = rest.length ? replaceBuildingPlanRow(row, rest, change) : change(row);
+  const rows = record.repeatable[key].map((entry) => (entry === row ? replaced : entry));
+  return { ...record, repeatable: { ...record.repeatable, [key]: rows } };
 }
 
 function rowModel(node, row) {
@@ -351,17 +362,34 @@ export function createBuildingPlanRecordSession({
     plan: session.getSnapshot(),
     createRowId,
   });
-  // The plan `source` was written from, while nothing else has changed it.
+  // The plan `source` was written from. An evaluation leaves it so: what it works out is never
+  // written here, and a floor that stays the same keeps its row with it.
   let written = session.currentPlan();
+  // `source` is never changed, only replaced: the rows of the floors that stay the same are the
+  // same, and it is copied for who reads it, as most don't.
+  const write = (what) => writeBuildingPlanRecord({ meta, createRowId, shares: true, ...what });
+  const withRecord = (result) => {
+    const at = source;
+    lazily(result, 'record', () => copy(at));
+    return result;
+  };
   const materialize = (result) => {
     if (['applied', 'accepted', 'cancelled', 'undone', 'redone'].includes(result.status)) {
       const plan = session.currentPlan();
-      source = writeBuildingPlanRecord({ meta, record: source, plan, createRowId, written });
+      source = write({ record: source, plan, written });
       written = plan;
     }
-    return { ...result, record: copy(source) };
+    return withRecord(result);
   };
   const apply = (operation, options) => materialize(session.apply(operation, options));
+  /** `floorId`: the only floor whose rows are others than those written; without it, any may be. */
+  const adopt = (record, floorId = null) => {
+    const plan = session.currentPlan();
+    const others =
+      floorId === null ? [] : (written?.floors || []).filter(({ id }) => id !== floorId);
+    source = write({ record, plan, written: { ...written, floors: others } });
+    written = plan;
+  };
   const rowOperation = (options, preview) => {
     try {
       const operation = buildingPlanOperationsForRow({ ...options, meta, record: source });
@@ -388,13 +416,17 @@ export function createBuildingPlanRecordSession({
     isUIRequestCurrent: session.isUIRequestCurrent,
     setEditingPolicy: session.setEditingPolicy,
     getRecord: () => copy(source),
-    /** The record itself, for core's own reading: whoever takes it must not change it. */
+    /**
+     * The record itself, for core's own reading and a plan canvas's: an edit makes another, and
+     * whoever takes it must not change it.
+     */
     currentRecord: () => source,
     adoptRowMetadata(record) {
-      written = session.currentPlan();
-      source = writeBuildingPlanRecord({ meta, record, plan: written, createRowId });
+      adopt(record);
       return copy(source);
     },
+    /** For core's own editor: a row of the floor `floorId` has other metadata in `record`. */
+    adoptOnFloor: adopt,
     async evaluate(evaluator, parentValues = {}) {
       const request = ++evaluationRequest;
       const revision = session.getState().revision;
@@ -406,34 +438,10 @@ export function createBuildingPlanRecordSession({
         { mode: 'refresh' }
       );
       if (request !== evaluationRequest || revision !== session.getState().revision)
-        return { status: 'stale', issues: [], record: copy(source) };
-      const merge = (target, evaluated, node) => {
-        for (const field of node?.fields || [])
-          if (field.type === 'CalculatedField')
-            target.values[field.dataName] = copy(evaluated.values?.[field.dataName] ?? null);
-        for (const map of ['errors', 'visible', 'required', 'read_only'])
-          if (evaluated[map]) target[map] = copy(evaluated[map]);
-        for (const [key, rows] of Object.entries(target.repeatable || {})) {
-          const descriptor =
-            meta.repeatables.find((entry) => entry.preferredKey === key) ||
-            (() => {
-              const entry = node?.fields?.find(
-                (field) => field.type === 'RepeatableSection' && field.preferredKey === key
-              );
-              return entry ? { fields: entry.children } : null;
-            })();
-          for (const row of rows) {
-            const match = evaluated.repeatable?.[key]?.find(
-              (entry) => (entry.id ?? entry.record_id) === (row.id ?? row.record_id)
-            );
-            if (match) merge(row, match, descriptor);
-          }
-        }
-      };
-      const before = JSON.stringify(source);
-      merge(source, result.snapshot, null);
-      if (JSON.stringify(source) !== before) written = null;
-      return { status: 'evaluated', issues: [], record: copy(source) };
+        return withRecord({ status: 'stale', issues: [] });
+      const before = source;
+      source = evaluatedRecord(meta, source, result.snapshot);
+      return withRecord({ status: 'evaluated', issues: [], changed: source !== before });
     },
     getState: session.getState,
     synchronize(record) {
@@ -456,7 +464,8 @@ export function createBuildingPlanRecordSession({
     applyRow: (options) => rowOperation(options, false),
     resolveRow: (path) => selection(meta, source, path),
     fieldState: (path, dataName) =>
-      getBuildingPlanFieldState(meta, source, session.getSnapshot(), path, dataName, locale),
+      // Only read there: a copy of every floor for each field drawn was most of a keystroke.
+      getBuildingPlanFieldState(meta, source, session.currentPlan(), path, dataName, locale),
   };
 }
 

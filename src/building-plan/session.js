@@ -142,6 +142,13 @@ export function createBuildingPlanSession({
       planIssue('stale_proposal', 'The plan changed after this preview. Try the edit again.'),
     ]);
   const getSnapshot = () => copy(current);
+  /** An answer with the plan as it is now, copied for who reads it, as most don't. */
+  const withPlan = (status, extra = {}) => {
+    const at = current;
+    const result = response(status, [], extra);
+    lazily(result, 'snapshot', () => copy(at));
+    return result;
+  };
   /** The plan itself, for core's own reading: it is never changed, an edit makes another. */
   const currentPlan = () => current;
 
@@ -454,7 +461,7 @@ export function createBuildingPlanSession({
 
   const ask = (prepared, question) => {
     prepared.asked = true;
-    return response('pending', [], { snapshot: getSnapshot(), uiOperations: [question] });
+    return withPlan('pending', { uiOperations: [question] });
   };
 
   function commit(proposal, decision = null) {
@@ -613,8 +620,7 @@ export function createBuildingPlanSession({
       revision++;
       remember(prepared.operation, prepared.asked ? null : prepared.drag);
     }
-    return response('applied', [], {
-      snapshot: getSnapshot(),
+    return withPlan('applied', {
       changes: copy(prepared.changes),
       // A question was answered on the way: the next drag doesn't go on with this one.
       ...(prepared.asked ? { asked: true } : {}),
@@ -672,7 +678,7 @@ export function createBuildingPlanSession({
     questions.cancelAll();
     pendingGeneration++;
     revision++;
-    return response('accepted', [], { snapshot: getSnapshot() });
+    return withPlan('accepted');
   }
 
   function cancelScope(scopeId) {
@@ -701,13 +707,13 @@ export function createBuildingPlanSession({
     for (const id of owned) scopes.delete(id);
     revision++;
     remember();
-    return response('cancelled', [], { snapshot: getSnapshot() });
+    return withPlan('cancelled');
   }
 
   function history(direction, { scopeId = null } = {}) {
     if (readOnly) return locked();
     const entry = edits.next(direction);
-    if (!entry) return response('unchanged', [], { snapshot: getSnapshot() });
+    if (!entry) return withPlan('unchanged');
     if (!scopeExists(scopeId) || entry.scopeId !== scopeId)
       return response('blocked', [
         planIssue(
@@ -716,7 +722,7 @@ export function createBuildingPlanSession({
         ),
       ]);
     // The edit that created the editor's own row: Cancel reverses it, Undo leaves it.
-    if (entry.opening) return response('unchanged', [], { snapshot: getSnapshot() });
+    if (entry.opening) return withPlan('unchanged');
     const candidate = edits.stepped(direction, current);
     if (!candidate) return stale();
     // An answer that others follow may have changed since.
@@ -741,7 +747,7 @@ export function createBuildingPlanSession({
         if (!result || !result.reply) return stale();
         if (result.reply.cancelled || result.reply.value === 'cancel') {
           proposals.delete(result.proposal);
-          return response('unchanged', [], { snapshot: getSnapshot() });
+          return withPlan('unchanged');
         }
         return commit(result.proposal, result.reply.value);
       } catch (error) {
@@ -823,7 +829,7 @@ export function createBuildingPlanSession({
         revision++;
         remember(operation, asked ? null : rowDrag(operation));
       }
-      return response('synchronized', [], { snapshot: getSnapshot() });
+      return withPlan('synchronized');
     },
     beginScope,
     acceptScope,
