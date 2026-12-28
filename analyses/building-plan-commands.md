@@ -63,7 +63,7 @@ Order of work:
    - d. a Section with a condition inside a plan stopped the form from opening. **Done** (the user, 2026-12-27);
    - e. form0-cli's README and the public documents (form0-docs-zudoku), **after 10** (the user, 2026-12-27).
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
-   AI that fills forms": the approach is agreed, its units are next.
+   AI that fills forms": built, units 1 to 10; the user's trial with a real model is left (2026-12-27).
    - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits". Its shape
      is to propose first. What core lacks for it has to be in before core's release.
 11. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
@@ -600,13 +600,11 @@ first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
 - **`/fill [record]`** opens a new or a saved record of the form one is working on, `/schema` goes back; the record stays open. The switch
   is the person's, never the AI's guess: "add a phone number" can be a field or an answer, and it is the point from which people's
   answers can go to a provider.
-- **After `/apply` the record is opened again on the changed form.** Tried: a field added, a question added to the plan's rooms, an
-  answered field removed, a number turned into a text; the plan and the other answers stay. A removed field's answer goes without a
-  word, so say it. A number answered before stays a number in the text field: to look at.
+- **After `/apply` the record is opened again on the changed form.** How: see "How the record goes on after `/apply`".
 - **While filling, the typed commands work with a `/`** (`/set #3 wall_thickness 300`, `/draw`, `/save`), on the same record and with the
   same short ids. Each command the AI gives is shown with its answer, as if typed.
 - **`/undo` while filling follows the rule in "Undo"**: only what is drawn, never an answer. (Until 2026-12-27 this line said that it takes
-  back the whole request, the form's answers too, which went against that rule.) What it does for a request: see "Waiting for the user".
+  back the whole request, the form's answers too, which went against that rule.) What it does for a request is agreed below.
 - **One tool, `form0_form_command`**, which takes one command as data and gives its answer without its empty parts. The commands are
   described once, in the instructions (`describeFormCommands`: 32 commands, 15,720 characters, about 4,000 tokens). The AI has the
   tools of what one works on, not both.
@@ -626,7 +624,7 @@ first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
 
 - **A record can't be put back by a draft and a new session without running the form's own code**: the draft runs `save-record` (its alert
   shows, its question opens, a field it sets is set), and opening it again runs `edit-record`, which can change an answer. No longer
-  needed for `/undo`; it still matters for the record opened again after `/apply`.
+  needed for `/undo`, and since unit 10 not for `/apply` either: the session goes on with the answers themselves.
 - **A field an author adds inside a plan can't block the cloud**: `getFormAICloudPolicy` doesn't look in `node_overrides`, so its
   `allowCloud: false` and `requiresConsent` are passed over on the form as authored, which is what the schema AI asks about today. On the
   expanded form it is seen.
@@ -657,13 +655,45 @@ first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
 fix, something to improve (consistency, the approach) or a new feature that is needed. So it starts from what a person can do with the same
 commands.
 
-Units. Core: (1) the cloud policy, **done** (`e9efda1`): a plan's own fields, and the status and title fields, which were passed over too;
-(2) how many edits `undo` can take back (`undoSteps`, on `createFormCommands`), so that a host can take back all that a request drew: **done**,
-both full suites checked. form0-cli, the first three with no change in
-behaviour: (3) providers, model, sign-in and consent out of `pi-session.js`; (4) `ai-manager.js` split; (5) filling a record out of
-`form-fill.js`, for its three hosts; then (6) the prompts, `fill` in the shell, and `ai` from both typed modes; (7) the tool and its
-instructions, tried with a scripted model; (8) `/fill`, `/schema`, consent, questions, `/cancel`; (9) `/undo`, `/redo` for a request;
-(10) the record opened again after `/apply`; (11) the user's trial with a real model, on the hand test's journeys.
+**Units.** Each is one commit, with its tests; those of form0-cli on `feat/form-fill`.
+
+- Core: (1) the cloud policy sees a plan's own fields, and the status and title fields, which were passed over too: **done** (`e9efda1`).
+  (2) `undoSteps`, how many edits `undo` can take back: **done** (`5cd08da`).
+- form0-cli, no change in behaviour: (3) providers, model, sign-in and consent out of `pi-session.js`: **done** (`3dfc5dc`). (4) `ai-manager.js`
+  split: **done** (`2bb7f23`). (5) filling a record out of `form-fill.js`, for its three hosts (`src/form-fill/typed-form.js`): **done** (`5d2ece2`).
+- (6) The prompts, `fill` in the shell, `ai` from both typed modes: **done** (`c8efebe`).
+- (7) The tool and its instructions, tried with a scripted model: **done** (`7632232`).
+- (8) `/fill`, `/schema`, consent, questions, `/cancel`: **done** (`79dbe53`).
+- (9) `/undo` and `/redo` for a request: **done** (`6443de6`).
+- (10) The record goes on after `/apply`: **done** (`5701ef0`), with three additions in core (`4ab2de0`, `f89b7c0`, `9671b25`).
+- (11) The user's trial with a real model, on the hand test's journeys: **left**.
+
+**How the record goes on after `/apply`** (unit 10):
+
+- **No draft and no save**: `createFormSession` takes `state`, the answers and rows of the session before, so the form's `save-record` doesn't
+  run and a row can be open. The form opens as one that is there: `load-record` and `edit-record` run, and what they change is told.
+  `record`, what was last saved, is given too: otherwise what a row says of itself (who made it, when) would be lost.
+- **It is told what goes**: each answer whose question is gone, in the form, its rows and the plan. A row in the session keeps such an answer
+  until it is saved, and the file then doesn't have it, so the two forms are compared (`left-behind.js`), not the data. In the plan an answer
+  is known by where it is stored (`plan.answerNameOf`): a floor and a room can each have a `note`, and a wall's sides keep copies.
+- **Still unsaved**: `createFormCommands` takes `hasUnsaved`, or closing would lose the record without a word.
+- **An answer that no longer fits** its question (another type, a choice that is gone) stays, counts as a thing to fix and stops the save.
+  Core did that already.
+- An open row is in the form as it was, no longer open; an open question is dropped without an answer; `/undo` starts over; the
+  conversation starts over, since the instructions describe the form. Short ids and the file stay.
+- **If the changed form can't be opened, the record stays on the form as it was**, and `/fill` tries again.
+
+**Found and decided while building** (2026-12-27):
+
+- `/fill` with a record open goes back to it; `/fill new` opens another, after asking about changes that aren't saved. `/load` asks too.
+- `/undo` groups by the count of the plan's edits, noted before and after each request and typed command (`drawing-history.js`). A typed drawing
+  command is taken back by itself. Undoing a room brings back, or takes away, an author's rows with it.
+- The AI is told that the person used commands since its last turn, by their names, not what they answered.
+- A BooleanField is a choice with values of its own (`yes`, `no`), not true or false: the instructions say so.
+- `applied` can have issues: the fields before the refused one were set.
+- The instructions take 5,677 characters for a small form and 27,160 with a plan, about 1,400 and 6,800 tokens.
+- What is half typed when a question comes is set aside and comes back.
+- `/serve` works in both. The AI mode's own texts are only in English, as before.
 
 The public documents and the README say today that the AI has no access to records: to change with it.
 
@@ -671,10 +701,11 @@ What it needs from the commands:
 
 - [x] Commands and answers as plain data, apart from the terminal (units a and b).
 - [x] The plan's commands with the same shape (unit c).
-- [ ] Short ids an AI can use too: they are in the terminal's code (form0-cli, `short-ids.js`).
+- [x] Short ids an AI can use too: the tool takes and gives them (form0-cli, `short-ids.js`), the same as on the screen.
 - [x] JSON Lines, and the empty parts left out of an answer (unit e): 16% shorter over 13 commands, over 40% for a simple
-      `set`. That is done in the lines (`json-lines.js`); an AI's tools need the same.
-- [ ] Every field of the form as data, hidden ones too, with types and choices: `preview` has them only as lines.
+      `set`. Done in the lines (`json-lines.js`) and for the AI's tool (`short-answer.js`).
+- [x] Every field of the form as data, hidden ones too, with types and choices: `inspect` had it, so core needed nothing (form0-cli,
+      `form-questions.js`).
 - [x] The commands' descriptions given with their definitions (unit e; `describeFormCommands`, in core).
 
 ## Typed schema edits
