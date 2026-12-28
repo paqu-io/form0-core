@@ -1,7 +1,7 @@
 import { getFormSchemaRevision } from '../utilities/schema-revision.js';
 export { getFormSchemaRevision } from '../utilities/schema-revision.js';
 import { authoredFields } from './authored-fields.js';
-import { checkDraft } from './draft-checks.js';
+import { checkDraft, markKnownErrors } from './draft-checks.js';
 import { findFieldReferences, whyNotRemoved } from './field-references.js';
 import {
   PLAN_NODES,
@@ -611,8 +611,19 @@ export function validateFormAuthoringSchema({ schema, security }) {
   };
 }
 
-/** Apply and fully validate a semantic mutation batch without mutating the input schema. */
-export function applyFormMutationBatch({ schema, baseRevision, operations, security }) {
+/**
+ * Apply and fully validate a semantic mutation batch without mutating the input schema.
+ * @param {{ schema: object, baseRevision: string, operations: object[], security?: object, allowKnownErrors?: boolean }} options
+ *   `allowKnownErrors`: what was wrong with the form already doesn't stop the batch, for an author who
+ *   puts one thing right at a time. Such an error is still among the diagnostics, with `known`.
+ */
+export function applyFormMutationBatch({
+  schema,
+  baseRevision,
+  operations,
+  security,
+  allowKnownErrors = false,
+}) {
   const root = normalizeRootSchema(schema);
   const currentRevision = getFormSchemaRevision(root);
   if (baseRevision !== currentRevision) {
@@ -666,8 +677,10 @@ export function applyFormMutationBatch({ schema, baseRevision, operations, secur
     }
   }
 
-  const diagnostics = checkDraft(draft, security);
-  const valid = !diagnostics.some((diagnostic) => diagnostic.severity === 'error');
+  let diagnostics = checkDraft(draft, security);
+  if (allowKnownErrors)
+    diagnostics = markKnownErrors(diagnostics, checkDraft(deepClone(root), security));
+  const valid = !diagnostics.some(({ severity, known }) => severity === 'error' && !known);
   return {
     valid,
     schema: valid ? draft : null,

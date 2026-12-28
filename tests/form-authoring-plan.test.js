@@ -51,7 +51,10 @@ test('a field is not put in the plan itself, which would no longer open', () => 
     { op: 'addField', field: text('fresh'), parentKey: 'drawing' },
     { op: 'moveField', fieldKey: 'checked', parentKey: 'drawing' },
   ])
-    assert.match(refused(schema, operation), /'drawing' is a building plan.*give planNode \{ "planKey": "drawing", "node": "rooms" \}/);
+    assert.match(
+      refused(schema, operation),
+      /'drawing' is a building plan.*give planNode \{ "planKey": "drawing", "node": "rooms" \}/
+    );
 });
 
 test('a form is valid only if its plan opens, and what stops it is said by its own names', async () => {
@@ -155,6 +158,41 @@ test("a field doesn't take a name that means another one where the plan reads it
   );
   // Where nothing reads it, the same name in the plan is no trouble.
   applied(withQuestions({ rooms: [text('note')] }), rename);
+});
+
+test('with allowKnownErrors a form with two errors is put right one at a time', () => {
+  const incomplete = (name) => {
+    const { required: _required, ...rest } = text(name);
+    return rest;
+  };
+  for (const questions of [
+    [calculated('one', '$nowhere'), calculated('two', '$gone')],
+    [incomplete('one'), incomplete('two')],
+  ]) {
+    const schema = withQuestions({ rooms: questions });
+    const batch = (operation) => ({
+      schema,
+      baseRevision: getFormSchemaRevision(schema),
+      operations: [operation],
+    });
+    const planNode = { planKey: 'drawing', node: 'rooms' };
+    const remove = { op: 'removeField', fieldKey: 'one', planNode };
+    assert.equal(applyFormMutationBatch(batch(remove)).valid, false);
+    const better = applyFormMutationBatch({ ...batch(remove), allowKnownErrors: true });
+    assert.equal(better.valid, true, JSON.stringify(better.diagnostics));
+    assert.equal(questionsIn(better.schema.form, 'rooms').length, 1);
+    const errors = better.diagnostics.filter(({ severity }) => severity === 'error');
+    assert.deepEqual(
+      errors.map(({ known }) => known),
+      [true]
+    );
+    // An error that wasn't there still stops it.
+    const worse = applyFormMutationBatch({
+      ...batch({ op: 'addField', field: calculated('three', '$never'), planNode }),
+      allowKnownErrors: true,
+    });
+    assert.equal(worse.valid, false);
+  }
 });
 
 test('a plan that no longer opens can be removed', () => {

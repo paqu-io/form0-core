@@ -68,12 +68,34 @@ function checkPlans(root, security) {
   }
   if (expanded.buildingPlanMeta.length === 0) return [];
   const named = createAuthorNames(expanded.buildingPlanMeta);
+  const issues = [];
   try {
     validateSchema(expanded.schema.form);
   } catch (error) {
-    return [invalidSchema(named(error.message))];
+    issues.push(invalidSchema(named(error.message)));
   }
-  return planCalculationIssues(expanded, security, named);
+  return [...issues, ...planCalculationIssues(expanded, security, named)];
+}
+
+/** Each thing a diagnostic says is wrong: the validator says all of a form's in one message. */
+const saidIn = ({ source = '', message }) =>
+  message
+    .split('\n')
+    .filter((line) => !line.startsWith('Validation failed with '))
+    .map((line) => `${source}: ${line.replace(/^\d+\. /, '')}`);
+
+/**
+ * The same diagnostics, with `known` on each error that says nothing new.
+ * @param {object[]} diagnostics
+ * @param {object[]} before what was wrong with the form earlier
+ */
+export function markKnownErrors(diagnostics, before) {
+  const known = new Set(before.filter(({ severity }) => severity === 'error').flatMap(saidIn));
+  return diagnostics.map((diagnostic) =>
+    diagnostic.severity === 'error' && saidIn(diagnostic).every((said) => known.has(said))
+      ? { ...diagnostic, known: true }
+      : diagnostic
+  );
 }
 
 /**
