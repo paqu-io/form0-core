@@ -62,7 +62,7 @@ Order of work:
    - c. a number field's default of 0. **Done**, with its line for the release notes (see "For the release notes");
    - d. a Section with a condition inside a plan stopped the form from opening. **Done** (the user, 2026-12-27);
    - e. form0-cli's README and the public documents (form0-docs-zudoku), **after 10** (the user, 2026-12-27). The README is **done**
-     (form0-cli `9b15235`). For the public ones see "The public documents": proposed, not agreed yet.
+     (form0-cli `9b15235`). For the public ones see "The public documents": agreed, to write.
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
    AI that fills forms": built, units 1 to 10; the user's trial with a real model is left (2026-12-27).
    - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits": its shape
@@ -851,10 +851,34 @@ that fail on the worktree's linked `node_modules`.
 **Decided by the user** (2026-12-27): `schema edit` no longer saves a form with errors; it shows them and opens the editor again with what was
 written. Removing a field that something reads is refused, with the list of what reads it, as for the AI.
 
-## The public documents (proposed 2026-12-27, not agreed yet)
+### The user's trial of `schema edit` (2026-12-28)
+
+**Decided by the user**: the four choices above are ok, unless what is below changes them; `form-authoring.js` isn't split for now; what is
+useful in editing a form belongs in form0-core, for everyone who uses it, Reform too.
+
+**What was found** (nothing is built yet, the proposals wait for the user):
+
+- **Renaming a field loses its answer in saved records.** `updateField` gives the field a new `key` made from its new name, and records are
+  stored by key: a saved 4 opened as 0. It has been so in core since the operation exists, and in the editor before it. Reform keeps the key.
+  Proposed: core keeps the key.
+- **"Field key '50a77d21' already exists"**: a key is made from the name, so two fields left as `new_text` get the same. Proposed: core says that
+  the name is taken, and picks another key when only the key is; the editor offers a free name (`new_text_2`).
+- **Ids move after each add, move or removal**: `add … inside 41` meant the rooms, which had become 42. Proposed: a field keeps its number while
+  the form is open, as in `form fill`, and a refusal names what the number stands for.
+- **Reform** (form0-core 0.7.0 in the builder, 0.3.0 in the backend) doesn't use core's operations. Removing a read field isn't stopped; the
+  builder then refuses to save. Renaming one changes nothing that reads it, so a calculation breaks and the save is refused; changing a
+  label can rename the field too. The backend checks conditions, not calculations. Proposed: core exports what reads a field, for a host to
+  ask before removing; Reform's own change is after the release.
+- **The schema AI** doesn't tell the plan's own fields from the author's questions when asked about the plan. Proposed: a line in its
+  instructions.
+
+## The public documents (agreed 2026-12-28)
+
+**The user** (2026-12-28): all four languages can be written, and core's commands for hosts get a page. After the above, which changes what they say
+of `schema edit`.
 
 form0-docs-zudoku publishes what is merged into `main`, so this waits on a branch until the release. Each page is in four languages
-(en, es, fr, it), kept alike. The English comes first, for the user to read, and the other three after it is agreed.
+(en, es, fr, it), kept alike.
 
 1. **A new page, "Fill in forms"**, under the CLI: the typed commands, the building plan, drafts, `--jsonl`.
 2. **The AI's pages**: a new one on filling in a form with AI. "Limitations" and "Privacy" say that record values are never sent, to change with
@@ -863,8 +887,7 @@ form0-docs-zudoku publishes what is merged into `main`, so this waits on a branc
 4. **The interactive shell and the command reference**: `fill`, `form fill`.
 5. **Upgrade notes**: a number field's default of 0, and `schema edit`, with the release's numbers and date.
 
-Core's own commands for hosts (`createFormSession`, `createFormCommands`, `applyFormMutationBatch`) have no page today. Whether they get one is
-the user's to say.
+6. **A page for hosts** on core's own commands (`createFormSession`, `createFormCommands`, `applyFormMutationBatch`), which have none today.
 
 **Seen**: `form0 form fill … | head` ends with Node's error for a closed pipe (EPIPE). Small, not fixed.
 
