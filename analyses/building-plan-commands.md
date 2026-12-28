@@ -1,8 +1,8 @@
 # The plan's commands
 
 Where the commands for a form and its building plan stand, what was decided and what comes next. Kept up to date with
-each unit. Work goes on in the worktrees of `feat/building-plan-commands` (form0-core) and `feat/form-fill` (form0-cli), and is
-merged into `experiment/building-plan-model` of each. Code in `src/building-plan/commands/`, `src/form-session/` and
+each unit. All of it is in `experiment/building-plan-model` of form0-core and form0-cli since 2026-12-28; its branches and worktrees are
+removed, and further work takes new ones from there. Code in `src/building-plan/commands/`, `src/form-session/` and
 `src/form-commands/`.
 
 ## Direction
@@ -968,4 +968,4 @@ versions before `development` of the documents goes into `main` (see "The public
 local form0-core; `help` lists them, `--imperial` makes the form imperial. Nothing is saved.
 
 The form's commands: `bash .local-test-harnesses/form0-command-first/form-fill.sh <schema> [--open <record>]`, which runs the
-`feat/form-fill` worktree on the `feat/building-plan-commands` one.
+form0-cli folder on the form0-core one (`ai-shell.sh` and `schema-shell.sh` open the shell the same way).
