@@ -19,7 +19,9 @@ const gapAt = (a, b, station) =>
 
 /**
  * Facing room lines: opposite directions, overlapping, the other room outside, and parallel
- * over the overlap (judged where they face each other, not over their full lengths).
+ * over the overlap (judged where they face each other, not over their full lengths). Lines that face
+ * each other over a few millimetres look parallel there at any angle: they are judged over as much as
+ * they are apart, within what rounding turns lines that long.
  */
 function facingPairs(lines) {
   const pairs = [];
@@ -40,6 +42,9 @@ function facingPairs(lines) {
       const [first, last] = interval.map((station) => gapAt(a, b, station));
       if (Math.abs(first - last) > GAP_TOLERANCE) continue;
       if (Math.min(first, last) <= SAME || Math.max(first, last) > MAX_GAP) continue;
+      const [t, u] = [a.frame.tangent, b.frame.tangent];
+      const judged = Math.min(a.frame.length, b.frame.length, first);
+      if (Math.abs(t.x * u.y - t.y * u.x) * judged > 2 * GAP_TOLERANCE) continue;
       pairs.push({ a, b, interval });
     }
   return pairs;
