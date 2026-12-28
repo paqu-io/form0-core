@@ -11,7 +11,7 @@ const NAMED = 8;
  * their answers in the form's. A plan's question comes before anything is done; the form's after.
  * @param {object} context
  * @param {object | null} context.plan `readFormPlan`'s; without one, every command is the form's
- * @param {object} [context.picture] `createFormCommands`'
+ * @param {object} [context.picture] `createRecordCommands`'
  */
 export function createPlanCommands({ plan, session, view, sessionIssues, picture }) {
   let question = null;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import {
-  applyFormMutationBatch,
+  applySchemaCommandBatch,
   getFormAICloudPolicy,
   getFormAuthoringContext,
   getFormSchemaRevision,
@@ -114,7 +114,7 @@ const revision = getFormSchemaRevision(source);
 assert.equal(revision, getFormSchemaRevision(structuredClone(source)));
 
 const context = getFormAuthoringContext({ schema: source, coreVersion: 'test' });
-assert.equal(context.contractVersion, 3);
+assert.equal(context.contractVersion, 4);
 assert.equal(context.schema.form.elements.length, 2);
 assert.equal(context.revision, revision);
 assert.ok(context.fieldSpecs.TextField);
@@ -153,13 +153,13 @@ const sourceValidation = validateFormAuthoringSchema({ schema: source });
 assert.equal(sourceValidation.valid, true, JSON.stringify(sourceValidation.diagnostics));
 assert.equal(sourceValidation.revision, revision);
 
-const renamed = applyFormMutationBatch({
+const renamed = applySchemaCommandBatch({
   schema: source,
   baseRevision: revision,
   operations: [
     {
-      op: 'updateField',
-      fieldKey: 'first_name',
+      command: 'update_field',
+      field_key: 'first_name',
       changes: { data_name: 'given_name', label: 'Given name' },
     },
   ],
@@ -172,18 +172,18 @@ assert.match(renamed.schema.form.events.code, /'given_name'/);
 assert.match(renamed.schema.form.events.code, /\$given_name/);
 assert.deepEqual(renamed.schema.form.title_field.elements, [renamed.schema.form.elements[0].key]);
 
-const stale = applyFormMutationBatch({
+const stale = applySchemaCommandBatch({
   schema: source,
   baseRevision: 'stale',
-  operations: [{ op: 'updateForm', changes: { name: 'Nope' } }],
+  operations: [{ command: 'update_form', changes: { name: 'Nope' } }],
 });
 assert.equal(stale.valid, false);
 assert.equal(stale.diagnostics[0].code, 'stale_schema_revision');
 
-const referencedRemoval = applyFormMutationBatch({
+const referencedRemoval = applySchemaCommandBatch({
   schema: source,
   baseRevision: revision,
-  operations: [{ op: 'removeField', fieldKey: 'first_name' }],
+  operations: [{ command: 'remove_field', field_key: 'first_name' }],
 });
 assert.equal(referencedRemoval.valid, false);
 assert.match(referencedRemoval.diagnostics[0].message, /still referenced/);
@@ -193,22 +193,22 @@ assert.deepEqual(referencedRemoval.diagnostics[0].references, [
   'form.events.code',
 ]);
 
-const invalidCalculation = applyFormMutationBatch({
+const invalidCalculation = applySchemaCommandBatch({
   schema: source,
   baseRevision: revision,
-  operations: [{ op: 'setCalculation', fieldKey: 'summary', expression: '$missing' }],
+  operations: [{ command: 'set_calculation', field_key: 'summary', expression: '$missing' }],
 });
 assert.equal(invalidCalculation.valid, false);
 assert.ok(invalidCalculation.diagnostics.some((issue) => issue.code === 'unknown_field_reference'));
 
 const choiceSource = structuredClone(source);
 choiceSource.form.elements.push(singleChoiceField('birth_town'));
-const invalidChoiceComparison = applyFormMutationBatch({
+const invalidChoiceComparison = applySchemaCommandBatch({
   schema: choiceSource,
   baseRevision: getFormSchemaRevision(choiceSource),
   operations: [
     {
-      op: 'setFormEventCode',
+      command: 'set_form_event_code',
       code: `ON('change', 'birth_town', function () {
         SETVALUE('first_name', IF($birth_town === 'loreto', 'Hooola!', 'Ciaooo'));
       });`,
@@ -241,12 +241,12 @@ assert.ok(
   )
 );
 
-const added = applyFormMutationBatch({
+const added = applySchemaCommandBatch({
   schema: { form: { name: 'Empty', description: null, elements: [] } },
   baseRevision: getFormSchemaRevision({
     form: { name: 'Empty', description: null, elements: [] },
   }),
-  operations: [{ op: 'addField', field: textField('email', { key: undefined }) }],
+  operations: [{ command: 'add_field', field: textField('email', { key: undefined }) }],
 });
 assert.equal(added.valid, true, JSON.stringify(added.diagnostics));
 assert.ok(added.schema.form.elements[0].key);
@@ -258,15 +258,15 @@ const operationSchema = {
     elements: [textField('alpha'), textField('beta'), textField('gamma')],
   },
 };
-const allOperations = applyFormMutationBatch({
+const allOperations = applySchemaCommandBatch({
   schema: operationSchema,
   baseRevision: getFormSchemaRevision(operationSchema),
   operations: [
-    { op: 'updateForm', changes: { description: 'Updated safely' } },
-    { op: 'moveField', fieldKey: 'gamma', position: { beforeKey: 'alpha' } },
-    { op: 'setTitleField', field: null },
-    { op: 'setStatusField', field: null },
-    { op: 'setFormEventCode', code: "ON('load-record', function () {});" },
+    { command: 'update_form', changes: { description: 'Updated safely' } },
+    { command: 'move_field', field_key: 'gamma', position: { before_key: 'alpha' } },
+    { command: 'set_title_field', field: null },
+    { command: 'set_status_field', field: null },
+    { command: 'set_form_event_code', code: "ON('load-record', function () {});" },
   ],
 });
 assert.equal(allOperations.valid, true, JSON.stringify(allOperations.diagnostics));
@@ -276,47 +276,45 @@ assert.deepEqual(
 );
 assert.equal(allOperations.schema.form.description, 'Updated safely');
 
-const removed = applyFormMutationBatch({
+const removed = applySchemaCommandBatch({
   schema: operationSchema,
   baseRevision: getFormSchemaRevision(operationSchema),
-  operations: [{ op: 'removeField', fieldKey: 'beta' }],
+  operations: [{ command: 'remove_field', field_key: 'beta' }],
 });
 assert.equal(removed.valid, true, JSON.stringify(removed.diagnostics));
 assert.equal(removed.schema.form.elements.length, 2);
 
-const rolledBack = applyFormMutationBatch({
+const rolledBack = applySchemaCommandBatch({
   schema: operationSchema,
   baseRevision: getFormSchemaRevision(operationSchema),
   operations: [
-    { op: 'updateForm', changes: { name: 'Must not escape' } },
-    { op: 'moveField', fieldKey: 'missing' },
+    { command: 'update_form', changes: { name: 'Must not escape' } },
+    { command: 'move_field', field_key: 'missing' },
   ],
 });
 assert.equal(rolledBack.valid, false);
 assert.equal(rolledBack.schema, null);
 assert.equal(operationSchema.form.name, 'Operations');
 
-const malformedRename = applyFormMutationBatch({
+const malformedRename = applySchemaCommandBatch({
   schema: operationSchema,
   baseRevision: getFormSchemaRevision(operationSchema),
-  operations: [{ op: 'updateForm', patch: { name: 'Must not be silently ignored' } }],
+  operations: [{ command: 'update_form', patch: { name: 'Must not be silently ignored' } }],
 });
 assert.equal(malformedRename.valid, false, 'a malformed rename must not report success');
 assert.equal(malformedRename.schema, null);
 assert.match(malformedRename.diagnostics[0].message, /changes/);
 assert.equal(operationSchema.form.name, 'Operations');
 
-const updateFormContract = context.mutationOperationCatalog?.find(
-  (entry) => entry.op === 'updateForm'
-);
+const updateFormContract = context.commands?.find((entry) => entry.name === 'update_form');
 assert.deepEqual(updateFormContract?.required, ['changes']);
 assert.equal(updateFormContract?.parameters.changes.type, 'object');
 assert.deepEqual(updateFormContract?.example, {
-  op: 'updateForm',
+  command: 'update_form',
   changes: { name: 'Renamed form' },
 });
 
-const validRename = applyFormMutationBatch({
+const validRename = applySchemaCommandBatch({
   schema: operationSchema,
   baseRevision: getFormSchemaRevision(operationSchema),
   operations: [updateFormContract.example],
@@ -324,7 +322,7 @@ const validRename = applyFormMutationBatch({
 assert.equal(validRename.valid, true, JSON.stringify(validRename.diagnostics));
 assert.equal(validRename.schema.form.name, 'Renamed form');
 assert.equal(operationSchema.form.name, 'Operations');
-const idempotentRename = applyFormMutationBatch({
+const idempotentRename = applySchemaCommandBatch({
   schema: validRename.schema,
   baseRevision: validRename.revision,
   operations: [updateFormContract.example],
@@ -332,14 +330,25 @@ const idempotentRename = applyFormMutationBatch({
 assert.equal(idempotentRename.valid, true, 'core accepts valid idempotent operations');
 assert.equal(idempotentRename.revision, validRename.revision);
 assert.deepEqual(
-  context.mutationOperationCatalog.map(({ op }) => op),
-  context.mutationOperations
+  context.commands.map(({ name }) => name),
+  [
+    'update_form',
+    'add_field',
+    'update_field',
+    'move_field',
+    'remove_field',
+    'update_plan_node',
+    'set_title_field',
+    'set_status_field',
+    'set_calculation',
+    'set_form_event_code',
+  ]
 );
 updateFormContract.required.push('must-not-leak');
 updateFormContract.parameters.changes.type = 'must-not-leak';
 const freshContract = getFormAuthoringContext({
   schema: operationSchema,
-}).mutationOperationCatalog.find(({ op }) => op === 'updateForm');
+}).commands.find(({ name }) => name === 'update_form');
 assert.deepEqual(freshContract.required, ['changes']);
 assert.equal(freshContract.parameters.changes.type, 'object');
 
@@ -350,54 +359,58 @@ const withLimits = {
     elements: [textField('alpha', { ai: { allowCloud: false } }), textField('beta')],
   },
 };
-const limited = applyFormMutationBatch({
+const limited = applySchemaCommandBatch({
   schema: withLimits,
   baseRevision: getFormSchemaRevision(withLimits),
   operations: [
-    { op: 'updateField', fieldKey: 'alpha', changes: { label: 'First' }, remove: ['ai'] },
+    { command: 'update_field', field_key: 'alpha', changes: { label: 'First' }, remove: ['ai'] },
   ],
 });
 assert.equal(limited.valid, true, JSON.stringify(limited.diagnostics));
 assert.equal(limited.schema.form.elements[0].label, 'First');
 assert.ok(!Object.hasOwn(limited.schema.form.elements[0], 'ai'));
-const required = applyFormMutationBatch({
+const required = applySchemaCommandBatch({
   schema: withLimits,
   baseRevision: getFormSchemaRevision(withLimits),
-  operations: [{ op: 'updateField', fieldKey: 'alpha', remove: ['required'] }],
+  operations: [{ command: 'update_field', field_key: 'alpha', remove: ['required'] }],
 });
 assert.equal(required.valid, false, 'an attribute the field needs is not taken out');
 assert.match(required.diagnostics[0].message, /required/);
 
 for (const operation of [
-  { op: 'updateField', fieldKey: 'alpha' },
-  { op: 'updateField', fieldKey: 'alpha', remove: [] },
-  { op: 'updateField', fieldKey: 'alpha', remove: 'label' },
-  { op: 'updateField', fieldKey: 'alpha', remove: [''] },
-  { op: 'updateField', fieldKey: 'alpha', remove: ['data_name'] },
-  { op: 'updateField', fieldKey: 'alpha', remove: ['nothing_like_it'] },
-  { op: 'updateField', fieldKey: 'alpha', changes: { pattern: 'a' }, remove: ['pattern'] },
-  { op: 'updateForm', changes: null },
-  { op: 'updateForm', changes: [] },
-  { op: 'updateForm', changes: {} },
-  { op: 'updateForm', changes: { name: 'Good' }, patch: { name: 'Ignored' } },
-  { op: 'updateField', fieldKey: 'alpha', patch: { label: 'Ignored' } },
-  { op: 'updateField', fieldKey: 'alpha', changes: 'Ignored' },
-  { op: 'updateField', fieldKey: 'alpha', changes: {} },
-  { op: 'removeField', fieldKey: '' },
-  { op: 'moveField', fieldKey: 'gamma', position: { index: 0 } },
-  { op: 'moveField', fieldKey: 'gamma', position: { beforeKey: 'alpha', afterKey: 'beta' } },
-  { op: 'setTitleField' },
-  { op: 'setStatusField', field: false },
-  { op: 'setFormEventCode' },
-  { op: 'setCalculation', fieldKey: 'alpha' },
-  { op: 'addField', field: textField('delta'), parentKey: 42 },
+  { command: 'update_field', field_key: 'alpha' },
+  { command: 'update_field', field_key: 'alpha', remove: [] },
+  { command: 'update_field', field_key: 'alpha', remove: 'label' },
+  { command: 'update_field', field_key: 'alpha', remove: [''] },
+  { command: 'update_field', field_key: 'alpha', remove: ['data_name'] },
+  { command: 'update_field', field_key: 'alpha', remove: ['nothing_like_it'] },
+  { command: 'update_field', field_key: 'alpha', changes: { pattern: 'a' }, remove: ['pattern'] },
+  { command: 'update_form', changes: null },
+  { command: 'update_form', changes: [] },
+  { command: 'update_form', changes: {} },
+  { command: 'update_form', changes: { name: 'Good' }, patch: { name: 'Ignored' } },
+  { command: 'update_field', field_key: 'alpha', patch: { label: 'Ignored' } },
+  { command: 'update_field', field_key: 'alpha', changes: 'Ignored' },
+  { command: 'update_field', field_key: 'alpha', changes: {} },
+  { command: 'remove_field', field_key: '' },
+  { command: 'move_field', field_key: 'gamma', position: { index: 0 } },
+  {
+    command: 'move_field',
+    field_key: 'gamma',
+    position: { before_key: 'alpha', after_key: 'beta' },
+  },
+  { command: 'set_title_field' },
+  { command: 'set_status_field', field: false },
+  { command: 'set_form_event_code' },
+  { command: 'set_calculation', field_key: 'alpha' },
+  { command: 'add_field', field: textField('delta'), parent_key: 42 },
   null,
   [],
 ]) {
-  const rejected = applyFormMutationBatch({
+  const rejected = applySchemaCommandBatch({
     schema: operationSchema,
     baseRevision: getFormSchemaRevision(operationSchema),
-    operations: [{ op: 'updateForm', changes: { name: 'Must roll back' } }, operation],
+    operations: [{ command: 'update_form', changes: { name: 'Must roll back' } }, operation],
   });
   assert.equal(
     rejected.valid,
@@ -410,3 +423,27 @@ for (const operation of [
 }
 
 console.log('form authoring tests passed');
+
+// Contract v4: a legacy command must fail, not silently change part of a batch.
+for (const legacy of [
+  { op: 'updateForm', changes: { name: 'Wrong' } },
+  { command: 'updateForm', changes: { name: 'Wrong' } },
+  { command: 'update_field', fieldKey: 'first_name', changes: { label: 'Wrong' } },
+  { command: 'move_field', field_key: 'first_name', position: { afterKey: 'summary' } },
+]) {
+  const refused = applySchemaCommandBatch({
+    schema: source,
+    baseRevision: revision,
+    operations: [{ command: 'update_form', changes: { name: 'Must roll back' } }, legacy],
+  });
+  assert.equal(refused.valid, false);
+  assert.equal(refused.schema, null);
+  assert.deepEqual(refused.semanticDiff, []);
+  assert.equal(getFormSchemaRevision(source), revision);
+}
+for (const definition of context.commands) {
+  assert.match(definition.name, /^[a-z]+(?:_[a-z]+)*$/);
+  assert.ok(!Object.hasOwn(definition, 'op'));
+  for (const name of Object.keys(definition.parameters)) assert.match(name, /^[a-z]+(?:_[a-z]+)*$/);
+  if (definition.example) assert.equal(definition.example.command, definition.name);
+}

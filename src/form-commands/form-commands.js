@@ -59,7 +59,7 @@ const NOT_POSSIBLE = new Set([
  * @param {boolean} [options.hasUnsaved] the session goes on with another's answers (its `state`), and
  *   those weren't all saved
  */
-export function createFormCommands(options) {
+export function createRecordCommands(options) {
   const { schema, session, store, locale = 'en', picture, hasUnsaved = false } = options;
   const form = readFormFields(schema.form);
   const plan = readFormPlan(schema, form.plan);

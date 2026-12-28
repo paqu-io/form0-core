@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FLOOR_ANSWERS, planByCommands, twoRooms } from './helpers/plan-commands.js';
+import { planChanges } from '../src/building-plan/commands/plan-changes.js';
 
 // Rooms of any shape by their corners, removing a room or a floor, and what is left to fix before
 // the plan is saved (2026-12-26).
@@ -251,4 +252,90 @@ test('inspect problems lists what to fix before saving: of the plan, a floor or 
   assert.deepEqual(about(await problems()), [window]);
   const wrong = await run({ command: 'inspect', what: 'problems', floor: A });
   assert.deepEqual([wrong.status, codes(wrong)], ['refused', ['wrong_element']]);
+});
+
+test('attachment explains a proven exterior-to-interior floor thickness default switch', async () => {
+  const { run, element, floor } = await onAFloor();
+  await run(set(floor, { floor_exterior_wall_thickness: 0.3 }));
+  const { id: A } = await run({
+    command: 'add_room',
+    rectangle: { x: 0, y: 0, width: 5, height: 4 },
+  });
+  const wall = (await element(A)).walls.find(({ start, end }) => start.x === 5 && end.x === 5);
+  const added = await run({
+    command: 'add_room',
+    rectangle: { x: 5, y: 0, width: 3, height: 4 },
+    attach: true,
+  });
+  const change = added.changed
+    .find(({ id }) => id === wall.id)
+    .what.find(({ field }) => field === 'thickness');
+  assert.deepEqual([change.from, change.to], [0.3, 0.2]);
+  assert.deepEqual(change.reason, {
+    code: 'wall_became_interior',
+    source: { scope: 'floor', id: floor, field: 'floor_interior_wall_thickness' },
+  });
+  assert.deepEqual((await element(wall.id)).sharedWith, [added.id]);
+  const undone = await run({ command: 'undo' });
+  const restored = undone.changed
+    .find(({ id }) => id === wall.id)
+    .what.find(({ field }) => field === 'thickness');
+  assert.equal(restored.reason.code, 'wall_became_exterior');
+  assert.equal(restored.reason.source.field, 'floor_exterior_wall_thickness');
+  const redone = await run({ command: 'redo' });
+  assert.equal(
+    redone.changed.find(({ id }) => id === wall.id).what.find(({ field }) => field === 'thickness')
+      .reason.code,
+    'wall_became_interior'
+  );
+});
+
+test('an explicit thickness equal to the exterior default stays explicit when attached', async () => {
+  const { run, element, floor } = await onAFloor();
+  await run(set(floor, { floor_exterior_wall_thickness: 0.3 }));
+  const { id: A } = await run({
+    command: 'add_room',
+    rectangle: { x: 0, y: 0, width: 5, height: 4 },
+  });
+  const wall = (await element(A)).walls.find(({ start, end }) => start.x === 5 && end.x === 5);
+  assert.equal((await run(set(wall.id, { wall_thickness: 0.35 }))).status, 'applied');
+  await run(set(floor, { floor_exterior_wall_thickness: 0.35 }));
+  const added = await run({
+    command: 'add_room',
+    rectangle: { x: 5.35, y: 0, width: 3, height: 4 },
+    attach: true,
+  });
+  assert.equal(added.status, 'applied');
+  assert.equal((await element(wall.id)).thickness, 0.35);
+  assert.ok(added.changed.every(({ what }) => what.every(({ reason }) => reason === undefined)));
+});
+
+test('matching numbers alone never establish which defaults caused a thickness change', async () => {
+  const { run, element, editor, floor } = await onAFloor();
+  await run(set(floor, { floor_exterior_wall_thickness: 0.3 }));
+  const { id } = await run({ command: 'add_room', rectangle: { x: 0, y: 0, width: 5, height: 4 } });
+  const face = (await element(id)).walls.find(({ start, end }) => start.x === 5 && end.x === 5);
+  const before = structuredClone(editor.getSnapshot());
+  await run({ command: 'add_room', rectangle: { x: 5, y: 0, width: 3, height: 4 }, attach: true });
+  for (const source of [
+    { scope: 'schema', mode: 'inherit' },
+    { scope: 'floor', mode: 'inherit', providers: [{ id: floor, field: 'custom_thickness' }] },
+    {
+      scope: 'floor',
+      mode: 'override',
+      providers: [{ id: floor, field: 'floor_interior_wall_thickness' }],
+    },
+  ]) {
+    const after = structuredClone(editor.getSnapshot());
+    const owner = after.floors[0].rooms
+      .flatMap(({ faces }) => faces)
+      .find(({ id }) => id === face.id).wallId;
+    after.floors[0].walls.find(({ id }) => id === owner).provenance.wall_thickness = source;
+    const changes = planChanges(before, after, (text) => text);
+    const difference = changes.changed
+      .find(({ id }) => id === face.id)
+      .what.find(({ field }) => field === 'thickness');
+    assert.deepEqual([difference.from, difference.to], [0.3, 0.2]);
+    assert.equal(difference.reason, undefined);
+  }
 });

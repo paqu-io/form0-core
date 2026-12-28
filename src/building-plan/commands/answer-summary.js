@@ -51,7 +51,13 @@ function differencesIn(group) {
     const [{ field, from, to }] = entries;
     const count = new Set(entries.map(({ id }) => id)).size;
     const same = entries.every((entry) => equalValue([entry.from, entry.to], [from, to]));
-    const named = { field, ...(count < group.length ? { count } : {}) };
+    const reason = entries[0].reason;
+    const explained = reason && entries.every((entry) => equalValue(entry.reason, reason));
+    const named = {
+      field,
+      ...(count < group.length ? { count } : {}),
+      ...(explained ? { reason } : {}),
+    };
     return same ? shortDifference({ ...named, from, to }, PLACES[group[0].kind]) : named;
   });
 }

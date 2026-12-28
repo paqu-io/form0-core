@@ -252,7 +252,7 @@ Record status remains top-level as `@status`; it is not stored inside `form_valu
 
 `getFormAuthoringContext({ schema })` includes `mutationOperationCatalog`: the installed operation
 formats, required parameters, and examples. `mutationOperations` remains the list of supported names.
-Use these formats with `applyFormMutationBatch`; for example, a rename uses
+Use these formats with `applySchemaCommandBatch`; for example, a rename uses
 `{ op: 'updateForm', changes: { name: 'Renamed form' } }`, not a `patch` parameter.
 
 `updateField` sets attributes with `changes` and takes optional ones out with `remove: ['building_plan']`. For the questions an

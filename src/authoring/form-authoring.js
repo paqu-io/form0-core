@@ -32,11 +32,11 @@ const KEPT_ATTRIBUTES = new Set(['type', 'key', 'data_name', 'elements']);
 const FIELD_KEY_PARAMETER = Object.freeze({ type: 'string', minLength: 1 });
 const CHANGES_PARAMETER = Object.freeze({ type: 'object', minProperties: 1 });
 const PLAN_NODE_PARAMETERS = Object.freeze({
-  planNode: {
+  plan_node: {
     type: ['object', 'null'],
-    required: ['planKey', 'node'],
+    required: ['plan_key', 'node'],
     properties: {
-      planKey: FIELD_KEY_PARAMETER,
+      plan_key: FIELD_KEY_PARAMETER,
       node: { type: 'string', enum: PLAN_NODES },
     },
     description:
@@ -44,25 +44,27 @@ const PLAN_NODE_PARAMETERS = Object.freeze({
   },
 });
 const PLACEMENT_PARAMETERS = Object.freeze({
-  parentKey: { type: ['string', 'null'], minLength: 1 },
+  parent_key: { type: ['string', 'null'], minLength: 1 },
   position: {
     type: ['object', 'null'],
-    properties: { beforeKey: FIELD_KEY_PARAMETER, afterKey: FIELD_KEY_PARAMETER },
+    properties: { before_key: FIELD_KEY_PARAMETER, after_key: FIELD_KEY_PARAMETER },
     maxProperties: 1,
     description: 'Use one sibling key, or omit position to append in the target container.',
   },
 });
-const MUTATION_OPERATION_CATALOG = Object.freeze([
+export const SCHEMA_COMMAND_CONTRACT_VERSION = 4;
+
+export const SCHEMA_COMMANDS = Object.freeze([
   {
-    op: 'updateForm',
+    name: 'update_form',
     description:
       'Update form attributes; elements, events, title_field and status_field use dedicated operations.',
     required: ['changes'],
     parameters: { changes: CHANGES_PARAMETER },
-    example: { op: 'updateForm', changes: { name: 'Renamed form' } },
+    example: { command: 'update_form', changes: { name: 'Renamed form' } },
   },
   {
-    op: 'addField',
+    name: 'add_field',
     description:
       'Add a complete field matching fieldSpecs; leave its key out, and those of the fields in it: they are generated.',
     required: ['field'],
@@ -73,13 +75,13 @@ const MUTATION_OPERATION_CATALOG = Object.freeze([
     },
   },
   {
-    op: 'updateField',
+    name: 'update_field',
     description:
       'Update an existing field by key: set attributes with changes, take them out with remove, or both; type changes require remove/add. With a new data_name the key stays, and the calculations and events that read the field are changed with it.',
-    required: ['fieldKey'],
+    required: ['field_key'],
     requiredAny: ['changes', 'remove'],
     parameters: {
-      fieldKey: FIELD_KEY_PARAMETER,
+      field_key: FIELD_KEY_PARAMETER,
       changes: CHANGES_PARAMETER,
       remove: {
         type: 'array',
@@ -90,71 +92,74 @@ const MUTATION_OPERATION_CATALOG = Object.freeze([
       },
       ...PLAN_NODE_PARAMETERS,
     },
-    example: { op: 'updateField', fieldKey: 'existing-field-key', changes: { label: 'New label' } },
+    example: {
+      command: 'update_field',
+      field_key: 'existing-field-key',
+      changes: { label: 'New label' },
+    },
   },
   {
-    op: 'moveField',
+    name: 'move_field',
     description:
       'Move an existing field by key to a container/sibling position; a question of a building plan stays on its element.',
-    required: ['fieldKey'],
+    required: ['field_key'],
     parameters: {
-      fieldKey: FIELD_KEY_PARAMETER,
+      field_key: FIELD_KEY_PARAMETER,
       ...PLACEMENT_PARAMETERS,
       ...PLAN_NODE_PARAMETERS,
     },
   },
   {
-    op: 'removeField',
+    name: 'remove_field',
     description: 'Remove an existing field by key only if it is unreferenced.',
-    required: ['fieldKey'],
-    parameters: { fieldKey: FIELD_KEY_PARAMETER, ...PLAN_NODE_PARAMETERS },
+    required: ['field_key'],
+    parameters: { field_key: FIELD_KEY_PARAMETER, ...PLAN_NODE_PARAMETERS },
   },
   {
-    op: 'updatePlanNode',
+    name: 'update_plan_node',
     description:
       "Set how one element of a BuildingPlanSection works, besides its questions: canvas; system_bindings, by system field, to give its value to the elements inside; property_overrides, by property, for how a question from above is shown. Each entry is set whole; null takes it out; what isn't named stays.",
-    required: ['planKey', 'node', 'changes'],
+    required: ['plan_key', 'node', 'changes'],
     parameters: {
-      ...PLAN_NODE_PARAMETERS.planNode.properties,
+      ...PLAN_NODE_PARAMETERS.plan_node.properties,
       changes: CHANGES_PARAMETER,
     },
     example: {
-      op: 'updatePlanNode',
-      planKey: 'building-plan-key',
+      command: 'update_plan_node',
+      plan_key: 'building-plan-key',
       node: 'rooms',
       changes: { property_overrides: { finish: { label: 'Finish of this room' } } },
     },
   },
   {
-    op: 'setTitleField',
+    name: 'set_title_field',
     description: 'Set a complete title field, or explicitly pass field: null to clear it.',
     required: ['field'],
     parameters: { field: { type: ['object', 'null'] } },
   },
   {
-    op: 'setStatusField',
+    name: 'set_status_field',
     description: 'Set a complete status field, or explicitly pass field: null to clear it.',
     required: ['field'],
     parameters: { field: { type: ['object', 'null'] } },
   },
   {
-    op: 'setCalculation',
+    name: 'set_calculation',
     description: 'Set a CalculatedField expression by key; null explicitly clears it.',
-    required: ['fieldKey', 'expression'],
+    required: ['field_key', 'expression'],
     parameters: {
-      fieldKey: FIELD_KEY_PARAMETER,
+      field_key: FIELD_KEY_PARAMETER,
       expression: { type: ['string', 'null'] },
       ...PLAN_NODE_PARAMETERS,
     },
   },
   {
-    op: 'setFormEventCode',
+    name: 'set_form_event_code',
     description: 'Set form event code; an empty string or null explicitly clears it.',
     required: ['code'],
     parameters: { code: { type: ['string', 'null'] } },
   },
 ]);
-const MUTATION_OPERATIONS = Object.freeze(MUTATION_OPERATION_CATALOG.map(({ op }) => op));
 
 const CALCULATION_GUIDANCE = Object.freeze({
   version: 1,
@@ -269,7 +274,7 @@ function ensureFieldKeys(field, taken) {
 }
 
 /**
- * The fields an operation works on: the form's, or with `planNode` the questions of one element of a
+ * The fields an operation works on: the form's, or with `plan_node` the questions of one element of a
  * plan.
  */
 function operationFields(form, planNode) {
@@ -295,7 +300,7 @@ function operationFields(form, planNode) {
       if (found) return found;
       const elsewhere = planNodesWith(form, key).map((entry) => JSON.stringify(entry));
       const hint = elsewhere.length
-        ? `. It is a question inside a building plan: give planNode ${elsewhere.join(' or ')}`
+        ? `. It is a question inside a building plan: give plan_node ${elsewhere.join(' or ')}`
         : '';
       throw new Error(`Field '${key}' was not found${place ? ` among those of ${place}` : hint}`);
     },
@@ -314,17 +319,17 @@ function getInsertionPoint(elements, parentKey, position = {}) {
     }
     if (parent.type === 'BuildingPlanSection')
       throw new Error(
-        `'${parent.data_name}' is a building plan, which has a structure of its own. A question of the author's goes on one of its elements: in place of parentKey, give planNode { "planKey": "${parentKey}", "node": "rooms" }, or another node`
+        `'${parent.data_name}' is a building plan, which has a structure of its own. A question of the author's goes on one of its elements: in place of parent_key, give plan_node { "plan_key": "${parentKey}", "node": "rooms" }, or another node`
       );
     if (!Array.isArray(parent.elements)) parent.elements = [];
     list = parent.elements;
   }
 
-  if (position.beforeKey || position.afterKey) {
-    const siblingKey = position.beforeKey || position.afterKey;
+  if (position.before_key || position.after_key) {
+    const siblingKey = position.before_key || position.after_key;
     const index = list.findIndex((field) => field?.key === siblingKey);
     if (index === -1) throw new Error(`Sibling field '${siblingKey}' was not found in the target`);
-    return { list, index: position.beforeKey ? index : index + 1 };
+    return { list, index: position.before_key ? index : index + 1 };
   }
   return { list, index: list.length };
 }
@@ -334,7 +339,7 @@ function mutationError(index, operation, error) {
     code: 'mutation_failed',
     severity: 'error',
     operationIndex: index,
-    operation: operation?.op || null,
+    operation: operation?.command || null,
     message: error instanceof Error ? error.message : String(error),
     ...(error?.references ? { references: error.references } : {}),
   };
@@ -380,28 +385,28 @@ function validateMutationParameter(value, spec, path) {
 
 function validateMutationOperation(operation) {
   if (!operation || typeof operation !== 'object' || Array.isArray(operation)) {
-    throw new Error('A mutation operation must be an object with an op property');
+    throw new Error('A mutation operation must be an object with a command property');
   }
-  const definition = MUTATION_OPERATION_CATALOG.find(({ op }) => op === operation.op);
-  if (!definition) throw new Error(`Unsupported mutation operation '${operation.op}'`);
+  const definition = SCHEMA_COMMANDS.find(({ name }) => name === operation.command);
+  if (!definition) throw new Error(`Unsupported mutation operation '${operation.command}'`);
   for (const name of definition.required) {
     if (!Object.hasOwn(operation, name) || operation[name] === undefined) {
       const example = definition.example ? ` Example: ${JSON.stringify(definition.example)}` : '';
-      throw new Error(`${operation.op} requires '${name}'.${example}`);
+      throw new Error(`${operation.command} requires '${name}'.${example}`);
     }
   }
   if (definition.requiredAny && !definition.requiredAny.some((name) => operation[name] != null)) {
-    throw new Error(`${operation.op} requires ${definition.requiredAny.join(' or ')}`);
+    throw new Error(`${operation.command} requires ${definition.requiredAny.join(' or ')}`);
   }
   for (const name of Object.keys(operation)) {
-    if (name === 'op') continue;
+    if (name === 'command') continue;
     if (!Object.hasOwn(definition.parameters, name)) {
-      throw new Error(`Unexpected ${operation.op} parameter '${name}'`);
+      throw new Error(`Unexpected ${operation.command} parameter '${name}'`);
     }
     validateMutationParameter(
       operation[name],
       definition.parameters[name],
-      `${operation.op}.${name}`
+      `${operation.command}.${name}`
     );
   }
 }
@@ -409,17 +414,17 @@ function validateMutationOperation(operation) {
 function applyMutation(root, operation) {
   validateMutationOperation(operation);
   const form = root.form;
-  const { planNode = null } = operation;
-  switch (operation.op) {
-    case 'updateForm': {
+  const { plan_node: planNode = null } = operation;
+  switch (operation.command) {
+    case 'update_form': {
       const forbidden = new Set(['elements', 'events', 'title_field', 'status_field']);
       for (const key of Object.keys(operation.changes)) {
-        if (forbidden.has(key)) throw new Error(`updateForm cannot change '${key}'`);
+        if (forbidden.has(key)) throw new Error(`update_form cannot change '${key}'`);
       }
       Object.assign(form, deepClone(operation.changes));
       return `Updated form attributes`;
     }
-    case 'addField': {
+    case 'add_field': {
       const { fields, elements } = operationFields(form, planNode);
       const given = deepClone(operation.field);
       const field = ensureFieldKeys(
@@ -437,15 +442,15 @@ function applyMutation(root, operation) {
       }
       const point = getInsertionPoint(
         elements,
-        operation.parentKey || null,
+        operation.parent_key || null,
         operation.position || {}
       );
       point.list.splice(point.index, 0, field);
       return `Added ${field.type || 'field'} '${field.data_name || field.key}'`;
     }
-    case 'updateField': {
+    case 'update_field': {
       const { fields, plan, get, placeOf, isInList } = operationFields(form, planNode);
-      const target = get(operation.fieldKey);
+      const target = get(operation.field_key);
       if (operation.changes?.type && operation.changes.type !== target.field.type) {
         throw new Error('Field type cannot be changed; remove and add the field explicitly');
       }
@@ -486,56 +491,56 @@ function applyMutation(root, operation) {
         ...(changed.length ? { references: changed } : {}),
       };
     }
-    case 'moveField': {
+    case 'move_field': {
       const { elements, get } = operationFields(form, planNode);
-      const target = get(operation.fieldKey);
+      const target = get(operation.field_key);
       const descendants = new Set(
         flattenFields(target.field.elements || [])
           .map((field) => field?.key)
           .filter(Boolean)
       );
-      if (operation.parentKey && descendants.has(operation.parentKey)) {
+      if (operation.parent_key && descendants.has(operation.parent_key)) {
         throw new Error('A field cannot be moved into one of its descendants');
       }
       target.list.splice(target.index, 1);
       const point = getInsertionPoint(
         elements,
-        operation.parentKey || null,
+        operation.parent_key || null,
         operation.position || {}
       );
       point.list.splice(point.index, 0, target.field);
       return `Moved field '${target.field.data_name}'`;
     }
-    case 'removeField': {
+    case 'remove_field': {
       const { plan, get, placeOf } = operationFields(form, planNode);
-      const target = get(operation.fieldKey);
+      const target = get(operation.field_key);
       const { message, references } = whyNotRemoved(form, target.field, placeOf(target)) ?? {};
       if (message) throw Object.assign(new Error(message), { references });
       target.list.splice(target.index, 1);
       if (plan) tidyPlanNode(plan, planNode.node);
       return `Removed field '${target.field.data_name}'`;
     }
-    case 'updatePlanNode':
+    case 'update_plan_node':
       return updatePlanNode(form, operation);
-    case 'setTitleField':
+    case 'set_title_field':
       form.title_field = deepClone(operation.field ?? null);
       return 'Updated title field';
-    case 'setStatusField':
+    case 'set_status_field':
       form.status_field = deepClone(operation.field ?? null);
       return 'Updated status field';
-    case 'setCalculation': {
-      const target = operationFields(form, planNode).get(operation.fieldKey).field;
+    case 'set_calculation': {
+      const target = operationFields(form, planNode).get(operation.field_key).field;
       if (target.type !== 'CalculatedField') {
-        throw new Error(`Field '${operation.fieldKey}' is not a CalculatedField`);
+        throw new Error(`Field '${operation.field_key}' is not a CalculatedField`);
       }
       target.calculate = operation.expression;
       return `Updated calculation '${target.data_name}'`;
     }
-    case 'setFormEventCode':
+    case 'set_form_event_code':
       form.events = operation.code ? { ...(form.events || {}), code: operation.code } : null;
       return 'Updated form event code';
     default:
-      throw new Error(`Unsupported mutation operation '${operation.op}'`);
+      throw new Error(`Unsupported mutation operation '${operation.command}'`);
   }
 }
 
@@ -561,12 +566,11 @@ export function getFormAuthoringContext({ schema, coreVersion = null }) {
       }),
     }));
   return {
-    contractVersion: 3,
+    contractVersion: SCHEMA_COMMAND_CONTRACT_VERSION,
     coreVersion,
     revision: getFormSchemaRevision(root),
     schema: deepClone(root),
-    mutationOperations: [...MUTATION_OPERATIONS],
-    mutationOperationCatalog: deepClone(MUTATION_OPERATION_CATALOG),
+    commands: deepClone(SCHEMA_COMMANDS),
     fieldSpecs,
     operators,
     eventTypes: getAllEventTypes(),
@@ -631,7 +635,7 @@ export function validateFormAuthoringSchema({ schema, security }) {
  *   `allowKnownErrors`: what was wrong with the form already doesn't stop the batch, for an author who
  *   puts one thing right at a time. Such an error is still among the diagnostics, with `known`.
  */
-export function applyFormMutationBatch({
+export function applySchemaCommandBatch({
   schema,
   baseRevision,
   operations,
@@ -678,7 +682,7 @@ export function applyFormMutationBatch({
       const done = applyMutation(draft, operations[index]);
       semanticDiff.push({
         index,
-        op: operations[index]?.op,
+        command: operations[index]?.command,
         ...(typeof done === 'string' ? { summary: done } : done),
       });
     } catch (error) {

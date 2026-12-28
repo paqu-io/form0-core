@@ -3,6 +3,7 @@ import { drawFloor } from './draw-floor.js';
 import { drawFront } from './draw-front.js';
 import { findElement, findFloor } from './find-element.js';
 import { VIEW_KINDS, floorView } from './plan-view.js';
+import { sharedWallsIn } from './shared-walls.js';
 
 /** As wide as a drawing can be when its host doesn't say. */
 const COLUMNS = 100;
@@ -17,7 +18,8 @@ const COLUMNS = 100;
  * @param {{ columns?: number, markOf?: (entry: { kind: string, id: string }) => string }} [host]
  * @returns {{ drawing: object }} `of`: what is drawn; `text`; `scale`: the metres a character is
  *   wide and a line high; `symbols`: the characters in it that aren't walls, by kind; `marks`:
- *   `{ mark, name, kind, id }`; `unmarked`: those with no room for their mark
+ *   `{ mark, name, kind, id }`; `unmarked`: those with no room for their mark;
+ *   `sharedWalls`: each shared physical wall, with its rooms, thickness and room-facing side ids
  */
 export function drawPlan({ element }, { plan }, t, { columns = COLUMNS, markOf } = {}) {
   const found =
@@ -45,5 +47,12 @@ export function drawPlan({ element }, { plan }, t, { columns = COLUMNS, markOf }
     : drawFloor(floor, room ? [room] : floor.rooms, options);
   const id = element ?? floor.id;
   const of = { kind, id, name: kind === 'floor' ? view.name : names.get(id) || '' };
-  return { drawing: { of, scale: { across: scale, down: 2 * scale }, ...drawing } };
+  return {
+    drawing: {
+      of,
+      scale: { across: scale, down: 2 * scale },
+      ...drawing,
+      sharedWalls: sharedWallsIn(floor, view, { room, face }),
+    },
+  };
 }

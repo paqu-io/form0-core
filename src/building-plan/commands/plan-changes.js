@@ -22,6 +22,10 @@ function elements(plan, t) {
       shown: { name, elevation, clearHeight },
       answers: floor.values,
     });
+    const physical = new Map(floor.walls.map((wall) => [wall.id, wall]));
+    const wallsByFace = new Map(
+      floor.rooms.flatMap((room) => room.faces.map((face) => [face.id, physical.get(face.wallId)]))
+    );
     const { rows = [], ...drawn } = lists;
     for (const { id: rowId, list, answers } of rows)
       found.set(rowId, { kind: 'row', list, shown: {}, answers });
@@ -33,6 +37,15 @@ function elements(plan, t) {
           room: shown.room,
           shown,
           answers: answersOf(floor, kind, elementId),
+          ...(kind === 'wall'
+            ? {
+                thicknessContext: {
+                  floor: floor.id,
+                  exposure: wallsByFace.get(elementId)?.exposure,
+                  source: wallsByFace.get(elementId)?.provenance?.wall_thickness,
+                },
+              }
+            : {}),
         });
   });
   return found;
@@ -125,11 +138,45 @@ function sideDifferences({ from, to }) {
     .filter((side) => !isSame(side.from, side.to));
 }
 
+/** Only explain a default switch when provenance proves both floor providers, not equal values. */
+function thicknessReason(before, after) {
+  if (
+    !before ||
+    !after ||
+    before.floor !== after.floor ||
+    before.exposure === after.exposure ||
+    !['interior', 'exterior'].includes(before.exposure) ||
+    !['interior', 'exterior'].includes(after.exposure)
+  )
+    return null;
+  const follows = (context, field) => {
+    const source = context.source;
+    return (
+      source?.mode === 'inherit' &&
+      source.scope === 'floor' &&
+      source.providers?.length > 0 &&
+      source.providers.every(
+        (provider) => provider.id === context.floor && provider.field === field
+      )
+    );
+  };
+  const from = `floor_${before.exposure}_wall_thickness`;
+  const to = `floor_${after.exposure}_wall_thickness`;
+  if (!follows(before, from) || !follows(after, to)) return null;
+  return {
+    code: `wall_became_${after.exposure}`,
+    source: { scope: 'floor', id: after.floor, field: to },
+  };
+}
+
 function differences(before, after) {
   // A wall that gains or loses a neighbour has no outside any more, or a new one: `sharedWith`.
   const compared = (name) =>
     !name.endsWith('_outside') || (name in before.answers && name in after.answers);
-  const shown = differ(before.shown, after.shown);
+  const reason = thicknessReason(before.thicknessContext, after.thicknessContext);
+  const shown = differ(before.shown, after.shown).map((entry) =>
+    entry.field === 'thickness' && reason ? { ...entry, reason } : entry
+  );
   // A label emptied, or typed as the one the wall already goes by, leaves its name as it was.
   const isTold = (field) =>
     SHOWN_ANSWERS.has(field) &&
