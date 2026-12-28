@@ -9,18 +9,26 @@ import { formChanges } from './form-changes.js';
  * @param {object} context.form `readFormFields`'
  * @param {object | null} context.plan `readFormPlan`'s
  * @param {object} context.view `createFormView`'s
+ * @param {boolean} context.hasUnsaved the form began with answers that no save has kept
  */
-export function createUnsavedChanges({ form, plan, view }) {
+export function createUnsavedChanges({ form, plan, view, hasUnsaved }) {
   const read = () => {
     const now = view.now();
     const floors = plan ? answered(now.state.repeatable?.[plan.key] ?? []) : [];
     return { now, floors };
   };
   let saved = read();
+  let isBehind = hasUnsaved;
   return {
-    /** What there is now is in the file, or was there when the form opened. */
-    settle: () => void (saved = read()),
+    /** The form opened: what its own code did meanwhile is no change of anyone's. */
+    opened: () => void (saved = read()),
+    /** What there is now is in the file. */
+    saved() {
+      saved = read();
+      isBehind = false;
+    },
     exist() {
+      if (isBehind) return true;
       const { now, floors } = read();
       const { created, changed, removed } = formChanges(form, saved.now, now);
       return (

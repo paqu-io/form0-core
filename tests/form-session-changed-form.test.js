@@ -84,3 +84,21 @@ test('what the saved record and its rows say of themselves stays, with the newer
   assert.equal(saved.form_values.reference, 'B2');
   assert.deepEqual([saved.created_by, rowOf(saved).created_by], ['Ann', 'Bob']);
 });
+
+test('answers that were never saved are still to save, until they are', async () => {
+  const one = await formByCommands(surveyed());
+  await one.open();
+  await one.run({ command: 'set', values: { reference: 'A1' } });
+  const state = one.session.state();
+  const asSaved = await formByCommands(changed(), { state });
+  await asSaved.open();
+  assert.equal(asSaved.hasUnsavedChanges(), false);
+
+  const two = await formByCommands(changed(), { state, hasUnsaved: true });
+  await two.open();
+  assert.equal(two.hasUnsavedChanges(), true);
+  await two.run({ command: 'save' });
+  assert.equal(two.hasUnsavedChanges(), false);
+  await two.run({ command: 'set', values: { reference: 'B2' } });
+  assert.equal(two.hasUnsavedChanges(), true);
+});

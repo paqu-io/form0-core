@@ -56,15 +56,18 @@ const NOT_POSSIBLE = new Set([
  * @param {{ columns?: number, markOf?: Function }} [options.picture] how `draw` shows the plan here:
  *   how many characters fit in a line, and what each element goes by (`markOf({ kind, id })`); a
  *   number of its own, listed with it, if not given
+ * @param {boolean} [options.hasUnsaved] the session goes on with another's answers (its `state`), and
+ *   those weren't all saved
  */
-export function createFormCommands({ schema, session, store, locale = 'en', picture }) {
+export function createFormCommands(options) {
+  const { schema, session, store, locale = 'en', picture, hasUnsaved = false } = options;
   const form = readFormFields(schema.form);
   const plan = readFormPlan(schema, form.plan);
   const definitions = commandsFor(plan, store.takes);
   const worded = createIssueWords(locale);
   const view = createFormView({ form, session });
   const wordProblems = createProblemWords(schema);
-  const unsavedChanges = createUnsavedChanges({ form, plan, view });
+  const unsavedChanges = createUnsavedChanges({ form, plan, view, hasUnsaved });
   let running = Promise.resolve();
   let last = null;
 
@@ -200,7 +203,7 @@ export function createFormCommands({ schema, session, store, locale = 'en', pict
     const before = view.now();
     const result = await session.save((record) => store.write(record, place), { draft });
     if (!result.eligible) return unsaved(command, before, result);
-    unsavedChanges.settle();
+    unsavedChanges.saved();
     return settle(command, before, { saved: place, ...(draft ? { draft } : {}) });
   }
 
@@ -273,7 +276,7 @@ export function createFormCommands({ schema, session, store, locale = 'en', pict
       inTurn(async () => {
         const issues = [...sessionIssues(session), ...(await drawing.start())];
         const status = question() ? 'needs_answer' : 'unchanged';
-        unsavedChanges.settle();
+        unsavedChanges.opened();
         return answer(null, status, { overview: overviewOf(read({}).outline), issues });
       }),
     /** An answer of the host's own, about the form as it is: to a line it can't read, to `help`. */
