@@ -380,10 +380,12 @@ What changes for forms that exist, besides what is new:
   with a broken calculation in it, is no longer called valid; renaming and removing a field see what reads it there.
 - **New for hosts and for the schema AI** (form0-core): `applyFormMutationBatch` edits one question inside a building plan (`planNode`), an
   element's settings (`updatePlanNode`), and takes attributes out of a field (`remove`).
+- **A renamed field keeps its `key`** (form0-core's `updateField`, so `form0 ai`; and form0-cli's `schema edit`). It got a new one, and records
+  saved before lost their answer to it. Its answer lists what a rename changed, and warns of an old name left in the events.
 - **`schema edit`** (form0-cli) no longer saves an edit that brings an error, nor removes a field that something reads; renaming a field changes the
-  calculations and events that read it; `inside` puts a field at the end of a section.
+  calculations and events that read it, after showing them; `inside` puts a field at the end of a section.
 - **In `form0 ai`** (form0-cli): a request pasted in several lines is sent as one, after Enter; the AI no longer answers its own proposal with
-  "No new changes were requested".
+  "No new changes were requested"; `/preview` shows the questions added inside a building plan.
 
 ## For form0-cli
 
@@ -856,19 +858,21 @@ written. Removing a field that something reads is refused, with the list of what
 **Decided by the user**: the four choices above are ok, unless what is below changes them; `form-authoring.js` isn't split for now; what is
 useful in editing a form belongs in form0-core, for everyone who uses it, Reform too.
 
-**On hold** (the user, 2026-12-28): nothing of what is proposed here is built until renaming is understood and agreed; the user also asks another
-LLM (`PROMPT-RENAME-REVIEW.md`, beside the hand tests). That Reform says what is wrong only when saving is fine for now.
-
 **Decided by the user on renaming** (2026-12-28): the `key` stays as it is; what reads the field by its `data_name` is updated by itself, and the
-person is warned. Reform's label rule stays as it is. Ids of the preview stay as they are.
+person is warned. Reform stays as it is, its label rule too, and says what is wrong only when saving. Ids of the preview stay as they are.
 
-**The shape proposed for it** (not agreed yet):
+**Built** (2026-12-28, after the user agreed to the shape; core `73ca811`, form0-cli `3d07331` and `f7b00ce`):
 
-- Core's `updateField` keeps the key, also of a plan's question. `addField` picks a free key when only the key is taken, and says that the name is
-  taken when it is. Its answer lists what a rename updated, and where the old name is still in quotes in the events' code.
-- `schema edit` shows that list and asks before it saves. The schema AI's proposal shows it before `/apply`.
-- **Why the quotes**: a rename follows `$name`, `ON(…, 'name')` and `SETVALUE('name', …)`, not a name in a variable or compared as a text
-  (`event.field === 'rooms'`). Such an event stops working without an error (`rename-code.mjs`, tried).
+- **Core**: `updateField` keeps the key, also of a plan's question. The operation's entry in `semanticDiff` has `renamed: { from, to }` and
+  `references`, the path of each reader that changed; a condition that goes by the key has nothing to change and isn't listed.
+- **An old name in quotes in the events** can't be followed when it is in a variable or compared as a text (`event.field === 'rooms'`): the warning
+  `old_name_in_events` says so. It is looked for after all operations, and not when another field has that name.
+- **A new field never gets a key the form has**: `generateFreeKey(dataName, taken)`, exported. A name that is taken is said as such.
+- **`schema edit`** lists what a rename changes and asks before saving; if nothing changes elsewhere it doesn't ask. A no offers the text again.
+  A new field is offered with a free name (`new_text_2`). The CLI's other makers of missing keys use core's helper.
+- **The schema AI** shows the same list with the proposal, over all its steps. `/preview` (`/p`) and `preview` while filling open the plan with the
+  author's questions only. Each request says whether a proposal is pending, so the AI doesn't go by what it said before.
+- **Not done**: form0-react's `src/utils/ensure-keys.js` makes missing keys without looking at those there are; another chat works there.
 
 **Reform isn't touched by an upgrade alone**: none of its parts calls `applyFormMutationBatch` (builder on 0.7.0; backend, mobile app and shared client
 on 0.3.0), and `generateKey` hasn't changed since. It would meet the new key only by calling the operation.
@@ -876,10 +880,10 @@ on 0.3.0), and `generateKey` hasn't changed since. It would meet the new key onl
 **Seen in the trial of the schema AI** (2026-12-28; the question on the walls was proposed as it should):
 
 - **`/preview` doesn't open the building plan**, so the question just added isn't in it. `schema edit` opens it, since only the preview with ids does
-  (`formatSchemaPreviewLines`). `preview` while filling has the same gap. Proposed: the plan's elements with the author's questions, without
+  (`formatSchemaPreviewLines`). `preview` while filling has the same gap. Built: the plan's elements with the author's questions, without
   the plan's own fields.
-- **After `/apply` the AI said that the change was still pending**: nothing tells it what the person did. Proposed: tell it with the next request,
-  as while filling.
+- **After `/apply` the AI said that the change was still pending**: nothing told it what the person did. Built: each request says whether a
+  proposal is pending.
 
 **Renaming, since when**:
 
@@ -892,7 +896,7 @@ on 0.3.0), and `generateKey` hasn't changed since. It would meet the new key onl
 Refusing to remove a field that is read is in core since 0.3.0 too. A key is made from the name when a field is made; nothing found needs it to
 match the name later.
 
-**What was found** (the proposals wait for the user):
+**What was found** (what was proposed for it is built, unless said otherwise):
 
 - **Renaming a field loses its answer in saved records.** `updateField` gives the field a new `key` made from its new name, and records are
   stored by key: a saved 4 opened as 0. It has been so in core since the operation exists, and in the editor before it. Reform keeps the key.
@@ -900,16 +904,17 @@ match the name later.
 - **"Field key '50a77d21' already exists"**: a key is made from the name, so two fields left as `new_text` get the same. Proposed: core says that
   the name is taken, and picks another key when only the key is; the editor offers a free name (`new_text_2`).
 - **Ids move after each add, move or removal**: `add … inside 41` meant the rooms, which had become 42. Proposed: a field keeps its number while
-  the form is open, as in `form fill`, and a refusal names what the number stands for.
+  the form is open, as in `form fill`, and a refusal names what the number stands for. **Not built**: the user keeps the ids as they are.
 - **Reform** (form0-core 0.7.0 in the builder, 0.3.0 in the backend) doesn't use core's operations. Removing a read field isn't stopped; the
   builder then refuses to save. Renaming one changes nothing that reads it, so a calculation breaks and the save is refused; changing a
   label can rename the field too. The backend checks conditions, not calculations. Proposed: core exports what reads a field, for a host to
-  ask before removing; Reform's own change is after the release. **About labels**: Reform changes the `data_name` with the label only while it is
+  ask before removing. **Not built**: Reform stays as it is for now. **In its events** the check finds only `$rooms`: `ON('change', 'rooms')` and
+  `SETVALUE('rooms', …)` with an old name aren't reported and don't stop the save (`reform-events.mjs`, tried). **About labels**: Reform changes the `data_name` with the label only while it is
   still the one made from the old label, also for a saved field (its own test, "keeps inspector edits in draft state"; since 2026-03-18).
 - **The schema AI** doesn't tell the plan's own fields from the author's questions when asked about the plan. Proposed: a line in its
   instructions.
 
-## The public documents (agreed 2026-12-28, on hold since)
+## The public documents (agreed 2026-12-28)
 
 **The user** (2026-12-28): all four languages can be written, and core's commands for hosts get a page. After the above, which changes what they say
 of `schema edit`.
@@ -920,10 +925,9 @@ form0-docs-zudoku publishes what is merged into `main`, so this waits on a branc
 1. **A new page, "Fill in forms"**, under the CLI: the typed commands, the building plan, drafts, `--jsonl`.
 2. **The AI's pages**: a new one on filling in a form with AI. "Limitations" and "Privacy" say that record values are never sent, to change with
    what is sent and when consent is asked. The prompts, in six pages: `form0(ai)>` is now `form0(schema,ai)>`.
-3. **`schema edit`**: errors and fields that are read (`getting-started/schema-edit`), and `inside`.
+3. **`schema edit`**: errors, fields that are read and renaming (`getting-started/schema-edit`), and `inside`.
 4. **The interactive shell and the command reference**: `fill`, `form fill`.
-5. **Upgrade notes**: a number field's default of 0, and `schema edit`, with the release's numbers and date.
-
+5. **Upgrade notes**: a number field's default of 0, `schema edit`, and that a renamed field keeps its key, with the release's numbers and date.
 6. **A page for hosts** on core's own commands (`createFormSession`, `createFormCommands`, `applyFormMutationBatch`), which have none today.
 
 **Seen**: `form0 form fill … | head` ends with Node's error for a closed pipe (EPIPE). Small, not fixed.
