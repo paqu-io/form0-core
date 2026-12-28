@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applyFormMutationBatch,
+  applySchemaCommandBatch,
   createFormSession,
   getFormAuthoringContext,
   getFormSchemaRevision,
@@ -9,7 +9,7 @@ import {
 import { surveyWithPlan } from './helpers/form-by-commands.js';
 import { field, repeatable } from './helpers/session-fields.js';
 
-// `planNode` (2026-12-27): the operations on the questions an author added to an element of a building
+// `plan_node` (2026-12-27): the operations on the questions an author added to an element of a building
 // plan, one at a time. They work as on the form's own fields: what reads a question follows its new
 // name, and stops it from being removed.
 
@@ -20,7 +20,7 @@ const shownWith = (key) => ({
   visible: false,
   visible_conditions: { field_id: key, operator: 'is_not_empty' },
 });
-const at = (node) => ({ planKey: 'drawing', node });
+const at = (node) => ({ plan_key: 'drawing', node });
 
 const withQuestions = (elements, events) => {
   const schema = surveyWithPlan({
@@ -35,7 +35,7 @@ const withQuestions = (elements, events) => {
   return schema;
 };
 const apply = (schema, ...operations) =>
-  applyFormMutationBatch({ schema, baseRevision: getFormSchemaRevision(schema), operations });
+  applySchemaCommandBatch({ schema, baseRevision: getFormSchemaRevision(schema), operations });
 const applied = (schema, ...operations) => {
   const result = apply(schema, ...operations);
   assert.equal(result.valid, true, JSON.stringify(result.diagnostics));
@@ -52,28 +52,28 @@ const namesIn = (form, node) => questionsIn(form, node)?.map(({ data_name: name 
 
 test('a question is added to an element of the plan, moved, changed and removed, and the form opens', async () => {
   const schema = surveyWithPlan();
-  const planNode = at('rooms');
+  const plan_node = at('rooms');
   const { key: _key, ...fresh } = text('note');
   const form = applied(
     schema,
-    { op: 'addField', field: fresh, planNode },
-    { op: 'addField', field: repeatable('defects', [number('size')]), planNode },
+    { command: 'add_field', field: fresh, plan_node },
+    { command: 'add_field', field: repeatable('defects', [number('size')]), plan_node },
     {
-      op: 'addField',
+      command: 'add_field',
       field: text('what'),
-      planNode,
-      parentKey: 'defects',
-      position: { beforeKey: 'size' },
+      plan_node,
+      parent_key: 'defects',
+      position: { before_key: 'size' },
     },
-    { op: 'addField', field: calculated('total', '1'), planNode },
+    { command: 'add_field', field: calculated('total', '1'), plan_node },
     {
-      op: 'setCalculation',
-      fieldKey: 'total',
+      command: 'set_calculation',
+      field_key: 'total',
       expression: "REPEATABLESUM($defects, 'size')",
-      planNode,
+      plan_node,
     },
-    { op: 'moveField', fieldKey: 'total', planNode, position: { beforeKey: 'defects' } },
-    { op: 'updateField', fieldKey: 'what', changes: { label: 'What is wrong' }, planNode }
+    { command: 'move_field', field_key: 'total', plan_node, position: { before_key: 'defects' } },
+    { command: 'update_field', field_key: 'what', changes: { label: 'What is wrong' }, plan_node }
   );
   assert.deepEqual(namesIn(form, 'rooms'), ['note', 'total', 'defects']);
   const [note, total, defects] = questionsIn(form, 'rooms');
@@ -88,10 +88,10 @@ test('a question is added to an element of the plan, moved, changed and removed,
   // With the last question goes all that was made for it.
   const emptied = applied(
     { form },
-    ...[total.key, 'defects', note.key].map((fieldKey) => ({
-      op: 'removeField',
-      fieldKey,
-      planNode,
+    ...[total.key, 'defects', note.key].map((field_key) => ({
+      command: 'remove_field',
+      field_key,
+      plan_node,
     }))
   );
   assert.deepEqual(planOf(emptied), { ...planOf(schema.form), node_overrides: null });
@@ -100,10 +100,10 @@ test('a question is added to an element of the plan, moved, changed and removed,
 test('the same name can be on two elements, and only the one named is changed', () => {
   const schema = withQuestions({ floors: [text('note')], doors: [text('note')] });
   const form = applied(schema, {
-    op: 'updateField',
-    fieldKey: 'note',
+    command: 'update_field',
+    field_key: 'note',
     changes: { label: 'Of the door' },
-    planNode: at('doors'),
+    plan_node: at('doors'),
   });
   assert.equal(questionsIn(form, 'floors')[0].label, 'note');
   assert.equal(questionsIn(form, 'doors')[0].label, 'Of the door');
@@ -125,10 +125,10 @@ test('what reads a question of the plan follows its new name, and nothing else d
     "ON('change', 'checked', function () { SETVALUE('reference', 'load'); });"
   );
   const form = applied(schema, {
-    op: 'updateField',
-    fieldKey: 'load',
+    command: 'update_field',
+    field_key: 'load',
     changes: { data_name: 'weight' },
-    planNode: at('floors'),
+    plan_node: at('floors'),
   });
   const [{ key }] = questionsIn(form, 'floors');
   const [, why, double, defects] = questionsIn(form, 'rooms');
@@ -158,13 +158,13 @@ test("a wall's question is renamed for its outside too, and in the form's events
     },
     "ON('change', 'damp_outside', function () { ALERT('Damp', $damp); });"
   );
-  const planNode = at('walls');
+  const plan_node = at('walls');
   const form = applied(
     schema,
-    { op: 'updateField', fieldKey: 'damp', changes: { data_name: 'wet' }, planNode },
-    { op: 'updateField', fieldKey: 'age', changes: { data_name: 'years' }, planNode },
-    { op: 'updateField', fieldKey: 'cracks', changes: { data_name: 'gaps' }, planNode },
-    { op: 'updateField', fieldKey: 'size', changes: { data_name: 'width' }, planNode }
+    { command: 'update_field', field_key: 'damp', changes: { data_name: 'wet' }, plan_node },
+    { command: 'update_field', field_key: 'age', changes: { data_name: 'years' }, plan_node },
+    { command: 'update_field', field_key: 'cracks', changes: { data_name: 'gaps' }, plan_node },
+    { command: 'update_field', field_key: 'size', changes: { data_name: 'width' }, plan_node }
   );
   const [, age, , both, all] = questionsIn(form, 'walls');
   assert.equal(both.calculate, '$wet + $wet_outside');
@@ -192,8 +192,8 @@ test('a question of the plan that something reads is not removed', () => {
     },
     "ON('change', 'told', function () { ALERT('Told', $told); });"
   );
-  const remove = (fieldKey, node) =>
-    refused(schema, { op: 'removeField', fieldKey, planNode: at(node) });
+  const remove = (field_key, node) =>
+    refused(schema, { command: 'remove_field', field_key, plan_node: at(node) });
   assert.equal(
     remove('load', 'floors'),
     "Field 'load' is still referenced by: CalculatedField:drawing.rooms.double"
@@ -204,7 +204,11 @@ test('a question of the plan that something reads is not removed', () => {
   );
   assert.match(remove('defects', 'rooms'), /^Field 'defects' is still referenced by/);
   assert.equal(remove('told', 'floors'), "Field 'told' is still referenced by: form.events.code");
-  const form = applied(schema, { op: 'removeField', fieldKey: 'double', planNode: at('rooms') });
+  const form = applied(schema, {
+    command: 'remove_field',
+    field_key: 'double',
+    plan_node: at('rooms'),
+  });
   assert.deepEqual(namesIn(form, 'rooms'), ['defects', 'sizes']);
 });
 
@@ -217,10 +221,10 @@ test('a question that goes down to the elements inside is still known there when
     },
   });
   const form = applied(schema, {
-    op: 'updateField',
-    fieldKey: 'finish',
+    command: 'update_field',
+    field_key: 'finish',
     changes: { data_name: 'usual_finish' },
-    planNode: at('floors'),
+    plan_node: at('floors'),
   });
   assert.deepEqual(questionsIn(form, 'floors')[0].building_plan, {
     inherit_to: 'rooms',
@@ -232,7 +236,7 @@ test('a question that goes down to the elements inside is still known there when
   );
   // Without it the rooms have nothing to read.
   assert.match(
-    refused(schema, { op: 'removeField', fieldKey: 'finish', planNode: at('floors') }),
+    refused(schema, { command: 'remove_field', field_key: 'finish', plan_node: at('floors') }),
     /finish/
   );
 });
@@ -254,19 +258,19 @@ test('a Section that a question from above is placed in is renamed there too, an
       property_overrides: { finish: { section_key: 'state' } },
     },
   });
-  const planNode = at('rooms');
+  const plan_node = at('rooms');
   const form = applied(schema, {
-    op: 'updateField',
-    fieldKey: 'state',
+    command: 'update_field',
+    field_key: 'state',
     changes: { data_name: 'condition' },
-    planNode,
+    plan_node,
   });
   const { extra_elements: elements, property_overrides: overrides } =
     planOf(form).node_overrides.rooms;
   assert.equal(overrides.finish.section_key, elements[0].key);
   assert.equal(elements[0].key, 'state');
   assert.match(
-    refused(schema, { op: 'removeField', fieldKey: 'state', planNode }),
+    refused(schema, { command: 'remove_field', field_key: 'state', plan_node }),
     /still referenced by: .*property_overrides\.finish\.section_key/
   );
 });
@@ -276,15 +280,15 @@ test('a question that is named, or found, elsewhere is refused with what to give
     rooms: [text('note'), number('size'), calculated('shown', '$note')],
     walls: [number('height_here')],
   });
-  const update = (fieldKey, changes, planNode = null) => ({
-    op: 'updateField',
-    fieldKey,
+  const update = (field_key, changes, plan_node = null) => ({
+    command: 'update_field',
+    field_key,
     changes,
-    planNode,
+    plan_node,
   });
   assert.equal(
     refused(schema, update('note', { label: 'x' })),
-    'Field \'note\' was not found. It is a question inside a building plan: give planNode {"planKey":"drawing","node":"rooms"}'
+    'Field \'note\' was not found. It is a question inside a building plan: give plan_node {"plan_key":"drawing","node":"rooms"}'
   );
   assert.equal(
     refused(schema, update('note', { label: 'x' }, at('walls'))),
@@ -296,25 +300,25 @@ test('a question that is named, or found, elsewhere is refused with what to give
   );
   assert.match(
     refused(schema, {
-      op: 'addField',
+      command: 'add_field',
       field: text('size', { key: 'other' }),
-      planNode: at('rooms'),
+      plan_node: at('rooms'),
     }),
     /'size' already exists/
   );
   assert.match(
-    refused(schema, update('note', { label: 'x' }, { planKey: 'nowhere', node: 'rooms' })),
+    refused(schema, update('note', { label: 'x' }, { plan_key: 'nowhere', node: 'rooms' })),
     /'nowhere' is not the key of a building plan/
   );
-  for (const planNode of [at('kitchens'), { planKey: 'drawing' }, 'rooms'])
-    assert.match(refused(schema, update('note', { label: 'x' }, planNode)), /planNode/);
+  for (const plan_node of [at('kitchens'), { plan_key: 'drawing' }, 'rooms'])
+    assert.match(refused(schema, update('note', { label: 'x' }, plan_node)), /plan_node/);
   // A move stays on its element.
   assert.match(
     refused(schema, {
-      op: 'moveField',
-      fieldKey: 'note',
-      planNode: at('rooms'),
-      parentKey: 'height_here',
+      command: 'move_field',
+      field_key: 'note',
+      plan_node: at('rooms'),
+      parent_key: 'height_here',
     }),
     /'height_here' is not a container/
   );
@@ -328,8 +332,8 @@ test('the settings of an element are changed one entry at a time', async () => {
     },
   });
   const update = (node, changes) => ({
-    op: 'updatePlanNode',
-    planKey: 'drawing',
+    command: 'update_plan_node',
+    plan_key: 'drawing',
     node,
     changes,
   });
@@ -363,30 +367,30 @@ test('the settings of an element are changed one entry at a time', async () => {
     [
       'rooms',
       { extra_elements: [] },
-      /addField, updateField, moveField and removeField with planNode/,
+      /add_field, update_field, move_field and remove_field with plan_node/,
     ],
     ['rooms', { mandatory_elements: {} }, /'mandatory_elements' is not one of/],
     ['rooms', { canvas: null }, /'canvas' must be an object/],
     ['rooms', { property_overrides: { finish: null } }, /drawing\.rooms has no 'finish'/],
-    ['kitchens', { canvas: { mode: 'polygon' } }, /updatePlanNode\.node must be one of/],
+    ['kitchens', { canvas: { mode: 'polygon' } }, /update_plan_node\.node must be one of/],
     ['rooms', { system_bindings: { nothing: { inherit_to: 'walls' } } }, /existing system field/],
   ])
     assert.match(refused(schema, update(node, changes)), said);
 });
 
-test('the operations that take a planNode say so, with the elements there are', () => {
-  const { mutationOperationCatalog: catalog } = getFormAuthoringContext({
+test('the operations that take a plan_node say so, with the elements there are', () => {
+  const { commands: catalog } = getFormAuthoringContext({
     schema: surveyWithPlan(),
   });
-  const taking = catalog.filter(({ parameters }) => parameters.planNode).map(({ op }) => op);
+  const taking = catalog.filter(({ parameters }) => parameters.plan_node).map(({ name }) => name);
   assert.deepEqual(taking, [
-    'addField',
-    'updateField',
-    'moveField',
-    'removeField',
-    'setCalculation',
+    'add_field',
+    'update_field',
+    'move_field',
+    'remove_field',
+    'set_calculation',
   ]);
-  const { node } = catalog.find(({ op }) => op === 'addField').parameters.planNode.properties;
+  const { node } = catalog.find(({ name }) => name === 'add_field').parameters.plan_node.properties;
   assert.deepEqual(node.enum.toSorted(), [
     'beams',
     'columns',

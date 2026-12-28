@@ -1,5 +1,5 @@
 import { BUILDING_PLAN_COMMANDS } from '../building-plan/commands/definitions.js';
-import { FORM_COMMANDS } from './definitions.js';
+import { RECORD_COMMANDS } from './definitions.js';
 
 /** The kinds of the plan's elements that `inspect` lists by themselves: `what: 'doors'`. */
 export const LISTED_KINDS = Object.freeze({
@@ -66,7 +66,7 @@ const BOTH = {
 const SHARED = new Set(['inspect', 'set', 'add_row', 'answer']);
 
 const WITH_PLAN = Object.freeze([
-  ...FORM_COMMANDS.map((definition) => {
+  ...RECORD_COMMANDS.map((definition) => {
     const both = BOTH[definition.name];
     return both ? { ...definition, ...both(definition), both: true } : definition;
   }),
@@ -81,7 +81,7 @@ const WITH_PLAN = Object.freeze([
  * @param {object[]} [saving] what `save` takes besides, for the host that stores the record
  */
 export const commandsFor = (plan, saving = []) =>
-  (plan ? WITH_PLAN : FORM_COMMANDS).map((definition) =>
+  (plan ? WITH_PLAN : RECORD_COMMANDS).map((definition) =>
     definition.name === 'save' && saving.length
       ? { ...definition, arguments: [...saving, ...definition.arguments] }
       : definition

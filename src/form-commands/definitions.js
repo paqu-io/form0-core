@@ -7,7 +7,7 @@
  * `list` (its name), `row` (its id), `element` (of the plan: its id), `values` (answers by their
  * field's name), `text`, `yesNo`; the plan's commands have more (`describe-commands.js`).
  */
-export const FORM_COMMANDS = Object.freeze([
+export const RECORD_COMMANDS = Object.freeze([
   {
     name: 'inspect',
     description:

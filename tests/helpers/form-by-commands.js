@@ -1,6 +1,6 @@
 import {
   FIELD_SPECS,
-  createFormCommands,
+  createRecordCommands,
   createFormSession,
   expandBuildingPlanSchema,
 } from '../../src/index.js';
@@ -118,7 +118,7 @@ export async function formByCommands(
     place: ({ to = 'record.json' }) => to,
     write: async (saved, name) => void written.set(name, saved),
   };
-  const commands = createFormCommands({ schema, session, store, locale, hasUnsaved });
+  const commands = createRecordCommands({ schema, session, store, locale, hasUnsaved });
   return { ...commands, session, written };
 }
 

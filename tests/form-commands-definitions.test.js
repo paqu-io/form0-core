@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { describeFormCommands, FORM_COMMANDS } from '../src/index.js';
+import { describeRecordCommands, RECORD_COMMANDS } from '../src/index.js';
 import { ISSUE_TEXTS, LISTED_WORDS } from '../src/form-commands/issue-texts.js';
 import { commandsFor, LISTED_KINDS } from '../src/form-commands/plan-definitions.js';
 import { formByCommands } from './helpers/form-by-commands.js';
@@ -9,8 +9,8 @@ import { formByCommands } from './helpers/form-by-commands.js';
 
 test('every command and all it takes is described, without whose it is', () => {
   const shown = ['name', 'type', 'description', 'required', 'choices', 'words', 'min', 'above'];
-  for (const definitions of [FORM_COMMANDS, commandsFor({})]) {
-    const { commands, types } = describeFormCommands(definitions);
+  for (const definitions of [RECORD_COMMANDS, commandsFor({})]) {
+    const { commands, types } = describeRecordCommands(definitions);
     for (const { name, description, arguments: takes, plan, both } of commands) {
       assert(description, name);
       assert.deepEqual([plan, both], [undefined, undefined], name);

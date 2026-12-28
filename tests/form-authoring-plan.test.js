@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applyFormMutationBatch,
+  applySchemaCommandBatch,
   createFormSession,
   getFormSchemaRevision,
   validateFormAuthoringSchema,
@@ -30,7 +30,7 @@ const withQuestions = (elements) =>
     ),
   });
 const apply = (schema, ...operations) =>
-  applyFormMutationBatch({ schema, baseRevision: getFormSchemaRevision(schema), operations });
+  applySchemaCommandBatch({ schema, baseRevision: getFormSchemaRevision(schema), operations });
 const applied = (schema, ...operations) => {
   const result = apply(schema, ...operations);
   assert.equal(result.valid, true, JSON.stringify(result.diagnostics));
@@ -48,12 +48,12 @@ const questionsIn = (form, element) =>
 test('a field is not put in the plan itself, which would no longer open', () => {
   const schema = surveyWithPlan();
   for (const operation of [
-    { op: 'addField', field: text('fresh'), parentKey: 'drawing' },
-    { op: 'moveField', fieldKey: 'checked', parentKey: 'drawing' },
+    { command: 'add_field', field: text('fresh'), parent_key: 'drawing' },
+    { command: 'move_field', field_key: 'checked', parent_key: 'drawing' },
   ])
     assert.match(
       refused(schema, operation),
-      /'drawing' is a building plan.*give planNode \{ "planKey": "drawing", "node": "rooms" \}/
+      /'drawing' is a building plan.*give plan_node \{ "plan_key": "drawing", "node": "rooms" \}/
     );
 });
 
@@ -125,8 +125,8 @@ test('a renamed field is renamed where the plan reads it, and not where the plan
     floors: [calculated('floor', '$reference')],
   });
   const form = applied(schema, {
-    op: 'updateField',
-    fieldKey: 'reference',
+    command: 'update_field',
+    field_key: 'reference',
     changes: { data_name: 'code' },
   });
   const { key } = form.elements[0];
@@ -147,8 +147,8 @@ test('a renamed field is renamed where the plan reads it, and not where the plan
 
 test("a field doesn't take a name that means another one where the plan reads it", () => {
   const rename = {
-    op: 'updateField',
-    fieldKey: 'reference',
+    command: 'update_field',
+    field_key: 'reference',
     changes: { data_name: 'note' },
   };
   const read = withQuestions({ rooms: [text('note'), calculated('label', '$reference')] });
@@ -175,10 +175,10 @@ test('with allowKnownErrors a form with two errors is put right one at a time', 
       baseRevision: getFormSchemaRevision(schema),
       operations: [operation],
     });
-    const planNode = { planKey: 'drawing', node: 'rooms' };
-    const remove = { op: 'removeField', fieldKey: 'one', planNode };
-    assert.equal(applyFormMutationBatch(batch(remove)).valid, false);
-    const better = applyFormMutationBatch({ ...batch(remove), allowKnownErrors: true });
+    const plan_node = { plan_key: 'drawing', node: 'rooms' };
+    const remove = { command: 'remove_field', field_key: 'one', plan_node };
+    assert.equal(applySchemaCommandBatch(batch(remove)).valid, false);
+    const better = applySchemaCommandBatch({ ...batch(remove), allowKnownErrors: true });
     assert.equal(better.valid, true, JSON.stringify(better.diagnostics));
     assert.equal(questionsIn(better.schema.form, 'rooms').length, 1);
     const errors = better.diagnostics.filter(({ severity }) => severity === 'error');
@@ -187,8 +187,8 @@ test('with allowKnownErrors a form with two errors is put right one at a time', 
       [true]
     );
     // An error that wasn't there still stops it, and is told apart from the others.
-    const worse = applyFormMutationBatch({
-      ...batch({ op: 'addField', field: calculated('three', '$never'), planNode }),
+    const worse = applySchemaCommandBatch({
+      ...batch({ command: 'add_field', field: calculated('three', '$never'), plan_node }),
       allowKnownErrors: true,
     });
     assert.equal(worse.valid, false);
@@ -204,12 +204,12 @@ test('with allowKnownErrors a form with two errors is put right one at a time', 
 test('a plan that no longer opens can be removed', () => {
   const schema = withQuestions({ rooms: [text('note'), text('note')] });
   schema.form.elements = schema.form.elements.filter(({ type }) => type !== 'CalculatedField');
-  const form = applied(schema, { op: 'removeField', fieldKey: 'drawing' });
+  const form = applied(schema, { command: 'remove_field', field_key: 'drawing' });
   assert.ok(!form.elements.some(({ type }) => type === 'BuildingPlanSection'));
 });
 
 test('a field the plan reads is not removed; one that only shares a name there is', () => {
-  const remove = { op: 'removeField', fieldKey: 'checked' };
+  const remove = { command: 'remove_field', field_key: 'checked' };
   const without = (schema) => {
     // The form's own calculation reads it too.
     schema.form.elements = schema.form.elements.filter(({ data_name: name }) => name !== 'doubled');
@@ -241,8 +241,8 @@ test('the field a list is summed by is renamed there too, and not removed', () =
     },
   });
   const form = applied(schema, {
-    op: 'updateField',
-    fieldKey: 'beds',
+    command: 'update_field',
+    field_key: 'beds',
     changes: { data_name: 'places' },
   });
   const allBeds = form.elements.find(({ data_name: name }) => name === 'all_beds');
@@ -251,14 +251,14 @@ test('the field a list is summed by is renamed there too, and not removed', () =
   assert.equal(own.calculate, "REPEATABLESUM($defects, 'beds')");
   assert.equal(all.calculate, "REPEATABLESUM($rooms, 'places')");
   assert.match(
-    refused(schema, { op: 'removeField', fieldKey: 'beds' }),
+    refused(schema, { command: 'remove_field', field_key: 'beds' }),
     /CalculatedField:all_beds/
   );
 });
 
 test('a section goes with what is read only inside it, and not with what is read elsewhere', () => {
   const section = (...elements) => field('Section', 'part', { elements, default_value: undefined });
-  const remove = { op: 'removeField', fieldKey: 'part' };
+  const remove = { command: 'remove_field', field_key: 'part' };
   const inner = [text('first'), text('second', readsWhenFilled('first'))];
   const schema = surveyWithPlan();
   const { key: _key, ...later } = schema.form.elements.find(({ type }) => type === 'Section');

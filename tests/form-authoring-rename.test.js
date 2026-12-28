@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applyFormMutationBatch,
+  applySchemaCommandBatch,
   createFormSession,
   createStructuredRecord,
   generateFreeKey,
@@ -24,10 +24,10 @@ const formOf = (elements, code) => ({
   form: { name: 'Rooms', description: null, elements, ...(code ? { events: { code } } : {}) },
 });
 const apply = (schema, ...operations) =>
-  applyFormMutationBatch({ schema, baseRevision: getFormSchemaRevision(schema), operations });
-const rename = (fieldKey, name, more) => ({
-  op: 'updateField',
-  fieldKey,
+  applySchemaCommandBatch({ schema, baseRevision: getFormSchemaRevision(schema), operations });
+const rename = (field_key, name, more) => ({
+  command: 'update_field',
+  field_key,
   changes: { data_name: name },
   ...more,
 });
@@ -65,7 +65,7 @@ test('a renamed field keeps its key, and says what was changed with it', () => {
   assert.deepEqual(semanticDiff, [
     {
       index: 0,
-      op: 'updateField',
+      command: 'update_field',
       summary: "Updated field 'rooms'",
       renamed: { from: 'rooms', to: 'spaces' },
       references: [
@@ -84,8 +84,8 @@ test('a renamed field keeps its key, and says what was changed with it', () => {
 test('a key that is given is not taken for another', () => {
   const schema = formOf([text('rooms')]);
   const { schema: next } = apply(schema, {
-    op: 'updateField',
-    fieldKey: 'rooms',
+    command: 'update_field',
+    field_key: 'rooms',
     changes: { key: 'other', data_name: 'spaces' },
   });
   assert.equal(next.form.elements[0].key, 'rooms');
@@ -130,8 +130,8 @@ test('an old name is not said when the events were changed too, or when it is a 
       ({ code }) => code === 'old_name_in_events'
     ).length;
   assert.equal(about(), 1);
-  assert.equal(about({ op: 'setFormEventCode', code: null }), 0);
-  assert.equal(about({ op: 'addField', field: withoutKey(text('rooms')) }), 0);
+  assert.equal(about({ command: 'set_form_event_code', code: null }), 0);
+  assert.equal(about({ command: 'add_field', field: withoutKey(text('rooms')) }), 0);
 });
 
 test('a new field with the first name of a renamed one gets a key of its own', () => {
@@ -140,8 +140,8 @@ test('a new field with the first name of a renamed one gets a key of its own', (
   const { schema: next, valid } = apply(
     schema,
     rename(generateKey('rooms'), 'spaces'),
-    { op: 'addField', field: withoutKey(text('rooms')) },
-    { op: 'addField', field: withoutKey(repeatable('list', [withoutKey(text('rooms_2'))])) }
+    { command: 'add_field', field: withoutKey(text('rooms')) },
+    { command: 'add_field', field: withoutKey(repeatable('list', [withoutKey(text('rooms_2'))])) }
   );
   assert.equal(valid, true);
   const [spaces, rooms, list] = next.form.elements;
@@ -154,7 +154,7 @@ test('a new field with the first name of a renamed one gets a key of its own', (
 test('two fields with the same name are refused by the name', () => {
   const schema = formOf([{ ...text('new_text'), key: generateKey('new_text') }]);
   const { valid, diagnostics } = apply(schema, {
-    op: 'addField',
+    command: 'add_field',
     field: withoutKey(text('new_text')),
   });
   assert.equal(valid, false);
@@ -167,7 +167,7 @@ test("a plan's question keeps its key too, and a new one never has another's", (
       rooms: { extra_elements: [text('note'), calculated('longer', '$note')] },
     },
   });
-  const at = (node) => ({ planNode: { planKey: 'drawing', node } });
+  const at = (node) => ({ plan_node: { plan_key: 'drawing', node } });
   const {
     schema: next,
     valid,
@@ -176,10 +176,10 @@ test("a plan's question keeps its key too, and a new one never has another's", (
   } = apply(
     schema,
     rename('note', 'remark', at('rooms')),
-    { op: 'addField', field: withoutKey(text('note')), ...at('walls') },
-    { op: 'addField', field: withoutKey(text('second')), ...at('walls') },
+    { command: 'add_field', field: withoutKey(text('note')), ...at('walls') },
+    { command: 'add_field', field: withoutKey(text('second')), ...at('walls') },
     rename(generateKey('second'), 'other', at('walls')),
-    { op: 'addField', field: withoutKey(text('second')) }
+    { command: 'add_field', field: withoutKey(text('second')) }
   );
   assert.equal(valid, true, JSON.stringify(diagnostics));
   assert.deepEqual(semanticDiff[0].references, ['CalculatedField:drawing.rooms.longer']);

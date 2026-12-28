@@ -156,3 +156,30 @@ test('the form’s commands draw the plan too, whatever is open', async () => {
   assert.equal((await run({ command: 'inspect', what: 'last' })).last.command, 'cancel_row');
   session.dispose();
 });
+
+test('draw identifies each physical shared wall once, with both room-facing sides, without edits', async () => {
+  const { run, editor, A, B, wallOfA, wallOfB, element } = await twoRooms();
+  // A repeated label is not evidence of sharing: physical ownership is.
+  const outer = (await element(A)).walls.find(({ sharedWith }) => !sharedWith.length).id;
+  ok(await run({ command: 'set', element: outer, values: { wall_label: 'W2' } }));
+  const before = structuredClone(editor.getRecord());
+  const revision = editor.getState().revision;
+  const drawing = await drawn(run);
+  assert.equal(drawing.sharedWalls.length, 1);
+  const [shared] = drawing.sharedWalls;
+  assert.equal(shared.name, 'W2');
+  assert.equal(shared.thickness, 0.2);
+  assert.deepEqual(
+    shared.rooms.map(({ id }) => id),
+    [A, B]
+  );
+  assert.deepEqual(shared.sides, [
+    { id: wallOfA, room: A },
+    { id: wallOfB, room: B },
+  ]);
+  assert.equal((await drawn(run, A)).sharedWalls.length, 1);
+  assert.equal((await drawn(run, wallOfA)).sharedWalls.length, 1);
+  assert.equal((await drawn(run, outer)).sharedWalls.length, 0);
+  assert.deepEqual(editor.getRecord(), before);
+  assert.equal(editor.getState().revision, revision);
+});

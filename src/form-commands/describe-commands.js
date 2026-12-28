@@ -30,7 +30,7 @@ const kept = (entry) =>
  * @param {object[]} definitions
  * @returns {{ commands: object[], types: Record<string, string> }} `types`: those they take
  */
-export function describeFormCommands(definitions) {
+export function describeRecordCommands(definitions) {
   const commands = definitions.map((definition) => ({
     ...kept(definition),
     arguments: definition.arguments.map(kept),

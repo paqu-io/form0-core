@@ -560,7 +560,7 @@ Agreed and done on 2026-12-27, before the release, so that an app or an AI can f
 | `src/form-session/` | A record being edited: its rows and drafts, events and questions, its plan, the checks before a save, the saved record. The preview's server had it before. |
 | `form0-core/session` | That, for a host that shows a form (`createRecordEditor`, `serializeRecord`, `restoreRecord`, `createEventSession` and others). |
 | `createFormSession` | One form being filled in without a screen, over the same. |
-| `src/form-commands/` | The form's commands, with the plan's: `createFormCommands`, `FORM_COMMANDS`, `describeFormCommands`. |
+| `src/form-commands/` | The form's commands, with the plan's: `createRecordCommands`, `RECORD_COMMANDS`, `describeRecordCommands`. |
 
 - **Nothing of Node's is in it**, since it is to run in browsers and on phones: no `node:` module, `Buffer` or `process`.
 - **The commands take a session**, `createFormSession`'s or one with the same functions, so an app can later hand them the form it
@@ -596,7 +596,7 @@ prompt), kept here from 2026-12-26. The user wants it before the release (2026-1
 Today `form0 ai` only changes **schemas**: it reads the authoring context, proposes a batch of changes, and a person applies
 it (`src/ai/pi-session.js`, tools `form0_authoring_context` and `form0_propose_mutations`). That stays as it is. For records:
 
-- **New tools beside those**, over these commands and the same session, made from their definitions (`FORM_COMMANDS`,
+- **New tools beside those**, over these commands and the same session, made from their definitions (`RECORD_COMMANDS`,
   `BUILDING_PLAN_COMMANDS`). Reuse the AI's session and providers, not the schema tools.
 - **The AI sends and reads plain data**, never typed lines, terminal text or shell commands. The answers are the same data a
   script gets; the short lines on the screen are only the terminal's.
@@ -621,7 +621,7 @@ first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
 - **`/undo` while filling follows the rule in "Undo"**: only what is drawn, never an answer. (Until 2026-12-27 this line said that it takes
   back the whole request, the form's answers too, which went against that rule.) What it does for a request is agreed below.
 - **One tool, `form0_form_command`**, which takes one command as data and gives its answer without its empty parts. The commands are
-  described once, in the instructions (`describeFormCommands`: 32 commands, 15,720 characters, about 4,000 tokens). The AI has the
+  described once, in the instructions (`describeRecordCommands`: 32 commands, 15,720 characters, about 4,000 tokens). The AI has the
   tools of what one works on, not both.
 - **The AI can't save**: nothing is in a file until the person says `/save`, as nothing of a schema is until `/apply`. A question of the
   plan or the form goes to the person.
@@ -692,7 +692,7 @@ commands.
 - **It is told what goes**: each answer whose question is gone, in the form, its rows and the plan. A row in the session keeps such an answer
   until it is saved, and the file then doesn't have it, so the two forms are compared (`left-behind.js`), not the data. In the plan an answer
   is known by where it is stored (`plan.answerNameOf`): a floor and a room can each have a `note`, and a wall's sides keep copies.
-- **Still unsaved**: `createFormCommands` takes `hasUnsaved`, or closing would lose the record without a word.
+- **Still unsaved**: `createRecordCommands` takes `hasUnsaved`, or closing would lose the record without a word.
 - **An answer that no longer fits** its question (another type, a choice that is gone) stays, counts as a thing to fix and stops the save.
   Core did that already.
 - An open row is in the form as it was, no longer open; an open question is dropped without an answer; `/undo` starts over; the
@@ -758,7 +758,7 @@ What it needs from the commands:
       `set`. Done in the lines (`json-lines.js`) and for the AI's tool (`short-answer.js`).
 - [x] Every field of the form as data, hidden ones too, with types and choices: `inspect` had it, so core needed nothing (form0-cli,
       `form-questions.js`).
-- [x] The commands' descriptions given with their definitions (unit e; `describeFormCommands`, in core).
+- [x] The commands' descriptions given with their definitions (unit e; `describeRecordCommands`, in core).
 
 ## Typed schema edits
 
