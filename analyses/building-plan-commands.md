@@ -842,6 +842,9 @@ What came up while building it, **for the user to confirm**:
 - A refused removal says what reads the field, by name, before anything is asked: `rooms_total (calculate)`, `the form's events`.
 - A plan that doesn't open is shown without its elements, and can be edited as a whole. The whole preview failed.
 
+**Whole suites** (2026-12-27, core `3303618`, form0-cli `96d41c4`): core 1782 of 1782; form0-cli 496 of 498, the two being the lockfile checks
+that fail on the worktree's linked `node_modules`.
+
 **Seen, and left**: the preview of a plan shows the names and keys its fields are stored by (`room_area_2bba6bc8`), and an author has to write
 `$room_area`. For the work on how the output looks. `form0 validate` doesn't check the calculations inside a plan, which core now can.
 
