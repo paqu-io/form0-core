@@ -332,6 +332,7 @@ function mutationError(index, operation, error) {
     operationIndex: index,
     operation: operation?.op || null,
     message: error instanceof Error ? error.message : String(error),
+    ...(error?.references ? { references: error.references } : {}),
   };
 }
 
@@ -497,8 +498,8 @@ function applyMutation(root, operation) {
     case 'removeField': {
       const { plan, get, placeOf } = operationFields(form, planNode);
       const target = get(operation.fieldKey);
-      const reason = whyNotRemoved(form, target.field, placeOf(target));
-      if (reason) throw new Error(reason);
+      const { message, references } = whyNotRemoved(form, target.field, placeOf(target)) ?? {};
+      if (message) throw Object.assign(new Error(message), { references });
       target.list.splice(target.index, 1);
       if (plan) tidyPlanNode(plan, planNode.node);
       return `Removed field '${target.field.data_name}'`;

@@ -187,6 +187,11 @@ const referencedRemoval = applyFormMutationBatch({
 });
 assert.equal(referencedRemoval.valid, false);
 assert.match(referencedRemoval.diagnostics[0].message, /still referenced/);
+assert.deepEqual(referencedRemoval.diagnostics[0].references, [
+  'form.title_field.elements',
+  'CalculatedField:summary',
+  'form.events.code',
+]);
 
 const invalidCalculation = applyFormMutationBatch({
   schema: source,

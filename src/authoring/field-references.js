@@ -99,7 +99,7 @@ const withInner = (field, place) => [
  * @param {object} form
  * @param {object} field
  * @param {string | null} [place] where in a plan it is, as for `findFieldReferences`
- * @returns {string | null}
+ * @returns {{ message: string, references: string[] } | null} `references`: the path of each reader
  */
 export function whyNotRemoved(form, field, place = null) {
   const scopes = planScopes(form, field);
@@ -111,7 +111,8 @@ export function whyNotRemoved(form, field, place = null) {
       inner.field === field
         ? `Field '${field.data_name}' is`
         : `Field '${field.data_name}' can't be removed: '${inner.field.data_name}' in it is`;
-    return `${which} still referenced by: ${[...new Set(paths)].join(', ')}`;
+    const references = [...new Set(paths)];
+    return { message: `${which} still referenced by: ${references.join(', ')}`, references };
   }
   return null;
 }
