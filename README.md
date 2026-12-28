@@ -262,6 +262,13 @@ author added inside a building plan, `addField`, `updateField`, `moveField`, `re
 element's `canvas`, `system_bindings` and `property_overrides`, or takes them out with `null`. A batch is
 valid only if the form's plans open, and a field is removed only if nothing reads it, there too.
 
+A field's `key` is made when the field is added, and stays: records are stored by it. With a new `data_name`,
+`updateField` also changes the calculations, conditions and events that read the field by name. The entry in
+`semanticDiff` then has `renamed: { from, to }`, and in `references` the path of each reader that changed, for a host
+to show before saving. An event that keeps the name in a variable, or compares it as a text, isn't changed: the
+warning `old_name_in_events` says that the old name is still there. `generateFreeKey(dataName, taken)` makes the key
+for a new field in a form that has the keys `taken`.
+
 Malformed operations, unknown operation parameters, and empty change objects are rejected atomically
 with diagnostics, rather than silently ignored. Clearing a title/status field, calculation, or event
 code requires its explicit parameter (for example, `field: null`), not an omitted value. Valid

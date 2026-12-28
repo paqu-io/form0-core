@@ -130,7 +130,7 @@ test('a renamed field is renamed where the plan reads it, and not where the plan
     changes: { data_name: 'code' },
   });
   const { key } = form.elements[0];
-  assert.notEqual(key, 'reference');
+  assert.equal(key, 'reference');
   const [why, label, defects] = questionsIn(form, 'rooms');
   assert.equal(why.visible_conditions.field_id, key);
   assert.equal(label.calculate, '$code');

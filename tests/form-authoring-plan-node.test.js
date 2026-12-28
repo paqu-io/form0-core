@@ -173,7 +173,7 @@ test("a wall's question is renamed for its outside too, and in the form's events
     "REPEATABLESUM($gaps, 'width') + REPEATABLESUM($gaps_outside, 'width')"
   );
   assert.equal(questionsIn(form, 'doors')[0].visible_conditions.field_id, age.key);
-  assert.notEqual(age.key, 'age');
+  assert.equal(age.key, 'age');
   assert.equal(
     form.events.code,
     "ON('change', 'wet_outside', function () { ALERT('Damp', $wet); });"
@@ -264,7 +264,7 @@ test('a Section that a question from above is placed in is renamed there too, an
   const { extra_elements: elements, property_overrides: overrides } =
     planOf(form).node_overrides.rooms;
   assert.equal(overrides.finish.section_key, elements[0].key);
-  assert.notEqual(elements[0].key, 'state');
+  assert.equal(elements[0].key, 'state');
   assert.match(
     refused(schema, { op: 'removeField', fieldKey: 'state', planNode }),
     /still referenced by: .*property_overrides\.finish\.section_key/

@@ -17,7 +17,7 @@ export {
   getRecordFieldValueValidator,
 } from './schema/field-value-registry.js';
 //export { validateSchema, resolveSupportingImagePath } from './schema/schema-validator.js';
-export { generateKey } from './utilities/hash.js';
+export { generateFreeKey, generateKey } from './utilities/hash.js';
 export {
   SECURITY_MODES,
   DEFAULT_SECURITY_CONFIG,

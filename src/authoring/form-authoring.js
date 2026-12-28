@@ -11,10 +11,11 @@ import {
   tidyPlanNode,
   updatePlanNode,
 } from './plan-questions.js';
+import { oldNamesInEvents, renameReferences } from './renaming.js';
 import { FIELD_SPECS } from '../schema/field-specs.js';
 import { getValidOperators } from '../schema/operators.js';
 import { getAllEventTypes } from '../engine/event-registry.js';
-import { generateKey } from '../utilities/hash.js';
+import { generateFreeKey } from '../utilities/hash.js';
 import { flattenFields } from '../utilities/field-helpers.js';
 import {
   getCalculationBuiltinCatalog,
@@ -62,7 +63,8 @@ const MUTATION_OPERATION_CATALOG = Object.freeze([
   },
   {
     op: 'addField',
-    description: 'Add a complete field matching fieldSpecs; missing keys are generated.',
+    description:
+      'Add a complete field matching fieldSpecs; leave its key out, and those of the fields in it: they are generated.',
     required: ['field'],
     parameters: {
       field: { type: 'object', minProperties: 1 },
@@ -73,7 +75,7 @@ const MUTATION_OPERATION_CATALOG = Object.freeze([
   {
     op: 'updateField',
     description:
-      'Update an existing field by key: set attributes with changes, take them out with remove, or both; type changes require remove/add.',
+      'Update an existing field by key: set attributes with changes, take them out with remove, or both; type changes require remove/add. With a new data_name the key stays, and the calculations and events that read the field are changed with it.',
     required: ['fieldKey'],
     requiredAny: ['changes', 'remove'],
     parameters: {
@@ -252,14 +254,16 @@ function indexFields(elements) {
   return byKey;
 }
 
-function ensureFieldKeys(field) {
+/** Gives a new field, and those in it, the keys they lack; `taken`: the keys there are. */
+function ensureFieldKeys(field, taken) {
   if (!field || typeof field !== 'object' || Array.isArray(field)) {
     throw new Error('Field must be an object');
   }
-  if (!field.key && field.data_name) field.key = generateKey(field.data_name);
+  if (!field.key && field.data_name) field.key = generateFreeKey(field.data_name, taken);
+  if (field.key) taken.add(field.key);
   if (CONTAINER_TYPES.has(field.type)) {
     if (!Array.isArray(field.elements)) field.elements = [];
-    field.elements.forEach(ensureFieldKeys);
+    field.elements.forEach((inner) => ensureFieldKeys(inner, taken));
   }
   return field;
 }
@@ -417,7 +421,12 @@ function applyMutation(root, operation) {
     }
     case 'addField': {
       const { fields, elements } = operationFields(form, planNode);
-      const field = ensureFieldKeys(deepClone(operation.field));
+      const given = deepClone(operation.field);
+      const field = ensureFieldKeys(
+        given,
+        // Those further in too: a condition can name them.
+        new Set([...authoredFields(form), ...flattenFields([given])].map((entry) => entry?.key))
+      );
       if (field.key && fields.has(field.key))
         throw new Error(`Field key '${field.key}' already exists`);
       if (
@@ -466,14 +475,16 @@ function applyMutation(root, operation) {
         throw new Error(`Field data_name '${target.field.data_name}' already exists`);
       }
       if (CONTAINER_TYPES.has(target.field.type)) target.field.elements = children || [];
-      if (target.field.data_name !== original.data_name) {
-        target.field.key = generateKey(target.field.data_name);
-        for (const { rename } of references) rename(target.field);
-        if (plan && !isInList(target)) keepProperty(plan, original, target.field);
-      } else {
-        target.field.key = original.key;
-      }
-      return `Updated field '${original.data_name}'`;
+      target.field.key = original.key;
+      const summary = `Updated field '${original.data_name}'`;
+      if (target.field.data_name === original.data_name) return summary;
+      const changed = renameReferences(references, target.field);
+      if (plan && !isInList(target)) keepProperty(plan, original, target.field);
+      return {
+        summary,
+        renamed: { from: original.data_name, to: target.field.data_name },
+        ...(changed.length ? { references: changed } : {}),
+      };
     }
     case 'moveField': {
       const { elements, get } = operationFields(form, planNode);
@@ -614,6 +625,8 @@ export function validateFormAuthoringSchema({ schema, security }) {
 
 /**
  * Apply and fully validate a semantic mutation batch without mutating the input schema.
+ * What was done is in `semanticDiff`, one entry for each operation; that of a field with a new data name
+ * has `renamed`, and in `references` the path of each calculation, condition or event changed with it.
  * @param {{ schema: object, baseRevision: string, operations: object[], security?: object, allowKnownErrors?: boolean }} options
  *   `allowKnownErrors`: what was wrong with the form already doesn't stop the batch, for an author who
  *   puts one thing right at a time. Such an error is still among the diagnostics, with `known`.
@@ -662,10 +675,11 @@ export function applyFormMutationBatch({
   const semanticDiff = [];
   for (let index = 0; index < operations.length; index += 1) {
     try {
+      const done = applyMutation(draft, operations[index]);
       semanticDiff.push({
         index,
         op: operations[index]?.op,
-        summary: applyMutation(draft, operations[index]),
+        ...(typeof done === 'string' ? { summary: done } : done),
       });
     } catch (error) {
       return {
@@ -681,6 +695,10 @@ export function applyFormMutationBatch({
   let diagnostics = checkDraft(draft, security);
   if (allowKnownErrors)
     diagnostics = markKnownErrors(diagnostics, checkDraft(deepClone(root), security));
+  const renamed = semanticDiff.flatMap(({ index, renamed: names }) =>
+    names ? [{ index, ...names }] : []
+  );
+  diagnostics.push(...oldNamesInEvents(draft.form, renamed));
   const valid = !diagnostics.some(({ severity, known }) => severity === 'error' && !known);
   return {
     valid,

@@ -15,3 +15,16 @@ export function generateKey(dataName) {
     .toString(16)
     .slice(0, 8);
 }
+
+/**
+ * The key for a new field. It is made from the data name, and from `name_2` and on when another field
+ * has that key: one that was renamed keeps the key of its first name.
+ * @param {string} dataName
+ * @param {{ has: (key: string) => boolean }} taken the keys the form has, a Set or a Map by key
+ * @returns {string}
+ */
+export function generateFreeKey(dataName, taken) {
+  let key = generateKey(dataName);
+  for (let count = 2; taken.has(key); count += 1) key = generateKey(`${dataName}_${count}`);
+  return key;
+}

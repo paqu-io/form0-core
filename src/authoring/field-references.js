@@ -18,8 +18,8 @@ const NAMING = new Set([
  * @param {{ place?: string | null, except?: object, scopes?: Map }} [options] `place`: where in a
  *   plan the field is, `drawing.rooms`, or in a list there, `drawing.rooms.defects`; `except`: a part
  *   of the form that isn't looked in; `scopes`: the form's `planScopes`, to look for several fields
- * @returns {{ path: string, rename: (field: object) => void }[]} `rename` throws where the new name
- *   means something else
+ * @returns {{ path: string, rename: (field: object) => boolean }[]} `rename` says whether it changed
+ *   anything, and throws where the new name means something else
  */
 export function findFieldReferences(
   form,
@@ -42,16 +42,18 @@ export function findFieldReferences(
         found.conditions.push({
           path: `${path}.${part}`,
           rename: (after) => {
+            if (entry === after.key) return false;
             value[part] = after.key;
+            return true;
           },
         });
     if (value.type === 'TitleField' && value.elements?.some((entry) => names.isKey(entry, scope)))
       found.titles.push({
         path: `${path}.elements`,
         rename: (after) => {
-          value.elements = value.elements.map((entry) =>
-            names.isKey(entry, scope) ? after.key : entry
-          );
+          const named = value.elements;
+          value.elements = named.map((entry) => (names.isKey(entry, scope) ? after.key : entry));
+          return value.elements.some((entry, index) => entry !== named[index]);
         },
       });
     if (value.type === 'CalculatedField' && names.isInCode(value.calculate, scope)) {
@@ -63,7 +65,9 @@ export function findFieldReferences(
             throw new Error(
               `Field '${before}' can't be named '${after.data_name}': the calculation of ${where} reads it, and there '${after.data_name}' is another field, of the building plan`
             );
-          value.calculate = names.renameInCode(value.calculate, after, scope);
+          const { calculate } = value;
+          value.calculate = names.renameInCode(calculate, after, scope);
+          return value.calculate !== calculate;
         },
       });
     }
@@ -75,7 +79,9 @@ export function findFieldReferences(
   const inEvents = {
     path: 'form.events.code',
     rename: (after) => {
-      events.code = names.renameInCode(events.code, after, scopes.get(events));
+      const { code } = events;
+      events.code = names.renameInCode(code, after, scopes.get(events));
+      return events.code !== code;
     },
   };
   return [
