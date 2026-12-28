@@ -62,12 +62,12 @@ Order of work:
    - c. a number field's default of 0. **Done**, with its line for the release notes (see "For the release notes");
    - d. a Section with a condition inside a plan stopped the form from opening. **Done** (the user, 2026-12-27);
    - e. form0-cli's README and the public documents (form0-docs-zudoku), **after 10** (the user, 2026-12-27). The README is **done**
-     (form0-cli `9b15235`). The public ones are **written**, on a branch that waits for the release (see "The public documents").
+     (form0-cli `9b15235`). The public ones are **written**, and go out after the packages (see "The public documents").
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
    AI that fills forms": built, units 1 to 10, and tried by the user (2026-12-28: "everything works").
    - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits": its shape
      is agreed, and all six parts are built (2026-12-27). Tried by the user (2026-12-28).
-11. **The second merge is prepared, and waits for the user's word** (2026-12-28), as other chats are still at work. See "The second merge".
+11. **The second merge is done**, at the user's word (2026-12-28), the public documents with it. See "The second merge".
 12. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
@@ -919,8 +919,8 @@ match the name later.
 
 **The user** (2026-12-28): all four languages can be written, and core's commands for hosts get a page.
 
-form0-docs-zudoku publishes what is merged into `main`, so this waits until the release on the branch `docs/form-commands`, taken from
-`development` (`.worktrees/form-commands/form0-docs-zudoku`). Not pushed. Each page is in English, Spanish, French and Italian, kept alike.
+form0-docs-zudoku publishes what is merged into `main`. This is in `development` (`2405181`), not pushed, and goes into `main` after the packages
+are published (the user, 2026-12-28). Each page is in English, Spanish, French and Italian, kept alike.
 
 1. **Three new pages**: `cli/fill-in-forms` (the typed commands, the building plan, drafts, `--jsonl`; marked as a preview),
    `cli/ai-authoring/fill-in-forms` (filling in with AI, and what only the user can do) and `core/form-commands` (a form's commands and a
@@ -940,42 +940,27 @@ The examples' output is from form0-core `73ca811` and form0-cli `f7b00ce`, on th
 **Seen**: `form0 form fill … | head` ends with Node's error for a closed pipe (EPIPE). An answer in the wrong format is told so without the
 author's own `pattern_description`. Both small, not fixed.
 
-## The second merge (prepared 2026-12-28)
+## The second merge (done 2026-12-28)
 
-Nothing is merged yet: the user says when. The release comes later, once the other chats are done.
+At the user's word, with the other chats paused. Nothing is pushed. The release comes later, once the other chats are done.
 
 | Repository | Branch | Into | How |
 |---|---|---|---|
-| form0-core | `feat/building-plan-commands` | `experiment/building-plan-model` | one conflict, `package.json`'s list of tests |
-| form0-cli | `feat/form-fill` | `experiment/building-plan-model` | a fast-forward |
-| form0-docs-zudoku | `docs/form-commands` | `development` | a fast-forward, proposed for the release: what is in `development` goes public with its next merge into `main` |
+| form0-core | `feat/building-plan-commands` | `experiment/building-plan-model` | that branch, with `feat/building-plan-faster-drags` in it (`d828105`), merged into this one first (`a2a5dfa`), then a fast-forward |
+| form0-cli | `feat/form-fill` (`f7b00ce`) | `experiment/building-plan-model` | a fast-forward |
+| form0-docs-zudoku | `docs/form-commands` (`2405181`) | `development` | a fast-forward; the user publishes it after the packages |
 
-**With `feat/building-plan-faster-drags`** (another chat's, 15 commits not merged yet; proposed to go first). Beside the list of tests, two
-files conflict:
+What conflicted in core: the list of tests in `package.json` (both sides' stay), `canvas-controller.js` (both imports) and `session.js`, where
+the history stays in `edit-history.js`, and `checked`, `settled` and what is worked out when read come from the faster drags.
 
-- `canvas-controller.js`: both imports stay.
-- `session.js`: the history is `edit-history.js`'s, so `dependentEditDetails` goes; `validate(snapshot, settled)` and `lazily` are theirs; the
-  options are `answerNames` and `checked`.
+**Checked on the merge**:
 
-**Tried** in a clone, on `3f017a9` (experiment) and `6938186` (faster drags), with the branches at `d3c6a4f` and `f7b00ce`:
-
-- with experiment: core 1800 of 1800, form0-cli 504 of 504, form0-react (`b6cf983`) 780 of 780, form0-react-native (`ee57b43`) 205 of 205;
-- with the faster drags too: core 1939 of 1939, form0-cli 504 of 504. form0-react's not run on it.
-
-form0-cli's two lockfile checks fail on a linked `node_modules` and pass on a real one: run so on the second.
-
-**When the user says so**:
-
-1. See again where every branch is, and that no file the merge changes has uncommitted work in the main folders.
-2. In the worktree, merge `experiment/building-plan-model` into `feat/building-plan-commands`, as above. The suites on the result, and **all of
-   `npm run test:geometry`, once** (35 minutes): `seating.js` seats a room that touches its neighbour. Not run on the trial.
-3. In the main folder, `git merge --ff-only feat/building-plan-commands`; then form0-cli's, the same way.
-4. No push, nor removing the worktrees, without asking.
-
-The two trial merges and the scripts are in `.local-test-harnesses/form0-command-first/merge-2026-12-28/`, beside the repositories.
+- core 1939 of 1939 and form0-cli 504 of 504, run on a trial with the same code (form0-cli's two lockfile checks on a real `node_modules`);
+- all of the geometry suite: 105 900 drags and 800 floors in 115 groups, no change;
+- form0-react (`97fe508`) 736 of 736, form0-react-native (`47fdf9f`) 213 of 213.
 
 **At the release**: form0-cli's `form0-core` range (`^0.11.0` today) goes to the version released, and the upgrade notes get their date and
-versions (see "The public documents").
+versions before `development` of the documents goes into `main` (see "The public documents").
 
 ## Trying it by hand
 
