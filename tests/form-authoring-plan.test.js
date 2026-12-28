@@ -51,7 +51,7 @@ test('a field is not put in the plan itself, which would no longer open', () => 
     { op: 'addField', field: text('fresh'), parentKey: 'drawing' },
     { op: 'moveField', fieldKey: 'checked', parentKey: 'drawing' },
   ])
-    assert.match(refused(schema, operation), /'drawing' is a building plan.*extra_elements/);
+    assert.match(refused(schema, operation), /'drawing' is a building plan.*give planNode \{ "planKey": "drawing", "node": "rooms" \}/);
 });
 
 test('a form is valid only if its plan opens, and what stops it is said by its own names', async () => {

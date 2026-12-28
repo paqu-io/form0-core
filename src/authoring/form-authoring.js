@@ -3,6 +3,13 @@ export { getFormSchemaRevision } from '../utilities/schema-revision.js';
 import { authoredFields } from './authored-fields.js';
 import { checkDraft } from './draft-checks.js';
 import { findFieldReferences, whyNotRemoved } from './field-references.js';
+import {
+  PLAN_NODES,
+  keepProperty,
+  planNodeConfig,
+  planNodesWith,
+  tidyPlanNode,
+} from './plan-questions.js';
 import { FIELD_SPECS } from '../schema/field-specs.js';
 import { getValidOperators } from '../schema/operators.js';
 import { getAllEventTypes } from '../engine/event-registry.js';
@@ -20,6 +27,18 @@ import {
 const CONTAINER_TYPES = new Set(['Section', 'RepeatableSection', 'BuildingPlanSection']);
 const FIELD_KEY_PARAMETER = Object.freeze({ type: 'string', minLength: 1 });
 const CHANGES_PARAMETER = Object.freeze({ type: 'object', minProperties: 1 });
+const PLAN_NODE_PARAMETERS = Object.freeze({
+  planNode: {
+    type: ['object', 'null'],
+    required: ['planKey', 'node'],
+    properties: {
+      planKey: FIELD_KEY_PARAMETER,
+      node: { type: 'string', enum: PLAN_NODES },
+    },
+    description:
+      "For a question of the author's inside a BuildingPlanSection: the plan's key, and the element the question is on. Every other key is then looked up among that element's questions. Left out for the form's own fields.",
+  },
+});
 const PLACEMENT_PARAMETERS = Object.freeze({
   parentKey: { type: ['string', 'null'], minLength: 1 },
   position: {
@@ -42,26 +61,39 @@ const MUTATION_OPERATION_CATALOG = Object.freeze([
     op: 'addField',
     description: 'Add a complete field matching fieldSpecs; missing keys are generated.',
     required: ['field'],
-    parameters: { field: { type: 'object', minProperties: 1 }, ...PLACEMENT_PARAMETERS },
+    parameters: {
+      field: { type: 'object', minProperties: 1 },
+      ...PLACEMENT_PARAMETERS,
+      ...PLAN_NODE_PARAMETERS,
+    },
   },
   {
     op: 'updateField',
     description: 'Update an existing field by key; type changes require remove/add.',
     required: ['fieldKey', 'changes'],
-    parameters: { fieldKey: FIELD_KEY_PARAMETER, changes: CHANGES_PARAMETER },
+    parameters: {
+      fieldKey: FIELD_KEY_PARAMETER,
+      changes: CHANGES_PARAMETER,
+      ...PLAN_NODE_PARAMETERS,
+    },
     example: { op: 'updateField', fieldKey: 'existing-field-key', changes: { label: 'New label' } },
   },
   {
     op: 'moveField',
-    description: 'Move an existing field by key to a container/sibling position.',
+    description:
+      'Move an existing field by key to a container/sibling position; a question of a building plan stays on its element.',
     required: ['fieldKey'],
-    parameters: { fieldKey: FIELD_KEY_PARAMETER, ...PLACEMENT_PARAMETERS },
+    parameters: {
+      fieldKey: FIELD_KEY_PARAMETER,
+      ...PLACEMENT_PARAMETERS,
+      ...PLAN_NODE_PARAMETERS,
+    },
   },
   {
     op: 'removeField',
     description: 'Remove an existing field by key only if it is unreferenced.',
     required: ['fieldKey'],
-    parameters: { fieldKey: FIELD_KEY_PARAMETER },
+    parameters: { fieldKey: FIELD_KEY_PARAMETER, ...PLAN_NODE_PARAMETERS },
   },
   {
     op: 'setTitleField',
@@ -79,7 +111,11 @@ const MUTATION_OPERATION_CATALOG = Object.freeze([
     op: 'setCalculation',
     description: 'Set a CalculatedField expression by key; null explicitly clears it.',
     required: ['fieldKey', 'expression'],
-    parameters: { fieldKey: FIELD_KEY_PARAMETER, expression: { type: ['string', 'null'] } },
+    parameters: {
+      fieldKey: FIELD_KEY_PARAMETER,
+      expression: { type: ['string', 'null'] },
+      ...PLAN_NODE_PARAMETERS,
+    },
   },
   {
     op: 'setFormEventCode',
@@ -200,16 +236,53 @@ function ensureFieldKeys(field) {
   return field;
 }
 
-function getInsertionPoint(form, parentKey, position = {}) {
-  let list = form.elements;
+/**
+ * The fields an operation works on: the form's, or with `planNode` the questions of one element of a
+ * plan.
+ */
+function operationFields(form, planNode) {
+  const { plan, config } = planNode ? planNodeConfig(form, planNode) : {};
+  if (config) config.extra_elements ??= [];
+  const elements = config?.extra_elements ?? form.elements;
+  const fields = indexFields(elements);
+  const place = plan ? `${plan.data_name}.${planNode.node}` : null;
+  const listsAround = ({ parentKey }) => {
+    const up = fields.get(parentKey);
+    if (!up) return [];
+    return [
+      ...listsAround(up),
+      ...(up.field.type === 'RepeatableSection' ? [up.field.data_name] : []),
+    ];
+  };
+  return {
+    plan,
+    elements,
+    fields,
+    get(key) {
+      const found = fields.get(key);
+      if (found) return found;
+      const elsewhere = planNodesWith(form, key).map((entry) => JSON.stringify(entry));
+      const hint = elsewhere.length
+        ? `. It is a question inside a building plan: give planNode ${elsewhere.join(' or ')}`
+        : '';
+      throw new Error(`Field '${key}' was not found${place ? ` among those of ${place}` : hint}`);
+    },
+    /** Where in the plan a field is, the lists it is in included. */
+    placeOf: (target) => place && [place, ...listsAround(target)].join('.'),
+    isInList: (target) => listsAround(target).length > 0,
+  };
+}
+
+function getInsertionPoint(elements, parentKey, position = {}) {
+  let list = elements;
   if (parentKey) {
-    const parent = indexFields(form.elements).get(parentKey)?.field;
+    const parent = indexFields(elements).get(parentKey)?.field;
     if (!parent || !CONTAINER_TYPES.has(parent.type)) {
       throw new Error(`Parent field '${parentKey}' is not a container`);
     }
     if (parent.type === 'BuildingPlanSection')
       throw new Error(
-        `'${parent.data_name}' is a building plan, which has a structure of its own. A question of the author's goes on one of its elements, such as rooms: in node_overrides.rooms.extra_elements, with updateField`
+        `'${parent.data_name}' is a building plan, which has a structure of its own. A question of the author's goes on one of its elements: in place of parentKey, give planNode { "planKey": "${parentKey}", "node": "rooms" }, or another node`
       );
     if (!Array.isArray(parent.elements)) parent.elements = [];
     list = parent.elements;
@@ -247,6 +320,12 @@ function validateMutationParameter(value, spec, path) {
   }
   if (spec.maxProperties && Object.keys(value).length > spec.maxProperties) {
     throw new Error(`${path} must specify at most one property`);
+  }
+  if (spec.enum && !spec.enum.includes(value)) {
+    throw new Error(`${path} must be one of: ${spec.enum.join(', ')}`);
+  }
+  for (const name of spec.required ?? []) {
+    if (!Object.hasOwn(value, name)) throw new Error(`${path} requires '${name}'`);
   }
   if (spec.properties) {
     for (const key of Object.keys(value)) {
@@ -286,7 +365,7 @@ function validateMutationOperation(operation) {
 function applyMutation(root, operation) {
   validateMutationOperation(operation);
   const form = root.form;
-  const fields = indexFields(form.elements);
+  const { planNode = null } = operation;
   switch (operation.op) {
     case 'updateForm': {
       const forbidden = new Set(['elements', 'events', 'title_field', 'status_field']);
@@ -297,6 +376,7 @@ function applyMutation(root, operation) {
       return `Updated form attributes`;
     }
     case 'addField': {
+      const { fields, elements } = operationFields(form, planNode);
       const field = ensureFieldKeys(deepClone(operation.field));
       if (field.key && fields.has(field.key))
         throw new Error(`Field key '${field.key}' already exists`);
@@ -306,18 +386,26 @@ function applyMutation(root, operation) {
       ) {
         throw new Error(`Field data_name '${field.data_name}' already exists`);
       }
-      const point = getInsertionPoint(form, operation.parentKey || null, operation.position || {});
+      const point = getInsertionPoint(
+        elements,
+        operation.parentKey || null,
+        operation.position || {}
+      );
       point.list.splice(point.index, 0, field);
       return `Added ${field.type || 'field'} '${field.data_name || field.key}'`;
     }
     case 'updateField': {
-      const target = fields.get(operation.fieldKey);
-      if (!target) throw new Error(`Field '${operation.fieldKey}' was not found`);
+      const { fields, plan, get, placeOf, isInList } = operationFields(form, planNode);
+      const target = get(operation.fieldKey);
       if (operation.changes?.type && operation.changes.type !== target.field.type) {
         throw new Error('Field type cannot be changed; remove and add the field explicitly');
       }
       const original = deepClone(target.field);
       const children = target.field.elements;
+      const isRenamed = (operation.changes.data_name ?? original.data_name) !== original.data_name;
+      const references = isRenamed
+        ? findFieldReferences(form, target.field, { place: placeOf(target) })
+        : [];
       Object.assign(target.field, deepClone(operation.changes));
       if (
         target.field.data_name !== original.data_name &&
@@ -331,15 +419,16 @@ function applyMutation(root, operation) {
       if (CONTAINER_TYPES.has(target.field.type)) target.field.elements = children || [];
       if (target.field.data_name !== original.data_name) {
         target.field.key = generateKey(target.field.data_name);
-        for (const { rename } of findFieldReferences(form, original)) rename(target.field);
+        for (const { rename } of references) rename(target.field);
+        if (plan && !isInList(target)) keepProperty(plan, original, target.field);
       } else {
         target.field.key = original.key;
       }
       return `Updated field '${original.data_name}'`;
     }
     case 'moveField': {
-      const target = fields.get(operation.fieldKey);
-      if (!target) throw new Error(`Field '${operation.fieldKey}' was not found`);
+      const { elements, get } = operationFields(form, planNode);
+      const target = get(operation.fieldKey);
       const descendants = new Set(
         flattenFields(target.field.elements || [])
           .map((field) => field?.key)
@@ -349,16 +438,21 @@ function applyMutation(root, operation) {
         throw new Error('A field cannot be moved into one of its descendants');
       }
       target.list.splice(target.index, 1);
-      const point = getInsertionPoint(form, operation.parentKey || null, operation.position || {});
+      const point = getInsertionPoint(
+        elements,
+        operation.parentKey || null,
+        operation.position || {}
+      );
       point.list.splice(point.index, 0, target.field);
       return `Moved field '${target.field.data_name}'`;
     }
     case 'removeField': {
-      const target = fields.get(operation.fieldKey);
-      if (!target) throw new Error(`Field '${operation.fieldKey}' was not found`);
-      const reason = whyNotRemoved(form, target.field);
+      const { plan, get, placeOf } = operationFields(form, planNode);
+      const target = get(operation.fieldKey);
+      const reason = whyNotRemoved(form, target.field, placeOf(target));
       if (reason) throw new Error(reason);
       target.list.splice(target.index, 1);
+      if (plan) tidyPlanNode(plan, planNode.node);
       return `Removed field '${target.field.data_name}'`;
     }
     case 'setTitleField':
@@ -368,8 +462,8 @@ function applyMutation(root, operation) {
       form.status_field = deepClone(operation.field ?? null);
       return 'Updated status field';
     case 'setCalculation': {
-      const target = fields.get(operation.fieldKey)?.field;
-      if (!target || target.type !== 'CalculatedField') {
+      const target = operationFields(form, planNode).get(operation.fieldKey).field;
+      if (target.type !== 'CalculatedField') {
         throw new Error(`Field '${operation.fieldKey}' is not a CalculatedField`);
       }
       target.calculate = operation.expression;
