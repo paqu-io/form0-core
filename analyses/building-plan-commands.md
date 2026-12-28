@@ -64,10 +64,11 @@ Order of work:
    - e. form0-cli's README and the public documents (form0-docs-zudoku), **after 10** (the user, 2026-12-27). The README is **done**
      (form0-cli `9b15235`). The public ones are **written**, on a branch that waits for the release (see "The public documents").
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
-   AI that fills forms": built, units 1 to 10; the user's trial with a real model is left (2026-12-27).
+   AI that fills forms": built, units 1 to 10, and tried by the user (2026-12-28: "everything works").
    - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits": its shape
-     is agreed, and all six parts are built (2026-12-27). The user's try is left.
-11. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
+     is agreed, and all six parts are built (2026-12-27). Tried by the user (2026-12-28).
+11. **The second merge is prepared, and waits for the user's word** (2026-12-28), as other chats are still at work. See "The second merge".
+12. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
 Later: commands on a form that is open on the screen (see "The form's session and commands in core"), where a wall can be
@@ -938,6 +939,43 @@ The examples' output is from form0-core `73ca811` and form0-cli `f7b00ce`, on th
 
 **Seen**: `form0 form fill … | head` ends with Node's error for a closed pipe (EPIPE). An answer in the wrong format is told so without the
 author's own `pattern_description`. Both small, not fixed.
+
+## The second merge (prepared 2026-12-28)
+
+Nothing is merged yet: the user says when. The release comes later, once the other chats are done.
+
+| Repository | Branch | Into | How |
+|---|---|---|---|
+| form0-core | `feat/building-plan-commands` | `experiment/building-plan-model` | one conflict, `package.json`'s list of tests |
+| form0-cli | `feat/form-fill` | `experiment/building-plan-model` | a fast-forward |
+| form0-docs-zudoku | `docs/form-commands` | `development` | a fast-forward, proposed for the release: what is in `development` goes public with its next merge into `main` |
+
+**With `feat/building-plan-faster-drags`** (another chat's, 15 commits not merged yet; proposed to go first). Beside the list of tests, two
+files conflict:
+
+- `canvas-controller.js`: both imports stay.
+- `session.js`: the history is `edit-history.js`'s, so `dependentEditDetails` goes; `validate(snapshot, settled)` and `lazily` are theirs; the
+  options are `answerNames` and `checked`.
+
+**Tried** in a clone, on `3f017a9` (experiment) and `6938186` (faster drags), with the branches at `d3c6a4f` and `f7b00ce`:
+
+- with experiment: core 1800 of 1800, form0-cli 504 of 504, form0-react (`b6cf983`) 780 of 780, form0-react-native (`ee57b43`) 205 of 205;
+- with the faster drags too: core 1939 of 1939, form0-cli 504 of 504. form0-react's not run on it.
+
+form0-cli's two lockfile checks fail on a linked `node_modules` and pass on a real one: run so on the second.
+
+**When the user says so**:
+
+1. See again where every branch is, and that no file the merge changes has uncommitted work in the main folders.
+2. In the worktree, merge `experiment/building-plan-model` into `feat/building-plan-commands`, as above. The suites on the result, and **all of
+   `npm run test:geometry`, once** (35 minutes): `seating.js` seats a room that touches its neighbour. Not run on the trial.
+3. In the main folder, `git merge --ff-only feat/building-plan-commands`; then form0-cli's, the same way.
+4. No push, nor removing the worktrees, without asking.
+
+The two trial merges and the scripts are in `.local-test-harnesses/form0-command-first/merge-2026-12-28/`, beside the repositories.
+
+**At the release**: form0-cli's `form0-core` range (`^0.11.0` today) goes to the version released, and the upgrade notes get their date and
+versions (see "The public documents").
 
 ## Trying it by hand
 
