@@ -35,6 +35,12 @@ export const PLAN_REPORTS = Object.freeze({
    */
   front: Object.freeze({ available: false, shown: false, wall: '', index: 0, total: 0 }),
   /**
+   * `{ available, shown, note }`: whether what is open has rooms for 3D (`show3d`), whether 3D is
+   * what is looked at, also while its scene is awaited, and then what it leaves out, in words, or
+   * null.
+   */
+  view3d: Object.freeze({ available: false, shown: false, note: null }),
+  /**
    * `{ floors, below }`: the floors to choose from (`showFloor`), in level order, each
    * `{ id, index, label, active, rowId }`, only its own with a floor or room open; and the name of
    * the floor drawn under the one shown, or null.

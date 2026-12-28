@@ -14,6 +14,7 @@ import { lengthPress } from '../length-typing.js';
 import { freeMoveKey } from '../move-one-way.js';
 import { questionPointer } from '../question-mode.js';
 import { splitAtOnce } from '../split-typing.js';
+import { settle3d } from '../view-3d/view-3d-motion.js';
 import { stopViewMotion } from '../view-motion.js';
 import { DRAW_TYPED_MODES, getCapabilities, MODE_SELECT } from './modes.js';
 
@@ -24,6 +25,9 @@ export const GESTURES_METHODS = {
    *   under it; 'press', the plan took it as anything else; null, it didn't
    */
   pointerDown(event) {
+    if (this.view3dShown()) return this.down3d(event);
+    // Still lying down: the plan is what is pressed.
+    if (this.in3d.open && !this.in3d.on) settle3d(this);
     if (this.frontShown()) return this.frontDown(event);
     if (event.pointerType === 'touch') return this.touchDown(event);
     if (this.touch) return null;
@@ -73,6 +77,7 @@ export const GESTURES_METHODS = {
 
   /** A move, held or not: taken at the next frame, the last one only. */
   pointerMove(event) {
+    if (this.in3d.press || this.view3dShown()) return this.move3d(event);
     if (this.frontShown()) return this.frontMove(event);
     if (event.pointerType === 'touch') return this.touchMove(event);
     if (!this.touch && !questionPointer(this, 'move', event)) this.movePointer(event);
@@ -140,6 +145,7 @@ export const GESTURES_METHODS = {
   },
 
   async pointerUp(event) {
+    if (this.in3d.press) return this.up3d(event);
     if (this.front.press) return this.frontUp(event);
     if (event.pointerType === 'touch') return this.touchUp(event);
     if (!questionPointer(this, 'up', event)) return this.releasePress(event);
@@ -197,6 +203,7 @@ export const GESTURES_METHODS = {
    * nothing changes.
    */
   pointerCancel(pointer = null) {
+    if (this.in3d.press) return this.cancel3d(pointer);
     if (this.front.press) return this.frontCancel(pointer);
     if (this.touch) return this.touchCancel(pointer);
     if (this.questionPan) questionPointer(this, 'up', this.questionPan);

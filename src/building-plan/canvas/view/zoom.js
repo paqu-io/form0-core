@@ -5,6 +5,7 @@
 import { BUILDING_PLAN_ZOOM_LIMITS } from '../../interaction.js';
 import { FIT_MIN_ZOOM } from '../frame-view.js';
 import { FRONT_ZOOM } from '../front/front-camera.js';
+import { buildingPlan3dCamera } from '../../view-3d/camera.js';
 import { closeQuestion, frameQuestion, openQuestion } from '../question-mode.js';
 import { stopViewMotion } from '../view-motion.js';
 import { clamp } from './shapes.js';
@@ -53,6 +54,7 @@ export const ZOOM_METHODS = {
    * Zoom in by one step.
    */
   zoomIn() {
+    if (this.view3dShown()) return this.zoom3d(buildingPlan3dCamera.ZOOM.step);
     if (this.frontShown()) return this.zoomFront(FRONT_ZOOM.step);
     const center = this.getCanvasCenter();
     this.setZoom(this.zoomLevel * ZOOM_STEP, center);
@@ -62,15 +64,17 @@ export const ZOOM_METHODS = {
    * Zoom out by one step.
    */
   zoomOut() {
+    if (this.view3dShown()) return this.zoom3d(1 / buildingPlan3dCamera.ZOOM.step);
     if (this.frontShown()) return this.zoomFront(1 / FRONT_ZOOM.step);
     const center = this.getCanvasCenter();
     this.setZoom(this.zoomLevel / ZOOM_STEP, center);
   },
 
   /**
-   * Reset zoom to 100% and center the view; on Front, 100% is its fit.
+   * Reset zoom to 100% and center the view; on Front and in 3D, 100% is the fit.
    */
   resetZoom() {
+    if (this.view3dShown()) return void this.fit3d();
     if (this.frontShown()) return void this.fitFront();
     stopViewMotion(this);
     this.zoomLevel = 1;
@@ -93,13 +97,17 @@ export const ZOOM_METHODS = {
   },
 
   notifyZoomChange() {
-    this.tell('zoom', this.front.on ? this.front.camera.zoom : this.zoomLevel);
+    const { on, last, camera } = this.in3d;
+    if (on)
+      this.tell('zoom', camera || last ? buildingPlan3dCamera.zoomOf(camera || last.camera) : 1);
+    else this.tell('zoom', this.front.on ? this.front.camera.zoom : this.zoomLevel);
   },
 
   /** The mouse wheel turned by `deltaY` over `focalPoint`, in screen pixels: zooms there. */
   wheelZoom(focalPoint, deltaY) {
-    if (this.frontShown())
-      return this.zoomFront(Math.exp(-deltaY * ZOOM_WHEEL_SENSITIVITY), focalPoint);
+    const factor = Math.exp(-deltaY * ZOOM_WHEEL_SENSITIVITY);
+    if (this.view3dShown()) return this.zoom3d(factor, focalPoint);
+    if (this.frontShown()) return this.zoomFront(factor, focalPoint);
     // Calculate zoom delta (negative deltaY = zoom in)
     const delta = -deltaY * ZOOM_WHEEL_SENSITIVITY;
     const newZoom = this.zoomLevel * (1 + delta);
@@ -107,8 +115,9 @@ export const ZOOM_METHODS = {
     this.setZoom(newZoom, focalPoint);
   },
 
-  /** Fits what is shown, the plan or Front, to the view. */
+  /** Fits what is shown, the plan, Front or 3D, to the view. */
   fit() {
+    if (this.view3dShown()) return this.fit3d();
     return this.frontShown() ? this.fitFront() : this.fitPlan();
   },
 

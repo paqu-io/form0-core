@@ -15,13 +15,14 @@ export const SELECTION_METHODS = {
    * Selects the element of a row (an index path), as `select`; false if not shown.
    * @param {Array<{ key: string, index: number }>} indexPath
    * @param {{ look?: boolean }} [options] `look`: the view goes to it, in the middle and
-   *   large, as to a length that is typed; from Front to the plan, unless Front shows it
+   *   large, as to a length that is typed; from Front and 3D to the plan, unless Front shows it
    */
   selectRow(indexPath, { look = false } = {}) {
     const found = elementAtPath(this, indexPath);
     if (!found) return false;
     const selected = this.select({ collection: found.collection, id: found.entry.id });
     if (!selected || !look || this.frontShowsRow(indexPath)) return selected;
+    this.hide3d({ atOnce: true });
     this.showPlan();
     lookAtSelected(this);
     return selected;

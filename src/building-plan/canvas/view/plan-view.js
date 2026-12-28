@@ -8,6 +8,7 @@ import { createBuildingPlanPresentation } from '../../presentation.js';
 import { DEFAULT_PLAN_THEME } from '../draw/plan-theme.js';
 import { frontState } from '../front/front-place.js';
 import { cancelLengthEdit } from '../length-typing.js';
+import { view3dState } from '../view-3d/view-3d-place.js';
 import { stopViewMotion } from '../view-motion.js';
 import { MODE_SELECT } from './modes.js';
 import { DEFAULT_GRID_SIZE } from './sizes.js';
@@ -37,6 +38,8 @@ import { STATUS_METHODS } from './status.js';
 import { TOOL_GESTURES_METHODS } from './tool-gestures.js';
 import { TOOLS_METHODS } from './tools.js';
 import { TOUCH_METHODS } from './touch.js';
+import { VIEW_3D_METHODS } from './view-3d.js';
+import { VIEW_3D_TOUCH_METHODS } from './view-3d-touch.js';
 import { WALL_GESTURES_METHODS } from './wall-gestures.js';
 import { WALL_PICKING_METHODS } from './wall-picking.js';
 import { WALLS_METHODS } from './walls.js';
@@ -142,10 +145,13 @@ export class PlanView {
     this.panStartOffset = null;
 
     // The fingers down and what they do (`touch.js`), and the frame that shows the view they moved;
-    // Front, which can take the plan's place (`front.js`).
+    // Front and 3D, which can take the plan's place (`front.js`, `view-3d.js`), and what draws 3D.
     this.touch = null;
     this.touchFrame = null;
     this.front = frontState();
+    this.in3d = view3dState();
+    this.scene3d = null;
+    this.sceneLit = false;
 
     this.unsubscribe = null;
   }
@@ -169,6 +175,7 @@ export class PlanView {
     const now = this.controller.scope;
     if (now.floorId === floorId && now.roomId === roomId) return;
     this.leaveFront();
+    this.leave3d();
     this.dismissMessages();
     this.setTool(MODE_SELECT);
     this.clearSelection();
@@ -192,6 +199,7 @@ export class PlanView {
   destroy() {
     stopViewMotion(this);
     this.leaveFront();
+    this.leave3d();
     cancelLengthEdit(this);
     this.stopEdgePan();
     if (this.moveFrame != null) this.cancelFrame(this.moveFrame);
@@ -208,6 +216,7 @@ export class PlanView {
    */
   setTheme(theme) {
     this.theme = theme || null;
+    this.sceneLit = Boolean(this.scene3d);
     this.render();
   }
 
@@ -291,6 +300,8 @@ Object.assign(
   TOOL_GESTURES_METHODS,
   TOOLS_METHODS,
   TOUCH_METHODS,
+  VIEW_3D_METHODS,
+  VIEW_3D_TOUCH_METHODS,
   WALL_GESTURES_METHODS,
   WALL_PICKING_METHODS,
   WALLS_METHODS,

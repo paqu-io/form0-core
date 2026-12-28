@@ -9,6 +9,7 @@ import { coverView } from '../covered.js';
 import { glideFront } from '../front/front-motion.js';
 import { entryElement, planSummary, selectedInside } from '../summary.js';
 import { toolDone } from '../tool-done.js';
+import { data3d } from '../view-3d/view-3d-place.js';
 import { applyTyped, cancelTyped, swapTyped, typedLength } from '../typed-length.js';
 import { MODE_SELECT } from './modes.js';
 
@@ -29,11 +30,16 @@ const followed = (view) => {
     floorId,
     roomId,
     view.frontShown(),
+    view.view3dShown() && data3d(view),
   ];
 };
 
-/** Something is selected that can be let go of: not the element an entry of its own is about. */
-const canLetGo = (view) => !entryElement(view) && Boolean(selectedInside(view));
+/**
+ * Something is selected that can be let go of: not the element an entry of its own is about, nor in
+ * 3D, which doesn't show what is.
+ */
+const canLetGo = (view) =>
+  !entryElement(view) && !view.view3dShown() && Boolean(selectedInside(view));
 
 export const PANEL_METHODS = {
   /** Tells what the panel says and offers (`reports.js`). While a drag runs it stays as it was. */
@@ -84,7 +90,8 @@ export const PANEL_METHODS = {
   /** The lowest `bottom` screen pixels are covered (0: none): what matters stays in sight above. */
   cover(bottom) {
     if (bottom === this.covered) return;
-    if (this.frontShown()) glideFront(this, () => coverView(this, bottom));
+    if (this.view3dShown()) this.cover3d(bottom);
+    else if (this.frontShown()) glideFront(this, () => coverView(this, bottom));
     else coverView(this, bottom);
   },
 

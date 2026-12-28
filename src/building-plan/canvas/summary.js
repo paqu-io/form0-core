@@ -9,6 +9,8 @@ import { buildingPlanRoomMeasures } from '../record-measures.js';
 import { formatLength } from './draw/dimensions.js';
 import { planText } from './plan-text.js';
 import { shownEntry } from './selected.js';
+import { view3dNote } from './view-3d/view-3d-note.js';
+import { data3d } from './view-3d/view-3d-place.js';
 
 const TOOL_NAMES = {
   'draw-room': 'plan.action.room',
@@ -116,6 +118,7 @@ export function entryElement(view) {
 /** What a finger does now, a key of `planText`, or null. */
 function touchHint(view, selected) {
   if (view.mode !== 'select') return `plan.touch.${view.mode}`;
+  if (view.view3dShown()) return selected ? null : 'plan.touch.view3d';
   if (view.frontShown()) return selected ? null : 'plan.touch.front';
   if (selected || (view.readOnly && !view.lockedSelection)) return null;
   const { roomId, floorId } = view.controller?.scope || {};
@@ -131,12 +134,15 @@ function touchHint(view, selected) {
  */
 export function planSummary(view) {
   const words = wording(view);
-  const selected = entryElement(view) || selectedInside(view);
+  // In 3D nothing shows what is selected on the plan; and it says what it leaves out.
+  const in3d = view.view3dShown();
+  const selected = entryElement(view) || (in3d ? null : selectedInside(view));
   const hintKey = touchHint(view, selected);
+  const leftOut = in3d ? view3dNote(data3d(view)) : null;
   const summary = (title, facts) => ({
     title: title || '',
     facts: facts.filter(Boolean),
-    hint: hintKey && planText(hintKey),
+    hint: leftOut || (hintKey && planText(hintKey)),
   });
   if (TOOL_NAMES[view.mode]) return summary(planText(TOOL_NAMES[view.mode]), []);
   if (selected?.collection === 'cuts') return summary(planText('plan.summary.cut'), []);

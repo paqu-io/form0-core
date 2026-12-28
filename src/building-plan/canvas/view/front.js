@@ -38,6 +38,7 @@ export const FRONT_METHODS = {
     if (!frontWallId(this)) return false;
     if (this.touch) this.touchCancel();
     else if (this.activePointerId != null) this.giveUpGesture();
+    this.hide3d({ atOnce: true });
     // What is typed is given up with its tool.
     this.setTool(MODE_SELECT);
     this.front.wallId = frontStart(this, this.controller.scope?.roomId, this.selection);
@@ -47,8 +48,9 @@ export const FRONT_METHODS = {
     return this.frontShown();
   },
 
-  /** Shows the plan again, as it was left. */
+  /** Shows the plan again, as it was left, in Front's or in 3D's place. */
   showPlan() {
+    this.hide3d();
     if (!this.front.on) return;
     settleFront(this);
     Object.assign(this.front, { on: false, press: null, slide: 0, place: null });

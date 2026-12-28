@@ -231,6 +231,9 @@ export {
   cancelSplit,
   afterSplitDrawn,
 } from './split-typing.js';
+export { view3dNote } from './view-3d/view-3d-note.js';
+export { fadedTo, linePaint, surfacePaint, view3dBase } from './view-3d/view-3d-paint.js';
+export { cameraMatrix } from './view-3d/scene-camera.js';
 export {
   VIEW_MOTION_MS,
   viewBetween,

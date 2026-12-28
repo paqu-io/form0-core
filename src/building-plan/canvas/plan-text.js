@@ -36,6 +36,7 @@ const TEXT = {
   'plan.view3d.loading': 'Loading 3D…',
   'plan.view3d.failed':
     "3D couldn't start in this browser. Switch to Plan, then back to 3D to try again.",
+  'plan.view3d.failedHere': "3D couldn't start. Press 3D to try again.",
   'plan.view3d.heightUnknown': '{name} · height unknown',
   'plan.view3d.notDrawnSome': "{names} aren't drawn until their heights are known",
   'plan.view3d.notDrawnMany':
@@ -224,6 +225,7 @@ const TEXT = {
   'plan.touch.room': 'tap a wall, a door or a length',
   'plan.touch.roomLocked': 'tap a wall or a door',
   'plan.touch.front': 'swipe for the next wall',
+  'plan.touch.view3d': 'drag to turn, pinch to zoom',
   'plan.touch.draw-room': 'Drag to draw · or tap a corner, then type',
   'plan.touch.draw-wall': 'Drag to draw · or tap its first end, then type',
   'plan.touch.draw-beam': 'Drag to draw · or tap its first end, then type',

@@ -14,6 +14,7 @@ export const SNAPSHOT_METHODS = {
       const prevFloorCount = this.floors ? this.floors.length : 0;
       const trail = selectionTrail(this);
       this.front.views.clear();
+      this.in3d.data = null;
 
       this.rooms = snapshot.rooms || [];
       this.walls = snapshot.walls || [];

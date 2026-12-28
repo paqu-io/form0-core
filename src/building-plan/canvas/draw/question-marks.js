@@ -5,6 +5,7 @@
  * error fill where it was; each with its name as the question writes it, in a pill of the same
  * colour standing off the outline's edge along `tag.normal`.
  */
+import { roundedRect } from './rounded-rect.js';
 
 const FONT_SIZE = 12;
 const PILL_HEIGHT = 20;
@@ -22,16 +23,6 @@ function outline(ctx, polygons) {
     );
     ctx.closePath();
   }
-}
-
-function roundedRect(ctx, x, y, width, height, radius) {
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + width, y, x + width, y + height, radius);
-  ctx.arcTo(x + width, y + height, x, y + height, radius);
-  ctx.arcTo(x, y + height, x, y, radius);
-  ctx.arcTo(x, y, x + width, y, radius);
-  ctx.closePath();
 }
 
 /**

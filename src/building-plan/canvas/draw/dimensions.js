@@ -1,5 +1,6 @@
 import { formatBuildingPlanLength } from '../../length-text.js';
 import { PILL_HEIGHT, layoutPills } from './dimension-layout.js';
+import { roundedRect } from './rounded-rect.js';
 
 /**
  * Lengths on the plan canvas (step 3, 3-L3): a thin line beside what is measured, slash ticks at
@@ -251,14 +252,4 @@ export function drawPill(ctx, line, centre, { theme, pixel }) {
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 0, 0.5);
   ctx.restore();
-}
-
-function roundedRect(ctx, x, y, width, height, radius) {
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + width, y, x + width, y + height, radius);
-  ctx.arcTo(x + width, y + height, x, y + height, radius);
-  ctx.arcTo(x, y + height, x, y, radius);
-  ctx.arcTo(x, y, x + width, y, radius);
-  ctx.closePath();
 }

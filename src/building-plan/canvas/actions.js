@@ -14,17 +14,17 @@ export const FRONTEND_ACTIONS = Object.freeze(['open', 'details', 'remove']);
 const TOOLS = { room: 'draw-room', wall: 'draw-wall', beam: 'draw-beam' };
 
 /**
- * The drawing tools: all of them wherever it is, those that don't apply there disabled; on Front,
- * which edits nothing, every one.
+ * The drawing tools: all of them wherever it is, those that don't apply there disabled; on Front
+ * and in 3D, which edit nothing, every one.
  */
-function toolActions(view, edits, locked, front) {
+function toolActions(view, edits, locked, looks) {
   const tool = (id, allowed) => ({
     id,
     on: view.mode === (TOOLS[id] || id),
     disabled: locked || !allowed,
   });
   return [
-    { ...tool('select', true), disabled: front },
+    { ...tool('select', true), disabled: looks },
     tool('room', edits.canDrawRoom),
     tool('wall', edits.canDrawWall),
     tool('column', edits.canDrawColumn),
@@ -74,13 +74,14 @@ function elementActions(view, { collection, entry }, readOnly) {
 export function planActions(view) {
   const { controller } = view;
   // Not while an edit is being saved: that is over at once, the panel stays as it is.
-  const front = view.frontShown();
-  const locked = front || view.readOnly || !(controller?.canEdit?.() || controller?.isBusy?.());
-  const selected = view.mode === 'select' ? selectedInside(view) : null;
+  const in3d = view.view3dShown();
+  const looks = in3d || view.frontShown();
+  const locked = looks || view.readOnly || !(controller?.canEdit?.() || controller?.isBusy?.());
+  const selected = view.mode === 'select' && !in3d ? selectedInside(view) : null;
   const offered = () =>
     selected
       ? elementActions(view, selected, locked)
-      : toolActions(view, controller?.edits || {}, locked, front);
+      : toolActions(view, controller?.edits || {}, locked, looks);
   const actions = entryElement(view) ? [{ id: 'details' }] : offered();
   return actions.map(({ id, on = false, disabled = false }) => ({
     id,

@@ -51,6 +51,15 @@
  * tools wait. `setFrontLayout({ margin, lengths, heights, map })` keeps it clear of what stands over
  * it.
  *
+ * **3D.** The floor open, or the room, in the plan's place, to turn and look at: `show3d()`, true
+ * where there are rooms, and `showPlan()`. The plan tilts up into it and lies flat again. Its solids
+ * are drawn on a WebGL 2 canvas of the frontend's, as large as this one and right under it, which
+ * then shows only the names: `setScene(planScene(gl, { pixelRatio }))` once that canvas is there,
+ * the plan staying until then, and `setScene(null)` when it is gone; a new context takes a new
+ * scene. The report `view3d` says what there is. One finger turns it, two move and zoom it; `fit()`,
+ * `cover()` and the zoom are as on the plan, the tools wait. `set3dMargin({ top, bottom })` keeps it
+ * clear of what stands over it.
+ *
  * **The selection.** `select({ collection, id })`, `selectRow(path, { look })`, `clearSelection()`;
  * `pickElement(target)`, a click on it in another view (null: on nothing). `setHighlight(target)`
  * marks an element for a moment, `setFocus(target)` is the one the frontend's own form is about,
@@ -118,3 +127,4 @@ export { planText, planTextParts } from './plan-text.js';
 export { DEFAULT_PLAN_LAYERS, planHidesSome, planShowItems } from './plan-show-items.js';
 export { planFindings } from './plan-findings.js';
 export { planIssues } from './plan-issues.js';
+export { planScene } from './view-3d/plan-scene.js';
