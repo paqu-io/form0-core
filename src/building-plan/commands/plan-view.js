@@ -1,8 +1,10 @@
-import { cleanLength as clean, distance, polygonArea, roomBounds } from '../geometry.js';
+import { cleanLength as clean, distance, polygonArea, roomBounds, samePoint } from '../geometry.js';
+import { freeWallBendCorners, freeWallCutPoints } from '../free-wall-lines.js';
 import { buildingPlanFaceSegments } from '../model.js';
 import { offsetSeenFrom } from '../opening-sides.js';
 import { buildingPlanProblems } from '../plan-problems.js';
 import { bandOf } from '../band-rows.js';
+import { ownRows, rowView } from './own-rows.js';
 import { roomPart, sayRoomName } from '../room-names.js';
 import { buildingPlanFloorTitle } from '../row-title.js';
 import { nameOf, spanOf } from '../wall-children.js';
@@ -16,6 +18,8 @@ import { nameOf, spanOf } from '../wall-children.js';
 
 const EPSILON = 1e-6;
 const point = ({ x, y }) => ({ x: clean(x), y: clean(y) });
+/** A free wall is kept by its face, so its middle line is worked out, a billionth of a metre off. */
+const micron = ({ x, y }) => point({ x: Math.round(x * 1e6) / 1e6, y: Math.round(y * 1e6) / 1e6 });
 
 function roomView(floor, room, t) {
   const bounds = roomBounds(room);
@@ -31,24 +35,52 @@ function roomView(floor, room, t) {
   };
 }
 
-/** A wall as `room` sees it, left to right; a free wall by its centreline, as the canvas's. */
-function wallView(floor, room, face) {
-  const wall = floor.walls.find((entry) => entry.id === face.wallId);
-  const parts = face.freePath
-    ? wall.segments
+/** A wall of the room's outline, or one that stands inside the room. */
+export const wallKind = ({ freePath }) => (freePath ? 'free_wall' : 'wall');
+
+/**
+ * Where a free wall is split, by the split's id: where the middle lines of its two parts meet, as
+ * the canvas has it. Bent there, neither part's own line reaches that far.
+ */
+function freeWallCuts(floor, room) {
+  const bends = new Map(freeWallBendCorners(floor, room).map((bend) => [bend.cutId, bend.point]));
+  const onLine = freeWallCutPoints(floor, room);
+  return (place) => bends.get(place.editingCutId) ?? onLine.get(place.id) ?? place;
+}
+
+const wallParts = (floor, room, face) =>
+  face.freePath
+    ? floor.walls.find((entry) => entry.id === face.wallId).segments
     : buildingPlanFaceSegments(floor, room, face).map((part) =>
         part.direction > 0 ? part : { ...part, start: part.end, end: part.start }
       );
+
+/** A wall's ends as `room` sees it, left to right; a free wall's middle line, start to end. */
+export function wallEnds(floor, room, face) {
+  const parts = wallParts(floor, room, face);
   const ends = [parts[0].start, parts.at(-1).end].map(point);
+  if (face.freePath) {
+    const cutAt = freeWallCuts(floor, room);
+    const places = [face.freePath[0], face.freePath.at(-1)];
+    return ends
+      .map((end, index) => (places[index].editingCutId ? cutAt(places[index]) : end))
+      .map(micron);
+  }
   // The outline's way round, turned to left to right for a room given anticlockwise.
-  const [start, end] = face.freePath || polygonArea(room.vertices) > 0 ? ends : ends.reverse();
+  return polygonArea(room.vertices) > 0 ? ends : ends.reverse();
+}
+
+function wallView(floor, room, face) {
+  const wall = floor.walls.find((entry) => entry.id === face.wallId);
+  const parts = wallParts(floor, room, face);
+  const [start, end] = wallEnds(floor, room, face);
   const thickness = wall.properties?.wall_thickness;
   return {
     id: face.id,
     name: wall.values?.wall_label || wall.autoLabel || '',
     room: room.id,
-    start,
-    end,
+    start: micron(start),
+    end: micron(end),
     length: clean(parts.reduce((sum, part) => sum + distance(part.start, part.end), 0)),
     thickness: thickness == null ? null : clean(thickness),
     height: wall.properties?.wall_height ?? null,
@@ -86,6 +118,8 @@ const sidesView = (floor, wall, child) =>
     room: room.id,
     wall: face.id,
     offset: clean(offsetSeenFrom(face, { ...child, width: spanOf(child) }, wall.segments)),
+    // From its start, not from a left end.
+    ...(face.freePath ? { free: true } : {}),
   }));
 
 const openingView = (floor, wall, opening) => ({
@@ -112,12 +146,19 @@ const wallBeamView = (floor, wall, beam) => ({
 /** Where walls were split, by the split's id, once for each room it is seen in. */
 function cutViews(floor) {
   const cuts = new Map();
-  for (const room of floor.rooms)
-    for (const place of [...room.vertices, ...room.faces.flatMap((face) => face.freePath || [])]) {
-      if (!place.editingCutId) continue;
-      const places = cuts.get(place.editingCutId) || [];
-      cuts.set(place.editingCutId, [...places, { room: room.id, ...point(place) }]);
-    }
+  const add = (room, id, place) => {
+    const places = cuts.get(id) || [];
+    // Both parts of a free wall end there.
+    if (places.some((other) => other.room === room.id && samePoint(other, place))) return;
+    cuts.set(id, [...places, { room: room.id, ...place }]);
+  };
+  for (const room of floor.rooms) {
+    for (const place of room.vertices)
+      if (place.editingCutId) add(room, place.editingCutId, point(place));
+    const cutAt = freeWallCuts(floor, room);
+    for (const place of room.faces.flatMap((face) => face.freePath || []))
+      if (place.editingCutId) add(room, place.editingCutId, micron(cutAt(place)));
+  }
   return [...cuts].map(([id, places]) => ({ id, places }));
 }
 
@@ -138,7 +179,7 @@ export function floorSummary(floor, index) {
 }
 
 /**
- * A floor with all its elements.
+ * A floor with all its elements, and the rows of the authors' own lists (`rows`), if it has any.
  * @param {object} floor the plan's floor
  * @param {number} index its place in the plan
  * @param {(text: string) => string} t the plan's language (room names chosen from the list)
@@ -146,6 +187,7 @@ export function floorSummary(floor, index) {
 export function floorView(floor, index, t) {
   const onWalls = (list, view) =>
     floor.walls.flatMap((wall) => (wall[list] || []).map((child) => view(floor, wall, child)));
+  const rows = ownRows(floor).map(rowView);
   return {
     ...floorSummary(floor, index),
     rooms: floor.rooms.map((room) => roomView(floor, room, t)),
@@ -163,10 +205,12 @@ export function floorView(floor, index, t) {
       name: values?.beam_label || '',
       start: start && point(start),
       end: end && point(end),
+      length: start && end ? clean(distance(start, end)) : null,
       width,
       depth: height,
     })),
     cuts: cutViews(floor),
+    ...(rows.length ? { rows } : {}),
   };
 }
 
@@ -199,4 +243,5 @@ export const VIEW_KINDS = Object.freeze({
   columns: 'column',
   beams: 'beam',
   cuts: 'cut',
+  rows: 'row',
 });

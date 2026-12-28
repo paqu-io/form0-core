@@ -1,15 +1,16 @@
 # The plan's commands
 
 Where the commands for a form and its building plan stand, what was decided and what comes next. Kept up to date with
-each unit. Merged into `experiment/building-plan-model` on 2026-12-26, from `feat/building-plan-commands`; code in
-`src/building-plan/commands/`.
+each unit. Work goes on in the worktrees of `feat/building-plan-commands` (form0-core) and `feat/form-fill` (form0-cli), and is
+merged into `experiment/building-plan-model` of each. Code in `src/building-plan/commands/`, `src/form-session/` and
+`src/form-commands/`.
 
 ## Direction
 
 A person in a terminal, an app or an AI fills a form and draws its building plan by short commands, reads each answer, and
 replies to the questions the engine asks. The commands live in form0-core; form0-cli is a thin layer over them (the typed
-line, printing, files). They replace the prototype (`.local-test-harnesses/form0-command-first/`), which stays as the
-reference until form0-cli covers it.
+line, printing, files). They replace the prototype (`.local-test-harnesses/form0-command-first/`), whose walkthroughs are
+now form0-cli's tests.
 
 Order of work:
 
@@ -22,24 +23,75 @@ Order of work:
      (`6ed3356`).
    - e. remove a room or a floor, rooms from corners, `inspect problems`. **Done** (`d93d7a7`).
    - f. lengths with their unit. **Done** (`52bac39`).
-3. form0-cli: `form0 form fill <schema>`, with the form commands. **Next**, see "For form0-cli". Can't ship until
-   form0-core is released.
-4. The prototype retires.
+3. form0-cli: `form0 form fill <schema>`, in five units (see "The form's commands").
+   - a. the form's own fields, questions, `save`, `--open`. **Done** (`47abf41`, on `feat/form-fill`).
+   - b. rows, also nested ones. **Done** (`6ccf5e2`, on `feat/form-fill`).
+   - c. the plan: core's commands, short ids, units. **Done** (`79fb37e`, on `feat/form-fill`), with a small addition in core,
+     `buildingPlanShownUnit` (`fdeeaca`).
+     Then four small changes to how it is typed and read. **Done** (`da9da27`; see "Differences from the prototype").
+   - d. drafts (`save --draft`), and a warning when leaving with unsaved changes. **Done** (`ad50d3c`, on
+     `feat/form-fill`).
+   - e. JSON Lines for scripts (`--jsonl`), and the prototype's walkthroughs as tests. **Done** (`877646e`, `cfe8422`, on
+     `feat/form-fill`).
+4. The prototype retires. **Done** (2026-12-26): its README says so and points to `form fill`; nothing was deleted.
+5. The missing plan commands, in four units (see "Columns, beams, free walls and corners").
+   - a. columns, and one `move` for a room or a column. **Done** (core `c26de56`, form0-cli `b7b7ae4`).
+   - b. beams, in a room and on a wall. **Done** (core `a8f5e5c`, form0-cli `94635cd`).
+   - c. free walls, with the two faults found. **Done** (core `7b77469`, `02c2732`, form0-cli `dc98761`).
+   - d. moving a corner. **Done** (core `e2f220a`, form0-cli `e499145`).
+   - The user's hand test of everything up to here passed on 2026-12-27 (`HAND-TEST-FORM-FILL.md`, all 14 steps).
+6. **The form's session and commands move into form0-core** (agreed 2026-12-27; see "The form's session and commands in core").
+   - a. the session. **Done** (core `5ee746c`, form0-cli `6747470`).
+   - b. the form's commands and their sentences. **Done** (core `e20bc59`, form0-cli `c386aed`).
+   - c. the big file split, with no other change. **Done** (core `4d29368`).
+7. **Three additions** (agreed 2026-12-27):
+   - a. **an author's own lists inside a plan** (a list of defects in a room); see "Rows of an author's own list". **Done** (core
+     `982a31f`, form0-cli `03dccdc`), with the preview's fault.
+   - b. **`draw`**: a floor, a room or a wall's front in characters; see "The plan in characters". **Done** (core `13ca85b`,
+     form0-cli `d640806`).
+   - c. **`Added` in place of `New`** in the terminal's answers: `undo` of a removal said `New` of what came back. **Done**
+     (form0-cli `4d57f97`).
+   - Checked on 2026-12-27: both full suites, and in a browser, a defect added to a room in the preview and still there after the
+     saves. The user's hand test of a and b is to do (`HAND-TEST-FORM-FILL.md`, part 5).
+8. The two branches are merged into `experiment/building-plan-model`, at the user's word (2026-12-27), core first, without waiting
+   for the other chat's work on `derive/`: its uncommitted files stay as they are in the main folder. Only `package.json` was in
+   both, for the list of tests, which now has both sides' (theirs still uncommitted).
+9. **Next, in this order** (2026-12-27):
+   - a. a list on a wall's side stops the form from opening: to fix, agreed (see "Known gaps");
+   - b. `undo` only for what the canvas shows: the user's rule, with two points open (see "Undo");
+   - c. a number field's default of 0: being discussed with the user (see "Known gaps");
+   - d. form0-cli's README and the public documents (form0-docs-zudoku).
+10. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
+   `form fill` before that, since the released 0.11.0 has no plan editor.
 
-Later: columns, beams and free walls (add, move, remove), moving a corner, pins, where a wall can be rejoined, the form's
-session moved to form0-core, an AI mode.
+Later: an AI mode, commands on a form that is open on the screen (see "The form's session and commands in core"), where a wall
+can be rejoined, and what is in "Left out, to pick up later".
+
+## Left out, to pick up later
+
+Agreed with the user on 2026-12-27: none of these is in the coming release, and each can be added without changing the commands
+there are.
+
+- **Room objects**: core itself doesn't support them in full yet, so they wait for that.
+- **Turning a column.**
+- **Resizing a column from a side that stays**: its size, then `move`, does the same.
+- **Snapping**: places are typed exactly.
+- **Pins.**
+- In the form: photos, videos, signatures, form links, rows without an id, sending to a connector, undo for the form's answers.
 
 ## Decided (2026-12-26, with the user)
 
 - **One `set` for every answer** of every element, by the names the form gives its fields, several in one edit; `reset` has
   an answer follow the floor's or the room's again. No command per field.
-- **The canvas's ids.** A wall is a wall as one room sees it. A door or window has an id for each room that sees it
-  (`<wall>:<opening>`) and one of its own, taken where the room makes no difference; where it does, the command refuses
-  and gives the ids.
+- **The canvas's ids.** A wall is a wall as one room sees it. A door or window goes by its own id, which `add_door` and
+  `add_window` answer with; it stays when its wall changes. On a wall two rooms share, what depends on the side it is seen
+  from (its offset, how it opens, `set_distance` from the left or right end) needs the `room`: `set #7 door_offset 0.5 --room #2`.
+  Without it the command is refused and gives the two rooms, rather than guess one. The canvas's id for a door seen from a
+  room, `<wall>:<opening>`, is still taken, but works only until the wall changes (it was the answer's until 2026-12-26).
 - **Offsets, left and right are as seen from the room.** A wall's `start` is its left end.
 - **A shared wall follows the form's setting** when it goes away from its neighbour (`widen` by default: it gets
   thicker), with `shared_wall: move_wall` to move it whole.
-- **The form's session stays in form0-cli** for now.
+- The form's session stayed in form0-cli until the commands were done, and moved to form0-core before the release (2026-12-27).
 - Lengths are metres everywhere, also where the form shows millimetres.
 - **Answers are short by default, and everything stays readable on request** (below).
 
@@ -49,12 +101,16 @@ session moved to form0-core, an AI mode.
 
 - **A number is metres**, in any form, as the plan stores it, and answers give metres. `inspect fields` says `unit: 'm'`,
   and leaves out the unit the form's label shows (mm for a thickness, ft or in when imperial).
+- **Which unit the form shows** is asked apart: `buildingPlanShownUnit(name, { kind, measurementSystem })` gives
+  `{ unit, factor, decimals }` for a field, an argument or a value in an answer, or null for what isn't a measure
+  (`commands/shown-units.js`). A host prints with it, and adds the unit to a bare number.
 - **A text says its own unit**, in any form: `"4.2 m"`, `"420 cm"`, `"300 mm"`, `"12' 6\""`, `"12 ft 6 in"`, `"-30 cm"`. Every
   length a command takes, and every answer that is a measure of the plan (`commands/lengths.js`, on the canvas's parser).
   Rounded to the millimetre, or to the sixteenth of an inch. A text without a unit is refused, since "12" would be metres
   in one form and feet in another. An author's own number field takes numbers only.
 - **Sentences** (refusals, questions, problems) are in the form's units: "2 m" or "6.56 ft".
-- In form0-cli, agreed: what is typed without a unit is in the unit the form shows, and answers are printed in it.
+- In form0-cli what is typed without a unit is in the unit the form shows (`300` for a thickness goes to core as `300 mm`),
+  and answers are printed in it.
 
 **A bare 300 for a thickness is 300 metres**, while the form's own field is in millimetres (inches when imperial). Agreed
 (2026-12-26): form0-cli reads a bare number as the field shows it (mm for a thickness, m for a length). Core sets no limit
@@ -63,7 +119,8 @@ to a thickness: any number would be arbitrary, and the answer shows it ("thickne
 ## What a command answers
 
 One shape for all: `status` (`applied`, `unchanged`, `refused`, `needs_answer`), `id` of what was made, `created`,
-`changed` and `removed` by element, `issues`, one `question` with its choices, and the plan's `revision`. **Only what
+`changed` and `removed` by element, `issues`, the `question` that is open with its choices (in every answer until it is
+replied to, also after a wrong reply), and the plan's `revision`. **Only what
 changed, never the whole plan**, and short however large the plan is (`commands/answer-summary.js`):
 
 - **What changed, before and after**: `what: [{ field: 'thickness', from: 0.2, to: 0.3 }]`. Shapes, places, lists and texts
@@ -98,15 +155,15 @@ On a floor of 30 rooms and 120 walls, in characters of JSON:
 
 `inspect problems` isn't counted: 71 problems are 24,534 characters, those of one room 1,513. The outline says how many.
 
-Still to do, in form0-cli: **short ids** in the terminal and for an AI (`#12` for a uuid; core keeps the real ones), and the
-same rules for the form's commands: the fields that changed, appeared or went; `inspect` by section or row.
+**Short ids** (`#12` for a uuid) are the terminal's, in form0-cli; core keeps the real ones. An AI may use them too, later.
 
 ## Commands so far
 
 `inspect` (`outline`, `plan`, `floors`, `element`, `fields`, `problems`, `last`), `add_floor`, `add_room`, `add_door`,
-`add_window`, `move_room`, `move_wall`, `resize_room`, `set`, `reset`, `set_length`, `set_distance`, `split_wall`,
-`rejoin_wall`, `remove` (a floor, a room, a door, a window, a beam on a wall), `undo`, `redo`, `answer`. Their arguments
-and texts are in `commands/definitions.js`, which a host's help and an AI's tools are made from.
+`add_window`, `add_column`, `add_beam`, `add_wall_beam`, `add_free_wall`, `add_row`, `draw`, `move`, `move_end`, `move_wall`, `move_corner`, `resize_room`, `set`,
+`reset`, `set_length`, `set_distance`, `split_wall`, `rejoin_wall`, `remove` (a floor, a room, a free wall, a door, a window, a
+column, a beam, a row), `undo`, `redo`, `answer`. Their arguments and texts are in `commands/definitions.js` (`add-definitions.js` for
+what adds), which a host's help and an AI's tools are made from.
 
 - `set_length`: a wall's length, corner to corner inside the room. The left end stays, or the right one with `keep`, or when
   the other can't move. A wall that is only a part of its side of the room is refused, with the whole side's length;
@@ -119,40 +176,409 @@ and texts are in `commands/definitions.js`, which a host's help and an AI's tool
   Nothing asks first: the answer lists what went, and `undo` brings it back. What is open in the form (its entry, or one
   inside it) is refused until it is saved or cancelled, since the entry would be left about nothing.
 
+## Rows of an author's own list
+
+Agreed on 2026-12-27. A RepeatableSection in the `extra_elements` of a floor, a room, a wall, a door, a window, a column or a beam
+is a list on that element, and its rows can have lists of their own.
+
+- **`add_row` with the `element`** the list is on, or the row it is in: `add row defects #2 defect_note="Crack"`. The row is there at
+  once, unlike one in a list of the form, which is open until `save row`: it is one of the plan's edits, so `undo` takes it back.
+- The row has an id of its own, for `set`, `clear`, `inspect`, `remove` (and `remove row`). `open row` says that it needs no opening.
+- `inspect` of an element or a row gives its `lists` with their rows, empty ones too; `inspect defects` all the rows of that list, on
+  every floor, each with what it is on (`within`); `inspect plan` has them in `rows`.
+- What a row still needs is in `inspect problems` with the row it is about, and stops the save as a room's own answers do.
+- A row starts with its fields' defaults, and its answers keep the order of the form's fields (`7cd19c0`). An answer taken back
+  stays so (core put the default back at the next edit).
+- Changes, counts and what is removed are told as any element's, `{ kind: 'row', id, list }`.
+- On the screen, a session opens such a row as any other, and the plan takes it with what it is of (`open-plans.js`, `saving.js`,
+  `row-actions.js`); before, the preview refused it. A door's lists are kept on the door, not on its copy in a room's wall.
+
+Code: `commands/own-rows.js`, `row-operation.js`; in the form, `row-commands.js` and `plan-commands.js`.
+
+## Undo
+
+The user's rule (2026-12-27): a field of the form has no undo, and one an author adds to the plan should behave the same. Undo is for
+changes made on the canvas, for the plan's own fields that change its geometry, and for adding and removing the plan's elements. It is
+core's undo, so the canvas's in every host changes too. **Not built yet.**
+
+- **Today** one history has everything (`session.js`, `past`): `set #2 radiators=2` and `undo` takes the 2 back.
+- **An author's field can move walls when its author links it to a measure** (`building_plan: { property: 'wall_thickness',
+  scope: 'physical_wall', inherit_to: 'walls' }`). Tried on 2026-12-27: set on a room, it made the wall it shares thicker and the
+  next room 4.8 m wide instead of 5. Such a field stays in undo, as the plan's own do; it is written by `set_property`,
+  `set_defaults` or `set_provider`, a plain one by `set_values`.
+- **Open: the rows of an author's own list** (`add row room_defects`). They don't show on the canvas, so by the rule they would be out
+  of undo too, as the form's rows are; the user had agreed to have them in it, before the rule. Proposed: out.
+- **Open: the plan's own names and labels** (`room_name`, `door_label`) change no geometry, but the canvas shows them. Proposed: they
+  stay in undo, so that the rule is short: the plan's own fields are in, an author's are out unless linked to a measure.
+- What makes it more than leaving entries out of the history:
+  - Cancel of an open entry gives back what was typed in it, and reads the same history (`cancelScope`): the answers must stay in it,
+    passed over by undo only.
+  - A change is undone only if what it left is still there (`patch` in `history-changes.js`). `add room`, `set #2 room_notes`, `undo` must
+    still remove the room, and `redo` bring it back with its note.
+  - One edit can change both (an event that sets a note and a thickness): undo takes back only the thickness.
+  - An answer shouldn't clear what there is to redo.
+- `session.js` has uncommitted changes of the other chat, in other places of the file.
+
+## The plan in characters
+
+`draw` (2026-12-27): with no element, the floor from above; a room, by itself and larger; a wall, from inside its room, left to
+right, with the whole side it is on. Reading only: it can be used while a question or a row is open, and isn't the `last` command.
+
+    +---------DDDDDDDDDD----#3------------------------+
+    |            #7                                   |
+    |                                                 =
+    |#6                 Kitchen #2                  #8=#4
+    |                                                 =
+    +-----------------------#5------------------------+
+
+- `-`, `|`, `/` walls as their room has them (a shared one twice), `+` corners, `D` doors, `=` windows, `%` free walls, `@` columns,
+  `~` beams. On a front, doors and windows are boxes. `symbols` in the answer has those in the drawing.
+- **As large as fits** in 100 characters, or as many as the host says, and 40 lines: from 0.1 m for a character; a line is twice as
+  high. `scale` says it. Exact measures are `inspect`'s.
+- **Marks**: a script or an AI gets numbers, and `marks` says which element each is; a host with names of its own gives them
+  (`markOf`; the terminal's `#3`). A mark goes on its element or beside it, inside the room; those without room are in `unmarked`.
+- A floor of 32 rooms and 128 walls: 2,199 characters of drawing and 13,758 of marks, where `inspect plan` is 37,370.
+
+Code: `commands/draw-plan.js`, `draw-floor.js`, `draw-front.js`, `drawing-marks.js`, `text-grid.js`.
+
 ## Differences from the prototype, on purpose
 
 - An edit that would cut a door asks, as the canvas does, instead of refusing.
-- Undo takes back the last edit, whichever floor it was on.
+- Undo takes back the last edit, whichever floor it was on: also an answer to a field of the author's own (`room_notes`), as the
+  canvas's Undo does (tried on 2026-12-27). The form's fields outside the plan have none.
 - A door or window with no offset goes in the middle of its wall.
 
 All 55 recorded steps leave the same plans (`tests/building-plan-commands-prototype.test.js`).
 
+What is typed, compared on 2026-12-26 by typing the prototype's lines into `form fill`. The same: `add floor`,
+`add room --rect`, `move room`, `inspect plan`, `inspect floors`, `add/save/cancel row`, `undo`, `redo`, `save --to`, `preview`.
+
+| Prototype | `form fill` | Why |
+|---|---|---|
+| `add door --face <face-id>` | `add door #5` or `--wall #5` | a wall's id is already the wall as one room sees it, the prototype's face |
+| `set wall-thickness --face <id> --to 0.25`, `edit door <id> --width 0.8`, `set lintel 2.1` | `set #5 wall_thickness 250`, `set #7 door_width 0.8`, `set #1 floor_lintel_band=yes …` | one `set`, by the form's field names |
+| `remove door <id>` | `remove #7` | the id says what it is |
+| `select floor <id>` | `--floor #1`, only when there are several | no selected floor to forget about |
+| `set row.finding_title x` | `set finding_title x` | no name is used twice in a form |
+| `answer <request-id> office`, `cancel question <id>` | `answer office`, `answer cancel` | one question is open at a time |
+| `inspect field x`, `inspect room <id>`, `inspect rows findings` | `inspect x`, `inspect #2`, `inspect findings` | the name or id says what it is |
+| `--offset` on the wall's axis, a door 0.5 m from its start | from the left end as the room sees it, in the middle if not given | |
+| metres | the unit the form shows | |
+
+Added after this comparison (agreed 2026-12-26):
+
+- `inspect doors`, `rooms`, `walls`, `windows`: one kind, of every floor, or of the floor, room or wall named. Typed, a list or
+  field of the form with that name comes first (`inspect --what rooms` for the plan's). Columns and beams come with their
+  commands.
+- What an id is of can be typed before it, as the answers show it: `remove door #7`, `inspect room #2`, `open findings #3`. If
+  it is something else, nothing is done.
+- A flag a command doesn't take is refused with those it takes.
+- The form opens in short: a line for each section, list and plan. `inspect` has the fields. `preview` stays apart: how the form
+  is made, not what is answered.
+
+## Columns, beams, free walls and corners (agreed 2026-12-26)
+
+| Typed | What it does |
+|---|---|
+| `add column #2 --at 2 1.5 --width 0.4 --depth 0.3` | by its centre, 0.3 × 0.3 m if no size is given |
+| `add column --wall #4 --offset 1` | flush against a wall, placed as a door |
+| `add beam #2 --start 0 2 --end 5 2` | a beam across a room |
+| `add wall beam #4` | along the whole wall, unless given `--offset` and `--length` |
+| `add free wall #2 --start 3 0 --end 3 2` | a wall inside a room |
+| `move column #9 0.5 0` | a column, a beam, a free wall or a room, along x and y; a column also takes `--to` |
+| `move corner #4 right --by 0 0.5` | a room's corner, or `--to 5 4` |
+| `move end #8 end --by 0.3 0` | one end of a free wall or a beam; at a split, it bends the wall |
+
+- **One `move`** replaces `move_room` (typed the same). `move_wall` stays for a room's own walls.
+- **A corner is named by a wall and its end** (`#4 right`), ids already shown: corners of their own would lengthen every room.
+  Either of the two walls that meet there does. Where a wall is split, the point bends it. Where a neighbour's wall only touches
+  this one there is no corner, and `move_corner` is refused (`no_corner`); the canvas offers none there either.
+- **Free walls and beams have a `start` and an `end`**: left and right depend on the side they are seen from.
+- `set_length` also takes free walls and beams; `set_distance` a column, a beam or a free wall, from a wall; `remove` them all.
+- They go where they are told, with none of the canvas's pulls. Core says whether one fits.
+- `set_distance` of a column works its move out here, straight away from the wall: core's own `set_length` takes only the nearer
+  wall on each axis. A column's `depth` is along y, its `width` along x.
+- **An end that rests on a wall, or on another beam, stays on it** (a beam's, a free wall's). With both ends resting,
+  `set_length` is refused. `set_distance` from a wall alongside moves it whole, its ends sliding on what they rest on; from
+  a wall it runs to, only its nearer end moves when the other rests on something.
+- `set_length` names what it changes `element` (it was `wall`): it takes more than walls now. Typed as before.
+- `inspect beams` lists those on the walls too; a wall lists its own.
+- **A free wall's kind is `free_wall`** in answers, though it is listed with its room's walls (`free`). A door on one is measured
+  from its `start` or `end`, also where the wall is split or bent, which core's own typed lengths don't do.
+- **Bent, its two parts end where their middle lines meet**, as the canvas's handle: that is the point `move_end` was given.
+  Their `length` stays the form's `wall_length`, which stops a few centimetres short of it.
+- What is given to the wrong command is refused with the one that does it (`use`): `move` of a room's wall, `move_wall` of a free
+  one. The terminal reads `move wall #7 0.5 0` as `move` when `#7` is free.
+- In what an edit changed, a difference under a millionth is rounding and isn't told. A room's wall moved at one end says where
+  that end was and is; moved whole, its other changes say enough.
+- Found with them, and fixed for the canvas too: on a slanted free wall just split, the split's handle could be centimetres away
+  (`7b77469`).
+- What was left out is in "Left out, to pick up later".
+
 ## Known gaps
 
+- **A list on a wall's side stops the form from opening** ("BuildingPlan walls has two fields with the key …"): a wall's side has a
+  copy of its fields for the outside, and the copy of a list keeps the keys of the fields in it. That is the default for a list
+  on a wall; one for the whole wall (`building_plan: { scope: 'physical_wall' }`) works. In core's schema
+  (`building-plan-contract.js`, `routeTree`), found on 2026-12-27; not from the commands.
+- **A number field with a default of 0 starts empty**, in any form, not only in plans: the engine takes 0 for no default
+  (`field.default_value || null`, NumericField in `src/schema/field-specs.js`). Any other number works. Tried on 2026-12-27: a new form
+  has it empty, so a condition "equal to 0" isn't met and a required field still asks for an answer. With `??` a new form would start
+  with 0; a record saved with it empty stays empty, and one saved before the field was added gets the 0, as it gets any other default.
+  form0-cli's Form.io import writes such defaults (`formio-schema-converter.js`). Found from the commands, which start a row of the
+  plan with its 0. The user is to decide.
+- An author's field with a default is told as changed from nothing the first time it is set (`none → 2`), though `inspect fields`
+  shows its default (`0`).
+- An author's number out of its range is refused on the plan without saying the range; in the form it is kept, with an issue.
 - A question in a Section its author hides can still be set: the plan's metadata has the fields, not their Sections.
 - Core takes a negative interior wall thickness on a floor that no wall follows.
 - Undo brings a removed room back with every answer, but its rows have new ids and lose what the host kept beside the
   answers (a creation date): core's undo, also on the canvas.
 - Core takes a room 1 mm wide.
-- After a split, a door may be seen on another wall of the room, so its `<wall>:<opening>` id changes; its own id stays.
-- `set_length` and `set_distance` don't take free walls, columns or beams yet; core's `set_length` does.
-- Form commands, for the form0-cli step: photos, videos, signatures, form links and the record's status have no command;
-  dates, times and yes/no are untested; rows without an id can't be reached; an unfinished draft can't be saved and resumed.
+- **A corner's move can crash in core** ("Cannot read properties of undefined (reading 'edges')", `invalid_operation`; the plan
+  stays as it was): rare, where the walls of two rooms meet and are split, on the canvas too. The move drops an edge it had just
+  made, and `anchorNewEdges` (`derive/run-edits.js`) then looks for its line. To fix with the work on corners going on in
+  `derive/`: leave out the additions whose edge is gone, as `settleBareStretches` does. With only that look-up guarded, the one
+  plan that crashed (in some 2,000 random corner moves) came out sound. Four stored results of `tests/geometry` are
+  refused with the same code (`refused.txt`, `pairs/answers-square`), maybe for this, and would change.
+- **A free wall split, with one part removed:** what is left still counts as split, on the canvas too. It moves sideways, but
+  can't be lengthened, turned or given a length. Removing it and drawing it again does. To fix in core
+  (`derive/partition-commands.js`), once the other work on `derive/` is in.
 
 ## For form0-cli
 
 - One list of commands for its help and completion: `BUILDING_PLAN_COMMANDS`, each argument with its type. It turns a typed
   line into `{ command, ...arguments }`, runs it, prints the answer, and does nothing else about the plan.
-- Its own work: **short ids** (`#12` for a uuid), the form's units (above), and the form's commands (`set`, `clear`, rows,
-  `answer`, `save`) over its existing session, `src/server/preview-events/`, with the same shape of answer.
-- The same rules for a form's answers: the fields that changed, appeared or went, with their values; `inspect` by section or
-  row. Not designed yet: to align with the user first.
-- The plan's commands go by the open entry through `scopeId`; undo then stays in it, and what is open can't be removed.
+- Its own work: **short ids** (`#12` for a uuid), the form's units (above), and the form's commands (next section).
+- **One plan editor for the whole plan** (`src/form-session/whole-plan.js`, in core since 2026-12-27). The preview's session makes one per opened
+  floor, and `createBuildingPlanCommands` expects one for all. Its floors are written into the record after each edit, and
+  it is opened again if something else wrote them. Floors are never opened as rows, so `scopeId` isn't needed.
+- **`inspect problems` is about the plan's geometry**, and doesn't list the answers a plan still needs (14 in the try, while
+  it said none). form0-cli joins it with the record's own check.
 - form0-cli has form0-core 0.11.0 installed, without the plan's editor. To run on the local form0-core:
   `NODE_OPTIONS="--import .../form0-building-plan-20261102/s4/local-core.mjs"` (`CORE=` for another folder than the main one).
 - `try-core-commands.mjs` shows one way to do the typed line, the short ids and the printing. A hand test, not a model.
+
+## The form's commands (form0-cli)
+
+Aligned with the user on 2026-12-26. Written in form0-cli, over the preview's session; since 2026-12-27 the commands are in core
+(`src/form-commands/`), and what is the terminal's is in form0-cli (`src/form-fill/`, `src/commands/form-fill.js`).
+
+**Text becomes data first.** `typed-line.js` turns a line into a plain command, `set count 2` into
+`{ command: 'set', values: { count: 2 } }`; everything after that takes and gives plain data. A script, an app or an AI skips
+the line. Nothing in the commands knows about the terminal, so they could move to core with the session.
+
+| | |
+|---|---|
+| `inspect` | the fields visible now, a field, a section, a list, a row, `problems`, or `last` |
+| `set` | one field with the rest of the line as typed, or several: `a=1 b="x y"` |
+| `clear` | a field |
+| `add_row` | to a list (`add row findings finding_count=2`); it opens, and is in the form after `save_row` |
+| `open_row`, `save_row`, `cancel_row` | a row there already, by its id; saving and cancelling are about the innermost open one |
+| `remove_row` | a row with those inside it, unless it is open |
+| `answer` | the open question, with a text when it asks for one, or `cancel` |
+| `save` | to a new file, or the one opened or saved before; with `draft`, unfinished work |
+
+The answer has the plan's shape, with `shown` and `hidden` (fields that appeared or went), `notices` (the form's alerts),
+`row` (the innermost open one) and `problems` (how many things stop that row from being saved, or the form when none is
+open). A row is an element of its own: `{ kind: 'row', id, list, what }`.
+
+- **A field's name says where it is**, since no name is used twice in a form: `set` answers the open row's fields and the
+  form's alike. A row's field without its row open is refused.
+- `inspect` with nothing given reads the open row, or the form; `inspect outline` always the form; a list gives its rows,
+  each by the fields its author titles it by, or else its first three answers.
+- A row inside another needs that one open. `cancel_row` also drops what was done to the rows inside.
+- A removed row is listed with the answers it had, since no command brings it back.
+- **Short ids are the terminal's** (`short-ids.js`): `#3`, numbered as they are first shown. Commands take the real ones. The
+  plan's elements get theirs from the same numbers, so `remove #3` goes by what `#3` is. A door has one number; as a wall
+  sees it, it is `#3:#9`.
+
+Decided:
+
+- **Wrong values.** A wrong type or an unknown choice is refused, and nothing in that command is set. A number out of its
+  range is kept, with an issue, and stops the save.
+- **Rows stay open until `save row`**, also when filled in one line.
+- **`save` never writes over another file.** After `--open`, plain `save` goes back to that file; `save --draft`
+  keeps unfinished work (below).
+- **Undo is for the plan only**, for now, and says what it took back.
+- Several values are set one after the other, as a person would. A question stops there, and what wasn't set is said. With a
+  question open, only `inspect` and `answer` run.
+
+Found on the way:
+
+- The session writes a reopened record as if it were new: its creation date, author, project and version went. form0-cli puts
+  them back (`record-details.js`), also on its rows, and gives the record its form's id.
+- The session has no value for a status nobody chose, but the record is saved with the first one, so that one is shown.
+- A record made before the plan's current format isn't opened: core refuses it ("requires a versioned model identity").
+
+- `preview` (`p`), as in the prototype: the form as its author made it, every field with its type, hidden ones too. The
+  terminal's only, as `help` is.
+- **The words are core's**: required, read-only, hidden, visible (2026-12-26, the user).
+
+Left out for now: photos, videos, signatures, form links, rows without an id, sending to a connector.
+
+### The plan in the form (unit c)
+
+Core's commands run beside the form's own, in the same session, and answer in the same shape. After an edit of the plan,
+what it changed in the form (a calculated field, a section that appeared) follows in the same answer.
+
+- `inspect`, `set` and `clear` are **one command each**, for the form and the plan: `set notes x` is the form's,
+  `set #3 wall_thickness 300` the plan's. `clear` is core's `set` with nothing.
+- **`problems` counts both**: the answers the record still needs, and what core finds wrong in the drawing. `inspect problems
+  #3` gives those of an element with what is in it. The same field left empty on many elements is one line.
+- **`save` is refused while the drawing has problems**, as Save on the web's floor is. The record's own check doesn't look at
+  them.
+- A question from the plan holds the form's commands too, until it is answered.
+- The plan is drawn with a row open too. A plan that is read-only or hidden refuses its edits.
+- `undo` takes back the last edit of the plan, also when something in the form was answered since, and after a save. What was
+  drawn before the record was opened isn't undone.
+- **In the terminal**: `add room --rect 0 0 5 4`, `--corners 0,0 6,0 6,4`, `move wall #4 0.5`, `set length #3 4.2`,
+  `set distance #9 left 0.5 --room #2`. An id exists once it has been shown, so a reopened record starts with `inspect plan`.
+
+Found on the way, fixed in core: a wrong reply said no question was open; an emptied wall label was not told, since the wall
+goes by the same name; a room placed too near another was refused by the name and id it would have had ("would run into Room
+2"), and is now refused about the other room's wall. Rooms are measured inside, so the next one starts a wall's thickness
+further (5.2 after a room of 5 m).
+
+Known gaps:
+
+- Only the form's first plan at its root: not a second one, nor one inside a row.
+- Events an author puts on the plan's own fields (on a floor's change, for example) don't run for edits by commands.
+- Core's descriptions of its commands are in English only, so `help` has them so in every language.
+- What core only names as changed is printed with its inner name: `wall #4 W2: sharedWith`, `door #7 Door 1: sides`, when a room is
+  put beside another.
+- Each plan command checks the whole form again: about 0.02 s on an empty plan, 0.12 s with 8 rooms.
+
+### Drafts and leaving (unit d)
+
+- **`save --draft [file]`**, or `save draft`, saves whatever is left to fix, in the form or in the drawing. The file has the same shape as a
+  finished record's, with `draft: true`, so `--open` takes both. The browser's preview prepares a draft as raw values
+  instead, and still does; `--open` takes those too.
+- A plain `save` later checks the form as always, and makes the draft a finished record: the same file, id and creation
+  date.
+- **A draft never replaces a finished record**: it asks for a file of its own.
+- A row still open is saved or cancelled first, since the session can't keep it. A row in the form was checked by `save row`.
+- The form's events run as for any save, with `isDraft`. If the form's own code fails, the draft isn't saved.
+- **Leaving with unsaved changes** warns once. `exit`, Ctrl+D and Ctrl+C right after it leave; any other command in between, and
+  it warns again. Piped lines just end, with a line saying that the last changes weren't saved.
+- Unsaved is what differs from when the form was opened or last saved: answers, rows (an open one too) and the plan. What was
+  undone or answered back isn't a change.
+
+Agreed (2026-12-26): `save draft` is `save --draft`, since `save row` is typed that way (a file of that name: `save --to draft`);
+and after a draft of a finished record, plain `save` goes to the draft's file, the last one saved to.
+
+### JSON Lines for scripts (unit e)
+
+`form0 form fill <schema> --jsonl [--open <record>]`: a command as JSON on each line, one line back for each, in order. Code in
+`json-lines.js`, over the same commands as the terminal.
+
+```
+→ {"command":"set","values":{"survey_reference":"0012"}}
+← {"command":"set","status":"applied","problems":1,"changed":[{"kind":"form","what":[{"field":"survey_reference","from":null,"to":"0012"}]}]}
+```
+
+- The first line back is the form as it opens. The last one, after `exit` or the end of the input, has `unsavedChanges`.
+- **Empty parts are left out** (agreed), of the lines only: a script takes a missing list as empty. `status` and `problems`
+  are always there, and so is what `inspect` was asked for, empty or not.
+- **Ids are the record's own** (agreed), not `#3`: they are the same after saving and opening again.
+- **Exit code** (agreed): 1 when the form can't open (its only line says why) or when changes are lost, otherwise 0. A
+  refused command doesn't change it.
+- A line that isn't JSON (`not_json`) or has no command (`no_command`) is refused, and the next one is read.
+- `{"command":"help"}` gives the commands with what they take, and how a value of each type is written. The form's commands
+  have their descriptions in their definitions now, in English as core's; the locale files keep how they are typed.
+- Only JSON goes to the standard output; the reason a form can't open also goes to the error output, to read.
+
+The prototype's walkthroughs are tests (`form-fill-walkthroughs.test.js`, `form-fill-walkthroughs-plan.test.js`), on its two forms.
+Each takes every id from an answer, as a script would.
+
+Found by them: `add_door` and `add_window` answered with the id of the wall they were added to, which stopped working when that
+wall changed. **Changed with the user** (core `5d19c96`, form0-cli `9e40a89`): they answer with the door's own id, and `room` says from where it is seen (see
+"Decided"). `set`, `clear`, `set_distance` and `inspect fields` take it. Given where it means nothing, `room` is refused, and so
+is `anchor` for the form's own fields, which was passed over before.
+
+Where it stands (2026-12-26):
+
+- Units a to e, the words above, `preview` and the four changes are committed on `feat/form-fill` (`47abf41`, `6ccf5e2`,
+  `d0c16c4`, `79fb37e`, `da9da27`, `ad50d3c`, `877646e`, `cfe8422`), and the room of a door (`9e40a89`; core `5d19c96`).
+- All of it tried by hand by the user (2026-12-27), with the steps in
+  `.local-test-harnesses/form0-command-first/HAND-TEST-FORM-FILL.md`, beside the repositories.
+- Whole suites, after the move to core (2026-12-27): core 1655 of 1655, and its other files; form0-cli 421 of 423 (its tests of
+  the commands are core's now), the two being the lockfile checks that fail on the worktree's linked `node_modules`. The preview
+  driven in a browser, before and after: the same.
+- `experiment/building-plan-model` (`ae594c1`) is merged into `feat/building-plan-commands` (`9c7f858`). Nothing is pushed or
+  merged back.
+
+## The form's session and commands in core
+
+Agreed and done on 2026-12-27, before the release, so that an app or an AI can fill a form without form0-cli.
+
+| In core | What it is |
+|---|---|
+| `src/form-session/` | A record being edited: its rows and drafts, events and questions, its plan, the checks before a save, the saved record. The preview's server had it before. |
+| `form0-core/session` | That, for a host that shows a form (`createRecordEditor`, `serializeRecord`, `restoreRecord`, `createEventSession` and others). |
+| `createFormSession` | One form being filled in without a screen, over the same. |
+| `src/form-commands/` | The form's commands, with the plan's: `createFormCommands`, `FORM_COMMANDS`, `describeFormCommands`. |
+
+- **Nothing of Node's is in it**, since it is to run in browsers and on phones: no `node:` module, `Buffer` or `process`.
+- **The commands take a session**, `createFormSession`'s or one with the same functions, so an app can later hand them the form it
+  shows.
+- **A host stores the record** (`store`): `write` keeps it, `place` says where it goes and can refuse, `takes` is what `save` takes
+  for that. form0-cli's has the file (`--to`).
+- **An issue is a code and what it is about** until it goes out in an answer, where it gets its sentence in the host's language
+  (`refusals.js`, `issue-texts.js`: English, French, Italian, Spanish). The terminal keeps the sentences about lines and files.
+- **How a command is typed is the terminal's** (`typed-definitions.js`: what can stand in its place, `save draft`), and isn't in
+  the definitions any more.
+- form0-cli keeps the typed line, short ids, printing, Tab, help, files and JSON Lines; its preview server keeps the sessions' ids
+  and order, replays and time limits (`session-manager.js`).
+- Two sentences changed, both only in JSON Lines: `save` says it saves, without "to a file", and an unknown command isn't told to
+  type `help` (the terminal still says so).
+- form0-cli needs a core with `form0-core/session`: the two branches are merged and released together, core first.
+
+**Left for later**, apart from this:
+
+- `record-coordinator.js` and `event-session.js` (`managed-events.js` there) are also in form0-react and form0-react-native, nearly
+  the same: 27 and 91 lines apart for the first. They change to core's when the work going on there is in.
+- **Commands on the form open on the screen** (asked by the user on 2026-12-27). form0-react and form0-react-native keep the answers,
+  the open rows, the questions and the plan in `form-renderer.jsx`. They need a small connection, so that commands read that form,
+  set a field, open and save a row, answer a question and edit the plan, and it shows. Only for commands or an AI inside an
+  app; the release doesn't need it. After the phone work on `feat/building-plan-mobile` is committed, form0-react first.
+- `event-session.js` (572 lines) and `record-coordinator.js` (530) are still long; they stay alike in the three packages until those
+  share them.
+
+## An AI that fills forms (form0-cli, later)
+
+Agreed in the earlier notes (`reform-backend-nestjs/docs/building-plan-command-first-record-editing.md` and its next-chat
+prompt), kept here from 2026-12-26. It comes after unit e, once a script has proved the commands.
+
+Today `form0 ai` only changes **schemas**: it reads the authoring context, proposes a batch of changes, and a person applies
+it (`src/ai/pi-session.js`, tools `form0_authoring_context` and `form0_propose_mutations`). That stays as it is. For records:
+
+- **New tools beside those**, over these commands and the same session, made from their definitions (`FORM_COMMANDS`,
+  `BUILDING_PLAN_COMMANDS`). Reuse the AI's session and providers, not the schema tools.
+- **The AI sends and reads plain data**, never typed lines, terminal text or shell commands. The answers are the same data a
+  script gets; the short lines on the screen are only the terminal's.
+- It waits for each answer. **A question that needs a person goes to the person**, with its choices: the AI doesn't guess.
+- **Saving stays a step of its own**, asked for explicitly.
+- `preview` is for people. An AI reads the fields and their order through `inspect`.
+- A picture of the plan only if reading it as data proves not enough.
+
+To settle before it is switched on: **what of a record may go to a provider** (today a form can refuse the cloud or ask
+first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
+
+What it needs from the commands:
+
+- [x] Commands and answers as plain data, apart from the terminal (units a and b).
+- [x] The plan's commands with the same shape (unit c).
+- [ ] Short ids an AI can use too: they are in the terminal's code (form0-cli, `short-ids.js`).
+- [x] JSON Lines, and the empty parts left out of an answer (unit e): 16% shorter over 13 commands, over 40% for a simple
+      `set`. That is done in the lines (`json-lines.js`); an AI's tools need the same.
+- [ ] Every field of the form as data, hidden ones too, with types and choices: `preview` has them only as lines.
+- [x] The commands' descriptions given with their definitions (unit e; `describeFormCommands`, in core).
 
 ## Trying it by hand
 
 `node .local-test-harnesses/form0-command-first/try-core-commands.mjs` (beside the repositories) types the commands on the
 local form0-core; `help` lists them, `--imperial` makes the form imperial. Nothing is saved.
+
+The form's commands: `bash .local-test-harnesses/form0-command-first/form-fill.sh <schema> [--open <record>]`, which runs the
+`feat/form-fill` worktree on the `feat/building-plan-commands` one.

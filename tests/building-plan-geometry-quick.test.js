@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { changesBetween, describeChanges } from './geometry/changes.js';
 import { differences } from './geometry/differences.js';
 import { dragOnce, dragsOf, tryDrag } from './geometry/drags.js';
@@ -35,6 +36,12 @@ for (const [part, told] of [
     const changes = PARTS[part].compare(readStored(part, names), PARTS[part].run(), { names });
     assert.ok(!changes.length, `${describeChanges(changes)}\n\n${IF_MEANT}`);
   });
+
+test('on GitHub the suite runs every part once', () => {
+  const workflow = new URL('../.github/workflows/geometry.yml', import.meta.url);
+  const [, jobs] = /\n +parts:\n((?: +- .+\n)+)/.exec(readFileSync(workflow, 'utf8'));
+  assert.deepEqual(jobs.match(/\w+/g).sort(), Object.keys(PARTS).sort());
+});
 
 test('dragged back, a step of 2 mm is grabbed, not the slanted wall beside it', () => {
   const { names } = PLANS.two;

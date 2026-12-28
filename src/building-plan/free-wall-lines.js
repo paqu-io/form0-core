@@ -148,12 +148,20 @@ export function freeWallSideLine(wall, points = wall?.points) {
   return offsetLine(points, freeWallSideDistance(wall.points, wall.sidePoints));
 }
 
-/** Where the lines through `a1`–`a2` and `b1`–`b2` cross, or null when they are parallel. */
-function crossingOf([a1, a2], [b1, b2]) {
+/** The turn between two parts (its sine) below which they count as one straight line. */
+const NEARLY_STRAIGHT = 1e-3;
+
+/**
+ * Where the lines `a1`–`a2` and `b1`–`b2`, one going on from the other, meet. Nearly in line, their
+ * rounding alone would decide where they cross, far along them on a slanted wall just split: the
+ * middle between their two ends is that point, to a ten-thousandth of a millimetre.
+ */
+function meetingOf([a1, a2], [b1, b2]) {
   const u = { x: a2.x - a1.x, y: a2.y - a1.y };
   const v = { x: b2.x - b1.x, y: b2.y - b1.y };
   const det = cross(u, v);
-  if (Math.abs(det) <= 1e-12) return null;
+  if (Math.abs(det) <= NEARLY_STRAIGHT * Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y))
+    return { x: (a2.x + b1.x) / 2, y: (a2.y + b1.y) / 2 };
   const t = cross({ x: b1.x - a1.x, y: b1.y - a1.y }, v) / det;
   return { x: a1.x + u.x * t, y: a1.y + u.y * t };
 }
@@ -178,7 +186,7 @@ export function freeWallBendCorners(floor, room) {
     if (!later) continue;
     const [a, b] = [faceCentreline(floor, room, earlier), faceCentreline(floor, room, later)];
     if (a.length < 2 || b.length < 2) continue;
-    const point = crossingOf(a.slice(-2), b.slice(0, 2)) || a.at(-1);
+    const point = meetingOf(a.slice(-2), b.slice(0, 2));
     corners.push({ id: end.id, cutId: end.editingCutId, faceIds: [earlier.id, later.id], point });
   }
   return corners;

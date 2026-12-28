@@ -2,10 +2,16 @@ import { cleanLength as clean, samePoint } from '../geometry.js';
 import { newOpeningHeights } from '../opening-heights.js';
 import { offsetFromOtherEnd, segmentLength } from '../opening-sides.js';
 import { resetOperation, setOperation } from './answer-operations.js';
+import { addBeamOperation, addWallBeamOperation } from './beam-operations.js';
+import { addColumnOperation } from './column-operations.js';
+import { moveCornerOperation } from './corner-operations.js';
 import { checkedAnswers } from './field-answers.js';
-import { findElement, findFloor, outsideWall } from './find-element.js';
+import { findElement, findFloor } from './find-element.js';
 import { setDistanceOperation, setLengthOperation } from './length-operations.js';
+import { moveEndOperation } from './line-operations.js';
+import { moveOperation, moveWallOperation, seated } from './move-operation.js';
 import { removeOperation } from './remove-operation.js';
+import { addRowOperation } from './row-operation.js';
 
 /**
  * Each command that edits, as one of core's operations: the same ones the canvas sends, so a plan
@@ -13,13 +19,8 @@ import { removeOperation } from './remove-operation.js';
  * a command reports.
  */
 
-// As far as the canvas seats a room dropped beside another (`canvas-controller.js`).
-const ATTACH_WITHIN = 0.25;
 const DOOR_WIDTH = 0.9;
 const WINDOW_WIDTH = 1.2;
-
-const seated = (attach) =>
-  attach ? { attach: true, attachmentTolerance: ATTACH_WITHIN } : { attach: false };
 
 /** Corners as core takes them: an outline closed by its first corner again is the same outline. */
 const outline = (corners) =>
@@ -39,7 +40,7 @@ function newAnswers(meta, nodeKey, answers, roles) {
  * the room, whichever way the wall itself runs.
  */
 function createOpening(kind, { wall: id, offset, width, height, sill }, plan) {
-  const { floor, wall, face } = findElement(plan, id, ['wall']);
+  const { floor, wall, face } = findElement(plan, id, ['wall', 'free_wall']);
   const [{ segmentId, side }] = face.bindings;
   const across = width ?? (kind === 'window' ? WINDOW_WIDTH : DOOR_WIDTH);
   const length = segmentLength(wall.segments, segmentId);
@@ -77,27 +78,24 @@ const OPERATIONS = {
   }),
   add_door: (command, { plan }) => createOpening('door', command, plan),
   add_window: (command, { plan }) => createOpening('window', command, plan),
-  move_room: ({ room: id, by, attach }, { plan }) => {
+  add_column: addColumnOperation,
+  add_beam: addBeamOperation,
+  add_wall_beam: addWallBeamOperation,
+  add_free_wall: ({ room: id, start, end }, { plan }) => {
     const { floor, room } = findElement(plan, id, ['room']);
-    return { type: 'move_room', floorId: floor.id, roomId: room.id, delta: by, ...seated(attach) };
+    return { type: 'create_free_wall', floorId: floor.id, roomId: room.id, start, end };
   },
-  move_wall: ({ wall: id, by, shared_wall: sharedWallDrag }, { plan }) => {
-    const { floor, face } = outsideWall(plan, id);
-    return {
-      type: 'resize_face',
-      floorId: floor.id,
-      faceId: face.id,
-      edgeId: face.bindings[0].edgeId,
-      distance: by,
-      ...(sharedWallDrag ? { sharedWallDrag } : {}),
-    };
-  },
+  add_row: addRowOperation,
+  move: moveOperation,
+  move_end: moveEndOperation,
+  move_wall: moveWallOperation,
+  move_corner: moveCornerOperation,
   resize_room: ({ room: id, rectangle }, { plan }) => {
     const { floor, room } = findElement(plan, id, ['room']);
     return { type: 'resize_room', floorId: floor.id, roomId: room.id, rectangle };
   },
   split_wall: ({ wall: id, offset }, { plan }) => {
-    const { floor, face } = findElement(plan, id, ['wall']);
+    const { floor, face } = findElement(plan, id, ['wall', 'free_wall']);
     return { type: 'split_face', floorId: floor.id, faceId: face.id, offset };
   },
   rejoin_wall: ({ cut }, { plan }) => ({

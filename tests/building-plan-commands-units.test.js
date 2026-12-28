@@ -61,10 +61,10 @@ test('every length a command takes can have its unit, in a metric form or an imp
     const made = await done({ command: 'add_door', wall, ...door });
     await done({ command: 'add_window', wall: bottom, ...window });
     await done(set(made, wide));
-    await done({ command: 'set_length', wall, length });
+    await done({ command: 'set_length', element: wall, length });
     await done({ command: 'set_distance', element: made, from: 'left', length: distance });
     await done(set(wall, thickness));
-    await done({ command: 'move_room', room, by });
+    await done({ command: 'move', element: room, by });
     return drawn(plan);
   };
   const metres = [
@@ -106,7 +106,7 @@ test('every length a command takes can have its unit, in a metric form or an imp
 test('feet and inches are taken in a metric form too, and answers are in metres', async () => {
   const { run, wallOfA } = await twoRooms();
   const top = (await run({ command: 'inspect', element: wallOfA })).element;
-  const answer = await run({ command: 'set_length', wall: top.id, length: '9 ft 6 in' });
+  const answer = await run({ command: 'set_length', element: top.id, length: '9 ft 6 in' });
   assert.equal(answer.status, 'applied', JSON.stringify(answer.issues));
   const { what } = answer.changed.find(({ id }) => id === wallOfA);
   assert.deepEqual(
@@ -119,10 +119,10 @@ test('a text without a unit is refused, and so is a length out of its limits', a
   const { run, editor, A, wallOfA } = await twoRooms();
   const before = editor.getSnapshot();
   const refusals = [
-    [{ command: 'set_length', wall: wallOfA, length: '4' }, 'invalid_argument'],
-    [{ command: 'set_length', wall: wallOfA, length: '0 cm' }, 'invalid_argument'],
-    [{ command: 'set_length', wall: wallOfA, length: '-3 m' }, 'invalid_argument'],
-    [{ command: 'move_room', room: A, by: { x: '1', y: 0 } }, 'invalid_argument'],
+    [{ command: 'set_length', element: wallOfA, length: '4' }, 'invalid_argument'],
+    [{ command: 'set_length', element: wallOfA, length: '0 cm' }, 'invalid_argument'],
+    [{ command: 'set_length', element: wallOfA, length: '-3 m' }, 'invalid_argument'],
+    [{ command: 'move', element: A, by: { x: '1', y: 0 } }, 'invalid_argument'],
     [
       { command: 'add_room', rectangle: { x: 20, y: 0, width: '0 m', height: 3 } },
       'invalid_argument',

@@ -58,7 +58,7 @@ test('a change gives its values, before and after; a shape is only named', async
   await run({ command: 'undo' });
   // A door's place is a distance in each room.
   const door = (await run({ command: 'add_door', wall: wallOfA, offset: 0.3, width: 0.8 })).id;
-  const moved = await run(set(door, { door_offset: 0.5 }));
+  const moved = await run(set(`${wallOfA}:${door}`, { door_offset: 0.5 }));
   assert.deepEqual(moved.changed[0].what, [
     { field: 'offset', wall: wallOfA, from: 0.3, to: 0.5 },
     { field: 'offset', wall: wallOfB, from: 1.9, to: 1.7 },
@@ -208,7 +208,7 @@ test('inspect last is the last command’s, whatever was read since', async () =
   await run({ command: 'add_room', rectangle: { x: 0, y: 0, width: 4, height: 3 } });
   const { created } = await last();
   const room = created.find(({ kind }) => kind === 'room').id;
-  await run({ command: 'move_room', room, by: { x: 1, y: 0 } });
+  await run({ command: 'move', element: room, by: { x: 1, y: 0 } });
   const { what } = (await last()).changed.find((entry) => entry.id === room);
   assert.deepEqual(what.find(({ field }) => field === 'corners').to[0], { x: 1, y: 0 });
 });

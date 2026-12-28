@@ -122,6 +122,9 @@ Before opening the pull request:
 
 - **Run the checks.** Each repository documents its own; most have `npm run
 format:check` and a test script. CI runs the same things.
+- **Changing the building plan's geometry?** Run `npm run test:geometry` too. It
+  takes about 35 minutes, compares every drag with stored results, and isn't run
+  on pull requests. `tests/geometry/README.md` says what to do when it fails.
 - **Add a test.** For a bug fix, one that fails without your change. For a
   feature, one that covers the behaviour you are adding.
 - **Keep it focused.** Unrelated cleanups in the same pull request make the

@@ -5,7 +5,7 @@ and the plans saved while the building plan was developed, beside stored results
 change to the building plan's geometry changes anything a person would see.
 
 ```bash
-npm run test:geometry                          # all of it, about 40 minutes, one process
+npm run test:geometry                          # all of it, about 35 minutes, one process
 npm run test:geometry -- --part singles        # one part, or several: singles,long
 npm run test:geometry -- --plan two,own-c0     # some plans, or one slant of a plan
 npm run test:geometry -- --all                 # every change listed, not ten of a kind
@@ -15,6 +15,10 @@ npm run test:geometry -- --part pairs --back   # each second drag dragged back t
 
 The parts are `singles`, `long`, `splits`, `pairs`, `floors` and `recorded`. `npm test` runs some of it,
 under a minute: `tests/building-plan-geometry-quick.test.js`, with all of `floors` and `recorded`.
+
+On GitHub all of it runs after a merge into `main` that touches the plan's code or the suite, and by hand
+(Actions, "Geometry suite", "Run workflow"): `.github/workflows/geometry.yml`, a job for each list of
+parts. It doesn't run on pull requests, so run it here before you open one that changes the geometry.
 
 ## What it tries
 

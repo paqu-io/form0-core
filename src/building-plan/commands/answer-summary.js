@@ -12,6 +12,7 @@ const LISTED = 8;
 const LISTED_ALIKE = 3;
 const LONG_TEXT = 100;
 
+const isPlace = (value) => value != null && [value.x, value.y].every(Number.isFinite);
 const isShort = (value) =>
   value == null ||
   ['number', 'boolean'].includes(typeof value) ||
@@ -29,9 +30,14 @@ function alike(entries, key) {
   return [...groups.values()];
 }
 
+/** Where what stands in a room is. */
+const PLACES = { column: ['position'], beam: ['start', 'end'], free_wall: ['start', 'end'] };
+
 /** What differs, with its values; a shape, a list or a long text is only named. */
-const shortDifference = ({ from, to, ...named }) =>
-  isShort(from) && isShort(to) ? { ...named, from, to } : named;
+const shortDifference = ({ from, to, ...named }, places = []) => {
+  const isTold = places.includes(named.field) ? isPlace : isShort;
+  return isTold(from) && isTold(to) ? { ...named, from, to } : named;
+};
 
 /**
  * What differs in a group: each thing once, with how many it differs in where not in all, and its
@@ -46,7 +52,7 @@ function differencesIn(group) {
     const count = new Set(entries.map(({ id }) => id)).size;
     const same = entries.every((entry) => equalValue([entry.from, entry.to], [from, to]));
     const named = { field, ...(count < group.length ? { count } : {}) };
-    return same ? shortDifference({ ...named, from, to }) : named;
+    return same ? shortDifference({ ...named, from, to }, PLACES[group[0].kind]) : named;
   });
 }
 
@@ -57,8 +63,21 @@ const counted = (group) => ({
   ...(group[0].what ? { what: differencesIn(group) } : {}),
 });
 
-const listed = ({ what, ...entry }) =>
-  what ? { ...entry, what: what.map(shortDifference) } : entry;
+/** A room's wall with one end moved, by a corner or the wall beside it; moved whole, others tell. */
+function movedEnd(what) {
+  const ends = what.map(({ field }) => field).filter((field) => ['start', 'end'].includes(field));
+  return ends.length === 1 ? ends : [];
+}
+
+function listed({ what, answers, ...entry }) {
+  if (answers) {
+    const short = Object.entries(answers).filter(([, value]) => isShort(value));
+    return { ...entry, answers: Object.fromEntries(short.slice(0, LISTED)) };
+  }
+  if (!what) return entry;
+  const places = entry.kind === 'wall' ? movedEnd(what) : PLACES[entry.kind];
+  return { ...entry, what: what.map((one) => shortDifference(one, places)) };
+}
 
 /** A list with the elements of a kind counted past the first few, but for the ones `named`. */
 function shortList(entries, named) {

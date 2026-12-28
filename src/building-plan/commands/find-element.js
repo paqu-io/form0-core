@@ -1,6 +1,7 @@
 import { refusalError, roomPart, openingPart, said, wallPart } from '../refusal-words.js';
 import { wallChildren } from '../wall-children.js';
-import { VIEW_KINDS, openingIdFrom, openingSides } from './plan-view.js';
+import { ownRows } from './own-rows.js';
+import { VIEW_KINDS, openingSides, wallKind } from './plan-view.js';
 
 /**
  * The element an id names, in the plan's own terms. What is on a wall goes by its own id or by the
@@ -31,7 +32,7 @@ function onFloor(floor, id) {
     const face = room.faces.find((entry) => entry.id === id);
     if (face)
       return {
-        kind: 'wall',
+        kind: wallKind(face),
         floor,
         room,
         face,
@@ -48,13 +49,16 @@ function onFloor(floor, id) {
     )
       return { kind: 'cut', floor, room };
   }
-  return onWalls(floor, id);
+  const own = onWalls(floor, id) ? null : ownRows(floor).find(({ row }) => row.id === id);
+  return own ? { kind: 'row', floor, own } : onWalls(floor, id);
 }
 
 /** An element by its name, for a refusal; a floor or a split has none of its own to say. */
-function partOf({ kind, floor, room, wall, opening, item }, id) {
+export function partOf({ kind, floor, room, wall, opening, item, own }, id) {
+  if (own) return `${own.list} ${id}`;
   if (kind === 'room') return roomPart(room, floor.rooms);
-  if (kind === 'wall') return wallPart(wall.values?.wall_label || wall.autoLabel);
+  if (['wall', 'free_wall'].includes(kind))
+    return wallPart(wall.values?.wall_label || wall.autoLabel);
   if (opening) return openingPart(opening);
   return item?.values?.[`${kind}_label`] || id;
 }
@@ -65,6 +69,14 @@ export const refuseElement = (element, id) =>
     'wrong_element',
     said('This command does not work on {element}.', { element: partOf(element, id) }),
     { subject: { type: element.kind, id } }
+  );
+
+/** Another command does this to a room's wall, or to a free one: `use`. */
+export const otherCommand = (found, id, text, use) =>
+  refusalError(
+    found.kind === 'free_wall' ? 'free_wall' : 'room_wall',
+    said(text, { element: partOf(found, id) }),
+    { subject: { type: found.kind, id }, use }
   );
 
 /**
@@ -84,12 +96,26 @@ export function findElement(plan, id, kinds = null) {
   return found;
 }
 
-/** A wall of its room's outline; a free wall inside a room is another command's. */
-export function outsideWall(plan, id) {
-  const found = findElement(plan, id, ['wall']);
-  if (found.face.freePath) throw refuseElement(found, id);
-  return found;
+/** The ends a wall can be measured from: a room's wall as it is seen, a free wall as it was drawn. */
+export const WALL_ENDS = ['left', 'right', 'start', 'end'];
+
+/**
+ * An end a command names, of what has only the other two.
+ * @param {string} argument the command's
+ */
+export function refuseEnd(found, id, argument) {
+  const isSeen = found.kind === 'wall';
+  const text = isSeen
+    ? '{element} has a left and a right end, seen from its room: name one of those.'
+    : '{element} has a start and an end: name one of those.';
+  return refusalError('invalid_argument', said(text, { element: partOf(found, id) }), {
+    argument,
+    choices: isSeen ? ['left', 'right'] : ['start', 'end'],
+  });
 }
+
+/** A wall of its room's outline; a free wall inside a room is another command's. */
+export const outsideWall = (plan, id) => findElement(plan, id, ['wall']);
 
 /**
  * The rooms, with their walls, that what is on a wall is seen from: the one its id names, or each
@@ -101,10 +127,27 @@ export function sidesOf({ floor, room, face, wall, opening }, differs = null) {
   if (differs == null || sides.length < 2) return sides;
   throw refusalError(
     'choose_side',
-    said('{field} depends on the room it is seen from: use the id one of the rooms sees.', {
-      field: differs,
-    }),
-    { ids: sides.map((side) => openingIdFrom(side.face.id, opening.id)) }
+    said('{field} depends on the room it is seen from: say which room.', { field: differs }),
+    { rooms: sides.map((side) => side.room.id) }
+  );
+}
+
+/**
+ * What is on a wall, as the room a command names sees it: the same as by its id from there. Both
+ * ids stay when the wall changes; `<wall>:<opening>` doesn't.
+ * @param {object} found `findElement`'s for `id`
+ * @param {string} [roomId]
+ */
+export function seenFrom(plan, found, id, roomId) {
+  if (roomId == null) return found;
+  const { room } = findElement(plan, roomId, ['room']);
+  const sides = found.opening ? sidesOf(found) : [];
+  const side = sides.find((entry) => entry.room.id === room.id);
+  if (side) return { ...found, ...side };
+  throw refusalError(
+    'wrong_room',
+    said('{element} is not on a wall of this room.', { element: partOf(found, id) }),
+    { subject: { type: found.kind, id }, rooms: sides.map((entry) => entry.room.id) }
   );
 }
 
@@ -112,10 +155,26 @@ export function sidesOf({ floor, room, face, wall, opening }, differs = null) {
  * What an issue is about, by an id a command takes: core names a wall by the one both its rooms
  * share, or by one of its sides, and a command by the wall a room sees.
  */
-export function seenSubject(plan, subject) {
+function seenSubject(plan, subject) {
   const faces = plan.floors.flatMap(({ rooms }) => rooms.flatMap((room) => room.faces));
   const face = faces.find(({ wallId, sideId }) => [wallId, sideId].includes(subject?.id));
-  return face ? { type: 'wall', id: face.id } : subject;
+  return face ? { type: wallKind(face), id: face.id } : subject;
+}
+
+/**
+ * A refusal, about what is in the plan. Core also names the room it was asked to add, which isn't;
+ * when that one is placed too near another, the other's wall is what there is to see.
+ */
+export function seenIssue(plan, issue) {
+  const { subject, ...rest } = issue;
+  if (!subject) return issue;
+  const isThere = ({ id }) => id == null || plan.floors.some((floor) => onFloor(floor, id));
+  const seen = seenSubject(plan, subject);
+  if (isThere(seen)) return { ...issue, subject: seen };
+  const wall = seenSubject(plan, { id: issue.wallId });
+  if (issue.code !== 'wall_clearance_conflict' || !wall.id || !isThere(wall)) return rest;
+  const words = said('This is too close to another room: leave space for the wall between them.');
+  return { ...rest, ...words, subject: wall };
 }
 
 /** The floor a command names, or the plan's only one. */

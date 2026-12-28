@@ -62,9 +62,9 @@ test('ids and places are the canvas’s, and a door’s offset is its row’s in
   }
   assert.deepEqual(ids(shown.doors[0].sides), ids(canvas.doors));
   assert.deepEqual(ids(shown.windows[0].sides), ids(canvas.windows));
-  // The answer's id is the door as the room it was added from sees it.
-  assert.equal(door.id, canvas.doors.find(({ wallId }) => wallId === wallOfA).id);
-  assert.equal(window.id, canvas.windows.find(({ wallId }) => wallId === wallOfB).id);
+  // The answer's id is the door's own, which the canvas has after the wall's.
+  assert.deepEqual([door.id, window.id], [shown.doors[0].id, shown.windows[0].id]);
+  assert.equal(`${wallOfA}:${door.id}`, canvas.doors.find(({ wallId }) => wallId === wallOfA).id);
 
   // The offset is the one the form shows on that room's row; each room counts from its own left.
   const field = meta.repeatablesByNodeKey.face_doors.fieldsByOriginalDataName.door_offset.dataName;
@@ -116,10 +116,11 @@ test('inspect reads the floors, one floor, and one element with what is on it', 
     [wall.kind, wall.room, wall.sharedWith, wall.length, wall.thickness, wall.height],
     ['wall', A, [B], 3, 0.2, 3]
   );
-  assert.equal(wall.doors[0].sides[0].id, door);
-  // By its own id too.
-  const own = door.split(':')[1];
-  assert.equal((await run({ command: 'inspect', element: own })).element.kind, 'door');
+  assert.equal(wall.doors[0].id, door);
+  // By the id a room sees it by too.
+  const [{ id: seen }] = wall.doors[0].sides;
+  for (const element of [door, seen])
+    assert.equal((await run({ command: 'inspect', element })).element.id, door);
 
   await run({ command: 'add_floor', values: { floor_name: { other: 'Cellar' } } });
   const which = await run({ command: 'inspect' });
@@ -159,7 +160,7 @@ test('an edit that would cut a door asks first; until then nothing is done', asy
   const { run, editor, B, wallOfA } = await twoRooms();
   const door = (await run({ command: 'add_door', wall: wallOfA, offset: 0.3, width: 0.8 })).id;
   const before = editor.getSnapshot();
-  const move = { command: 'move_room', room: B, by: { x: 0, y: 1 } };
+  const move = { command: 'move', element: B, by: { x: 0, y: 1 } };
   const asked = await run(move);
   assert.equal(asked.status, 'needs_answer');
   assert.deepEqual(
@@ -189,7 +190,7 @@ test('an edit that would cut a door asks first; until then nothing is done', asy
   const again = (await run(move)).question.id;
   const done = await run({ command: 'answer', question: again, choice: 'remove-openings' });
   assert.equal(done.status, 'applied');
-  assert.deepEqual(done.removed, [{ kind: 'door', id: door.split(':')[1], name: 'Door 1' }]);
+  assert.deepEqual(done.removed, [{ kind: 'door', id: door, name: 'Door 1' }]);
   // One edit, undone as one.
   const undone = await run({ command: 'undo' });
   assert.deepEqual(kinds(undone.created), ['door']);
@@ -198,7 +199,7 @@ test('an edit that would cut a door asks first; until then nothing is done', asy
 
 test('an edit to where things are is unchanged; one the answer can’t itemize is still applied', async () => {
   const { run, editor, floor, A } = await twoRooms();
-  const still = await run({ command: 'move_room', room: A, by: { x: 0, y: 0 } });
+  const still = await run({ command: 'move', element: A, by: { x: 0, y: 0 } });
   assert.deepEqual([still.status, still.changed], ['unchanged', []]);
   // A column turned on the canvas: `inspect` doesn't show which way a column is turned.
   const element = { position: { x: 1, y: 1 }, width: 0.3, height: 0.4, rotation: 0 };
@@ -214,7 +215,7 @@ test('an edit to where things are is unchanged; one the answer can’t itemize i
 test('a question ends when the plan is edited elsewhere', async () => {
   const { run, editor, floor, A, B, wallOfA } = await twoRooms();
   await run({ command: 'add_door', wall: wallOfA, offset: 0.3, width: 0.8 });
-  const { question } = await run({ command: 'move_room', room: B, by: { x: 0, y: 1 } });
+  const { question } = await run({ command: 'move', element: B, by: { x: 0, y: 1 } });
   const values = { room_name: { choice: [], other: [{ label: 'Studio' }] } };
   editor.apply({ type: 'set_values', floorId: floor, nodeKey: 'rooms', elementId: A, values });
   const late = await run({ command: 'answer', question: question.id, choice: 'remove-openings' });
@@ -235,8 +236,8 @@ test('a mistake in a command is refused with every reason, and nothing is done',
     [{ command: 'move_wall', by: '0.3' }, ['invalid_argument', 'missing_argument']],
     [{ command: 'move_wall', wall: 'w1', by: 0.3 }, ['unknown_element']],
     [{ command: 'move_wall', wall: A, by: 0.3 }, ['wrong_element']],
-    [{ command: 'move_room', room: A, by: { x: 1 } }, ['invalid_argument']],
-    [{ command: 'remove', element: wallOfA }, ['wrong_element']],
+    [{ command: 'move', element: A, by: { x: 1 } }, ['invalid_argument']],
+    [{ command: 'remove', element: wallOfA }, ['boundary_row_required']],
     [{ command: 'inspect', what: 'roof' }, ['invalid_argument']],
     [
       { command: 'add_floor', values: { floor_name: 'cellar', nonsense: 1, floor_elevation: '0' } },
@@ -265,7 +266,7 @@ test('undo and redo follow the last edit, whichever floor it was on', async () =
   const { run, plan, floor, A } = await twoRooms();
   const upper = { ...FLOOR_ANSWERS, floor_name: 'upper_floor', floor_upper_number: 1 };
   const second = (await run({ command: 'add_floor', values: upper })).id;
-  await run({ command: 'move_room', room: A, by: { x: -1, y: 0 } });
+  await run({ command: 'move', element: A, by: { x: -1, y: 0 } });
   await run({ command: 'add_room', floor: second, rectangle: box(0, 0, 3, 3) });
   assert.equal((await run({ command: 'undo' })).removed[0].kind, 'room');
   const back = await run({ command: 'undo' });
@@ -331,9 +332,9 @@ test('each definition says enough for a help text or a tool', () => {
     'oneOf',
     'values',
   ];
-  assert.equal(new Set(BUILDING_PLAN_COMMANDS.map(({ name }) => name)).size, 18);
+  assert.equal(new Set(BUILDING_PLAN_COMMANDS.map(({ name }) => name)).size, 26);
   for (const command of BUILDING_PLAN_COMMANDS) {
-    assert.match(command.name, /^[a-z]+(_[a-z]+)?$/);
+    assert.match(command.name, /^[a-z]+(_[a-z]+)*$/);
     assert.ok(command.description.endsWith('.'), command.name);
     for (const argument of command.arguments) {
       assert.ok(types.includes(argument.type), `${command.name} ${argument.name}`);

@@ -38,8 +38,7 @@ test('one set answers a floor, a room, a wall, a door and a window', async () =>
     const line = JSON.stringify(values);
     const answer = await run(set(id, values));
     assert.deepEqual([answer.status, answer.issues], ['applied', []], line);
-    const own = id.split(':').at(-1);
-    assert.ok(what(answer, own).includes(shown), `${line} ${JSON.stringify(answer.changed)}`);
+    assert.ok(what(answer, id).includes(shown), `${line} ${JSON.stringify(answer.changed)}`);
     if (id !== floor) assert.equal((await element(id))[shown], expected, line);
     assert.equal((await run(set(id, values))).status, 'unchanged', line);
   }
@@ -94,30 +93,69 @@ test('a wall’s thickness is set from the side that stays, and reset follows th
 });
 
 test('a door’s offset and swing are those of the room it is named from', async () => {
-  const { run, editor, plan, fields, wallOfA, wallOfB } = await drawn();
-  const { id } = await run({ command: 'add_door', wall: wallOfA, offset: 0.3, width: 0.8 });
-  const own = id.split(':')[1];
-  const fromB = `${wallOfB}:${own}`;
+  const { run, editor, plan, A, B, wallOfA, wallOfB } = await drawn();
+  const { id: door } = await run({ command: 'add_door', wall: wallOfA, offset: 0.3, width: 0.8 });
   const offsets = async () => (await plan()).doors[0].sides.map(({ offset }) => offset);
   assert.deepEqual(await offsets(), [0.3, 1.9]);
-  await run(set(fromB, { door_offset: 0.4 }));
+  await run(set(door, { door_offset: 0.4 }, { room: B }));
   assert.deepEqual(await offsets(), [1.8, 0.4]);
 
   // It opens into A, which is away from B.
-  assert.equal((await fields(id)).door_swing.value, 'inward');
-  assert.equal((await fields(fromB)).door_swing.value, 'outward');
-  await run(set(fromB, { door_swing: 'inward' }));
-  assert.equal((await fields(id)).door_swing.value, 'outward');
+  const swingFrom = async (element, room) => {
+    const read = await run({ command: 'inspect', what: 'fields', element, room });
+    return read.fields.find(({ field }) => field === 'door_swing')?.value;
+  };
+  assert.deepEqual([await swingFrom(door, A), await swingFrom(door, B)], ['inward', 'outward']);
+  await run(set(door, { door_swing: 'inward' }, { room: B }));
+  assert.equal(await swingFrom(door, A), 'outward');
+  // The canvas's id for it says the room too.
+  assert.equal(await swingFrom(`${wallOfB}:${door}`), 'inward');
+  await run(set(`${wallOfB}:${door}`, { door_offset: 0.5 }));
+  assert.deepEqual(await offsets(), [1.7, 0.5]);
 
-  // By its own id, what is the same from both rooms; for the rest, which room has to be said.
-  assert.equal((await run(set(own, { door_width: 0.9 }))).status, 'applied');
+  // Without the room, what is the same from both; for the rest it has to be said.
+  assert.equal((await run(set(door, { door_width: 0.9 }))).status, 'applied');
   const before = editor.getSnapshot();
-  const asked = await run(set(own, { door_offset: 0.5 }));
+  const asked = await run(set(door, { door_offset: 0.5 }));
   assert.deepEqual([asked.status, codes(asked)], ['refused', ['choose_side']]);
-  assert.deepEqual([...asked.issues[0].ids].sort(), [id, fromB].sort());
+  assert.deepEqual(asked.issues[0].rooms.toSorted(), [A, B].toSorted());
   assert.deepEqual(editor.getSnapshot(), before);
-  const names = Object.keys(await fields(own));
-  assert.deepEqual(names, ['door_label', 'door_width', 'door_height']);
+  const { fields } = await run({ command: 'inspect', what: 'fields', element: door });
+  assert.deepEqual(
+    fields.map(({ field }) => field),
+    ['door_label', 'door_width', 'door_height']
+  );
+});
+
+test('the room a door is seen from is one of those on its wall', async () => {
+  const { run, plan, floor, A, B, wallOfA } = await drawn();
+  const { id: door } = await run({ command: 'add_door', wall: wallOfA, offset: 0.3 });
+  const rectangle = { x: 0, y: 6, width: 3, height: 3 };
+  const { id: far } = await run({ command: 'add_room', rectangle });
+  const offset = { door_offset: 0.5 };
+  const refusals = [
+    [set(door, offset, { room: far }), 'wrong_room'],
+    [set(`${wallOfA}:${door}`, offset, { room: B }), 'wrong_room'],
+    [set(A, { room_name: 'kitchen' }, { room: A }), 'wrong_room'],
+    [set(door, offset, { room: floor }), 'wrong_element'],
+    [set(door, offset, { room: 'nothing' }), 'unknown_element'],
+    [{ command: 'inspect', element: door, room: A }, 'unknown_argument'],
+  ];
+  for (const [command, code] of refusals) {
+    const answer = await run(command);
+    assert.deepEqual([answer.status, codes(answer)], ['refused', [code]], JSON.stringify(command));
+  }
+  const [{ rooms }] = (await run(refusals[0][0])).issues;
+  assert.deepEqual(rooms.toSorted(), [A, B].toSorted());
+  assert.equal((await plan()).doors[0].sides[0].offset, 0.3);
+
+  // Its id and the room's stay when the wall between the rooms changes.
+  await run({ command: 'move', element: B, by: { x: 1, y: 0 } });
+  assert.equal((await run(set(door, offset, { room: A }))).status, 'applied');
+  assert.equal((await plan()).doors[0].sides[0].offset, 0.5);
+  // Nothing an offset could follow, from either room.
+  const reset = await run({ command: 'reset', element: door, field: 'door_offset' });
+  assert.deepEqual(codes(reset), ['nothing_to_follow']);
 });
 
 test('inspect fields lists what set takes, with a value that sets the same answer', async () => {
@@ -321,4 +359,19 @@ test('labels of fields and choices are in the plan’s language', async () => {
   const name = fields.find(({ field }) => field === 'floor_name');
   assert.equal(name.label, 'Nombre');
   assert.equal(name.choices.find(({ value }) => value === 'ground_floor').label, 'Planta baja');
+});
+
+test('a label emptied is said, though the wall goes by the same name', async () => {
+  const { run, wallOfA } = await twoRooms();
+  const set = (wall_label) => run({ command: 'set', element: wallOfA, values: { wall_label } });
+  const what = ({ changed }) => changed.find(({ id }) => id === wallOfA).what;
+  // Core's own label, in its row though nobody typed it.
+  assert.deepEqual(what(await set(null)), [{ field: 'wall_label', from: 'W2', to: null }]);
+  const [{ to: label }] = what(await set('Party wall'));
+  assert.equal(label, 'Party wall');
+  assert.deepEqual(
+    what(await set('W2')).map(({ field }) => field),
+    ['name']
+  );
+  assert.deepEqual(what(await set(null)), [{ field: 'wall_label', from: 'W2', to: null }]);
 });

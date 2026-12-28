@@ -4,7 +4,7 @@ import { deriveBuildingPlanPieces } from './pieces.js';
 import { roomLines, signedArea } from './room-lines.js';
 import { editRuns, prepareEnds } from './run-edits.js';
 import { cornerNeighbourRuns } from './corner-neighbours.js';
-import { dropPassedStations, snapStations } from './corner-stations.js';
+import { dropPassedStations, snapStations, stationsBetweenShared } from './corner-stations.js';
 import { bendAfterTurn, dropPassedByBend } from './corner-bends.js';
 import { bendBesideTurned } from './turned-contact-end.js';
 import { nameOf } from '../wall-children.js';
@@ -110,6 +110,7 @@ export function moveCorner(primary, operation, { createId, specifications }) {
   });
 
   const runs = cornerNeighbourRuns(derived, room, sides);
+  const between = stationsBetweenShared(derived, room);
   prepareEnds(derived, runs, primary.subjects);
 
   for (const side of sides) if (side.bend) dropPassedByBend(primary, room, side);
@@ -157,7 +158,7 @@ export function moveCorner(primary, operation, { createId, specifications }) {
     { createId, specifications }
   );
   primary.contactWidths = [];
-  snapStations(primary, room, sides, specifications);
+  snapStations(primary, room, sides, specifications, between);
   const edited = new Set([room.id, ...runs.map((run) => run.roomId)]);
   return { result: {}, preferredRoomIds: all.filter((id) => !edited.has(id)) };
 }

@@ -6,21 +6,17 @@ import { buildingPlanIssueWords, refusalError, said } from '../refusal-words.js'
 import { shortAnswer } from './answer-summary.js';
 import { argumentIssues } from './command-arguments.js';
 import { BUILDING_PLAN_COMMANDS, planCommand } from './definitions.js';
-import { seenSubject } from './find-element.js';
+import { seenIssue } from './find-element.js';
+import { drawPlan } from './draw-plan.js';
 import { inspectPlan } from './inspect.js';
 import { withMetres } from './lengths.js';
 import { operationFor } from './operations.js';
 import { planChanges } from './plan-changes.js';
-import { openingIdFrom } from './plan-view.js';
 
 export { BUILDING_PLAN_COMMANDS };
 
-/** What the edit made; a door or window as the room it was added from sees it. */
-function madeBy(command, { created }) {
-  if (!created) return {};
-  const opening = ['door', 'window'].includes(created.type);
-  return { id: opening ? openingIdFrom(command.wall, created.id) : created.id };
-}
+/** What the edit made, by its own id, which stays whatever changes around it; a free wall's, by the one its room has for it. */
+const madeBy = ({ created, createdFace }) => (created ? { id: (createdFace ?? created).id } : {});
 
 const lastOf = ({ command, status, id, created, changed, removed, issues }) => ({
   command,
@@ -48,8 +44,9 @@ const CUT = 'opening_cut_requires_confirmation';
  *   `inspect last` has them all;
  * - `issues`: `{ code, message, ... }`, in the plan's language and units; one that many elements
  *   share has their `count`;
- * - `question`: `{ id, title, message, choices: [{ id, label }], input }`, or null;
- * - `revision`: the plan's, after the command; and what `inspect` read.
+ * - `question`: the one that is open, `{ id, title, message, choices: [{ id, label }], input }`, or
+ *   null; reading the plan, or an answer it doesn't have, leaves it open;
+ * - `revision`: the plan's, after the command; and what `inspect` read, or `draw` drew (`drawing`).
  *
  * @param {object} options
  * @param {object} options.editor `createBuildingPlanEditor`'s, or a host's session that has its
@@ -82,21 +79,17 @@ export function createBuildingPlanCommands({
     status,
     ...NOTHING,
     issues: [],
-    question: null,
+    question: open?.question ?? null,
     ...more,
     revision: editor.getState().revision,
   });
   const refused = (command, issues) => {
     const plan = editor.getSnapshot();
-    const seen = words
-      .issues(issues || [])
-      .map((issue) =>
-        issue.subject ? { ...issue, subject: seenSubject(plan, issue.subject) } : issue
-      );
-    return answer(command, 'refused', { issues: seen });
+    const seen = (issues || []).map((issue) => seenIssue(plan, issue));
+    return answer(command, 'refused', { issues: words.issues(seen) });
   };
   const asking = (command, issues = []) =>
-    answer(command, 'needs_answer', { issues: words.issues(issues), question: open.question });
+    answer(command, 'needs_answer', { issues: words.issues(issues) });
 
   /** A door or window the edit would cut: core's question, asked as the canvas asks it (G34). */
   async function askCut(command, operation, cut, options) {
@@ -147,9 +140,12 @@ export function createBuildingPlanCommands({
       return refused(command, result.issues);
     // An edit to where things already are: applied, for core, with no changes.
     if (result.changes?.length === 0) return answer(command, 'unchanged');
+    const changes = planChanges(before, editor.getSnapshot(), t);
+    // Core makes no element for a row: it is what is new.
+    const row = command.command === 'add_row' ? changes.created[0] : null;
     return answer(command, 'applied', {
-      ...madeBy(command, result),
-      ...planChanges(before, editor.getSnapshot(), t),
+      ...(row ? { id: row.id } : madeBy(result)),
+      ...changes,
     });
   }
 
@@ -184,7 +180,7 @@ export function createBuildingPlanCommands({
     return entries.length === 0 || entries.includes(owner) ? owner : entries[0];
   }
 
-  async function execute(given) {
+  async function execute(given, host) {
     const definition = planCommand(given?.command);
     if (!definition)
       throw refusalError(
@@ -201,6 +197,8 @@ export function createBuildingPlanCommands({
     const context = { plan: before, meta, record: editor.getRecord(), scopes, last, speech };
     if (command.command === 'inspect')
       return answer(command, 'unchanged', inspectPlan(command, context, t));
+    if (command.command === 'draw')
+      return answer(command, 'unchanged', drawPlan(command, context, t, host));
     // An edit made elsewhere since (on the canvas) ends the question, as it ends the canvas's.
     if (open && !open.isCurrent()) open = null;
     if (command.command === 'answer') {
@@ -225,15 +223,16 @@ export function createBuildingPlanCommands({
     /**
      * Runs a command, after those given before it.
      * @param {{ command: string }} command
+     * @param {{ columns?: number, markOf?: Function }} [host] how it draws (`draw-plan.js`)
      * @returns {Promise<object>} its answer, above; a mistake in the command is an answer too
      */
-    run(command) {
+    run(command, host) {
       const run = running.then(async () => {
-        const full = await execute(command).catch((error) => {
+        const full = await execute(command, host).catch((error) => {
           if (!error.issues) throw error;
           return refused(command, error.issues);
         });
-        if (command?.command !== 'inspect') last = lastOf(full);
+        if (!planCommand(command?.command)?.reads) last = lastOf(full);
         return shortAnswer(full, command);
       });
       running = run.catch(() => {});

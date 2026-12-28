@@ -59,6 +59,18 @@ test('a room by corners sits against its neighbour when asked, as a rectangle do
   assert.ok(room.walls.some(({ sharedWith }) => sharedWith.length === 1));
 });
 
+test('a room too near another is refused about the wall that is there, not the room that is not', async () => {
+  const { run, element } = await onAFloor();
+  const rectangle = { x: 0, y: 0, width: 5, height: 3 };
+  const { id } = await run({ command: 'add_room', rectangle });
+  const near = await run({ command: 'add_room', rectangle: { ...rectangle, x: 5 } });
+  assert.match(near.issues[0].message, /too close to another room/);
+  const wall = (await element(id)).walls.find(({ start, end }) => start.x === 5 && end.x === 5);
+  assert.deepEqual(near.issues[0].subject, { type: 'wall', id: wall.id });
+  await run({ command: 'add_room', rectangle: { ...rectangle, x: 5.2 } });
+  assert.equal((await element(wall.id)).sharedWith.length, 1);
+});
+
 test('corners that make no room are refused, and so are none, or a rectangle too', async () => {
   const { run, editor } = await onAFloor();
   const before = editor.getSnapshot();
@@ -84,9 +96,9 @@ test('corners that make no room are refused, and so are none, or a rectangle too
 
 test('a room goes with its walls; the shared one and its door stay the neighbour’s', async () => {
   const { run, plan, editor, A, B, wallOfA, wallOfB } = await twoRooms();
-  const door = (await run({ command: 'add_door', wall: wallOfA })).id.split(':')[1];
+  const door = (await run({ command: 'add_door', wall: wallOfA })).id;
   const outer = (await plan()).walls.find((wall) => wall.room === A && !wall.sharedWith.length).id;
-  const window = (await run({ command: 'add_window', wall: outer })).id.split(':')[1];
+  const window = (await run({ command: 'add_window', wall: outer })).id;
   const before = [editor.getSnapshot(), answersIn(editor.getRecord())];
 
   const { status, removed, changed } = await run({ command: 'remove', element: A });
@@ -133,7 +145,7 @@ test('what is open in the form is not removed, nor what it is in', async () => {
   // The way to a row, as the form opens it: each step a list, and which of its rows.
   const drawn = await twoRooms({ scopeId: (floorId) => floorId && entry });
   const { run, editor, meta, floor, A, B, wallOfA, wallOfB } = drawn;
-  const door = (await run({ command: 'add_door', wall: wallOfA })).id.split(':')[1];
+  const door = (await run({ command: 'add_door', wall: wallOfA })).id;
   const open = (...steps) => {
     let row = editor.getRecord();
     const path = steps.map(([nodeKey, holds = () => true]) => {
@@ -174,9 +186,9 @@ test('inspect problems lists what to fix before saving: of the plan, a floor or 
   const problems = async (more = {}) =>
     (await run({ command: 'inspect', what: 'problems', ...more })).problems;
   assert.deepEqual(await problems(), []);
-  const door = (await run({ command: 'add_door', wall: wallOfA })).id.split(':')[1];
+  const door = (await run({ command: 'add_door', wall: wallOfA })).id;
   const outer = (await plan()).walls.find((wall) => wall.room === A && !wall.sharedWith.length).id;
-  const window = (await run({ command: 'add_window', wall: outer })).id.split(':')[1];
+  const window = (await run({ command: 'add_window', wall: outer })).id;
   const band = {
     floor_lintel_band: 'yes',
     floor_lintel_band_underside: 1.9,

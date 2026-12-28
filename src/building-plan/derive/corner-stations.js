@@ -78,31 +78,46 @@ export function dropPassedStations(primary, room, side, point) {
   }
 }
 
-/** Shared walls lie on one side only of this place on the room's line. */
-function endsContact(derived, line, station) {
-  const beside = [1, -1].map((side) =>
+/** Whether a shared wall ends at this place on the room's line, and whether one starts there. */
+const sharedBeside = (derived, line, station) =>
+  ['to', 'from'].map((end) =>
     derived.pieces.some(
       ({ partition, lines }) =>
         !partition &&
         lines.length > 1 &&
         lines.some(
-          ({ roomId, index, from, to }) =>
-            roomId === line.roomId &&
-            index === line.index &&
-            Math.abs((side > 0 ? from : to) - station) <= SAME
+          (entry) =>
+            entry.roomId === line.roomId &&
+            entry.index === line.index &&
+            Math.abs(entry[end] - station) <= SAME
         )
     )
   );
-  return beside[0] !== beside[1];
+
+/** The room's automatic stations where one shared wall follows another (their answers differ). */
+export function stationsBetweenShared(derived, room) {
+  const lines = derived.lines.filter(({ roomId }) => roomId === room.id);
+  const isBetween = (vertex) =>
+    lines.some(
+      (line) =>
+        Math.abs(offset(line.frame, vertex)) <= SAME &&
+        sharedBeside(derived, line, along(line.frame, vertex)).every(Boolean)
+    );
+  return new Set(
+    room.vertices
+      .filter((vertex) => vertex.physicalBoundaryId && !vertex.editingCutId && isBetween(vertex))
+      .map(({ id }) => id)
+  );
 }
 
 /**
  * Shared extents transform together: an automatic station of the corner's runs that bounded a
  * shared wall moves along its line to where that wall now ends (the neighbour's corner seen from
  * this room), and the rows on either side follow it. A station that lands on the vertex beside it
- * merges into it.
+ * merges into it. `between`: the stations where two shared walls met before the edit
+ * (`stationsBetweenShared`); while they still do, that is no shared wall's end, and it stays.
  */
-export function snapStations(primary, room, sides, specifications) {
+export function snapStations(primary, room, sides, specifications, between = new Set()) {
   const inner = new Set(sides.flatMap((side) => side.ids.slice(1, -1)));
   const stations = room.vertices.filter(
     (v) => inner.has(v.id) && v.physicalBoundaryId && !v.editingCutId
@@ -120,7 +135,8 @@ export function snapStations(primary, room, sides, specifications) {
     if (!line) continue;
     const here = along(line.frame, vertex);
     // Where a shared wall ends already, it stays: two can end a wall's width apart (a corridor).
-    if (endsContact(derived, line, here)) continue;
+    const [ends, starts] = sharedBeside(derived, line, here);
+    if (ends !== starts || (ends && between.has(vertex.id))) continue;
     let best = null;
     for (const piece of derived.pieces) {
       if (piece.lines.length < 2) continue;

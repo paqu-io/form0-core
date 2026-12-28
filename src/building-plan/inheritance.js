@@ -3,6 +3,7 @@ import { normalizeFieldValue } from '../utilities/field-value-normalization.js';
 import { isFieldValueEmpty } from '../utilities/field-value-empty.js';
 import { copyEventData as copy } from '../utilities/event-data.js';
 import { areJsonValuesEqual } from '../utilities/value-equality.js';
+import { WALL_CHILDREN } from './wall-children.js';
 
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value || {}, key);
 const equal = areJsonValuesEqual;
@@ -190,9 +191,10 @@ export function nodeSubjects(floor, nodeKey) {
   if (nodeKey === 'rooms') return floor.rooms.map((room) => ({ subject: room, room }));
   if (['columns', 'beams', 'objects'].includes(nodeKey))
     return floor.rooms.flatMap((room) => room[nodeKey].map((subject) => ({ subject, room })));
-  if (['doors', 'windows'].includes(nodeKey))
+  const child = WALL_CHILDREN.find(({ source }) => source === nodeKey);
+  if (child)
     return floor.walls.flatMap((wall) =>
-      wall[nodeKey].map((subject) => ({ subject, wall, room: null }))
+      (wall[child.list] || []).map((subject) => ({ subject, wall, room: null }))
     );
   return [];
 }

@@ -249,6 +249,8 @@ export function buildingPlanOperationsForRow({
         values,
       });
   }
+  // A door's lists are kept on the door, not on its copy in a room's wall row.
+  const sourceKey = node.sourceNode || node.nodeKey;
   for (const field of node.fields.filter((entry) => entry.type === 'RepeatableSection')) {
     const before = changed.repeatable?.[field.preferredKey] || [],
       after = editedRow.repeatable?.[field.preferredKey] || [];
@@ -282,12 +284,11 @@ export function buildingPlanOperationsForRow({
           : wallSide(floor, findFace(floor, model.id).face, binding?.outside)
         : node.nodeKey === 'physical_walls'
           ? wall
-          : nodeSubjects(floor, node.nodeKey).find((entry) => entry.subject.id === model.id)
-              ?.subject;
+          : nodeSubjects(floor, sourceKey).find((entry) => entry.subject.id === model.id)?.subject;
     commands.push({
       type: 'set_custom_rows',
       floorId,
-      nodeKey: node.nodeKey,
+      nodeKey: sourceKey,
       elementId: model.id,
       roomId,
       wallId,

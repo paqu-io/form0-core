@@ -22,10 +22,13 @@ function elements(plan, t) {
       shown: { name, elevation, clearHeight },
       answers: floor.values,
     });
+    const { rows = [], ...drawn } = lists;
+    for (const { id: rowId, list, answers } of rows)
+      found.set(rowId, { kind: 'row', list, shown: {}, answers });
     for (const [list, kind] of Object.entries(VIEW_KINDS))
-      for (const { id: elementId, ...shown } of lists[list])
+      for (const { id: elementId, ...shown } of drawn[list] ?? [])
         found.set(elementId, {
-          kind,
+          kind: shown.free ? 'free_wall' : kind,
           name: shown.name,
           room: shown.room,
           shown,
@@ -48,7 +51,14 @@ function answersOf(floor, kind, id) {
       `${name}_outside`,
       value,
     ]);
-    return { ...answers(wall), ...answers(side), ...Object.fromEntries(outsideAnswers) };
+    // One nobody labelled has core's own label in its row, until that is emptied.
+    const { wall_label: label = wall.autoLabel, ...own } = answers(wall);
+    return {
+      wall_label: label,
+      ...own,
+      ...answers(side),
+      ...Object.fromEntries(outsideAnswers),
+    };
   }
   return answers(
     floor.walls
@@ -82,11 +92,24 @@ const SHOWN_ANSWERS = new Set([
 
 const plain = (value) => (typeof value === 'number' ? clean(value) : plainAnswer(value));
 
+/** Less than a millionth apart is rounding: a wall turned at one end has the other where it was. */
+const NEAR = 1e-6;
+
+function isSame(a, b) {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < NEAR;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return equalValue(a, b);
+  const names = Object.keys(a);
+  return (
+    names.length === Object.keys(b).length &&
+    names.every((name) => Object.hasOwn(b, name) && isSame(a[name], b[name]))
+  );
+}
+
 /** What is not the same in `a` and `b`, by name, before and after. */
 const differ = (a = {}, b = {}) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .map((field) => ({ field, from: plain(a[field]), to: plain(b[field]) }))
-    .filter(({ from, to }) => !equalValue(from, to));
+    .filter(({ from, to }) => !isSame(from, to));
 
 /** Seen from the same rooms as before: how far from the left end of its wall, in each. */
 function sideDifferences({ from, to }) {
@@ -99,27 +122,31 @@ function sideDifferences({ from, to }) {
       from: from[index].offset,
       to: offset,
     }))
-    .filter((side) => side.from !== side.to);
+    .filter((side) => !isSame(side.from, side.to));
 }
 
 function differences(before, after) {
   // A wall that gains or loses a neighbour has no outside any more, or a new one: `sharedWith`.
   const compared = (name) =>
     !name.endsWith('_outside') || (name in before.answers && name in after.answers);
+  const shown = differ(before.shown, after.shown);
+  // A label emptied, or typed as the one the wall already goes by, leaves its name as it was.
+  const isTold = (field) =>
+    SHOWN_ANSWERS.has(field) &&
+    (!field.endsWith('_label') || shown.some((entry) => entry.field === 'name'));
   return [
-    ...differ(before.shown, after.shown).flatMap((entry) =>
-      entry.field === 'sides' ? sideDifferences(entry) : [entry]
-    ),
+    ...shown.flatMap((entry) => (entry.field === 'sides' ? sideDifferences(entry) : [entry])),
     ...differ(before.answers, after.answers).filter(
-      ({ field }) => !SHOWN_ANSWERS.has(field) && compared(field)
+      ({ field }) => !isTold(field) && compared(field)
     ),
   ];
 }
 
-const entry = (id, { kind, name, room }) => ({
+const entry = (id, { kind, name, list, room }) => ({
   kind,
   id,
   ...(name ? { name } : {}),
+  ...(list ? { list } : {}),
   ...(room ? { room } : {}),
 });
 
@@ -129,7 +156,8 @@ const entry = (id, { kind, name, room }) => ({
  * @param {(text: string) => string} t the plan's language
  * @returns {{ created: object[], changed: object[], removed: object[] }} `changed`'s `what`: each
  *   thing that differs, named as `inspect` shows it or by its field's name, before and after
- *   (`{ field, from, to }`; an offset with the `wall` it is along)
+ *   (`{ field, from, to }`; an offset with the `wall` it is along). An author's own row has its
+ *   `list`, and one that is removed the `answers` it had
  */
 export function planChanges(before, after, t) {
   const old = elements(before, t);
@@ -142,6 +170,11 @@ export function planChanges(before, after, t) {
   return {
     created: [...now].filter(([id]) => !old.has(id)).map(([id, element]) => entry(id, element)),
     changed,
-    removed: [...old].filter(([id]) => !now.has(id)).map(([id, element]) => entry(id, element)),
+    removed: [...old]
+      .filter(([id]) => !now.has(id))
+      .map(([id, element]) => ({
+        ...entry(id, element),
+        ...(element.kind === 'row' ? { answers: element.answers } : {}),
+      })),
   };
 }

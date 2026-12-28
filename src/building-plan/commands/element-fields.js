@@ -29,11 +29,14 @@ export const takesAnswers = ({ type, field, binding }) =>
 
 function fieldIndex(meta) {
   const index = {};
-  for (const node of meta.repeatables)
-    for (const entry of node.fields) {
+  const add = (fields) => {
+    for (const entry of fields) {
       index[entry.field.key] = entry;
       index[entry.dataName] = entry;
+      add(entry.children || []);
     }
+  };
+  for (const node of meta.repeatables) add(node.fields);
   return index;
 }
 
@@ -111,6 +114,8 @@ export function plainAnswer(value) {
  * that follows none, which is all but a few (a floor's defaults, on its rooms and walls).
  */
 export function followsAnother(entry, path, { meta, record, plan }) {
+  // An author's own row.
+  if (!path) return null;
   const state = getBuildingPlanFieldState(meta, record, plan, path, entry.dataName);
   return state?.inheritable ? state.source?.mode !== 'override' : null;
 }

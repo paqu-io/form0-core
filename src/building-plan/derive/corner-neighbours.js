@@ -39,7 +39,11 @@ function sideLine(derived, room, side) {
   );
 }
 
-/** Each neighbour stretch facing a side's run, paired with the corner room's own stretch. */
+/**
+ * Each neighbour stretch facing a side's run, paired with the corner room's own stretch. Walls shared
+ * one after another on the same two lines (their answers differ) are one stretch: turned one by one,
+ * a step came and went where they meet.
+ */
 function facingRuns(derived, room, side) {
   const line = sideLine(derived, room, side);
   if (!line) return [];
@@ -51,12 +55,16 @@ function facingRuns(derived, room, side) {
       )
     )
     .sort((a, b) => a - b);
+  const facing = derived.pieces
+    .filter((piece) => !piece.partition && piece.lines.length > 1)
+    .map((piece) => {
+      const own = piece.lines.find((e) => e.roomId === room.id && e.index === line.index);
+      return { piece, own, other: piece.lines.find((e) => e !== own) };
+    })
+    .filter(({ own, other }) => own && other)
+    .sort((a, b) => a.own.from - b.own.from);
   const runs = [];
-  for (const piece of derived.pieces) {
-    if (piece.partition || piece.lines.length < 2) continue;
-    const own = piece.lines.find((e) => e.roomId === room.id && e.index === line.index);
-    const other = piece.lines.find((e) => e !== own);
-    if (!own || !other) continue;
+  for (const { piece, own, other } of facing) {
     const from = Math.max(own.from, span[0]);
     const to = Math.min(own.to, span.at(-1));
     if (to - from <= SAME) continue;
@@ -64,6 +72,13 @@ function facingRuns(derived, room, side) {
     const [a, b] = [from, to]
       .map((s) => along(theirs.frame, pointAt(line.frame, s)))
       .sort((x, y) => x - y);
+    const [lastOwn, last] = runs.slice(-2);
+    // The two rooms' lines run opposite ways.
+    if (last?.line === theirs && from - lastOwn.to <= SAME && last.from - b <= SAME) {
+      lastOwn.to = to;
+      last.from = a;
+      continue;
+    }
     const anchorRun = { roomId: room.id, line, from, to, width: piece.width, stationary: true };
     const run = {
       roomId: theirs.roomId,

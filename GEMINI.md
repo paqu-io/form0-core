@@ -102,6 +102,8 @@ This project, `form0-core`, is the foundational JavaScript library that powers t
 - Naming: prefer `*.test.js` next to other test files in `tests/`.
 - Scope: add focused tests for schema validation, operators, and engine behaviors. Keep tests deterministic (no network, no timers where possible).
 - Manual: security HTML can be opened in a browser to verify CSP-related behavior.
+- Building plan geometry: after a change in `src/building-plan/` that can move a wall, a corner or an opening, run `npm run test:geometry` (about 35 minutes; `--part` and `--plan` run some of it). It compares every drag with stored results and fails on any difference. If the difference is meant, store it with `--update` and commit the files with the change; a new line in `refused.txt` needs a reason in the commit. `npm test` runs a quick part. See `tests/geometry/README.md`.
+- The building plan's test files run one at a time locally and several at once on CI (`scripts/test-building-plan.mjs`), so a test must not depend on another file's or on how long it takes.
 
 ## Commit & Pull Request Guidelines
 

@@ -106,8 +106,8 @@ function commandFor([verb, target, ...words], { idOf, names, floor, question }) 
       };
     case 'move room':
       return {
-        command: 'move_room',
-        room: idOf(words[0]),
+        command: 'move',
+        element: idOf(words[0]),
         by: { x: Number(words[2]), y: Number(words[3]) },
       };
     case 'move wall':
@@ -206,7 +206,7 @@ for (const [title, steps] of Object.entries(plans))
         line
       );
       if (words[1] === 'floor' && words[0] === 'add') floor = answer.id;
-      if (as) names.set(as, answer.id?.split(':').at(-1));
+      if (as) names.set(as, answer.id);
       assert.deepEqual(shape(editor, floor, names), recorded, line);
       compared++;
     }
