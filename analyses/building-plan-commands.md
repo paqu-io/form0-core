@@ -366,6 +366,8 @@ What changes for forms that exist, besides what is new:
   field empty stays empty; one saved before the field was in the form gets the 0, as it gets any other default. To have it start
   empty, set `default_value` to `null`. form0-cli's Form.io import writes such defaults. It goes in the public upgrade notes too
   (`form0-docs-zudoku/pages/getting-started/upgrade-notes.mdx`), with the release's number and date.
+- **`getFormAICloudPolicy` sees every field of a form** (form0-core): `allowCloud: false` and `requiresConsent` on a question added inside a
+  plan, on the status field or on a title field were passed over, so `form0 ai` could send such a form to a cloud provider.
 - **A list on a wall, one for each side, no longer stops the form from opening** (form0-core).
 - **A Section inside a plan can be shown by an answer in the plan** (form0-core). Such a form didn't open.
 - **The plan's Undo passes over the answers to an author's own questions** (form0-core, so on the canvas in every host): it takes back
@@ -640,20 +642,24 @@ first, `ai.allowCloud` and `requiresConsent`, but that is about its schema).
   only for a schema.
 - **The cloud policy sees a plan's own fields**, fixed in core first.
 - **`ai-manager.js` is split.**
-
-**Waiting for the user** (proposed on 2026-12-27):
-
 - **`/undo` is the plan's undo, as in typed `fill` and on the canvas.** After a request, one `/undo` takes back all that the request drew, and
   `/redo` draws it again; its answers stay, and are listed with what they were before. Tried (`checks-2026-12-27/request-drawing-undone.mjs`):
   the plan's own undo, once for each command that drew, gives the same drawing, with the form's answer and the author's question kept. It
-  works with a row open and runs none of the form's events. Core has to say which commands made an undo step. No copy of the record is needed.
+  works with a row open (`undo-row-open.mjs`), and no load or save event runs. No copy of the record is needed.
 - **A row the AI wants to remove from a list of the form, or of an author's in the plan, is confirmed by the person**, since nothing brings it
-  back.
+  back. It is no rule for the AI alone: form0-react and form0-react-native ask a person the same ("Remove this entry?", "This cannot be
+  undone."). Core removes without asking, so asking is the host's. The browser's preview and the typed `remove` don't ask.
 - **`save`, `answer`, `undo` and `redo` aren't open to the AI**: the program refuses them, not only the instructions. Saving is the person's,
   a question goes to the person, and undo could take back what the person drew; the AI corrects itself with `move`, `set` or `remove`.
 - **`/fill` opens the form as last applied**, not with a proposal still pending.
 
-Units, to confirm with those. Core: (1) the cloud policy; (2) which commands made an undo step. form0-cli, the first three with no change in
+**The rule behind these** (the user, 2026-12-27): the AI is aligned to what core allows, not the other way around, unless there is a fault to
+fix, something to improve (consistency, the approach) or a new feature that is needed. So it starts from what a person can do with the same
+commands.
+
+Units. Core: (1) the cloud policy, **done** (`e9efda1`): a plan's own fields, and the status and title fields, which were passed over too;
+(2) how many edits `undo` can take back (`undoSteps`, on `createFormCommands`), so that a host can take back all that a request drew: **done**,
+both full suites checked. form0-cli, the first three with no change in
 behaviour: (3) providers, model, sign-in and consent out of `pi-session.js`; (4) `ai-manager.js` split; (5) filling a record out of
 `form-fill.js`, for its three hosts; then (6) the prompts, `fill` in the shell, and `ai` from both typed modes; (7) the tool and its
 instructions, tried with a scripted model; (8) `/fill`, `/schema`, consent, questions, `/cancel`; (9) `/undo`, `/redo` for a request;
