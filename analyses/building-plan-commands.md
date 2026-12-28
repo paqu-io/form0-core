@@ -666,7 +666,7 @@ commands.
 - (8) `/fill`, `/schema`, consent, questions, `/cancel`: **done** (`79dbe53`).
 - (9) `/undo` and `/redo` for a request: **done** (`6443de6`).
 - (10) The record goes on after `/apply`: **done** (`5701ef0`), with three additions in core (`4ab2de0`, `f89b7c0`, `9671b25`).
-- (11) The user's trial with a real model, on the hand test's journeys: **left**.
+- (11) The user's trial with a real model: **left**, `HAND-TEST-AI.md` beside the other hand test, started by `ai-shell.sh`.
 
 **How the record goes on after `/apply`** (unit 10):
 
@@ -724,6 +724,35 @@ core's operations, made for the schema AI, are from 2026-09-15 (`src/authoring/f
     more than that before it saves (`schema-workspace.js`), and what it tells the AI doesn't name `extra_elements`;
   - taking an attribute out of a field: `updateField` only sets. In the typed editor one deletes the line.
 - **What would change for a person**: the typed editor saves a form with errors, with a warning; core refuses it. To decide with the user.
+
+**Tried again on 2026-12-27** (`checks-2026-12-27/schema-operations.mjs`), more faults in core's operations, all about a plan:
+
+- `moveField` into the plan is accepted too, and the form no longer opens.
+- **Renaming a field leaves a calculation inside the plan reading the old name**, and removing it is accepted while that calculation reads it.
+  Conditions there are changed.
+- A broken calculation inside a plan is called valid; the same one in the form is refused.
+
+And in the typed editor: it renames `source_field_id` of a form link's defaults, which names a field of the *other* form. Core leaves it alone.
+A form it saved with errors isn't loaded the next time (`schema-manager.js` validates it).
+
+**The shape proposed (2026-12-27, not agreed yet).** Core, for the typed editor and the AI alike:
+
+1. **Faults first**: a draft is valid only if its plan can be expanded; `addField` and `moveField` into the plan without a node are refused, saying
+   what to give; renaming, removing and checking calculations reach the questions inside a plan.
+2. **`planNode: { planKey, node }`**, optional on `addField`, `updateField`, `moveField`, `removeField` and `setCalculation`: `fieldKey` and
+   `parentKey` are then looked up among that element's questions (`rooms`, `walls`, …). It has to be said, since a floor and a room can each
+   have a `note`, and a form can have two plans. A move stays in its element: elsewhere the answers would not follow.
+3. **`updatePlanNode { planKey, node, changes }`** for `canvas`, `system_bindings` and `property_overrides`: one entry at a time, null takes it out.
+4. **`remove: ['max', …]`** on `updateField`: attributes to take out.
+
+form0-cli, after those:
+
+5. Tests of `schema edit` as it is now (it has none), then each typed command becomes one operation of core's: `add`, `edit` (what was changed
+   and what was deleted in the editor), `move`, `remove`. The ids and the external editor stay, and it still writes at once, without `/apply`.
+   `schema-editor.js` is split on the way.
+6. The AI's instructions name the plan's operations.
+
+To decide: whether a form with errors is still saved, and whether removing a field that something reads is refused, as for the AI.
 
 ## Trying it by hand
 
