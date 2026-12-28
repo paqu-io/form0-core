@@ -9,6 +9,7 @@ import {
   planNodeConfig,
   planNodesWith,
   tidyPlanNode,
+  updatePlanNode,
 } from './plan-questions.js';
 import { FIELD_SPECS } from '../schema/field-specs.js';
 import { getValidOperators } from '../schema/operators.js';
@@ -94,6 +95,22 @@ const MUTATION_OPERATION_CATALOG = Object.freeze([
     description: 'Remove an existing field by key only if it is unreferenced.',
     required: ['fieldKey'],
     parameters: { fieldKey: FIELD_KEY_PARAMETER, ...PLAN_NODE_PARAMETERS },
+  },
+  {
+    op: 'updatePlanNode',
+    description:
+      "Set how one element of a BuildingPlanSection works, besides its questions: canvas; system_bindings, by system field, to give its value to the elements inside; property_overrides, by property, for how a question from above is shown. Each entry is set whole; null takes it out; what isn't named stays.",
+    required: ['planKey', 'node', 'changes'],
+    parameters: {
+      ...PLAN_NODE_PARAMETERS.planNode.properties,
+      changes: CHANGES_PARAMETER,
+    },
+    example: {
+      op: 'updatePlanNode',
+      planKey: 'building-plan-key',
+      node: 'rooms',
+      changes: { property_overrides: { finish: { label: 'Finish of this room' } } },
+    },
   },
   {
     op: 'setTitleField',
@@ -455,6 +472,8 @@ function applyMutation(root, operation) {
       if (plan) tidyPlanNode(plan, planNode.node);
       return `Removed field '${target.field.data_name}'`;
     }
+    case 'updatePlanNode':
+      return updatePlanNode(form, operation);
     case 'setTitleField':
       form.title_field = deepClone(operation.field ?? null);
       return 'Updated title field';

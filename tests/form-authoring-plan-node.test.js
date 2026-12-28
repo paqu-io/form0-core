@@ -320,6 +320,60 @@ test('a question that is named, or found, elsewhere is refused with what to give
   );
 });
 
+test('the settings of an element are changed one entry at a time', async () => {
+  const schema = withQuestions({
+    floors: {
+      extra_elements: [text('finish', { building_plan: { inherit_to: 'rooms' } })],
+      system_bindings: { floor_elevation: { inherit_to: 'rooms' } },
+    },
+  });
+  const update = (node, changes) => ({
+    op: 'updatePlanNode',
+    planKey: 'drawing',
+    node,
+    changes,
+  });
+  const form = applied(
+    schema,
+    update('rooms', {
+      canvas: { allow_drawing: false },
+      property_overrides: { finish: { label: 'Finish here' } },
+    }),
+    update('rooms', { canvas: { allow_selection: true } })
+  );
+  const { rooms, floors } = planOf(form).node_overrides;
+  assert.deepEqual(rooms, {
+    canvas: { allow_drawing: false, allow_selection: true },
+    property_overrides: { finish: { label: 'Finish here' } },
+  });
+  assert.deepEqual(floors, planOf(schema.form).node_overrides.floors);
+  (await createFormSession({ schema: { form } })).dispose();
+
+  // Without its entries, nothing is left of the element.
+  const back = applied(
+    { form },
+    update('rooms', {
+      canvas: { allow_drawing: null, allow_selection: null },
+      property_overrides: { finish: null },
+    })
+  );
+  assert.deepEqual(Object.keys(planOf(back).node_overrides), ['floors']);
+
+  for (const [node, changes, said] of [
+    [
+      'rooms',
+      { extra_elements: [] },
+      /addField, updateField, moveField and removeField with planNode/,
+    ],
+    ['rooms', { mandatory_elements: {} }, /'mandatory_elements' is not one of/],
+    ['rooms', { canvas: null }, /'canvas' must be an object/],
+    ['rooms', { property_overrides: { finish: null } }, /drawing\.rooms has no 'finish'/],
+    ['kitchens', { canvas: { mode: 'polygon' } }, /updatePlanNode\.node must be one of/],
+    ['rooms', { system_bindings: { nothing: { inherit_to: 'walls' } } }, /existing system field/],
+  ])
+    assert.match(refused(schema, update(node, changes)), said);
+});
+
 test('the operations that take a planNode say so, with the elements there are', () => {
   const { mutationOperationCatalog: catalog } = getFormAuthoringContext({
     schema: surveyWithPlan(),

@@ -4,6 +4,9 @@ import { flattenFields } from '../utilities/field-helpers.js';
 /** The elements of a plan an author can add questions to: `floors`, `rooms`, `walls`, … */
 export const PLAN_NODES = Object.freeze(Object.keys(BUILDING_PLAN_BLUEPRINT.nodes));
 
+/** What an author can set on an element besides adding questions, each a name with its value. */
+const PLAN_NODE_SETTINGS = Object.freeze(['canvas', 'system_bindings', 'property_overrides']);
+
 const plansOf = (form) =>
   flattenFields(form.elements).filter((field) => field?.type === 'BuildingPlanSection');
 
@@ -16,6 +19,36 @@ export function planNodeConfig(form, { planKey, node }) {
   plan.node_overrides ??= {};
   plan.node_overrides[node] ??= {};
   return { plan, config: plan.node_overrides[node] };
+}
+
+/**
+ * Sets or takes out entries of an element's settings, leaving the others as they are.
+ * @param {object} form
+ * @param {{ planKey: string, node: string, changes: object }} operation `changes`: by setting, each
+ *   entry with its new value, whole, or null to take it out
+ */
+export function updatePlanNode(form, { planKey, node, changes }) {
+  const { plan, config } = planNodeConfig(form, { planKey, node });
+  for (const [setting, entries] of Object.entries(changes)) {
+    if (setting === 'extra_elements')
+      throw new Error(
+        'updatePlanNode does not change questions: use addField, updateField, moveField and removeField with planNode'
+      );
+    if (!PLAN_NODE_SETTINGS.includes(setting))
+      throw new Error(`'${setting}' is not one of: ${PLAN_NODE_SETTINGS.join(', ')}`);
+    if (!entries || typeof entries !== 'object' || Array.isArray(entries))
+      throw new Error(
+        `'${setting}' must be an object with each entry to change, null to take it out`
+      );
+    config[setting] ??= {};
+    for (const [name, value] of Object.entries(entries)) {
+      if (value !== null) config[setting][name] = structuredClone(value);
+      else if (Object.hasOwn(config[setting], name)) delete config[setting][name];
+      else throw new Error(`${plan.data_name}.${node} has no '${name}' in its ${setting}`);
+    }
+  }
+  tidyPlanNode(plan, node);
+  return `Updated ${Object.keys(changes).join(', ')} of ${plan.data_name}.${node}`;
 }
 
 /** Leaves nothing of an element's settings when they are empty, as before anything was added. */
