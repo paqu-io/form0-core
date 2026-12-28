@@ -789,7 +789,7 @@ A form it saved with errors isn't loaded the next time (`schema-manager.js` vali
    `parentKey` are then looked up among that element's questions (`rooms`, `walls`, …). It has to be said, since a floor and a room can each
    have a `note`, and a form can have two plans. A move stays in its element: elsewhere the answers would not follow.
 3. **`updatePlanNode { planKey, node, changes }`** (**done**) for `canvas`, `system_bindings` and `property_overrides`: one entry at a time, null takes it out.
-4. **`remove: ['max', …]`** (**done**) on `updateField`: attributes to take out.
+4. **`remove: ['building_plan', …]`** (**done**) on `updateField`: attributes to take out.
 
 form0-cli, after those:
 

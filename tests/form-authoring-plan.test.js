@@ -186,12 +186,18 @@ test('with allowKnownErrors a form with two errors is put right one at a time', 
       errors.map(({ known }) => known),
       [true]
     );
-    // An error that wasn't there still stops it.
+    // An error that wasn't there still stops it, and is told apart from the others.
     const worse = applyFormMutationBatch({
       ...batch({ op: 'addField', field: calculated('three', '$never'), planNode }),
       allowKnownErrors: true,
     });
     assert.equal(worse.valid, false);
+    const said = worse.diagnostics.filter(({ severity }) => severity === 'error');
+    assert.deepEqual(
+      said.filter(({ known }) => !known).map(({ source }) => source),
+      ['calculation:drawing.rooms.three']
+    );
+    assert.equal(said.length, 3);
   }
 });
 

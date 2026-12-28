@@ -5,11 +5,12 @@ import { analyzeCalculationExpression } from '../utilities/calculation-editor.js
 import { flattenFields } from '../utilities/field-helpers.js';
 import { analyzeFormEventCode } from '../utilities/form-event-editor.js';
 
-const invalidSchema = (message) => ({
-  code: 'schema_validation_failed',
-  severity: 'error',
-  message,
-});
+/** One for each thing the validator says, which has all of a form's in one message. */
+const invalidSchema = (message) =>
+  message
+    .replace(/^Validation failed with \d+ errors:\n1\. /, '')
+    .split(/\n\d+\. /)
+    .map((said) => ({ code: 'schema_validation_failed', severity: 'error', message: said }));
 
 /** Every field of the plans, those in their authors' lists too. */
 const entriesIn = (fields = []) =>
@@ -64,7 +65,7 @@ function checkPlans(root, security) {
   try {
     expanded = expandBuildingPlanSchema(structuredClone({ form: { ...root.form, events: null } }));
   } catch (error) {
-    return [invalidSchema(error.message)];
+    return invalidSchema(error.message);
   }
   if (expanded.buildingPlanMeta.length === 0) return [];
   const named = createAuthorNames(expanded.buildingPlanMeta);
@@ -72,17 +73,12 @@ function checkPlans(root, security) {
   try {
     validateSchema(expanded.schema.form);
   } catch (error) {
-    issues.push(invalidSchema(named(error.message)));
+    issues.push(...invalidSchema(named(error.message)));
   }
   return [...issues, ...planCalculationIssues(expanded, security, named)];
 }
 
-/** Each thing a diagnostic says is wrong: the validator says all of a form's in one message. */
-const saidIn = ({ source = '', message }) =>
-  message
-    .split('\n')
-    .filter((line) => !line.startsWith('Validation failed with '))
-    .map((line) => `${source}: ${line.replace(/^\d+\. /, '')}`);
+const saidBy = ({ source = '', message }) => `${source}: ${message}`;
 
 /**
  * The same diagnostics, with `known` on each error that says nothing new.
@@ -90,9 +86,9 @@ const saidIn = ({ source = '', message }) =>
  * @param {object[]} before what was wrong with the form earlier
  */
 export function markKnownErrors(diagnostics, before) {
-  const known = new Set(before.filter(({ severity }) => severity === 'error').flatMap(saidIn));
+  const known = new Set(before.filter(({ severity }) => severity === 'error').map(saidBy));
   return diagnostics.map((diagnostic) =>
-    diagnostic.severity === 'error' && saidIn(diagnostic).every((said) => known.has(said))
+    diagnostic.severity === 'error' && known.has(saidBy(diagnostic))
       ? { ...diagnostic, known: true }
       : diagnostic
   );
@@ -110,7 +106,7 @@ export function checkDraft(root, security) {
   try {
     validateSchema(root.form);
   } catch (error) {
-    diagnostics.push(invalidSchema(error.message));
+    diagnostics.push(...invalidSchema(error.message));
   }
   for (const field of flattenFields(root.form.elements)) {
     if (field?.type !== 'CalculatedField') continue;

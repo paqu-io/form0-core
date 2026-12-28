@@ -84,7 +84,7 @@ const MUTATION_OPERATION_CATALOG = Object.freeze([
         minItems: 1,
         items: FIELD_KEY_PARAMETER,
         description:
-          "Names of optional attributes to take out of the field, such as ['max']. Setting null is not the same.",
+          "Names of optional attributes to take out of the field, such as ['building_plan']. A required one is set to null instead.",
       },
       ...PLAN_NODE_PARAMETERS,
     },

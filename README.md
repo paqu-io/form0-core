@@ -255,7 +255,7 @@ formats, required parameters, and examples. `mutationOperations` remains the lis
 Use these formats with `applyFormMutationBatch`; for example, a rename uses
 `{ op: 'updateForm', changes: { name: 'Renamed form' } }`, not a `patch` parameter.
 
-`updateField` sets attributes with `changes` and takes them out with `remove: ['max']`. For the questions an
+`updateField` sets attributes with `changes` and takes optional ones out with `remove: ['building_plan']`. For the questions an
 author added inside a building plan, `addField`, `updateField`, `moveField`, `removeField` and
 `setCalculation` take `planNode: { planKey, node }`, the plan's key and the element the question is on
 (`rooms`, `walls`, …); every other key is then looked up there. `updatePlanNode` sets entries of an
