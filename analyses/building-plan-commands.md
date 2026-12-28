@@ -859,6 +859,28 @@ useful in editing a form belongs in form0-core, for everyone who uses it, Reform
 **On hold** (the user, 2026-12-28): nothing of what is proposed here is built until renaming is understood and agreed; the user also asks another
 LLM (`PROMPT-RENAME-REVIEW.md`, beside the hand tests). That Reform says what is wrong only when saving is fine for now.
 
+**Decided by the user on renaming** (2026-12-28): the `key` stays as it is; what reads the field by its `data_name` is updated by itself, and the
+person is warned. Reform's label rule stays as it is. Ids of the preview stay as they are.
+
+**The shape proposed for it** (not agreed yet):
+
+- Core's `updateField` keeps the key, also of a plan's question. `addField` picks a free key when only the key is taken, and says that the name is
+  taken when it is. Its answer lists what a rename updated, and where the old name is still in quotes in the events' code.
+- `schema edit` shows that list and asks before it saves. The schema AI's proposal shows it before `/apply`.
+- **Why the quotes**: a rename follows `$name`, `ON(…, 'name')` and `SETVALUE('name', …)`, not a name in a variable or compared as a text
+  (`event.field === 'rooms'`). Such an event stops working without an error (`rename-code.mjs`, tried).
+
+**Reform isn't touched by an upgrade alone**: none of its parts calls `applyFormMutationBatch` (builder on 0.7.0; backend, mobile app and shared client
+on 0.3.0), and `generateKey` hasn't changed since. It would meet the new key only by calling the operation.
+
+**Seen in the trial of the schema AI** (2026-12-28; the question on the walls was proposed as it should):
+
+- **`/preview` doesn't open the building plan**, so the question just added isn't in it. `schema edit` opens it, since only the preview with ids does
+  (`formatSchemaPreviewLines`). `preview` while filling has the same gap. Proposed: the plan's elements with the author's questions, without
+  the plan's own fields.
+- **After `/apply` the AI said that the change was still pending**: nothing tells it what the person did. Proposed: tell it with the next request,
+  as while filling.
+
 **Renaming, since when**:
 
 | | New `key` | Conditions follow | Calculations and events follow |
