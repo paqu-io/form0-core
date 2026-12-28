@@ -255,6 +255,13 @@ formats, required parameters, and examples. `mutationOperations` remains the lis
 Use these formats with `applyFormMutationBatch`; for example, a rename uses
 `{ op: 'updateForm', changes: { name: 'Renamed form' } }`, not a `patch` parameter.
 
+`updateField` sets attributes with `changes` and takes them out with `remove: ['max']`. For the questions an
+author added inside a building plan, `addField`, `updateField`, `moveField`, `removeField` and
+`setCalculation` take `planNode: { planKey, node }`, the plan's key and the element the question is on
+(`rooms`, `walls`, …); every other key is then looked up there. `updatePlanNode` sets entries of an
+element's `canvas`, `system_bindings` and `property_overrides`, or takes them out with `null`. A batch is
+valid only if the form's plans open, and a field is removed only if nothing reads it, there too.
+
 Malformed operations, unknown operation parameters, and empty change objects are rejected atomically
 with diagnostics, rather than silently ignored. Clearing a title/status field, calculation, or event
 code requires its explicit parameter (for example, `field: null`), not an omitted value. Valid

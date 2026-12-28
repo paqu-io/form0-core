@@ -338,7 +338,39 @@ const freshContract = getFormAuthoringContext({
 assert.deepEqual(freshContract.required, ['changes']);
 assert.equal(freshContract.parameters.changes.type, 'object');
 
+// Attributes are taken out by name, beside those that are set (2026-12-27).
+const withLimits = {
+  form: {
+    ...operationSchema.form,
+    elements: [textField('alpha', { ai: { allowCloud: false } }), textField('beta')],
+  },
+};
+const limited = applyFormMutationBatch({
+  schema: withLimits,
+  baseRevision: getFormSchemaRevision(withLimits),
+  operations: [
+    { op: 'updateField', fieldKey: 'alpha', changes: { label: 'First' }, remove: ['ai'] },
+  ],
+});
+assert.equal(limited.valid, true, JSON.stringify(limited.diagnostics));
+assert.equal(limited.schema.form.elements[0].label, 'First');
+assert.ok(!Object.hasOwn(limited.schema.form.elements[0], 'ai'));
+const required = applyFormMutationBatch({
+  schema: withLimits,
+  baseRevision: getFormSchemaRevision(withLimits),
+  operations: [{ op: 'updateField', fieldKey: 'alpha', remove: ['required'] }],
+});
+assert.equal(required.valid, false, 'an attribute the field needs is not taken out');
+assert.match(required.diagnostics[0].message, /required/);
+
 for (const operation of [
+  { op: 'updateField', fieldKey: 'alpha' },
+  { op: 'updateField', fieldKey: 'alpha', remove: [] },
+  { op: 'updateField', fieldKey: 'alpha', remove: 'label' },
+  { op: 'updateField', fieldKey: 'alpha', remove: [''] },
+  { op: 'updateField', fieldKey: 'alpha', remove: ['data_name'] },
+  { op: 'updateField', fieldKey: 'alpha', remove: ['nothing_like_it'] },
+  { op: 'updateField', fieldKey: 'alpha', changes: { pattern: 'a' }, remove: ['pattern'] },
   { op: 'updateForm', changes: null },
   { op: 'updateForm', changes: [] },
   { op: 'updateForm', changes: {} },

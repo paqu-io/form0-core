@@ -26,6 +26,8 @@ import {
 } from '../utilities/form-event-editor.js';
 
 const CONTAINER_TYPES = new Set(['Section', 'RepeatableSection', 'BuildingPlanSection']);
+/** What names a field, or holds others: each has an operation of its own, or none. */
+const KEPT_ATTRIBUTES = new Set(['type', 'key', 'data_name', 'elements']);
 const FIELD_KEY_PARAMETER = Object.freeze({ type: 'string', minLength: 1 });
 const CHANGES_PARAMETER = Object.freeze({ type: 'object', minProperties: 1 });
 const PLAN_NODE_PARAMETERS = Object.freeze({
@@ -70,11 +72,20 @@ const MUTATION_OPERATION_CATALOG = Object.freeze([
   },
   {
     op: 'updateField',
-    description: 'Update an existing field by key; type changes require remove/add.',
-    required: ['fieldKey', 'changes'],
+    description:
+      'Update an existing field by key: set attributes with changes, take them out with remove, or both; type changes require remove/add.',
+    required: ['fieldKey'],
+    requiredAny: ['changes', 'remove'],
     parameters: {
       fieldKey: FIELD_KEY_PARAMETER,
       changes: CHANGES_PARAMETER,
+      remove: {
+        type: 'array',
+        minItems: 1,
+        items: FIELD_KEY_PARAMETER,
+        description:
+          "Names of optional attributes to take out of the field, such as ['max']. Setting null is not the same.",
+      },
       ...PLAN_NODE_PARAMETERS,
     },
     example: { op: 'updateField', fieldKey: 'existing-field-key', changes: { label: 'New label' } },
@@ -332,6 +343,14 @@ function validateMutationParameter(value, spec, path) {
   if (spec.minLength && value.length < spec.minLength) {
     throw new Error(`${path} must not be empty`);
   }
+  if (spec.minItems && value.length < spec.minItems) {
+    throw new Error(`${path} must not be empty`);
+  }
+  if (spec.items) {
+    value.forEach((entry, index) =>
+      validateMutationParameter(entry, spec.items, `${path}[${index}]`)
+    );
+  }
   if (spec.minProperties && Object.keys(value).length < spec.minProperties) {
     throw new Error(`${path} must be a non-empty object`);
   }
@@ -365,6 +384,9 @@ function validateMutationOperation(operation) {
       const example = definition.example ? ` Example: ${JSON.stringify(definition.example)}` : '';
       throw new Error(`${operation.op} requires '${name}'.${example}`);
     }
+  }
+  if (definition.requiredAny && !definition.requiredAny.some((name) => operation[name] != null)) {
+    throw new Error(`${operation.op} requires ${definition.requiredAny.join(' or ')}`);
   }
   for (const name of Object.keys(operation)) {
     if (name === 'op') continue;
@@ -419,11 +441,20 @@ function applyMutation(root, operation) {
       }
       const original = deepClone(target.field);
       const children = target.field.elements;
-      const isRenamed = (operation.changes.data_name ?? original.data_name) !== original.data_name;
+      const { changes = {}, remove = [] } = operation;
+      const isRenamed = (changes.data_name ?? original.data_name) !== original.data_name;
       const references = isRenamed
         ? findFieldReferences(form, target.field, { place: placeOf(target) })
         : [];
-      Object.assign(target.field, deepClone(operation.changes));
+      for (const name of remove) {
+        if (KEPT_ATTRIBUTES.has(name)) throw new Error(`A field can't be without its '${name}'`);
+        if (Object.hasOwn(changes, name))
+          throw new Error(`'${name}' is both in changes and in remove`);
+        if (!Object.hasOwn(target.field, name))
+          throw new Error(`Field '${original.data_name}' has no '${name}' to remove`);
+        delete target.field[name];
+      }
+      Object.assign(target.field, deepClone(changes));
       if (
         target.field.data_name !== original.data_name &&
         [...fields.values()].some(
