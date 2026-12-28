@@ -6,7 +6,7 @@
  */
 import { planText } from './plan-text.js';
 import { placeSplit } from './split-typing.js';
-import { selectedInside } from './summary.js';
+import { entryElement, selectedInside } from './summary.js';
 
 /** Those a frontend does itself. */
 export const FRONTEND_ACTIONS = Object.freeze(['open', 'details', 'remove']);
@@ -66,7 +66,8 @@ function elementActions(view, { collection, entry }, readOnly) {
 }
 
 /**
- * The actions for the plan as it is, in their order.
+ * The actions for the plan as it is, in their order: in an element's own entry, whose plan is only
+ * looked at, its fields.
  * @param {object} view the plan's view
  * @returns {Array<{ id: string, label: string, on: boolean, disabled: boolean }>}
  */
@@ -76,9 +77,11 @@ export function planActions(view) {
   const front = view.frontShown();
   const locked = front || view.readOnly || !(controller?.canEdit?.() || controller?.isBusy?.());
   const selected = view.mode === 'select' ? selectedInside(view) : null;
-  const actions = selected
-    ? elementActions(view, selected, locked)
-    : toolActions(view, controller?.edits || {}, locked, front);
+  const offered = () =>
+    selected
+      ? elementActions(view, selected, locked)
+      : toolActions(view, controller?.edits || {}, locked, front);
+  const actions = entryElement(view) ? [{ id: 'details' }] : offered();
   return actions.map(({ id, on = false, disabled = false }) => ({
     id,
     label: planText(`plan.action.${id}`),

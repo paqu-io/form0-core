@@ -102,6 +102,17 @@ export function selectedInside(view) {
   return { collection: selection.collection, entry };
 }
 
+/**
+ * The element an entry of its own is about (`setFocus`), as the canvas shows it: the panel is about
+ * that one, whatever is selected. Null for a room's or a floor's.
+ */
+export function entryElement(view) {
+  const { focus } = view;
+  if (!focus || focus.collection === 'rooms') return null;
+  const entry = shownEntry(view, focus);
+  return entry ? { collection: focus.collection, entry } : null;
+}
+
 /** What a finger does now, a key of `planText`, or null. */
 function touchHint(view, selected) {
   if (view.mode !== 'select') return `plan.touch.${view.mode}`;
@@ -120,7 +131,7 @@ function touchHint(view, selected) {
  */
 export function planSummary(view) {
   const words = wording(view);
-  const selected = selectedInside(view);
+  const selected = entryElement(view) || selectedInside(view);
   const hintKey = touchHint(view, selected);
   const summary = (title, facts) => ({
     title: title || '',

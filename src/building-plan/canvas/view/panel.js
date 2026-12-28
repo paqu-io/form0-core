@@ -7,7 +7,7 @@
 import { planActions, runPlanAction } from '../actions.js';
 import { coverView } from '../covered.js';
 import { glideFront } from '../front/front-motion.js';
-import { planSummary, selectedInside } from '../summary.js';
+import { entryElement, planSummary, selectedInside } from '../summary.js';
 import { toolDone } from '../tool-done.js';
 import { applyTyped, cancelTyped, swapTyped, typedLength } from '../typed-length.js';
 import { MODE_SELECT } from './modes.js';
@@ -20,6 +20,7 @@ const followed = (view) => {
     view.walls,
     selection?.collection,
     selection?.id,
+    view.focus,
     view.mode,
     view.readOnly,
     view.lockedSelection,
@@ -31,6 +32,9 @@ const followed = (view) => {
   ];
 };
 
+/** Something is selected that can be let go of: not the element an entry of its own is about. */
+const canLetGo = (view) => !entryElement(view) && Boolean(selectedInside(view));
+
 export const PANEL_METHODS = {
   /** Tells what the panel says and offers (`reports.js`). While a drag runs it stays as it was. */
   reportPanel() {
@@ -41,7 +45,7 @@ export const PANEL_METHODS = {
     this.tellIfNew('panel', {
       ...planSummary(this),
       actions: planActions(this),
-      closes: this.mode !== MODE_SELECT || Boolean(selectedInside(this)),
+      closes: this.mode !== MODE_SELECT || canLetGo(this),
     });
   },
 
@@ -57,7 +61,7 @@ export const PANEL_METHODS = {
   stepBack() {
     if (typedLength(this)) cancelTyped(this);
     else if (this.mode !== MODE_SELECT) this.setTool(MODE_SELECT);
-    else if (selectedInside(this)) this.clearSelection();
+    else if (canLetGo(this)) this.clearSelection();
     else return false;
     return true;
   },

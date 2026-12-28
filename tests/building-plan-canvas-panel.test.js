@@ -502,3 +502,30 @@ test('split starts beside a door in the middle of a wall, which a cut may not cr
   assert.equal(startsAt(0.45, 0.6), 0.45, 'at its nearer side');
   assert.equal(startsAt(0.1, 0.3), 0.5, 'free: in the middle');
 });
+
+test("in an element's own entry the panel is about that element, its fields the one thing to do", async () => {
+  const { view, openRoom, tap, inRoom } = phone({ readOnly: true });
+  openRoom();
+  const wall = view.walls.find((entry) => entry.roomId === view.rooms[0].id);
+  view.setFocus({ collection: 'walls', id: wall.id });
+  assert.equal(panel(view).title, wall.displayLabel);
+  assert.match(panel(view).facts.join(' · '), /^\d+\.\d\d m · 0\.\d\d m thick · \d\.\d\d m high$/);
+  assert.equal(panel(view).hint, null);
+  assert.deepEqual(ids(view), ['details']);
+  assert.equal(panel(view).closes, false);
+  // Its own row is selected, as its list has it: nothing to let go of.
+  view.selection = { collection: 'walls', id: wall.id };
+  view.render();
+  assert.equal(panel(view).closes, false);
+  assert.equal(view.stepBack(), false);
+  // Whatever is tapped, and on Front too.
+  await tap(inRoom(0.5, 0.5));
+  assert.equal(view.showFront(), true);
+  assert.equal(panel(view).title, wall.displayLabel);
+  assert.deepEqual(ids(view), ['details']);
+  // One that is gone from the plan: the room's again.
+  view.showPlan();
+  view.selection = null;
+  view.setFocus({ collection: 'doors', id: 'gone' });
+  assert.equal(panel(view).title, view.rooms[0].displayLabel);
+});
