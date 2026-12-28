@@ -65,7 +65,7 @@ Order of work:
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
    AI that fills forms": built, units 1 to 10; the user's trial with a real model is left (2026-12-27).
    - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits": its shape
-     is agreed, and core's part is built (1 to 4 of 6). form0-cli's part is left.
+     is agreed, and all six parts are built (2026-12-27). The user's try is left.
 11. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
@@ -379,6 +379,8 @@ What changes for forms that exist, besides what is new:
   with a broken calculation in it, is no longer called valid; renaming and removing a field see what reads it there.
 - **New for hosts and for the schema AI** (form0-core): `applyFormMutationBatch` edits one question inside a building plan (`planNode`), an
   element's settings (`updatePlanNode`), and takes attributes out of a field (`remove`).
+- **`schema edit`** (form0-cli) no longer saves an edit that brings an error, nor removes a field that something reads; renaming a field changes the
+  calculations and events that read it; `inside` puts a field at the end of a section.
 - **In `form0 ai`** (form0-cli): a request pasted in several lines is sent as one, after Enter; the AI no longer answers its own proposal with
   "No new changes were requested".
 
@@ -793,10 +795,10 @@ A form it saved with errors isn't loaded the next time (`schema-manager.js` vali
 
 form0-cli, after those:
 
-5. Tests of `schema edit` as it is now (it has none), then each typed command becomes one operation of core's: `add`, `edit` (what was changed
+5. (**done**) Tests of `schema edit` as it is now (it has none), then each typed command becomes one operation of core's: `add`, `edit` (what was changed
    and what was deleted in the editor), `move`, `remove`. The ids and the external editor stay, and it still writes at once, without `/apply`.
    `schema-editor.js` is split on the way.
-6. The AI's instructions name the plan's operations.
+6. (**done**) The AI's instructions name the plan's operations.
 
 **1 is done** (2026-12-27, `9243f87` and `5c4bc1b`):
 
@@ -826,6 +828,21 @@ form0-cli, after those:
 - **A limit of core, seen on the way**: a question of a door or window can't be shown by an answer given for one side of its wall, only by one of the
   whole wall (`scope: physical_wall`). The form is refused, with "Condition references unknown field".
 - `form-authoring.js` is 678 lines. Its table of operations and their checks could be a file of its own: to ask the user.
+
+**5 and 6 are done** (2026-12-27, form0-cli `6585710`, `4d0356d`, `ecc6543`). `schema-editor.js` went from 737 lines to about 260, with
+`src/schema-edit/` beside it: `field-operations.js` (an id and a place as core's operation), `external-editor.js`, `diagnostic-lines.js`.
+What came up while building it, **for the user to confirm**:
+
+- **Only an error the edit brings stops it** (`allowKnownErrors` in core). A form can be loaded with two broken calculations, and with one edit
+  at a time neither could then be put right. What was wrong already is said after each save. The schema AI doesn't use this.
+- **A new section is offered with a first text field in it**, since core takes no empty section and the editor no longer saves an error.
+- **`inside` puts a field at the end of a section.** It took only empty sections, and there are none now.
+- **A question stays on its element of the plan.** Moving it to another was possible, and its answers would not have followed.
+- A refused removal says what reads the field, by name, before anything is asked: `rooms_total (calculate)`, `the form's events`.
+- A plan that doesn't open is shown without its elements, and can be edited as a whole. The whole preview failed.
+
+**Seen, and left**: the preview of a plan shows the names and keys its fields are stored by (`room_area_2bba6bc8`), and an author has to write
+`$room_area`. For the work on how the output looks. `form0 validate` doesn't check the calculations inside a plan, which core now can.
 
 **Decided by the user** (2026-12-27): `schema edit` no longer saves a form with errors; it shows them and opens the editor again with what was
 written. Removing a field that something reads is refused, with the list of what reads it, as for the AI.
