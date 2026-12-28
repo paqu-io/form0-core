@@ -1,19 +1,18 @@
 import { getFormSchemaRevision } from '../utilities/schema-revision.js';
 export { getFormSchemaRevision } from '../utilities/schema-revision.js';
 import { authoredFields } from './authored-fields.js';
+import { checkDraft } from './draft-checks.js';
+import { findFieldReferences, whyNotRemoved } from './field-references.js';
 import { FIELD_SPECS } from '../schema/field-specs.js';
 import { getValidOperators } from '../schema/operators.js';
-import { validateSchema } from '../schema/schema-validator.js';
 import { getAllEventTypes } from '../engine/event-registry.js';
 import { generateKey } from '../utilities/hash.js';
 import { flattenFields } from '../utilities/field-helpers.js';
 import {
-  analyzeCalculationExpression,
   getCalculationBuiltinCatalog,
   getCalculationReferenceCatalog,
 } from '../utilities/calculation-editor.js';
 import {
-  analyzeFormEventCode,
   getFormEventBuiltinCatalog,
   getFormEventReferenceCatalog,
 } from '../utilities/form-event-editor.js';
@@ -208,6 +207,10 @@ function getInsertionPoint(form, parentKey, position = {}) {
     if (!parent || !CONTAINER_TYPES.has(parent.type)) {
       throw new Error(`Parent field '${parentKey}' is not a container`);
     }
+    if (parent.type === 'BuildingPlanSection')
+      throw new Error(
+        `'${parent.data_name}' is a building plan, which has a structure of its own. A question of the author's goes on one of its elements, such as rooms: in node_overrides.rooms.extra_elements, with updateField`
+      );
     if (!Array.isArray(parent.elements)) parent.elements = [];
     list = parent.elements;
   }
@@ -219,125 +222,6 @@ function getInsertionPoint(form, parentKey, position = {}) {
     return { list, index: position.beforeKey ? index : index + 1 };
   }
   return { list, index: list.length };
-}
-
-function updateConditionReferences(value, oldValues, replacement) {
-  if (Array.isArray(value)) {
-    value.forEach((entry) => updateConditionReferences(entry, oldValues, replacement));
-    return;
-  }
-  if (!value || typeof value !== 'object') return;
-  if (value.type === 'TitleField' && Array.isArray(value.elements)) {
-    value.elements = value.elements.map((entry) => (oldValues.has(entry) ? replacement : entry));
-  }
-  for (const key of ['field_id', 'field_key', 'destination_field_id', 'form_link_field_key']) {
-    if (oldValues.has(value[key])) value[key] = replacement;
-  }
-  Object.values(value).forEach((entry) => updateConditionReferences(entry, oldValues, replacement));
-}
-
-function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function replaceCodeReferences(code, oldKey, oldDataName, newKey, newDataName) {
-  if (typeof code !== 'string') return code;
-  let updated = code.replace(
-    new RegExp(`\\$${escapeRegExp(oldDataName)}(?![A-Za-z0-9_])`, 'g'),
-    `$${newDataName}`
-  );
-  const replacements = [
-    { name: oldDataName, replacement: newDataName },
-    { name: oldKey, replacement: newKey },
-  ].filter(({ name }) => typeof name === 'string' && name.length > 0);
-  for (const { name, replacement } of replacements) {
-    const escaped = escapeRegExp(name);
-    updated = updated.replace(
-      new RegExp(`((?:ON|OFF)\\(\\s*['\"][^'\"]+['\"]\\s*,\\s*)(['\"])${escaped}\\2`, 'g'),
-      `$1$2${replacement}$2`
-    );
-    updated = updated.replace(
-      new RegExp(`((?:SETVALUE)\\(\\s*)(['\"])${escaped}\\2`, 'g'),
-      `$1$2${replacement}$2`
-    );
-  }
-  return updated;
-}
-
-function renameReferences(form, oldField, newField) {
-  const oldValues = new Set([oldField.key, oldField.data_name].filter(Boolean));
-  updateConditionReferences(form, oldValues, newField.key);
-  for (const field of flattenFields(form.elements)) {
-    if (field.type === 'CalculatedField') {
-      field.calculate = replaceCodeReferences(
-        field.calculate,
-        oldField.key,
-        oldField.data_name,
-        newField.key,
-        newField.data_name
-      );
-    }
-  }
-  if (form.events?.code) {
-    form.events.code = replaceCodeReferences(
-      form.events.code,
-      oldField.key,
-      oldField.data_name,
-      newField.key,
-      newField.data_name
-    );
-  }
-}
-
-function hasCodeReference(code, field) {
-  if (typeof code !== 'string') return false;
-  const names = [field.key, field.data_name].filter(Boolean).map(escapeRegExp);
-  return names.some(
-    (name) =>
-      new RegExp(`\\$${name}(?![A-Za-z0-9_])`).test(code) ||
-      new RegExp(`(?:ON|OFF|SETVALUE)\\([^)]*['\"]${name}['\"]`).test(code)
-  );
-}
-
-function findRemovalReferences(form, field) {
-  const references = [];
-  const oldValues = new Set([field.key, field.data_name].filter(Boolean));
-  const scan = (value, path) => {
-    if (Array.isArray(value)) {
-      value.forEach((entry, index) => scan(entry, `${path}[${index}]`));
-      return;
-    }
-    if (!value || typeof value !== 'object') return;
-    for (const [key, entry] of Object.entries(value)) {
-      if (
-        ['field_id', 'field_key', 'destination_field_id', 'form_link_field_key'].includes(key) &&
-        oldValues.has(entry)
-      ) {
-        references.push(`${path}.${key}`);
-      }
-      scan(entry, `${path}.${key}`);
-    }
-  };
-  scan(form, 'form');
-  const titleReferences = (value, path) => {
-    if (Array.isArray(value)) {
-      value.forEach((entry, index) => titleReferences(entry, `${path}[${index}]`));
-      return;
-    }
-    if (!value || typeof value !== 'object') return;
-    if (value.type === 'TitleField' && value.elements?.some((entry) => oldValues.has(entry))) {
-      references.push(`${path}.elements`);
-    }
-    Object.entries(value).forEach(([key, entry]) => titleReferences(entry, `${path}.${key}`));
-  };
-  titleReferences(form, 'form');
-  for (const candidate of flattenFields(form.elements)) {
-    if (candidate !== field && hasCodeReference(candidate.calculate, field)) {
-      references.push(`CalculatedField:${candidate.data_name}`);
-    }
-  }
-  if (hasCodeReference(form.events?.code, field)) references.push('form.events.code');
-  return [...new Set(references)];
 }
 
 function mutationError(index, operation, error) {
@@ -447,7 +331,7 @@ function applyMutation(root, operation) {
       if (CONTAINER_TYPES.has(target.field.type)) target.field.elements = children || [];
       if (target.field.data_name !== original.data_name) {
         target.field.key = generateKey(target.field.data_name);
-        renameReferences(form, original, target.field);
+        for (const { rename } of findFieldReferences(form, original)) rename(target.field);
       } else {
         target.field.key = original.key;
       }
@@ -472,12 +356,8 @@ function applyMutation(root, operation) {
     case 'removeField': {
       const target = fields.get(operation.fieldKey);
       if (!target) throw new Error(`Field '${operation.fieldKey}' was not found`);
-      const references = findRemovalReferences(form, target.field);
-      if (references.length > 0) {
-        throw new Error(
-          `Field '${target.field.data_name}' is still referenced by: ${references.join(', ')}`
-        );
-      }
+      const reason = whyNotRemoved(form, target.field);
+      if (reason) throw new Error(reason);
       target.list.splice(target.index, 1);
       return `Removed field '${target.field.data_name}'`;
     }
@@ -501,38 +381,6 @@ function applyMutation(root, operation) {
     default:
       throw new Error(`Unsupported mutation operation '${operation.op}'`);
   }
-}
-
-function validateDraft(root, security) {
-  const diagnostics = [];
-  try {
-    validateSchema(root.form);
-  } catch (error) {
-    diagnostics.push({
-      code: 'schema_validation_failed',
-      severity: 'error',
-      message: error.message,
-    });
-  }
-  for (const field of flattenFields(root.form.elements)) {
-    if (field?.type !== 'CalculatedField') continue;
-    const analysis = analyzeCalculationExpression({
-      expression: field.calculate,
-      schema: root,
-      fieldDataName: field.data_name,
-      securityConfig: security,
-    });
-    diagnostics.push(
-      ...analysis.issues.map((issue) => ({ ...issue, source: `calculation:${field.data_name}` }))
-    );
-  }
-  const eventAnalysis = analyzeFormEventCode({
-    code: root.form.events?.code || '',
-    schema: root,
-    securityConfig: security,
-  });
-  diagnostics.push(...eventAnalysis.issues.map((issue) => ({ ...issue, source: 'form-events' })));
-  return diagnostics;
 }
 
 /** Return the installed-version authoring capabilities and complete schema context. */
@@ -611,7 +459,7 @@ export function getFormAICloudPolicy(schema) {
 /** Validate a complete authoring draft without creating or applying mutations. */
 export function validateFormAuthoringSchema({ schema, security }) {
   const root = normalizeRootSchema(schema);
-  const diagnostics = validateDraft(root, security);
+  const diagnostics = checkDraft(root, security);
   return {
     valid: !diagnostics.some((diagnostic) => diagnostic.severity === 'error'),
     revision: getFormSchemaRevision(root),
@@ -674,7 +522,7 @@ export function applyFormMutationBatch({ schema, baseRevision, operations, secur
     }
   }
 
-  const diagnostics = validateDraft(draft, security);
+  const diagnostics = checkDraft(draft, security);
   const valid = !diagnostics.some((diagnostic) => diagnostic.severity === 'error');
   return {
     valid,

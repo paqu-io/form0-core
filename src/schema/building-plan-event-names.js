@@ -18,6 +18,24 @@ const add = (map, name, entry) => {
 };
 
 /**
+ * The elements of a plan by the name an author knows them by (`doors`), each with the rows it stands
+ * for in the plan's metadata. `isOpened`: those people open; the others are where their answers are
+ * kept, of a wall or of what is on it.
+ * @param {Object} meta A plan's metadata, as the expander makes it.
+ * @returns {Array<{node: Object, element: string, isOpened: boolean}>}
+ */
+export function planElements(meta) {
+  const internal = new Set(
+    meta.repeatables.filter((node) => INTERNAL_ROLES.has(node.role)).map((node) => node.dataName)
+  );
+  return meta.repeatables.map((node) => ({
+    node,
+    element: node.role === 'projection' ? node.sourceNode : node.nodeKey,
+    isOpened: !node.path.some((part) => internal.has(part)),
+  }));
+}
+
+/**
  * The names events can use in a form's plans: each element (`rooms`, `walls`, `doors`…) and
  * every field in the elements people open, system and the author's own, by the data name the
  * author wrote; the applicability flags are left out.
@@ -34,14 +52,9 @@ export function buildingPlanEventNames(metas) {
   const repeatables = new Map();
   const written = new Map();
   for (const meta of metas || []) {
-    const internal = new Set(
-      meta.repeatables.filter((node) => INTERNAL_ROLES.has(node.role)).map((node) => node.dataName)
-    );
-    const elementOf = (node) => (node.role === 'projection' ? node.sourceNode : node.nodeKey);
-    const elements = new Map(meta.repeatables.map((node) => [node.dataName, elementOf(node)]));
-    for (const node of meta.repeatables) {
-      const element = elementOf(node);
-      const opened = !node.path.some((part) => internal.has(part));
+    const all = planElements(meta);
+    const elements = new Map(all.map(({ node, element }) => [node.dataName, element]));
+    for (const { node, element, isOpened: opened } of all) {
       const depth = node.path.length;
       // The path starts at the plan's own section, which no list path names.
       const elementPath = node.path.slice(1).map((part) => elements.get(part));

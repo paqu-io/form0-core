@@ -152,7 +152,15 @@ export function validateBuildingPlanBindings(overrides) {
       errors.push('extra_elements must be an array.');
       continue;
     }
+    // Here a duplicate is said by the element its author knows; the expander meets it in a copy.
+    const keys = new Set();
     walk(config.extra_elements, (field, nested, inheritedScope) => {
+      const key = field?.key || field?.data_name;
+      if (key && keys.has(key))
+        errors.push(
+          `BuildingPlan ${node} has two fields with the key "${key}"; keys must be unique.`
+        );
+      keys.add(key);
       if (
         !field ||
         typeof field !== 'object' ||
