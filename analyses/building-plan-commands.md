@@ -64,8 +64,8 @@ Order of work:
    - e. form0-cli's README and the public documents (form0-docs-zudoku), **after 10** (the user, 2026-12-27).
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
    AI that fills forms": built, units 1 to 10; the user's trial with a real model is left (2026-12-27).
-   - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits". Its shape
-     is to propose first. What core lacks for it has to be in before core's release.
+   - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits": its shape
+     is agreed, and core's faults are fixed (1 of 6). What core lacks for it has to be in before core's release.
 11. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
@@ -374,6 +374,9 @@ What changes for forms that exist, besides what is new:
   what is drawn and the plan's own fields. Cancel in an entry still gives back everything done in it.
 
 - **A room added or moved with `attach` can touch its neighbour** (form0-core): it was refused as too close.
+- **A calculation inside a plan can sum a list added there** (form0-core): `REPEATABLESUM` and `REPEATABLEVALUES` came to nothing.
+- **`applyFormMutationBatch` and `validateFormAuthoringSchema` look inside building plans** (form0-core): a form whose plan doesn't open, or
+  with a broken calculation in it, is no longer called valid; renaming and removing a field see what reads it there.
 - **In `form0 ai`** (form0-cli): a request pasted in several lines is sent as one, after Enter; the AI no longer answers its own proposal with
   "No new changes were requested".
 
@@ -778,7 +781,7 @@ A form it saved with errors isn't loaded the next time (`schema-manager.js` vali
 
 **The shape** (agreed 2026-12-27). Core, for the typed editor and the AI alike:
 
-1. **Faults first**: a draft is valid only if its plan can be expanded; `addField` and `moveField` into the plan without a node are refused, saying
+1. **Faults first** (**done**, below): a draft is valid only if its plan can be expanded; `addField` and `moveField` into the plan without a node are refused, saying
    what to give; renaming, removing and checking calculations reach the questions inside a plan.
 2. **`planNode: { planKey, node }`**, optional on `addField`, `updateField`, `moveField`, `removeField` and `setCalculation`: `fieldKey` and
    `parentKey` are then looked up among that element's questions (`rooms`, `walls`, …). It has to be said, since a floor and a room can each
@@ -792,6 +795,19 @@ form0-cli, after those:
    and what was deleted in the editor), `move`, `remove`. The ids and the external editor stay, and it still writes at once, without `/apply`.
    `schema-editor.js` is split on the way.
 6. The AI's instructions name the plan's operations.
+
+**1 is done** (2026-12-27, `9243f87` and `5c4bc1b`):
+
+- What a name means inside a plan is worked out in one place, `src/authoring/plan-scopes.js`: the element's own fields, those of what it is
+  in, and the lists around, come before the form's. Renaming and removing use it (`field-references.js`), so a question of the plan that
+  only shares a name with a form's field is left alone. Before, its conditions were changed too.
+- A field can't take a name that means another one where the plan reads it: the calculation would silently read the other.
+- `src/authoring/draft-checks.js` opens the plan and checks the calculations in it. Messages have the author's names, not the stored ones
+  (`note`, not `note_2a41…`), and `source` says where: `calculation:drawing.rooms.total`.
+- **Found on the way: a list an author added to a plan couldn't be summed.** `REPEATABLESUM($defects, 'size')` there was always empty, since
+  the field's name, given as text, wasn't translated to the one it is stored by. Fixed in the expander.
+- 133 forms of the repositories and harnesses were checked before and after: one verdict changed, of a form that was called valid and
+  doesn't open.
 
 **Decided by the user** (2026-12-27): `schema edit` no longer saves a form with errors; it shows them and opens the editor again with what was
 written. Removing a field that something reads is refused, with the list of what reads it, as for the AI.
