@@ -666,7 +666,8 @@ commands.
 - (8) `/fill`, `/schema`, consent, questions, `/cancel`: **done** (`79dbe53`).
 - (9) `/undo` and `/redo` for a request: **done** (`6443de6`).
 - (10) The record goes on after `/apply`: **done** (`5701ef0`), with three additions in core (`4ab2de0`, `f89b7c0`, `9671b25`).
-- (11) The user's trial with a real model: **left**, `HAND-TEST-AI.md` beside the other hand test, started by `ai-shell.sh`.
+- (11) The user's trial with a real model: **done once** (2026-12-27, `HAND-TEST-AI.md`, `ai-shell.sh`). What it found is below; the fixes
+  are proposed, not agreed yet.
 
 **How the record goes on after `/apply`** (unit 10):
 
@@ -682,6 +683,26 @@ commands.
 - An open row is in the form as it was, no longer open; an open question is dropped without an answer; `/undo` starts over; the
   conversation starts over, since the instructions describe the form. Short ids and the file stay.
 - **If the changed form can't be opened, the record stays on the form as it was**, and `/fill` tries again.
+
+**What the trial found** (2026-12-27, openai/gpt-6-luna; the record and the form are in `out/ai-1227-213417`). As designed: consent once, the
+form's question, `/undo` and `/redo` for a request, the row that was kept, no save by the AI, the record after `/apply`; nothing of the filling
+conversation is on disk. The model gave 29 commands, 6 refused, each because of what core or the instructions say:
+
+- **Core, a fault: `add_room` with `attach` refuses a room that touches its neighbour** (a gap of 0), though 0.05 to 0.45 m is seated and the
+  description says "within 0.25 m". `seatRoom` skips a gap of 0 (`derive/seating.js`). "To its right" is naturally 5 + 0. 2 refusals.
+- **`inspect` with `what: fields` and a list of the form** says "Nothing in the plan has the id findings." 2 refusals.
+- **`add_row` for a list inside an open row**, given the row as `element`: "This command doesn't take element", and not what to do.
+- **`add_room` takes only `room_name`**, while the AI is told that `room_elevation` is a required field of a room (it follows the floor).
+- form0-cli: **a word in a refusal gets a short id** (`findings` became `#15`): `withShortIds` numbers whatever is under `id`.
+- **A request pasted in two lines is two**: the first goes as it is, the rest waits on the input line. So the phone number was put after "Rooms
+  inspected", not after the reference.
+- **The schema AI said "No new changes were requested" after staging them**: the new schema is sent to it as a message of its own
+  (`refreshStoredContext`), which it answers. It is older than this work.
+- After `/apply`, a calculated answer that changed (`rooms_total`, 5 to 3) isn't told.
+- The question before a row is removed doesn't say which rows inside it go too.
+- A choice's label isn't taken (`room_name="Living Room"`), and the refusal doesn't say that `other:…` is.
+- On the screen: `sharedWith` as it is in the data; `**` around names; every `inspect` of the AI in full; a question shown twice; the request
+  repeated under itself; "The person chose to keep it" said to that person; "Exited AI authoring mode" after filling.
 
 **Found and decided while building** (2026-12-27):
 
@@ -752,7 +773,9 @@ form0-cli, after those:
    `schema-editor.js` is split on the way.
 6. The AI's instructions name the plan's operations.
 
-To decide: whether a form with errors is still saved, and whether removing a field that something reads is refused, as for the AI.
+**Decided by the user** (2026-12-27): `schema edit` no longer saves a form with errors; it shows them and opens the editor again with what was
+written. Removing a field that something reads is refused, with the list of what reads it, as for the AI. The shape itself (1 to 4) is still to
+confirm.
 
 ## Trying it by hand
 
