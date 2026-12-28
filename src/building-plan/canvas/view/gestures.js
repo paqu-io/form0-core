@@ -24,6 +24,7 @@ export const GESTURES_METHODS = {
    *   under it; 'press', the plan took it as anything else; null, it didn't
    */
   pointerDown(event) {
+    if (this.frontShown()) return this.frontDown(event);
     if (event.pointerType === 'touch') return this.touchDown(event);
     if (this.touch) return null;
     // A press stops the view's move where it is (`view-motion.js`).
@@ -72,6 +73,7 @@ export const GESTURES_METHODS = {
 
   /** A move, held or not: taken at the next frame, the last one only. */
   pointerMove(event) {
+    if (this.frontShown()) return this.frontMove(event);
     if (event.pointerType === 'touch') return this.touchMove(event);
     if (!this.touch && !questionPointer(this, 'move', event)) this.movePointer(event);
   },
@@ -138,6 +140,7 @@ export const GESTURES_METHODS = {
   },
 
   async pointerUp(event) {
+    if (this.front.press) return this.frontUp(event);
     if (event.pointerType === 'touch') return this.touchUp(event);
     if (!questionPointer(this, 'up', event)) return this.releasePress(event);
   },
@@ -194,6 +197,7 @@ export const GESTURES_METHODS = {
    * nothing changes.
    */
   pointerCancel(pointer = null) {
+    if (this.front.press) return this.frontCancel(pointer);
     if (this.touch) return this.touchCancel(pointer);
     if (this.questionPan) questionPointer(this, 'up', this.questionPan);
     else if (this.activePointerId != null) this.giveUpGesture();

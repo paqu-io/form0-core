@@ -43,6 +43,14 @@
  * toolbar: `controller.edits`.
  * `zoomIn()`, `zoomOut()`, `resetZoom()`, `fit()`.
  *
+ * **Front.** A wall seen from inside its room, in the plan's place, to look at: `showFront()`, true
+ * where what is open has it (a room, or a wall, a door, a window, a wall beam or a band said by
+ * `setFocus`), and `showPlan()`. In a room it shows one wall at a time: `stepFront(1)` and
+ * `stepFront(-1)` go around, as a finger drawn sideways does, and so does a press on its small map.
+ * The report `front` says what there is. Zoom, `fit()`, a tap and two taps are as on the plan; the
+ * tools wait. `setFrontLayout({ margin, lengths, heights, map })` keeps it clear of what stands over
+ * it.
+ *
  * **The selection.** `select({ collection, id })`, `selectRow(path, { look })`, `clearSelection()`;
  * `pickElement(target)`, a click on it in another view (null: on nothing). `setHighlight(target)`
  * marks an element for a moment, `setFocus(target)` is the one the frontend's own form is about,

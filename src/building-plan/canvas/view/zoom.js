@@ -4,6 +4,7 @@
  */
 import { BUILDING_PLAN_ZOOM_LIMITS } from '../../interaction.js';
 import { FIT_MIN_ZOOM } from '../frame-view.js';
+import { FRONT_ZOOM } from '../front/front-camera.js';
 import { closeQuestion, frameQuestion, openQuestion } from '../question-mode.js';
 import { stopViewMotion } from '../view-motion.js';
 import { clamp } from './shapes.js';
@@ -52,6 +53,7 @@ export const ZOOM_METHODS = {
    * Zoom in by one step.
    */
   zoomIn() {
+    if (this.frontShown()) return this.zoomFront(FRONT_ZOOM.step);
     const center = this.getCanvasCenter();
     this.setZoom(this.zoomLevel * ZOOM_STEP, center);
   },
@@ -60,14 +62,16 @@ export const ZOOM_METHODS = {
    * Zoom out by one step.
    */
   zoomOut() {
+    if (this.frontShown()) return this.zoomFront(1 / FRONT_ZOOM.step);
     const center = this.getCanvasCenter();
     this.setZoom(this.zoomLevel / ZOOM_STEP, center);
   },
 
   /**
-   * Reset zoom to 100% and center the view.
+   * Reset zoom to 100% and center the view; on Front, 100% is its fit.
    */
   resetZoom() {
+    if (this.frontShown()) return void this.fitFront();
     stopViewMotion(this);
     this.zoomLevel = 1;
     this.panOffset = { x: 0, y: 0 };
@@ -89,11 +93,13 @@ export const ZOOM_METHODS = {
   },
 
   notifyZoomChange() {
-    this.tell('zoom', this.zoomLevel);
+    this.tell('zoom', this.front.on ? this.front.camera.zoom : this.zoomLevel);
   },
 
   /** The mouse wheel turned by `deltaY` over `focalPoint`, in screen pixels: zooms there. */
   wheelZoom(focalPoint, deltaY) {
+    if (this.frontShown())
+      return this.zoomFront(Math.exp(-deltaY * ZOOM_WHEEL_SENSITIVITY), focalPoint);
     // Calculate zoom delta (negative deltaY = zoom in)
     const delta = -deltaY * ZOOM_WHEEL_SENSITIVITY;
     const newZoom = this.zoomLevel * (1 + delta);
@@ -101,12 +107,17 @@ export const ZOOM_METHODS = {
     this.setZoom(newZoom, focalPoint);
   },
 
+  /** Fits what is shown, the plan or Front, to the view. */
+  fit() {
+    return this.frontShown() ? this.fitFront() : this.fitPlan();
+  },
+
   /**
    * Fits the view to the rooms in scope (the floor's rooms, or the room an entry is about), with
    * a margin, zooming in no further than FIT_MAX_ZOOM; a wide floor on a small screen, too.
    * @returns {boolean} false when there is nothing to fit or the canvas has no size yet
    */
-  fit({ render = true } = {}) {
+  fitPlan({ render = true } = {}) {
     stopViewMotion(this);
     const fitted = this.fittedView();
     if (!fitted) return false;
@@ -171,7 +182,7 @@ export const ZOOM_METHODS = {
     this.viewHeight = height;
     this.canvas.width = Math.round(width * pixelRatio);
     this.canvas.height = Math.round(height * pixelRatio);
-    if (this.fitPending && this.fit({ render: false })) this.fitPending = false;
+    if (this.fitPending && this.fitPlan({ render: false })) this.fitPending = false;
     this.render();
   },
 

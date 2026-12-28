@@ -56,6 +56,29 @@ export {
 export { PILL_HEIGHT, layoutPills } from './draw/dimension-layout.js';
 export { DIMENSION_OFFSET, drawDimensions, pillWidth, drawPill } from './draw/dimensions.js';
 export {
+  FRONT_FIT,
+  FRONT_MARGIN,
+  FRONT_ZOOM,
+  frontCentre,
+  frontTransform,
+  frontZoomed,
+} from './front/front-camera.js';
+export { frontChains } from './front/front-chains.js';
+export { drawFrontLengths } from './front/front-draw-lengths.js';
+export { drawFrontMap, frontMapAt } from './front/front-draw-map.js';
+export { drawFrontShapes } from './front/front-draw.js';
+export { FRONT_MAP, frontMapLayout } from './front/front-map.js';
+export {
+  frontAbout,
+  frontNext,
+  frontShows,
+  frontStart,
+  frontWallOf,
+  frontWalls,
+  opensOnFront,
+} from './front/front-rows.js';
+export { frontShapes } from './front/front-shapes.js';
+export {
   findingsInScope,
   indexPathOf,
   isFindingFixed,

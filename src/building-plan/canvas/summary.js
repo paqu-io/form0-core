@@ -105,6 +105,7 @@ export function selectedInside(view) {
 /** What a finger does now, a key of `planText`, or null. */
 function touchHint(view, selected) {
   if (view.mode !== 'select') return `plan.touch.${view.mode}`;
+  if (view.frontShown()) return selected ? null : 'plan.touch.front';
   if (selected || (view.readOnly && !view.lockedSelection)) return null;
   const { roomId, floorId } = view.controller?.scope || {};
   if (roomId) return view.readOnly ? 'plan.touch.roomLocked' : 'plan.touch.room';

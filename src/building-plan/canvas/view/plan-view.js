@@ -6,6 +6,7 @@
  */
 import { createBuildingPlanPresentation } from '../../presentation.js';
 import { DEFAULT_PLAN_THEME } from '../draw/plan-theme.js';
+import { frontState } from '../front/front-place.js';
 import { cancelLengthEdit } from '../length-typing.js';
 import { stopViewMotion } from '../view-motion.js';
 import { MODE_SELECT } from './modes.js';
@@ -16,6 +17,8 @@ import { COLUMN_GESTURES_METHODS } from './column-gestures.js';
 import { COLUMNS_METHODS } from './columns.js';
 import { CORNERS_METHODS } from './corners.js';
 import { DRAG_LENGTHS_METHODS } from './drag-lengths.js';
+import { FRONT_METHODS } from './front.js';
+import { FRONT_TOUCH_METHODS } from './front-touch.js';
 import { GESTURES_METHODS } from './gestures.js';
 import { HOVER_METHODS } from './hover.js';
 import { LENGTHS_METHODS } from './lengths.js';
@@ -129,22 +132,20 @@ export class PlanView {
     this.hoverState = null;
 
     this.gridSize = DEFAULT_GRID_SIZE;
-    if (this.controller && typeof this.controller.setGridSize === 'function') {
-      this.controller.setGridSize(this.gridSize);
-    }
+    this.controller?.setGridSize?.(this.gridSize);
 
-    // Zoom and pan state
+    // Zoom and pan (always allowed, even in readOnly mode)
     this.zoomLevel = 1;
     this.panOffset = { x: 0, y: 0 };
-
-    // Panning state (always allowed, even in readOnly mode)
     this.isPanning = false;
     this.panStartPoint = null;
     this.panStartOffset = null;
 
-    // The fingers down and what they do (`touch.js`), and the frame that shows the view they moved.
+    // The fingers down and what they do (`touch.js`), and the frame that shows the view they moved;
+    // Front, which can take the plan's place (`front.js`).
     this.touch = null;
     this.touchFrame = null;
+    this.front = frontState();
 
     this.unsubscribe = null;
   }
@@ -167,10 +168,11 @@ export class PlanView {
     this.controller.setScope(scope);
     const now = this.controller.scope;
     if (now.floorId === floorId && now.roomId === roomId) return;
+    this.leaveFront();
     this.dismissMessages();
     this.setTool(MODE_SELECT);
     this.clearSelection();
-    this.fit();
+    this.fitPlan();
   }
 
   /**
@@ -189,6 +191,7 @@ export class PlanView {
   /** Stops what runs (a length being typed, a move of the view, frames) and the following. */
   destroy() {
     stopViewMotion(this);
+    this.leaveFront();
     cancelLengthEdit(this);
     this.stopEdgePan();
     if (this.moveFrame != null) this.cancelFrame(this.moveFrame);
@@ -219,9 +222,7 @@ export class PlanView {
       (key) => this.labelSettings[key] !== next[key]
     );
     this.labelSettings = next;
-    if (changed) {
-      this.render();
-    }
+    if (changed) this.render();
   }
 
   shouldShowLabel(type) {
@@ -270,6 +271,8 @@ Object.assign(
   COLUMNS_METHODS,
   CORNERS_METHODS,
   DRAG_LENGTHS_METHODS,
+  FRONT_METHODS,
+  FRONT_TOUCH_METHODS,
   GESTURES_METHODS,
   HOVER_METHODS,
   LENGTHS_METHODS,

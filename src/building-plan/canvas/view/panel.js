@@ -6,6 +6,7 @@
  */
 import { planActions, runPlanAction } from '../actions.js';
 import { coverView } from '../covered.js';
+import { glideFront } from '../front/front-motion.js';
 import { planSummary, selectedInside } from '../summary.js';
 import { toolDone } from '../tool-done.js';
 import { applyTyped, cancelTyped, swapTyped, typedLength } from '../typed-length.js';
@@ -26,6 +27,7 @@ const followed = (view) => {
     presentation,
     floorId,
     roomId,
+    view.frontShown(),
   ];
 };
 
@@ -77,7 +79,9 @@ export const PANEL_METHODS = {
 
   /** The lowest `bottom` screen pixels are covered (0: none): what matters stays in sight above. */
   cover(bottom) {
-    coverView(this, bottom);
+    if (bottom === this.covered) return;
+    if (this.frontShown()) glideFront(this, () => coverView(this, bottom));
+    else coverView(this, bottom);
   },
 
   /**

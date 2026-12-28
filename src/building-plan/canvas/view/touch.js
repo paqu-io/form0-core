@@ -50,7 +50,7 @@ const CUT_MODES = ['split', 'rejoin'];
 const WALL_MODES = [...CUT_MODES, 'pin', MODE_DRAW_DOOR, MODE_DRAW_WINDOW];
 
 /** The fingers' middle, and how far from it they are on average. */
-function spreadOf(fingers) {
+export function spreadOf(fingers) {
   const points = [...fingers.values()];
   const x = points.reduce((sum, point) => sum + point.x, 0) / points.length;
   const y = points.reduce((sum, point) => sum + point.y, 0) / points.length;

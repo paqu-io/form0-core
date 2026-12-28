@@ -29,6 +29,12 @@ export const PLAN_REPORTS = Object.freeze({
   /** The zoom, 1 being 100%. */
   zoom: 1,
   /**
+   * `{ available, shown, wall, index, total }`: whether what is open has Front (`showFront`), whether
+   * it is what is drawn, and then its wall's name, which of the room's it is and of how many
+   * (`stepFront`); 1 of 1 where it shows one wall only.
+   */
+  front: Object.freeze({ available: false, shown: false, wall: '', index: 0, total: 0 }),
+  /**
    * `{ floors, below }`: the floors to choose from (`showFloor`), in level order, each
    * `{ id, index, label, active, rowId }`, only its own with a floor or room open; and the name of
    * the floor drawn under the one shown, or null.

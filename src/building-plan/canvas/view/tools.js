@@ -31,9 +31,10 @@ export const TOOLS_METHODS = {
   /**
    * Turns a tool on: 'select', 'draw-room', 'draw-wall', 'draw-beam', 'split', 'rejoin' or 'pin'
    * ('draw-column', 'draw-door' and 'draw-window' too; `addElement` is the usual way for those). One
-   * that what is open doesn't allow leaves the tool there was.
+   * that what is open doesn't allow leaves the tool there was; on Front there is only 'select'.
    */
   setTool(mode) {
+    if (mode !== MODE_SELECT && this.frontShown()) return;
     cancelLengthEdit(this);
     cancelColumnCorner(this);
     if (this.splitEdit) cancelSplit(this);

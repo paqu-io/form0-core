@@ -13,6 +13,7 @@ export const SNAPSHOT_METHODS = {
       const prevActiveFloor = this.activeFloorIndex;
       const prevFloorCount = this.floors ? this.floors.length : 0;
       const trail = selectionTrail(this);
+      this.front.views.clear();
 
       this.rooms = snapshot.rooms || [];
       this.walls = snapshot.walls || [];
@@ -65,7 +66,7 @@ export const SNAPSHOT_METHODS = {
       else if (!this.questionView && !this.showsTools()) this.selection = primaryRoom(this);
 
       this.applyHighlight();
-      if (this.fitPending && this.fit({ render: false })) this.fitPending = false;
+      if (this.fitPending && this.fitPlan({ render: false })) this.fitPending = false;
       this.reportFloors();
       this.updateCursor();
       this.render();

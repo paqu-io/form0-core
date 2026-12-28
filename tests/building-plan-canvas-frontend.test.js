@@ -19,6 +19,7 @@ const VIEW_NAMES = [
   ...['lengthFieldTyped', 'lengthFieldKey', 'lengthFieldLeft', 'flipOpening'],
   ...['showMessage', 'dismissMessages', 'showIssues', 'showHint'],
   ...['setTool', 'addElement', 'zoomIn', 'zoomOut', 'resetZoom', 'fit'],
+  ...['showFront', 'showPlan', 'stepFront', 'setFrontLayout'],
   ...['select', 'selectRow', 'clearSelection', 'pickElement'],
   ...['setHighlight', 'setFocus', 'setFindingMarkers'],
   ...['setTheme', 'setLayers', 'setPresentation', 'setLabelSettings'],

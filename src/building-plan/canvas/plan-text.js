@@ -223,6 +223,7 @@ const TEXT = {
   'plan.touch.floorEmpty': 'draw the first one with Room',
   'plan.touch.room': 'tap a wall, a door or a length',
   'plan.touch.roomLocked': 'tap a wall or a door',
+  'plan.touch.front': 'swipe for the next wall',
   'plan.touch.draw-room': 'Drag to draw · or tap a corner, then type',
   'plan.touch.draw-wall': 'Drag to draw · or tap its first end, then type',
   'plan.touch.draw-beam': 'Drag to draw · or tap its first end, then type',

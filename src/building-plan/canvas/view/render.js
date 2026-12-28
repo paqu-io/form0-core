@@ -32,6 +32,7 @@ export const RENDER_METHODS = {
     this.updateStatusLine();
     this.reportSelection();
     this.reportPanel();
+    this.reportFront();
 
     const ctx = this.ctx;
     const { width, height } = this.canvas;
@@ -39,6 +40,7 @@ export const RENDER_METHODS = {
     // Clear the whole bitmap (no transform)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
+    if (this.frontShown()) return this.drawFront();
 
     // Zoom and pan are in CSS pixels; the pixel ratio maps them onto the bitmap.
     const ratio = this.pixelRatio || 1;
