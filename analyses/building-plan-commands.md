@@ -373,6 +373,10 @@ What changes for forms that exist, besides what is new:
 - **The plan's Undo passes over the answers to an author's own questions** (form0-core, so on the canvas in every host): it takes back
   what is drawn and the plan's own fields. Cancel in an entry still gives back everything done in it.
 
+- **A room added or moved with `attach` can touch its neighbour** (form0-core): it was refused as too close.
+- **In `form0 ai`** (form0-cli): a request pasted in several lines is sent as one, after Enter; the AI no longer answers its own proposal with
+  "No new changes were requested".
+
 ## For form0-cli
 
 - One list of commands for its help and completion: `BUILDING_PLAN_COMMANDS`, each argument with its type. It turns a typed
@@ -666,8 +670,8 @@ commands.
 - (8) `/fill`, `/schema`, consent, questions, `/cancel`: **done** (`79dbe53`).
 - (9) `/undo` and `/redo` for a request: **done** (`6443de6`).
 - (10) The record goes on after `/apply`: **done** (`5701ef0`), with three additions in core (`4ab2de0`, `f89b7c0`, `9671b25`).
-- (11) The user's trial with a real model: **done once** (2026-12-27, `HAND-TEST-AI.md`, `ai-shell.sh`). What it found is below; the fixes
-  are proposed, not agreed yet.
+- (11) The user's trial with a real model: **done once** (2026-12-27, `HAND-TEST-AI.md`, `ai-shell.sh`). What it found is below, all
+  fixed the same day.
 
 **How the record goes on after `/apply`** (unit 10):
 
@@ -703,6 +707,22 @@ conversation is on disk. The model gave 29 commands, 6 refused, each because of 
 - A choice's label isn't taken (`room_name="Living Room"`), and the refusal doesn't say that `other:…` is.
 - On the screen: `sharedWith` as it is in the data; `**` around names; every `inspect` of the AI in full; a question shown twice; the request
   repeated under itself; "The person chose to keep it" said to that person; "Exited AI authoring mode" after filling.
+
+**Fixed** (2026-12-27, agreed with the user), in form0-core `eadc62c`, `724bcfa` and form0-cli `6b933b6`, `9cd4e32`, `8686f5d`:
+
+- `attach` seats a room that touches its neighbour; one that is over it, however little, is still refused. Refusals say what to do for a list or
+  a field of the form that is asked for as if it were the plan's.
+- After staging, the schema AI gets no message with the new schema: the tool's result has it. It is told to change only what was asked, and to
+  name every change in its summary.
+- **A pasted request is one** (`pasted-request.js`): in the AI mode the terminal marks what is pasted (bracketed paste), its lines wait for
+  Enter, and Ctrl+C drops them. Pasted lines that start with `/` are commands one by one, up to the first that doesn't. A terminal without such
+  marks works as before. Pasting several lines as the answer to an open question isn't covered: the first line is the answer.
+- **A label is taken only where a person types** (`typed-answers.js`): core and the AI use the value. Two choices with the same label need the
+  value.
+- **Of the AI's `inspect` the person sees the line, the AI the whole answer**; `draw`, changes and refusals show in full.
+
+**For later, the user** (2026-12-27): spend time on the look of the output, which can be overwhelming. First candidates: the outline when `/fill`
+opens, "2 things to fix before saving" after each command, the walls of each new room.
 
 **Found and decided while building** (2026-12-27):
 
@@ -756,7 +776,7 @@ core's operations, made for the schema AI, are from 2026-09-15 (`src/authoring/f
 And in the typed editor: it renames `source_field_id` of a form link's defaults, which names a field of the *other* form. Core leaves it alone.
 A form it saved with errors isn't loaded the next time (`schema-manager.js` validates it).
 
-**The shape proposed (2026-12-27, not agreed yet).** Core, for the typed editor and the AI alike:
+**The shape** (agreed 2026-12-27). Core, for the typed editor and the AI alike:
 
 1. **Faults first**: a draft is valid only if its plan can be expanded; `addField` and `moveField` into the plan without a node are refused, saying
    what to give; renaming, removing and checking calculations reach the questions inside a plan.
@@ -774,8 +794,7 @@ form0-cli, after those:
 6. The AI's instructions name the plan's operations.
 
 **Decided by the user** (2026-12-27): `schema edit` no longer saves a form with errors; it shows them and opens the editor again with what was
-written. Removing a field that something reads is refused, with the list of what reads it, as for the AI. The shape itself (1 to 4) is still to
-confirm.
+written. Removing a field that something reads is refused, with the list of what reads it, as for the AI.
 
 ## Trying it by hand
 
