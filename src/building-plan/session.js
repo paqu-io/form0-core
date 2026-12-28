@@ -45,6 +45,7 @@ import {
 } from './derive/derived-edit.js';
 import { distanceToStart, stepsPastStart } from './derive/past-start.js';
 import { dragsInARow, rowDrag, rowStartedAt } from './derive/drags-in-a-row.js';
+import { dragsWallEnd } from './derive/corner-run.js';
 import { applyPlanDataOperation, buildingPlanOperationPath } from './derive/plan-data-commands.js';
 import { applyChanges, diffBuildingPlanSnapshots, patch } from './history-changes.js';
 
@@ -249,13 +250,20 @@ export function createBuildingPlanSession({
         try {
           return prepare({ ...run, start });
         } catch (error) {
-          // A chain refused one way round goes the other, and a drag refused by way of its start
-          // goes in one; refused both ways, the first refusal.
+          // A chain refused one way round goes the other, a drag refused by way of its start goes
+          // in one, and a shared wall that can't turn whole lets its end go alone; refused both
+          // ways, the first refusal.
+          let other = run.operation;
           if (chain && operation.orElse)
-            operation = buildingPlanEditContext(current, copy(operation.orElse), editingPolicy);
+            other = operation = buildingPlanEditContext(
+              current,
+              copy(operation.orElse),
+              editingPolicy
+            );
+          else if (dragsWallEnd(run.from, run.operation)) other = { ...other, edgesOnly: true };
           else if (!start) throw error;
           try {
-            return prepare({ ...run, ...(chain ? { operation } : {}), start: 0 });
+            return prepare({ ...run, operation: other, start: 0 });
           } catch {
             throw error;
           }

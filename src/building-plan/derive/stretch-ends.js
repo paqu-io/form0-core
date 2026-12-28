@@ -67,6 +67,26 @@ function leaveAroundReturn(s, end, atEnd, stay, point) {
 }
 
 /**
+ * A wrapped corner goes straight to where it belongs (`end.point`): the automatic stations it passes
+ * on the line it slides along leave with it. Left there, they lay behind the corner, and the outline
+ * crossed itself.
+ *
+ * @param {(k: number) => Object} at The boundary's entries from the corner on.
+ */
+function leaveBehindCorner({ list, removed }, at, point) {
+  const { back: from } = at(0);
+  for (let k = 1; k < list.length - 2; k++) {
+    const { vertex, back } = at(k);
+    if (!vertex.physicalBoundaryId || vertex.editingCutId) return;
+    const edge = lineFrame(from, back);
+    const beyond = at(k + 1).back;
+    if (!edge || [beyond, point].some((p) => Math.abs(offset(edge, p)) > SAME)) return;
+    if (along(edge, beyond) <= edge.length || along(edge, point) <= edge.length + SAME) return;
+    removed.add(vertex.id);
+  }
+}
+
+/**
  * The moved line's end vertex leaves for the jog's foot (G1; I3 (b), as the old engine's
  * `56cd5e5`). A cut on it stays when the foot carries the same cut: the jog between the Split's
  * portions closed and the Split point is straight again. Otherwise the jog was a Split portion that
@@ -103,6 +123,7 @@ export function reconnectEnd(s, end, atEnd) {
     // A wrapped corner's second stretch already knows where the corner goes (`end.point`).
     let point = end.point || null;
     let reversed = null;
+    if (point && !end.passes) leaveBehindCorner(s, at, point);
     // A closed return (`closedReturn`): the vertices it passes leave, the line beyond lengthens.
     for (let passed = 1; passed <= (end.passes || 0); passed++) removed.add(at(passed).vertex.id);
     for (let k = 1; k < Math.min(list.length - 1, 8) && !point; k++) {

@@ -149,12 +149,19 @@ export function snapStations(primary, room, sides, specifications, between = new
           }
     }
     if (!best) continue;
+    const before = room.edges.find((edge) => edge.endId === vertex.id);
+    const after = room.edges.find((edge) => edge.startId === vertex.id);
+    const [previous, next] = [before.startId, after.endId].map((id) =>
+      room.vertices.find((v) => v.id === id)
+    );
+    // Not past the vertices beside it: a wall that ends beyond one goes on over it.
+    const onIts = [previous, next].filter((v) => Math.abs(offset(line.frame, v)) <= SAME);
+    for (const beside of onIts.map((v) => along(line.frame, v)))
+      if ((best.end - beside) * (here - beside) < 0) best.end = beside;
     const point = {
       x: line.frame.start.x + line.frame.tangent.x * best.end,
       y: line.frame.start.y + line.frame.tangent.y * best.end,
     };
-    const before = room.edges.find((edge) => edge.endId === vertex.id);
-    const after = room.edges.find((edge) => edge.startId === vertex.id);
     const shift = best.end - here;
     for (const anchor of primary.anchors) {
       if (anchor.roomId !== room.id || anchor.to == null) continue;
@@ -166,9 +173,6 @@ export function snapStations(primary, room, sides, specifications, between = new
       }
     }
     room.vertices = room.vertices.map((v) => (v === vertex ? { ...v, ...cleanPoint(point) } : v));
-    const [previous, next] = [before.startId, after.endId].map((id) =>
-      room.vertices.find((v) => v.id === id)
-    );
     if (gap(point, previous) <= SAME) removeStation(primary, room, vertex.id, before.id);
     else if (gap(point, next) <= SAME) removeStation(primary, room, vertex.id, after.id);
   }
