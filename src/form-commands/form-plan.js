@@ -29,6 +29,14 @@ const takesAnswers = ({ field, binding }) =>
   !WRITTEN.has(binding?.role) &&
   !WRITTEN.has(binding?.storageRole);
 
+/** An opening or a wall's side as a room sees it shows the answers kept with it. */
+const isCopy = ({ binding }) => binding?.role === 'projection';
+/** Where a person's answers to an entry are kept, or the rows of an author's list. */
+function storedAnswer(entry) {
+  if (entry.field.type === 'RepeatableSection') return entry.preferredKey;
+  return takesAnswers(entry) ? entry.dataName : null;
+}
+
 /**
  * The form's building plan, as far as its commands need to know it: the names of its fields, their
  * types and the units the form shows them in.
@@ -44,17 +52,21 @@ export function readFormPlan(schema, section) {
   const { floors, rooms } = meta.repeatablesByNodeKey;
   const fields = new Map();
   const names = new Map();
+  const answers = new Map();
   const lists = new Map();
-  const register = (entries, kinds) => {
+  const register = (entries, kinds, isInCopy = false) => {
     for (const entry of entries) {
       names.set(entry.dataName, entry.originalDataName);
+      const stored = isInCopy || isCopy(entry) ? null : storedAnswer(entry);
+      if (stored) answers.set(stored, entry.originalDataName);
       if (!fields.has(entry.originalDataName)) fields.set(entry.originalDataName, entry);
     }
     for (const { originalDataName: name, field, children = [] } of ownLists(entries)) {
       const on = [...new Set([...(lists.get(name)?.on ?? []), ...kinds])];
       lists.set(name, { label: field.label, on, fields: children.filter(takesAnswers) });
     }
-    for (const { originalDataName: name, children } of entries) register(children ?? [], [name]);
+    for (const entry of entries)
+      register(entry.children ?? [], [entry.originalDataName], isInCopy || isCopy(entry));
   };
   for (const { nodeKey, fields: entries } of meta.repeatables)
     register(
@@ -75,6 +87,11 @@ export function readFormPlan(schema, section) {
     labelOf: (name) => fields.get(name)?.field.label?.replace(UNIT, ''),
     /** That name, from the one it is stored by. */
     nameOf: (stored) => names.get(stored) ?? stored,
+    /**
+     * The name of a person's answer, or of a list its author added, from what it is stored by; null for
+     * what core writes. Two with one name, on a floor and on a room, are stored apart.
+     */
+    answerNameOf: (stored) => answers.get(stored) ?? null,
     /** `wall_thickness`, which `set` takes, for the `thickness` an answer gives of a wall. */
     fieldShown(name, kind) {
       const own = kind === 'free_wall' ? 'wall' : kind;

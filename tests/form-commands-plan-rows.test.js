@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  FLOOR,
   drawnForm,
   formByCommands,
   surveyWithDefects,
@@ -142,4 +143,34 @@ test('each list has its rows added its own way', async () => {
   const drawn = ok(await run({ ...add, element: room, values: { defect_note: 'Rust' } }));
   assert.equal(drawn.row.list, 'rooms');
   session.dispose();
+});
+
+test('an answer is known from where it is stored, apart from what core writes beside it', async () => {
+  const note = (label) => field('TextField', 'note', { label });
+  const nodes = {
+    floors: [note('Of a floor')],
+    rooms: [note('Of a room')],
+    walls: [note('Of a wall')],
+  };
+  const overrides = Object.entries(nodes).map(([node, extra]) => [node, { extra_elements: extra }]);
+  const plan = { node_overrides: Object.fromEntries(overrides) };
+  const form = await formByCommands(surveyWithPlan(plan));
+  await form.open();
+  const { id: floor } = await form.run({ command: 'add_floor', values: FLOOR });
+  const rectangle = { x: 0, y: 0, width: 5, height: 4 };
+  const { id: room, created } = await form.run({ command: 'add_room', rectangle });
+  const wall = created.find(({ kind }) => kind === 'wall').id;
+  for (const element of [floor, room, wall])
+    await form.run({ command: 'set', element, values: { note: 'seen' } });
+  const stored = [];
+  const visit = ({ values, repeatable }) => {
+    stored.push(...Object.entries(values).filter(([, value]) => value === 'seen'));
+    Object.values(repeatable ?? {}).forEach((rows) => rows.forEach(visit));
+  };
+  visit(form.now().state);
+  // The canvas keeps copies of its own.
+  assert.ok(stored.length > 3);
+  const answers = stored.map(([name]) => name).filter((name) => form.plan.answerNameOf(name));
+  assert.equal(new Set(answers).size, 3);
+  assert.deepEqual(answers.map(form.plan.answerNameOf), ['note', 'note', 'note']);
 });
