@@ -200,3 +200,43 @@ test("a list or a field of the form, asked for as if it were the plan's, says wh
     ]);
   assert.equal((await run({ command: 'inspect', what: 'fields', name: room })).status, 'unchanged');
 });
+
+test("a calculation of the plan sums a list its author added there, and that list's own", async () => {
+  const number = (name) => field('NumericField', name);
+  const sum = (name, list, of) =>
+    field('CalculatedField', name, { calculate: `REPEATABLESUM($${list}, '${of}')` });
+  const shots = repeatable('shots', [number('count')]);
+  const defects = repeatable('defects', [
+    number('size'),
+    shots,
+    sum('shots_taken', 'shots', 'count'),
+  ]);
+  // The same name in the other list is that list's.
+  const cracks = repeatable('cracks_seen', [number('size')]);
+  const { run, room, now } = await drawnForm(
+    surveyWithPlan({
+      node_overrides: {
+        rooms: { extra_elements: [defects, sum('all_sizes', 'defects', 'size')] },
+        walls: { extra_elements: [cracks, sum('all_cracks', 'cracks_seen', 'size')] },
+      },
+    })
+  );
+  const add = async (list, element, values) =>
+    ok(await run({ command: 'add_row', list, element, values })).id;
+  const [{ id: wall }] = (await run({ command: 'inspect', name: room })).element.walls;
+  const first = await add('defects', room, { size: 2 });
+  await add('defects', room, { size: 3 });
+  await add('shots', first, { count: 4 });
+  await add('cracks_seen', wall, { size: 6 });
+  const plan = Object.values(now().state.repeatable).flat();
+  const worked = (name, records = plan) =>
+    records.flatMap(({ values, repeatable: lists }) => [
+      ...Object.keys(values)
+        .filter((stored) => stored.startsWith(`${name}_`) && values[stored] !== null)
+        .map((stored) => values[stored]),
+      ...worked(name, Object.values(lists ?? {}).flat()),
+    ]);
+  assert.deepEqual(new Set(worked('all_sizes')), new Set([5]));
+  assert.deepEqual(new Set(worked('shots_taken')), new Set([4, 0]));
+  assert.ok(worked('all_cracks').includes(6), JSON.stringify(worked('all_cracks')));
+});

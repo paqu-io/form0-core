@@ -319,6 +319,10 @@ function buildRepeatableTree(
   return repeatable;
 }
 
+/** Each field as its author named it, with the name it is stored by. */
+const namesIn = (entries) =>
+  new Map((entries || []).map(({ originalDataName, dataName }) => [originalDataName, dataName]));
+
 function expandBuildingPlanSection(field, buildingPlanMeta) {
   if (field.building_plan && (!field.building_plan.meta || !Array.isArray(field.elements)))
     throw new TypeError(
@@ -387,6 +391,7 @@ function expandBuildingPlanSection(field, buildingPlanMeta) {
   for (const node of localMeta.repeatables) {
     const aliases = new Map();
     const fieldKeys = new Map();
+    const lists = new Map();
     const ancestors = localMeta.repeatables
       .filter(
         (candidate) =>
@@ -398,6 +403,7 @@ function expandBuildingPlanSection(field, buildingPlanMeta) {
       for (const entry of ancestor.fields || []) {
         aliases.set(entry.originalDataName, entry.dataName);
         fieldKeys.set(entry.originalKey, entry.key);
+        if (entry.children) lists.set(entry.originalDataName, namesIn(entry.children));
       }
     if (node.nodeKey === 'wall_sides')
       for (const entry of node.fields || [])
@@ -446,24 +452,29 @@ function expandBuildingPlanSection(field, buildingPlanMeta) {
           };
         }
       }
-      const scopeChildren = (children, parentAliases, parentKeys) => {
-        const names = new Map(parentAliases),
-          keys = new Map(parentKeys);
+      const scopeChildren = (children, parentAliases, parentKeys, parentLists) => {
+        const names = new Map([...parentAliases, ...namesIn(children)]),
+          keys = new Map(parentKeys),
+          listsHere = new Map(parentLists);
         for (const child of children || []) {
-          names.set(child.originalDataName, child.dataName);
           keys.set(child.originalKey, child.key);
+          if (child.children) listsHere.set(child.originalDataName, namesIn(child.children));
         }
         for (const child of children || []) {
           if (typeof child.field.calculate === 'string')
-            child.field.calculate = scopeBuildingPlanExpression(child.field.calculate, names);
+            child.field.calculate = scopeBuildingPlanExpression(
+              child.field.calculate,
+              names,
+              listsHere
+            );
           scopeConditions(child.field, names, keys);
-          scopeChildren(child.children, names, keys);
+          scopeChildren(child.children, names, keys, listsHere);
         }
         for (const section of sections.get(children) || []) scopeConditions(section, names, keys);
       };
-      scopeChildren(entry.children, aliases, fieldKeys);
+      scopeChildren(entry.children, aliases, fieldKeys, lists);
       if (typeof entry.field.calculate === 'string')
-        entry.field.calculate = scopeBuildingPlanExpression(entry.field.calculate, aliases);
+        entry.field.calculate = scopeBuildingPlanExpression(entry.field.calculate, aliases, lists);
       scopeConditions(entry.field, aliases, fieldKeys);
     }
     for (const section of sections.get(node.fields) || [])
