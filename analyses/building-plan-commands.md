@@ -62,7 +62,7 @@ Order of work:
    - c. a number field's default of 0. **Done**, with its line for the release notes (see "For the release notes");
    - d. a Section with a condition inside a plan stopped the form from opening. **Done** (the user, 2026-12-27);
    - e. form0-cli's README and the public documents (form0-docs-zudoku), **after 10** (the user, 2026-12-27). The README is **done**
-     (form0-cli `9b15235`). For the public ones see "The public documents": agreed, to write.
+     (form0-cli `9b15235`). For the public ones see "The public documents": agreed, on hold.
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
    AI that fills forms": built, units 1 to 10; the user's trial with a real model is left (2026-12-27).
    - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits": its shape
@@ -856,7 +856,21 @@ written. Removing a field that something reads is refused, with the list of what
 **Decided by the user**: the four choices above are ok, unless what is below changes them; `form-authoring.js` isn't split for now; what is
 useful in editing a form belongs in form0-core, for everyone who uses it, Reform too.
 
-**What was found** (nothing is built yet, the proposals wait for the user):
+**On hold** (the user, 2026-12-28): nothing of what is proposed here is built until renaming is understood and agreed; the user also asks another
+LLM (`PROMPT-RENAME-REVIEW.md`, beside the hand tests). That Reform says what is wrong only when saving is fine for now.
+
+**Renaming, since when**:
+
+| | New `key` | Conditions follow | Calculations and events follow |
+|---|---|---|---|
+| form0-cli's editor | since 0.1.0 (2026-01-17, `99f63aa`) | since then | only since `4d0356d` (2026-12-27, not released) |
+| core's `updateField`, so the schema AI | since 0.3.0 (2026-09-16, `7b7a037`) | since then | since then; inside a building plan since `5c4bc1b` (2026-12-27, not released) |
+| Reform's builder | never | not needed, they go by key | never: an error, and the save is refused |
+
+Refusing to remove a field that is read is in core since 0.3.0 too. A key is made from the name when a field is made; nothing found needs it to
+match the name later.
+
+**What was found** (the proposals wait for the user):
 
 - **Renaming a field loses its answer in saved records.** `updateField` gives the field a new `key` made from its new name, and records are
   stored by key: a saved 4 opened as 0. It has been so in core since the operation exists, and in the editor before it. Reform keeps the key.
@@ -868,11 +882,12 @@ useful in editing a form belongs in form0-core, for everyone who uses it, Reform
 - **Reform** (form0-core 0.7.0 in the builder, 0.3.0 in the backend) doesn't use core's operations. Removing a read field isn't stopped; the
   builder then refuses to save. Renaming one changes nothing that reads it, so a calculation breaks and the save is refused; changing a
   label can rename the field too. The backend checks conditions, not calculations. Proposed: core exports what reads a field, for a host to
-  ask before removing; Reform's own change is after the release.
+  ask before removing; Reform's own change is after the release. **About labels**: Reform changes the `data_name` with the label only while it is
+  still the one made from the old label, also for a saved field (its own test, "keeps inspector edits in draft state"; since 2026-03-18).
 - **The schema AI** doesn't tell the plan's own fields from the author's questions when asked about the plan. Proposed: a line in its
   instructions.
 
-## The public documents (agreed 2026-12-28)
+## The public documents (agreed 2026-12-28, on hold since)
 
 **The user** (2026-12-28): all four languages can be written, and core's commands for hosts get a page. After the above, which changes what they say
 of `schema edit`.
