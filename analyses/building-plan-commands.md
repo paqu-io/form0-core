@@ -61,7 +61,8 @@ Order of work:
    - b. `undo` only for what the canvas shows: the user's rule. The shape was approved on 2026-12-27. **Done** (see "Undo");
    - c. a number field's default of 0. **Done**, with its line for the release notes (see "For the release notes");
    - d. a Section with a condition inside a plan stopped the form from opening. **Done** (the user, 2026-12-27);
-   - e. form0-cli's README and the public documents (form0-docs-zudoku), **after 10** (the user, 2026-12-27).
+   - e. form0-cli's README and the public documents (form0-docs-zudoku), **after 10** (the user, 2026-12-27). The README is **done**
+     (form0-cli `9b15235`). For the public ones see "The public documents": proposed, not agreed yet.
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
    AI that fills forms": built, units 1 to 10; the user's trial with a real model is left (2026-12-27).
    - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits": its shape
@@ -846,6 +847,23 @@ What came up while building it, **for the user to confirm**:
 
 **Decided by the user** (2026-12-27): `schema edit` no longer saves a form with errors; it shows them and opens the editor again with what was
 written. Removing a field that something reads is refused, with the list of what reads it, as for the AI.
+
+## The public documents (proposed 2026-12-27, not agreed yet)
+
+form0-docs-zudoku publishes what is merged into `main`, so this waits on a branch until the release. Each page is in four languages
+(en, es, fr, it), kept alike. The English comes first, for the user to read, and the other three after it is agreed.
+
+1. **A new page, "Fill in forms"**, under the CLI: the typed commands, the building plan, drafts, `--jsonl`.
+2. **The AI's pages**: a new one on filling in a form with AI. "Limitations" and "Privacy" say that record values are never sent, to change with
+   what is sent and when consent is asked. The prompts, in six pages: `form0(ai)>` is now `form0(schema,ai)>`.
+3. **`schema edit`**: errors and fields that are read (`getting-started/schema-edit`), and `inside`.
+4. **The interactive shell and the command reference**: `fill`, `form fill`.
+5. **Upgrade notes**: a number field's default of 0, and `schema edit`, with the release's numbers and date.
+
+Core's own commands for hosts (`createFormSession`, `createFormCommands`, `applyFormMutationBatch`) have no page today. Whether they get one is
+the user's to say.
+
+**Seen**: `form0 form fill … | head` ends with Node's error for a closed pipe (EPIPE). Small, not fixed.
 
 ## Trying it by hand
 
