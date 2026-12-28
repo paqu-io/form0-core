@@ -14,13 +14,20 @@ import { serializeRecord } from './serialize-record.js';
  * @param {object} options
  * @param {object} options.schema with its building plan expanded
  * @param {object | null} [options.record] a saved one, or a draft, to go on with
+ * @param {{ values: object, repeatable: object } | null} [options.state] the answers and rows of another
+ *   session's `state()`, to go on with those: on a form that was changed meanwhile. `record` is then what
+ *   was last saved, if anything was. It opens as a record that is there, and runs no save.
  * @param {string} [options.locale]
  */
-export async function createFormSession({ schema, record = null, locale }) {
+export async function createFormSession({ schema, record = null, state: live = null, locale }) {
+  const begun = () => {
+    if (live) return copyEventData({ values: live.values, repeatable: live.repeatable });
+    return record ? restoreRecord(schema, record) : { values: {}, repeatable: {} };
+  };
   const editor = createRecordEditor({
     schema,
-    initialState: record ? restoreRecord(schema, record) : { values: {}, repeatable: {} },
-    configuration: { lifecycle: true, recordKind: record ? 'existing' : 'new' },
+    initialState: begun(),
+    configuration: { lifecycle: true, recordKind: record || live ? 'existing' : 'new' },
     // A draft is prepared as a saved record is, not as the raw values a browser keeps.
     draftsAsRecords: true,
     recordOptions: {

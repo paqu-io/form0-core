@@ -108,10 +108,10 @@ export const surveyWithRooms = () => {
 /** The commands on a form just opened; `written` has what was saved, by file. */
 export async function formByCommands(
   authored = surveySchema(),
-  { record = null, locale = 'en' } = {}
+  { record = null, state = null, locale = 'en' } = {}
 ) {
   const { schema } = expandBuildingPlanSchema(authored);
-  const session = await createFormSession({ schema, record, locale });
+  const session = await createFormSession({ schema, record, state, locale });
   const written = new Map();
   const store = {
     takes: [{ name: 'to', type: 'text', description: 'A name for the record.' }],
