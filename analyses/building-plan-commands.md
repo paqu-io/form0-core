@@ -62,7 +62,7 @@ Order of work:
    - c. a number field's default of 0. **Done**, with its line for the release notes (see "For the release notes");
    - d. a Section with a condition inside a plan stopped the form from opening. **Done** (the user, 2026-12-27);
    - e. form0-cli's README and the public documents (form0-docs-zudoku), **after 10** (the user, 2026-12-27). The README is **done**
-     (form0-cli `9b15235`). For the public ones see "The public documents": agreed, on hold.
+     (form0-cli `9b15235`). The public ones are **written**, on a branch that waits for the release (see "The public documents").
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
    AI that fills forms": built, units 1 to 10; the user's trial with a real model is left (2026-12-27).
    - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits": its shape
@@ -746,7 +746,7 @@ opens, "2 things to fix before saving" after each command, the walls of each new
 - What is half typed when a question comes is set aside and comes back.
 - `/serve` works in both. The AI mode's own texts are only in English, as before.
 
-The public documents and the README say today that the AI has no access to records: to change with it.
+The public documents said that the AI has no access to records: changed on their branch (see "The public documents").
 
 What it needs from the commands:
 
@@ -914,23 +914,30 @@ match the name later.
 - **The schema AI** doesn't tell the plan's own fields from the author's questions when asked about the plan. Proposed: a line in its
   instructions.
 
-## The public documents (agreed 2026-12-28)
+## The public documents (written 2026-12-28)
 
-**The user** (2026-12-28): all four languages can be written, and core's commands for hosts get a page. After the above, which changes what they say
-of `schema edit`.
+**The user** (2026-12-28): all four languages can be written, and core's commands for hosts get a page.
 
-form0-docs-zudoku publishes what is merged into `main`, so this waits on a branch until the release. Each page is in four languages
-(en, es, fr, it), kept alike.
+form0-docs-zudoku publishes what is merged into `main`, so this waits until the release on the branch `docs/form-commands`, taken from
+`development` (`.worktrees/form-commands/form0-docs-zudoku`). Not pushed. Each page is in English, Spanish, French and Italian, kept alike.
 
-1. **A new page, "Fill in forms"**, under the CLI: the typed commands, the building plan, drafts, `--jsonl`.
-2. **The AI's pages**: a new one on filling in a form with AI. "Limitations" and "Privacy" say that record values are never sent, to change with
-   what is sent and when consent is asked. The prompts, in six pages: `form0(ai)>` is now `form0(schema,ai)>`.
-3. **`schema edit`**: errors, fields that are read and renaming (`getting-started/schema-edit`), and `inside`.
-4. **The interactive shell and the command reference**: `fill`, `form fill`.
-5. **Upgrade notes**: a number field's default of 0, `schema edit`, and that a renamed field keeps its key, with the release's numbers and date.
-6. **A page for hosts** on core's own commands (`createFormSession`, `createFormCommands`, `applyFormMutationBatch`), which have none today.
+1. **Three new pages**: `cli/fill-in-forms` (the typed commands, the building plan, drafts, `--jsonl`; marked as a preview),
+   `cli/ai-authoring/fill-in-forms` (filling in with AI, and what only the user can do) and `core/form-commands` (a form's commands and a
+   schema's operations, for applications).
+2. **The AI's pages**: what is sent while filling in and when consent is asked, `/fill` and `/schema`, the commands that differ, what a rename
+   changes, and the prompts (`form0(schema,ai)>`).
+3. **`schema edit`**: `cli/schemas/load-edit` lists the commands and what the CLI checks; `getting-started/schema-edit` has a rename step.
+4. **The shell, the command reference and the overviews**: `fill` and `form fill`.
+5. **`core/schema/elements`**: a key is made when a field is created, and stays when it is renamed.
+6. **Upgrade notes**: a number field's default of 0, and a renamed field keeps its key.
 
-**Seen**: `form0 form fill … | head` ends with Node's error for a closed pipe (EPIPE). Small, not fixed.
+The examples' output is from form0-core `73ca811` and form0-cli `f7b00ce`, on the form that `form0 init` makes.
+
+**To do at the release**: in the upgrade notes, in the four languages, put the date and the versions in place of `YYYY-MM-DD` and `X.Y.Z`
+(table and entries); run the examples again on the released packages.
+
+**Seen**: `form0 form fill … | head` ends with Node's error for a closed pipe (EPIPE). An answer in the wrong format is told so without the
+author's own `pattern_description`. Both small, not fixed.
 
 ## Trying it by hand
 
