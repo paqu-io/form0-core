@@ -59,6 +59,33 @@ test('a room by corners sits against its neighbour when asked, as a rectangle do
   assert.ok(room.walls.some(({ sharedWith }) => sharedWith.length === 1));
 });
 
+test('a room that touches its neighbour sits against it when asked: 5 m, and then 5 m on', async () => {
+  const { run, element } = await onAFloor();
+  const rectangle = { x: 0, y: 0, width: 5, height: 4 };
+  const { id } = await run({ command: 'add_room', rectangle });
+  const beside = { x: 5, y: 0, width: 4, height: 4 };
+  assert.equal((await run({ command: 'add_room', rectangle: beside })).status, 'refused');
+  const right = await run({ command: 'add_room', rectangle: beside, attach: true });
+  assert.equal(right.status, 'applied', JSON.stringify(right.issues));
+  const below = await run({ command: 'add_room', rectangle: { ...rectangle, y: 4 }, attach: true });
+  const left = { x: -3, y: 0, width: 3, height: 4 };
+  const before = await run({ command: 'add_room', rectangle: left, attach: true });
+  const places = await Promise.all([right, below, before].map((added) => element(added.id)));
+  assert.deepEqual(
+    places.map(({ x, y, width, height }) => [x, y, width, height]),
+    [
+      [5.2, 0, 4, 4],
+      [0, 4.2, 5, 4],
+      [-3.2, 0, 3, 4],
+    ]
+  );
+  assert.equal((await element(id)).walls.filter((wall) => wall.sharedWith.length).length, 3);
+  // Over its neighbour, however little, is still refused.
+  const over = { x: -7.18, y: 0, width: 4, height: 4 };
+  const refused = await run({ command: 'add_room', rectangle: over, attach: true });
+  assert.equal(refused.status, 'refused');
+});
+
 test('a room too near another is refused about the wall that is there, not the room that is not', async () => {
   const { run, element } = await onAFloor();
   const rectangle = { x: 0, y: 0, width: 5, height: 3 };

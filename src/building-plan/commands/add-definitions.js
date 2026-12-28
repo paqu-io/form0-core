@@ -25,7 +25,9 @@ export const ADD_COMMANDS = [
       RECTANGLE,
       CORNERS,
       ATTACH,
-      values("The room's answers, such as room_name."),
+      values(
+        "The room's answers, such as room_name. What follows the floor, such as room_elevation, is set afterwards, if it differs."
+      ),
     ],
     either: ['rectangle', 'corners'],
   },

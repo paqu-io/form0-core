@@ -36,7 +36,8 @@ export function seatRoom(primary, roomId, { tolerance = 0, keep = false, specifi
     let best = null;
     for (const b of others) {
       const found = facingGap(a, b);
-      if (!found || found.gap <= SAME) continue;
+      // One that touches is seated too: 5 m and then 5 m on is how one says "beside it".
+      if (!found || found.gap < -SAME) continue;
       const window = contactWindow(primary, floor, specifications, roomId, b, found.onB, keep);
       const near = matchedWidth(window, found.gap, tolerance);
       if (near == null) continue;
