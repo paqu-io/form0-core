@@ -65,7 +65,7 @@ Order of work:
 10. **An AI for the form and the plan, as the one for schemas, before the release** (the user, 2026-12-27; it was for later). See "An
    AI that fills forms": built, units 1 to 10; the user's trial with a real model is left (2026-12-27).
    - **Typed schema edits on core's operations**, as the schema AI's (asked by the user, 2026-12-27). See "Typed schema edits": its shape
-     is agreed, and core's faults are fixed (1 of 6). What core lacks for it has to be in before core's release.
+     is agreed, and core's part is built (1 to 4 of 6). form0-cli's part is left.
 11. **form0-core is released last** (2026-12-26, the user): the work above may still need changes in it. form0-cli can't ship
    `form fill` before that, since the released 0.11.0 has no plan editor.
 
@@ -377,6 +377,8 @@ What changes for forms that exist, besides what is new:
 - **A calculation inside a plan can sum a list added there** (form0-core): `REPEATABLESUM` and `REPEATABLEVALUES` came to nothing.
 - **`applyFormMutationBatch` and `validateFormAuthoringSchema` look inside building plans** (form0-core): a form whose plan doesn't open, or
   with a broken calculation in it, is no longer called valid; renaming and removing a field see what reads it there.
+- **New for hosts and for the schema AI** (form0-core): `applyFormMutationBatch` edits one question inside a building plan (`planNode`), an
+  element's settings (`updatePlanNode`), and takes attributes out of a field (`remove`).
 - **In `form0 ai`** (form0-cli): a request pasted in several lines is sent as one, after Enter; the AI no longer answers its own proposal with
   "No new changes were requested".
 
@@ -783,11 +785,11 @@ A form it saved with errors isn't loaded the next time (`schema-manager.js` vali
 
 1. **Faults first** (**done**, below): a draft is valid only if its plan can be expanded; `addField` and `moveField` into the plan without a node are refused, saying
    what to give; renaming, removing and checking calculations reach the questions inside a plan.
-2. **`planNode: { planKey, node }`**, optional on `addField`, `updateField`, `moveField`, `removeField` and `setCalculation`: `fieldKey` and
+2. **`planNode: { planKey, node }`** (**done**), optional on `addField`, `updateField`, `moveField`, `removeField` and `setCalculation`: `fieldKey` and
    `parentKey` are then looked up among that element's questions (`rooms`, `walls`, …). It has to be said, since a floor and a room can each
    have a `note`, and a form can have two plans. A move stays in its element: elsewhere the answers would not follow.
-3. **`updatePlanNode { planKey, node, changes }`** for `canvas`, `system_bindings` and `property_overrides`: one entry at a time, null takes it out.
-4. **`remove: ['max', …]`** on `updateField`: attributes to take out.
+3. **`updatePlanNode { planKey, node, changes }`** (**done**) for `canvas`, `system_bindings` and `property_overrides`: one entry at a time, null takes it out.
+4. **`remove: ['max', …]`** (**done**) on `updateField`: attributes to take out.
 
 form0-cli, after those:
 
@@ -808,6 +810,22 @@ form0-cli, after those:
   the field's name, given as text, wasn't translated to the one it is stored by. Fixed in the expander.
 - 133 forms of the repositories and harnesses were checked before and after: one verdict changed, of a form that was called valid and
   doesn't open.
+
+**2, 3 and 4 are done** (2026-12-27, `767faee`, `cbb91c3` and the one after):
+
+- Each name in a plan stands for one question, by where it is (`drawing.rooms.note`), so finding, renaming and removing work the same for the
+  form's fields and for the plan's. A wall's question is followed by its name for the outside too, and one the form's events use there too.
+- **A question that goes down to the elements inside (`inherit_to`) keeps its `property` when it is renamed.** The elements know it by that, and
+  it is the question's own name unless it says another. Without this, a renamed question of a floor would leave the rooms' answers behind.
+- A question looked for among the form's fields is refused with the `planNode` to give, so an AI can put it right by itself.
+- When the last thing set on an element is taken out, nothing is left of it in the form.
+- `updatePlanNode` refuses `extra_elements`, and an entry to take out that isn't there; `remove` refuses a name the field doesn't have, since
+  a typing error would otherwise be said to have worked.
+- **Not checked**: a question added or renamed inside a plan can take the name of a field further out (the form's, or a floor's) that a
+  calculation in there reads, which then reads the nearer one.
+- **A limit of core, seen on the way**: a question of a door or window can't be shown by an answer given for one side of its wall, only by one of the
+  whole wall (`scope: physical_wall`). The form is refused, with "Condition references unknown field".
+- `form-authoring.js` is 678 lines. Its table of operations and their checks could be a file of its own: to ask the user.
 
 **Decided by the user** (2026-12-27): `schema edit` no longer saves a form with errors; it shows them and opens the editor again with what was
 written. Removing a field that something reads is refused, with the list of what reads it, as for the AI.
