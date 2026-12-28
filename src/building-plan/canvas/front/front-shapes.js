@@ -10,6 +10,8 @@
  * gives the facts (`frontView`), in metres.
  */
 
+import { beamName } from './front-names.js';
+
 const MARKER_OFFSET = 11; // px up and to the right of an element's top right corner, as on the plan
 const BAND_LABEL_LEAST = 12; // px: a band or beam this tall names itself inside
 const OPENING_LABEL_LEAST = 16;
@@ -105,7 +107,6 @@ export function frontShapes(
   }));
   const beams = view.beams.map((beam) => {
     const box = rect(beam.from, beam.to, beam.bottom, beam.top);
-    const fits = box.h >= BAND_LABEL_LEAST && box.w >= textWidth(beam.name, 10) + 12;
     return {
       key: `beam:${beam.subjectId}:${beam.faceId}`,
       ...box,
@@ -114,12 +115,7 @@ export function frontShapes(
       faded: faded(beam),
       ...emphasis(beam),
       selected: isSelected(beam, selection),
-      // A band names itself at its right end, a beam added by hand in its middle.
-      label: !fits
-        ? null
-        : beam.band
-          ? { x: box.x + box.w - 6, y: box.y + box.h / 2 + 3.5, anchor: 'end' }
-          : { x: box.x + box.w / 2, y: box.y + box.h / 2 + 3.5, anchor: 'middle' },
+      label: null,
       ref: beam.ref,
     };
   });
@@ -183,6 +179,13 @@ export function frontShapes(
     // In an element's entry, a clash the element isn't in at half strength (A4).
     dimmed: Boolean(subject) && !(own && problem.elementIds?.includes(own.subjectId)),
   }));
+  // A band names itself at its right end, a beam added by hand in its middle, clear of the rest.
+  const others = [...openings, ...columns, ...freeWalls, ...roomBeams, ...problems];
+  for (const beam of beams) {
+    const width = textWidth(beam.name, 10);
+    if (beam.h >= BAND_LABEL_LEAST && beam.w >= width + 12)
+      beam.label = beamName(beam, { width, atEnd: Boolean(beam.band) }, others);
+  }
   const top = Math.max(...view.pieces.map((piece) => piece.drawnHeight));
   const folds = view.folds.map((at) => ({
     key: `fold:${at}`,

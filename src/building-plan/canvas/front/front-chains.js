@@ -16,7 +16,7 @@ const CHAIN_GAP = 28; // px from the side's right end to the height chain
 const ASIDE_GAP = 27; // px from the chain to a stepped pill's left edge
 const LEVEL_GAP = 12; // px between level labels, at least
 const BOTTOM_GAP = 34; // px under the floor to the bottom chain
-const BOTTOM_STEP = 20; // a pill stepped up or down from it
+const BOTTOM_STEP = 20; // px a pill steps up or down from it
 const SIDE_GAP = 78; // px under the floor to the whole side
 const TICK_START = 4; // px from the drawing to where a tick starts
 const LEVEL_REACH = 18; // px from the side's left end to a level's text
@@ -135,6 +135,37 @@ function heightChain(levels, t, right, format) {
 }
 
 /**
+ * The lengths between the stops along the bottom, on the chain where they fit their stretch. The
+ * others beside it, up, then down, alternating; one that would cover another there takes the other
+ * side, or the chain itself.
+ */
+function alongPills(stops, t, y, format) {
+  const pills = stops.slice(1).map((stop, i) => {
+    const text = format(stop - stops[i]);
+    const width = pillWidth(text);
+    const fits = (stop - stops[i]) * t.scale >= width + 4;
+    const x = (t.x(stops[i]) + t.x(stop)) / 2;
+    return { key: `along:${stops[i]}`, x, y: fits ? y : null, text, width };
+  });
+  /** How much of a pill the others in a row cover. */
+  const covered = (pill, row) =>
+    Math.max(
+      0,
+      ...pills
+        .filter((other) => other !== pill && other.y === row)
+        .map((other) => (other.width + pill.width) / 2 + 2 - Math.abs(other.x - pill.x))
+    );
+  pills
+    .filter((pill) => pill.y === null)
+    .forEach((pill, i) => {
+      const [up, down] = [y - BOTTOM_STEP, y + BOTTOM_STEP];
+      const rows = i % 2 ? [down, up, y] : [up, down, y];
+      pill.y = rows.reduce((best, row) => (covered(pill, row) < covered(pill, best) ? row : best));
+    });
+  return pills;
+}
+
+/**
  * Along the bottom: the shown row's ends and its openings', stepped when short; the side under.
  * `element`: an element's entry's part (A4; `{}` when not drawn), whose ends replace the openings'.
  */
@@ -150,7 +181,6 @@ function bottomChains(view, t, format, element = null) {
     .sort((a, b) => a - b)
     .filter((stop, i, all) => i === 0 || !near(stop, all[i - 1]));
   const y = floor + BOTTOM_GAP;
-  let stepped = 0;
   const bottom = {
     y,
     x0: t.x(stops[0]),
@@ -161,20 +191,7 @@ function bottomChains(view, t, format, element = null) {
       y0: floor + TICK_START,
       y1: y + 5,
     })),
-    pills: stops.slice(1).map((stop, i) => {
-      const text = format(stop - stops[i]);
-      const width = pillWidth(text);
-      const fits = (stop - stops[i]) * t.scale >= width + 4;
-      // Too short: up, then down, alternating.
-      const shift = fits ? 0 : (stepped++ % 2 ? 1 : -1) * BOTTOM_STEP;
-      return {
-        key: `along:${stops[i]}`,
-        x: (t.x(stops[i]) + t.x(stop)) / 2,
-        y: y + shift,
-        text,
-        width,
-      };
-    }),
+    pills: alongPills(stops, t, y, format),
   };
   const whole = stops.length > 2 || view.pieces.length > 1;
   const sideY = floor + SIDE_GAP;
