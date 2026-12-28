@@ -1,5 +1,6 @@
 import { getFormSchemaRevision } from '../utilities/schema-revision.js';
 export { getFormSchemaRevision } from '../utilities/schema-revision.js';
+import { authoredFields } from './authored-fields.js';
 import { FIELD_SPECS } from '../schema/field-specs.js';
 import { getValidOperators } from '../schema/operators.js';
 import { validateSchema } from '../schema/schema-validator.js';
@@ -594,7 +595,7 @@ export function getFormAICloudPolicy(schema) {
   const consentReasons = [];
   if (root.form.ai?.allowCloud === false) cloudBlockers.push({ scope: 'form' });
   if (root.form.ai?.requiresConsent === true) consentReasons.push({ scope: 'form' });
-  for (const field of flattenFields(root.form.elements)) {
+  for (const field of authoredFields(root.form)) {
     const identity = field?.key || field?.data_name || 'unknown-field';
     if (field?.ai?.allowCloud === false) cloudBlockers.push({ scope: 'field', key: identity });
     if (field?.ai?.requiresConsent === true) consentReasons.push({ scope: 'field', key: identity });
