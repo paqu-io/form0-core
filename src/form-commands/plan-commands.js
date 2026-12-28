@@ -147,6 +147,12 @@ export function createPlanCommands({ plan, session, view, sessionIssues, picture
       return what === 'floors' || floors.length !== 1 ? { floors } : floorOutline(floors[0].id);
     },
 
+    /** How many of the plan's edits `undo` can take back; none once something else wrote its floors. */
+    async undoSteps() {
+      if (!plan) return 0;
+      return (await session.plan(plan.key, { command: 'inspect', what: 'floors' })).undoSteps ?? 0;
+    },
+
     /** How many things stop the plan itself from being saved, besides its fields' own. */
     problemCount: () => (isHere() ? session.planProblems().length : 0),
     /**

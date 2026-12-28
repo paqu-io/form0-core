@@ -94,8 +94,13 @@ export function createPlanActions({ configuration, scopes, plans, response }) {
       try {
         if (action === 'building-plan-elements')
           return { ...(await response()), planElements: await plan.elementsAt(request.paths) };
-        const { answer: planAnswer, problems: planProblems } = await plan.run(command, planHost);
-        return { ...(await response()), planAnswer, planProblems };
+        const { answer: planAnswer, problems, undoSteps } = await plan.run(command, planHost);
+        return {
+          ...(await response()),
+          planAnswer,
+          planProblems: problems,
+          planUndoSteps: undoSteps,
+        };
       } catch (error) {
         return response(failed('building_plan_failed', error.message));
       }

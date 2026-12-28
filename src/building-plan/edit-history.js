@@ -183,6 +183,7 @@ export function createEditHistory(answerNames) {
       return {
         canUndo: undoable.length > 0 && !last.opening,
         canRedo: redoable.length > 0,
+        undoSteps: undoable.length,
         // The editor that owns the next undo and redo: only that one may take them (none when the
         // next undo would remove an editor's own new row).
         undoScopeId: last?.opening ? null : (last?.scopeId ?? null),

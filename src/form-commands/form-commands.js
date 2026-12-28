@@ -266,6 +266,8 @@ export function createFormCommands({ schema, session, store, locale = 'en', pict
     now: view.now,
     /** Whether something was answered or drawn since the form was opened or last saved. */
     hasUnsavedChanges: unsavedChanges.exist,
+    /** How many edits of the plan `undo` can take back now: what is drawn, never an answer. */
+    undoSteps: () => inTurn(drawing.undoSteps),
     /** The form as it opens: its sections and lists in short, and what its own code said or asked. */
     open: () =>
       inTurn(async () => {

@@ -106,14 +106,15 @@ export async function createFormSession({ schema, record = null, locale }) {
      * @param {string} planKey
      * @param {{ command: string }} planCommand
      * @param {object} [planHost] how its host draws
-     * @returns {Promise<{ answer?: object, issues: object[] }>} the plan's answer, or why there is none
+     * @returns {Promise<{ answer?: object, issues: object[], undoSteps?: number }>} the plan's answer,
+     *   with how many of its edits can then be undone, or why there is none
      */
     async plan(planKey, planCommand, planHost) {
       const request = { planKey, planCommand, planHost };
       const result = await send('building-plan-command', request);
       if (!result.planAnswer) return { issues: result.issues };
       planProblems = result.planProblems;
-      return { answer: result.planAnswer, issues: [] };
+      return { answer: result.planAnswer, issues: [], undoSteps: result.planUndoSteps };
     },
     /** What stopped the plan from being saved after its last command. */
     planProblems: () => planProblems,
