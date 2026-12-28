@@ -2,8 +2,11 @@ import { BuildingPlanCanvasController } from '../../src/index.js';
 import { PlanView } from '../../src/building-plan/canvas/index.js';
 import { createBuildingPlanExample } from '../../examples/building-plan/create-example.js';
 
-/** The example plan (two rooms) on a view with no screen; `options` for the controller. */
-export function show(options = {}, viewOptions = {}) {
+/**
+ * The example plan (two rooms) on a view with no screen; `options` for the controller. `sized`:
+ * false for one whose screen hasn't said how large it is.
+ */
+export function show(options = {}, viewOptions = {}, { sized = true } = {}) {
   const f = createBuildingPlanExample();
   let record = f.record;
   const controller = new BuildingPlanCanvasController({
@@ -23,7 +26,7 @@ export function show(options = {}, viewOptions = {}) {
     }),
   };
   view.ctx = new Proxy(own, { get: (target, key) => target[key] ?? (() => {}) });
-  view.setSize(900, 700, 1);
+  if (sized) view.setSize(900, 700, 1);
   view.start();
   return { view, controller };
 }

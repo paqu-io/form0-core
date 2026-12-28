@@ -111,7 +111,10 @@ export const STATUS_METHODS = {
 
   /** Rows with validation findings (index paths), marked on their elements with a "!" (1e, M2). */
   setFindingMarkers(paths) {
-    this.findingMarkers = Array.isArray(paths) ? paths : [];
+    const markers = Array.isArray(paths) ? paths : [];
+    // A frontend works them out again after each edit, the same ones most of the time.
+    if (JSON.stringify(markers) === JSON.stringify(this.findingMarkers)) return;
+    this.findingMarkers = markers;
     this.render();
   },
 

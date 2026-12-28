@@ -36,6 +36,9 @@ export const RENDER_METHODS = {
 
     const ctx = this.ctx;
     const { width, height } = this.canvas;
+    // No size yet, neither told (`setSize`) nor the canvas's own: what there is was told above, and
+    // is drawn once it has its place.
+    if (this.viewWidth === undefined && !width) return;
 
     // Clear the whole bitmap (no transform)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
