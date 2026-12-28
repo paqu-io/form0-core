@@ -2,8 +2,11 @@
  * Room corners' handles, the pinned walls' badges, and the split and rejoin marks.
  */
 import { drawHandle, drawPinBadge, quarterAlong } from '../draw/handles.js';
+import { markWidth } from '../draw/selection-band.js';
+import { drawSplitMark } from '../draw/split-mark.js';
 import { MODE_SELECT } from './modes.js';
-import { selectedRoomId } from '../selected.js';
+import { selectedId, selectedRoomId } from '../selected.js';
+import { pointInRoom } from './shapes.js';
 
 /** A corner's key among the hot handles (3-H1): its room and its vertex. */
 export function cornerKey(corner) {
@@ -25,7 +28,6 @@ export const CORNERS_METHODS = {
 
   drawCornerControls() {
     if (!this.controller?.getCornerPlacement) return;
-    const view = this.controller.getSnapshot();
     const roomId =
       this.controller.scope?.roomId ||
       this.controller.getActiveRoomId?.() ||
@@ -35,13 +37,13 @@ export const CORNERS_METHODS = {
     const style = { theme: this.planTheme, pixel: this.px(1) };
     // Corners and a free wall's split points take the handle every dragged point has (3-H1).
     if (this.cutAllowed() && this.mode === MODE_SELECT)
-      for (const corner of view.corners || []) {
+      for (const corner of this.corners || []) {
         if (corner.roomId !== roomId) continue;
         drawHandle(ctx, corner.point, { ...style, hot: this.isHot(cornerKey(corner)) });
       }
     // A pinned wall's badge, a quarter along its axis (3-P); its tooltip comes from the hover.
     this.pinBadges = [];
-    for (const wall of view.walls.filter((wall) => wall.pinned)) {
+    for (const wall of this.walls.filter((wall) => wall.pinned)) {
       const point = quarterAlong(wall.axisPoints?.length >= 2 ? wall.axisPoints : wall.points);
       if (!point) continue;
       drawPinBadge(ctx, point, style);
@@ -49,24 +51,36 @@ export const CORNERS_METHODS = {
     }
   },
 
+  /** The split being placed or typed: its cut, its pieces, the 0 its length is measured from. */
+  drawSplitCut() {
+    const { cutDraft: mark, splitEdit } = this;
+    const from = splitEdit?.from || 'start';
+    const room = (this.rooms || []).find((entry) => entry.id === mark.roomId);
+    const wall = (this.walls || []).find((entry) => entry.id === mark.wallId);
+    drawSplitMark(this.ctx, mark, {
+      from,
+      thickness: (wall?.thickness ?? 0.2) * this.gridSize,
+      centred: Boolean(wall?.sidePoints),
+      band: markWidth('wall', this.px(1)),
+      isInside: (point) => Boolean(room && pointInRoom(point, room)),
+      style: { theme: this.planTheme, pixel: this.px(1) },
+    });
+  },
+
   drawEditingCuts() {
     const roomId = this.controller?.scope?.roomId;
     const nodes = (this.editingCuts || []).filter((cut) => !roomId || cut.roomId === roomId);
-    if (this.cutDraft) nodes.push(this.cutDraft);
+    const splits = this.mode === 'split' && Boolean(this.cutDraft?.start && this.cutDraft.end);
+    if (this.cutDraft && !splits) nodes.push(this.cutDraft);
     const ctx = this.ctx;
     ctx.save();
     ctx.fillStyle = this.planTheme.handle;
     ctx.strokeStyle = this.planTheme.accent;
     ctx.lineWidth = 1.5 / this.zoomLevel;
     for (const node of nodes) {
+      const marked = node === this.cutDraft || node.id === selectedId(this, 'cuts');
       ctx.beginPath();
-      ctx.arc(
-        node.point.x,
-        node.point.y,
-        (node === this.cutDraft ? 5 : 3) / this.zoomLevel,
-        0,
-        Math.PI * 2
-      );
+      ctx.arc(node.point.x, node.point.y, (marked ? 5 : 3) / this.zoomLevel, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
@@ -77,13 +91,7 @@ export const CORNERS_METHODS = {
       ctx.lineTo(this.cutDraft.guide.to.x, this.cutDraft.guide.to.y);
       ctx.stroke();
     }
-    if (this.mode === 'split' && this.cutTarget?.start) {
-      const origin = this.cutTarget.start;
-      ctx.setLineDash([]);
-      ctx.font = `${11 / this.zoomLevel}px sans-serif`;
-      ctx.fillStyle = this.planTheme.accent;
-      ctx.fillText('0', origin.x + 6 / this.zoomLevel, origin.y - 6 / this.zoomLevel);
-    }
     ctx.restore();
+    if (splits) this.drawSplitCut();
   },
 };

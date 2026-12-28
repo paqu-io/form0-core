@@ -117,8 +117,11 @@ function bandSize(floor, wall, band, row) {
  *
  * @param {object} floor the stored floor (changed in place)
  * @param {() => string} createId
+ * @returns {boolean} whether a band was added, taken away or sized anew (its length aside, always
+ *   its wall's)
  */
 export function keepBandRows(floor, createId) {
+  let changed = false;
   for (const wall of floor?.walls || []) {
     const beams = wall.beams || [];
     const kept = new Set();
@@ -139,13 +142,17 @@ export function keepBandRows(floor, createId) {
           added.push(row);
         }
         kept.add(row);
+        const size = bandSize(floor, wall, band, row);
+        changed ||= Object.keys(size).some((name) => row[name] !== size[name]);
         Object.assign(row, {
           offset: 0,
           length: clean(distance(segment.start, segment.end)),
-          ...bandSize(floor, wall, band, row),
+          ...size,
         });
       }
     // A second row of one band on a segment (a Rejoin of parts that differed) goes with the rest.
     wall.beams = [...beams.filter((beam) => !bandOf(beam) || kept.has(beam)), ...added];
+    changed ||= added.length > 0 || wall.beams.length !== beams.length;
   }
+  return changed;
 }

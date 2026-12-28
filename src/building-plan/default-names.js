@@ -48,6 +48,7 @@ function nextName(names, prefix, separator) {
  * "Object 1", "C#1", "B#1" (the canvas's style for codes, F#1, R#1, W#1: 2026-11-20), numbered per
  * floor after the highest number in use, in the editor's language. Names are set once, at
  * creation; a person can change them like any answer.
+ * @returns {boolean} whether it named any
  */
 export function assignBuildingPlanDefaultNames(before, candidate, locale = 'en') {
   const words = WORDS[normalizeBuildingPlanLocale(locale)];
@@ -62,6 +63,7 @@ export function assignBuildingPlanDefaultNames(before, candidate, locale = 'en')
       for (const opening of [...wall.doors, ...wall.windows, ...(wall.beams || [])])
         known.add(opening.id);
   }
+  let named = false;
   for (const floor of candidate.floors) {
     // `field`: the name's field, or a function giving it per subject (beams: room or wall).
     const name = (subjects, field, prefix, separator, write = (value) => value) => {
@@ -72,6 +74,7 @@ export function assignBuildingPlanDefaultNames(before, candidate, locale = 'en')
         const value = nextName(names, prefix, separator);
         subject.values = { ...subject.values, [fieldOf(subject)]: write(value) };
         names.push(value);
+        named = true;
       }
     };
     name(floor.rooms, 'room_name', words.room, ' ', (label) => ({
@@ -95,6 +98,7 @@ export function assignBuildingPlanDefaultNames(before, candidate, locale = 'en')
       if (!band || !isEmpty(beam.values?.wall_beam_label)) continue;
       const title = BAND_TEXTS[language]?.[band.title] || band.title;
       beam.values = { ...beam.values, wall_beam_label: title };
+      named = true;
     }
     // Room beams and wall beams share one numbering per floor (wall beams, 2026-11-24).
     name(
@@ -110,5 +114,5 @@ export function assignBuildingPlanDefaultNames(before, candidate, locale = 'en')
       ' '
     );
   }
-  return candidate;
+  return named;
 }

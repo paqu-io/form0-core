@@ -10,14 +10,17 @@
  * ```
  *
  * **The view.** `new PlanView({ controller, presentation, labelSettings, readOnly, lockedSelection,
- * windowSwing })`, extended with its screen (below), then `start()`; `destroy()` when it closes.
+ * windowSwing, onePanel, lengthScale })`, extended with its screen (below), then `start()`;
+ * `destroy()` when it closes. `lengthScale`: how much larger than on a web page the lengths are.
  *
  * **The record.** `controller` is a `BuildingPlanCanvasController`, between the view and whatever
  * keeps the record. That can be `createBuildingPlanEditor({ meta, record })`, with its undo and the
  * questions an edit asks: `readRecord: () => editor.getRecord()`, `managedTransactions: true`, and
  * `writeRecord: (record, { operation }) => settleBuildingPlanQuestions(editor,
  * editor.apply(operation), ask)`, where `ask(question)` gives `{ value }`, the button's id. After a
- * change made elsewhere (an undo): `controller.syncFromState()`, then `controller.emitUpdate()`.
+ * change made elsewhere (an undo): `controller.followRecord()`, then `controller.emitUpdate()`;
+ * `controller.syncFromState()` takes the record over even when it is the same. With
+ * `gridSize: PlanView.gridSize` it starts in the view's units, and works the plan out once.
  * `controller.getSnapshot()`: the floors, and the elements of the one shown, each with its `id`, its
  * row's `path` and its name (`label` for a floor, `displayLabel` for the others).
  *
@@ -40,13 +43,41 @@
  * toolbar: `controller.edits`.
  * `zoomIn()`, `zoomOut()`, `resetZoom()`, `fit()`.
  *
- * **The selection.** `select({ collection, id })`, `selectRow(path)`, `clearSelection()`;
+ * **Front.** A wall seen from inside its room, in the plan's place, to look at: `showFront()`, true
+ * where what is open has it (a room, or a wall, a door, a window, a wall beam or a band said by
+ * `setFocus`), and `showPlan()`. In a room it shows one wall at a time: `stepFront(1)` and
+ * `stepFront(-1)` go around, as a finger drawn sideways does, and so does a press on its small map.
+ * The report `front` says what there is. Zoom, `fit()`, a tap and two taps are as on the plan; the
+ * tools wait. `setFrontLayout({ margin, lengths, heights, map })` keeps it clear of what stands over
+ * it.
+ *
+ * **The selection.** `select({ collection, id })`, `selectRow(path, { look })`, `clearSelection()`;
  * `pickElement(target)`, a click on it in another view (null: on nothing). `setHighlight(target)`
  * marks an element for a moment, `setFocus(target)` is the one the frontend's own form is about,
  * `setFindingMarkers(paths)` puts a "!" on rows with problems.
  *
+ * **Its issues.** What is wrong on the plan though no edit was refused: the report `problems`, and
+ * the form's own findings on its rows (`planFindings`, from the form's list of issues).
+ * `planIssues({ problems, findings, scopePath, readRepeatable, draft })` puts them together as the
+ * list's `items` and the `markers` for `setFindingMarkers`. An item pressed: `selectRow`, whose
+ * `look: true` also brings it close.
+ *
  * **How it looks.** `setTheme(theme)` (`DEFAULT_PLAN_THEME`), `setLayers(layers)`,
- * `setPresentation(presentation)`, `setLabelSettings(settings)`, `setOptions(options)`.
+ * `setPresentation(presentation)`, `setLabelSettings(settings)`, `setOptions(options)`. The layers
+ * start as `DEFAULT_PLAN_LAYERS`; `planShowItems({ layers, below, inEntry })` words them as switches
+ * for a menu, and `planHidesSome(items)` says whether to mark its button.
+ *
+ * **One panel, as on a phone.** With `onePanel: true` the tools and what is selected share one place:
+ * a floor's room is selected only by a tap, and a drawing tool gives way to what it drew.
+ * The report `panel` is what to say and offer there; `runAction(id)` does one of its actions, or
+ * answers false for the frontend's own: 'open' (a room), 'details' (the fields) and 'remove'.
+ * `stepBack()` is its × and a phone's back button, false when there is nothing to put away. When
+ * `lengthField` tells of a field that isn't shown over its length, `typedLength()` is what surrounds
+ * it, `{ title, was, unit, apply, swap, next }`: the texts of its buttons, which are `applyTyped()`,
+ * `swapTyped()` and `lengthFieldKey('Tab')`; what is typed shows on the length's own pill too.
+ * `cover(bottom)`: a sheet or a keyboard covers that many screen pixels of the plan; what is
+ * selected stays in sight above it, and what is typed is looked at closely there, the next length
+ * too.
  *
  * **What it is told.** `showIssues(issues)`: what the controller's `reportIssues` gives, or an undo
  * refused; `showHint(key, params)`: a hint in the status line, until the next press. While a plan
@@ -56,9 +87,16 @@
  * **The pointer and the keys.** A pointer is `{ pointerId, pointerType, button, x, y, shiftKey,
  * altKey }`, in screen pixels from the canvas's top left. `pointerDown(pointer)` answers 'pan' when
  * the press moves the view (the page should stay still), 'press' when the plan took it otherwise,
- * null when it didn't; then `pointerMove`, `pointerUp`, or `pointerCancel()` for one lost;
- * `pointerLeave()`, `doubleClick()`; `wheelZoom({ x, y }, deltaY)`; `dragKey(event)`,
- * `escapeKey({ dismisses })`, true when the plan took the key.
+ * null when it didn't; then `pointerMove`, `pointerUp`, or `pointerCancel(pointer)` for one lost
+ * (none given: all of them); `pointerLeave()`, `doubleClick()`; `wheelZoom({ x, y }, deltaY)`;
+ * `dragKey(event)`, `escapeKey({ dismisses })`, true when the plan took the key.
+ *
+ * **Fingers.** Give each finger as a pointer of its own, with `pointerType: 'touch'` and its own
+ * `pointerId`; the plan does the rest. A tap selects what is under the finger, or the nearest
+ * element a fingertip around, and two taps open its row; a drag moves what is already selected, or
+ * draws with a drawing tool, and any other drag moves the view; two fingers move and zoom it. While
+ * a length is typed a drag moves the view too, unless it starts on a split's mark or on an end of
+ * what is drawn.
  *
  * **Its screen.** What a frontend's class gives:
  * - `ctx`, a 2D context, and `canvas`, what it draws on, with the bitmap's `width` and `height`;
@@ -77,3 +115,6 @@ export { waitingCommands } from './add-elements.js';
 export { formatLength } from './draw/dimensions.js';
 export { DEFAULT_PLAN_THEME } from './draw/plan-theme.js';
 export { planText, planTextParts } from './plan-text.js';
+export { DEFAULT_PLAN_LAYERS, planHidesSome, planShowItems } from './plan-show-items.js';
+export { planFindings } from './plan-findings.js';
+export { planIssues } from './plan-issues.js';

@@ -45,41 +45,37 @@ export const BEAM_GESTURES_METHODS = {
       return true;
     }
 
-    const beamHit = this.findBeamHit(point);
-    if (beamHit) {
-      this.pendingFocus = () => this.controller?.focusBeam?.(beamHit.beam.id);
-      if (!caps.canMoveStructural) {
-        this.selectRoomOf(beamHit.beam.roomId);
-        return true;
-      }
-      const { beam } = beamHit;
-      this.selection = { collection: 'beams', id: beam.id };
-      const roomRect = this.getRoomRect(beam.roomId);
-      const startPoint = beam._renderStart;
-      const endPoint = beam._renderEnd;
-      this.beamDragState = {
-        beamId: beam.id,
-        mode: 'move',
-        pointerStart: point,
-        roomId: beam.roomId,
-        original: {
-          startPoint: startPoint ? { ...startPoint } : null,
-          endPoint: endPoint ? { ...endPoint } : null,
-          startU: beam.startU,
-          startV: beam.startV,
-          endU: beam.endU,
-          endV: beam.endV,
-          width: beam.width,
-          height: beam.height,
-        },
-        roomRect,
-      };
-      this.setHoverState(null);
-      this.updateCursor();
-      this.render();
-      return true;
-    }
-    return false;
+    const beam = this.findBeamHit(point)?.beam;
+    if (beam) this.pressBeamBody(beam, point, caps);
+    return Boolean(beam);
+  },
+
+  /** A press on `beam`, off its ends: selected and, where structure moves, its drag starts. */
+  pressBeamBody(beam, point, caps) {
+    this.pendingFocus = () => this.controller?.focusBeam?.(beam.id);
+    if (!caps.canMoveStructural) return this.selectRoomOf(beam.roomId);
+    this.selection = { collection: 'beams', id: beam.id };
+    const { _renderStart: startPoint, _renderEnd: endPoint } = beam;
+    this.beamDragState = {
+      beamId: beam.id,
+      mode: 'move',
+      pointerStart: point,
+      roomId: beam.roomId,
+      original: {
+        startPoint: startPoint ? { ...startPoint } : null,
+        endPoint: endPoint ? { ...endPoint } : null,
+        startU: beam.startU,
+        startV: beam.startV,
+        endU: beam.endU,
+        endV: beam.endV,
+        width: beam.width,
+        height: beam.height,
+      },
+      roomRect: this.getRoomRect(beam.roomId),
+    };
+    this.setHoverState(null);
+    this.updateCursor();
+    this.render();
   },
 
   /** The beam's step. */
@@ -223,7 +219,7 @@ export const BEAM_GESTURES_METHODS = {
           width: DEFAULT_BEAM_WIDTH_M,
           height: DEFAULT_BEAM_HEIGHT_M,
         });
-        if (created) this.selection = { collection: 'beams', id: created.id };
+        if (created) this.selectDrawn('beams', created.id);
       }
     }
     this.beamDraft = null;

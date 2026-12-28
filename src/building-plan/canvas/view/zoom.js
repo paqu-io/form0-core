@@ -3,6 +3,8 @@
  * distances are in screen pixels: `px()` turns them into canvas units, so they keep their size.
  */
 import { BUILDING_PLAN_ZOOM_LIMITS } from '../../interaction.js';
+import { FIT_MIN_ZOOM } from '../frame-view.js';
+import { FRONT_ZOOM } from '../front/front-camera.js';
 import { closeQuestion, frameQuestion, openQuestion } from '../question-mode.js';
 import { stopViewMotion } from '../view-motion.js';
 import { clamp } from './shapes.js';
@@ -27,7 +29,7 @@ export const ZOOM_METHODS = {
   setZoom(level, focalPoint = null) {
     stopViewMotion(this);
     const prevZoom = this.zoomLevel;
-    const newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, level));
+    const newZoom = clamp(level, this.lowestZoom(), MAX_ZOOM);
 
     if (newZoom === prevZoom) return;
 
@@ -51,6 +53,7 @@ export const ZOOM_METHODS = {
    * Zoom in by one step.
    */
   zoomIn() {
+    if (this.frontShown()) return this.zoomFront(FRONT_ZOOM.step);
     const center = this.getCanvasCenter();
     this.setZoom(this.zoomLevel * ZOOM_STEP, center);
   },
@@ -59,14 +62,16 @@ export const ZOOM_METHODS = {
    * Zoom out by one step.
    */
   zoomOut() {
+    if (this.frontShown()) return this.zoomFront(1 / FRONT_ZOOM.step);
     const center = this.getCanvasCenter();
     this.setZoom(this.zoomLevel / ZOOM_STEP, center);
   },
 
   /**
-   * Reset zoom to 100% and center the view.
+   * Reset zoom to 100% and center the view; on Front, 100% is its fit.
    */
   resetZoom() {
+    if (this.frontShown()) return void this.fitFront();
     stopViewMotion(this);
     this.zoomLevel = 1;
     this.panOffset = { x: 0, y: 0 };
@@ -78,16 +83,23 @@ export const ZOOM_METHODS = {
    * Get the center point of the canvas in screen coordinates.
    */
   getCanvasCenter() {
-    const { width, height } = this.getViewSize();
+    const { width, height } = this.getOpenSize();
     return { x: width / 2, y: height / 2 };
   },
 
+  /** The furthest it zooms out: the shared limit, or until the whole plan is in sight. */
+  lowestZoom() {
+    return Math.min(MIN_ZOOM, this.fittedView()?.zoom ?? MIN_ZOOM);
+  },
+
   notifyZoomChange() {
-    this.tell('zoom', this.zoomLevel);
+    this.tell('zoom', this.front.on ? this.front.camera.zoom : this.zoomLevel);
   },
 
   /** The mouse wheel turned by `deltaY` over `focalPoint`, in screen pixels: zooms there. */
   wheelZoom(focalPoint, deltaY) {
+    if (this.frontShown())
+      return this.zoomFront(Math.exp(-deltaY * ZOOM_WHEEL_SENSITIVITY), focalPoint);
     // Calculate zoom delta (negative deltaY = zoom in)
     const delta = -deltaY * ZOOM_WHEEL_SENSITIVITY;
     const newZoom = this.zoomLevel * (1 + delta);
@@ -95,13 +107,31 @@ export const ZOOM_METHODS = {
     this.setZoom(newZoom, focalPoint);
   },
 
+  /** Fits what is shown, the plan or Front, to the view. */
+  fit() {
+    return this.frontShown() ? this.fitFront() : this.fitPlan();
+  },
+
   /**
    * Fits the view to the rooms in scope (the floor's rooms, or the room an entry is about), with
-   * a margin, zooming in no further than FIT_MAX_ZOOM.
+   * a margin, zooming in no further than FIT_MAX_ZOOM; a wide floor on a small screen, too.
    * @returns {boolean} false when there is nothing to fit or the canvas has no size yet
    */
-  fit({ render = true } = {}) {
+  fitPlan({ render = true } = {}) {
     stopViewMotion(this);
+    const fitted = this.fittedView();
+    if (!fitted) return false;
+    this.zoomLevel = fitted.zoom;
+    this.panOffset = fitted.pan;
+    // Fitted to the part in sight: to all of it once nothing covers it any more (`covered.js`).
+    if (this.covered) this.uncovered = { back: null, shown: fitted };
+    this.notifyZoomChange();
+    if (render) this.render();
+    return true;
+  },
+
+  /** The view that fits, `{ zoom, pan }`, or null (`fit`). */
+  fittedView() {
     const inScope = (this.rooms || []).filter((room) => room && !room.isDimmed);
     const rooms = inScope.length ? inScope : this.rooms || [];
     const roomPoints = rooms.flatMap((room) => {
@@ -121,8 +151,8 @@ export const ZOOM_METHODS = {
           ...(this.shownFloorBelow()?.walls || []),
           ...(this.shownFloorBelow()?.columns || []),
         ].flat();
-    const { width, height } = this.getViewSize();
-    if (!points.length || !(width > 0) || !(height > 0)) return false;
+    const { width, height } = this.getOpenSize();
+    if (!points.length || !(width > 0) || !(height > 0)) return null;
     const xs = points.map((point) => point.x);
     const ys = points.map((point) => point.y);
     const minX = Math.min(...xs);
@@ -131,17 +161,14 @@ export const ZOOM_METHODS = {
     const spanY = Math.max(Math.max(...ys) - minY, 1);
     const zoom = clamp(
       Math.min((width - 2 * FIT_MARGIN_PX) / spanX, (height - 2 * FIT_MARGIN_PX) / spanY),
-      MIN_ZOOM,
-      Math.min(FIT_MAX_ZOOM, MAX_ZOOM)
+      FIT_MIN_ZOOM,
+      FIT_MAX_ZOOM
     );
-    this.zoomLevel = zoom;
-    this.panOffset = {
+    const pan = {
       x: width / 2 - (minX + spanX / 2) * zoom,
       y: height / 2 - (minY + spanY / 2) * zoom,
     };
-    this.notifyZoomChange();
-    if (render) this.render();
-    return true;
+    return { zoom, pan };
   },
 
   /**
@@ -155,7 +182,7 @@ export const ZOOM_METHODS = {
     this.viewHeight = height;
     this.canvas.width = Math.round(width * pixelRatio);
     this.canvas.height = Math.round(height * pixelRatio);
-    if (this.fitPending && this.fit({ render: false })) this.fitPending = false;
+    if (this.fitPending && this.fitPlan({ render: false })) this.fitPending = false;
     this.render();
   },
 
@@ -170,6 +197,12 @@ export const ZOOM_METHODS = {
       width: this.viewWidth ?? this.canvas.width,
       height: this.viewHeight ?? this.canvas.height,
     };
+  },
+
+  /** The part of it nothing of the frontend's covers (`cover`). */
+  getOpenSize() {
+    const { width, height } = this.getViewSize();
+    return { width, height: Math.max(0, height - (this.covered || 0)) };
   },
 
   /** Where a pointer (`gestures.js`) is on the plan: its screen point without the pan and zoom. */
@@ -225,7 +258,7 @@ export const ZOOM_METHODS = {
       ) {
         const delta = this.controller.interaction.edgePan(
           { x: latest.x, y: latest.y },
-          this.getViewSize(),
+          this.getOpenSize(),
           now
         );
         if (delta.x || delta.y) {

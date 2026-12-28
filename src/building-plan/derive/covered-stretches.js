@@ -145,6 +145,72 @@ export function insideSharedEnd(piece, line, pieces, lines) {
   });
 }
 
+/** How much of a stretch may stand outside the walls beside it: a share of its own area. */
+const SCRAP = 0.05;
+
+/**
+ * The stretch lies between a shared wall and the end of its line, no longer than a wall's square end
+ * can leave there: half its width, at a slant of 27 degrees. Or, of any length, between two shared
+ * walls that meet at a bend, across the end of the wall that parts the rooms behind; the other one's
+ * own square end may lie between.
+ */
+function endsBesideShared({ piece, line }, pieces, lines) {
+  const sharedOn = (at) =>
+    pieces
+      .filter(({ exposure }) => exposure === 'interior')
+      .flatMap(({ width, lines: faced }) =>
+        faced.filter((entry) => onLine(entry, at)).map(({ from, to }) => ({ from, to, width }))
+      );
+  const own = lines
+    .filter(({ roomId }) => roomId === line.roomId)
+    .sort((a, b) => a.index - b.index);
+  const { from, to } = piece.line;
+  const atEnd = to >= line.frame.length - SAME;
+  if (!atEnd && from > SAME) return false;
+  const shared = sharedOn(line).find((entry) => touches(entry, piece.line));
+  if (!shared) return false;
+  if (to - from <= shared.width / 2 + SAME) return true;
+  const next = own[(own.indexOf(line) + (atEnd ? 1 : -1) + own.length) % own.length];
+  const corner = atEnd ? 0 : next.frame.length;
+  return (
+    bends(line, next) &&
+    sharedOn(next).some(
+      (entry) => Math.abs((atEnd ? entry.from : entry.to) - corner) <= entry.width
+    )
+  );
+}
+
+/**
+ * Covers the stretches beside a shared wall that are wall only by a scrap (numbers 4 and 6 of the
+ * wider check, 2026-12-26): the other room's outline bends a few millimetres before this room's
+ * corner, its next wall slants away there, and what lies between is a millimetre deep. One covered may
+ * cover the next: it adds no material beyond its own scrap.
+ *
+ * @param {Array<{piece: Object, line: Object, band: Array<Object>, covered: boolean}>} candidates
+ * @param {Object} plan
+ * @param {Array<Object>} plan.pieces Every boundary piece.
+ * @param {Array<Object>} plan.lines
+ * @param {(candidate: Object, excluded: Set<Object>) => Array<Array<Object>>} plan.materialBeside The
+ *   clear space and the walls' material a candidate may lie in.
+ * @param {Object} plan.ops Polygon operations.
+ */
+export function coverScraps(candidates, { pieces, lines, materialBeside, ops }) {
+  let open = candidates.filter((entry) => !entry.covered && endsBesideShared(entry, pieces, lines));
+  for (let found = open; found.length; open = open.filter((entry) => !entry.covered)) {
+    const walls = new Set(
+      candidates.filter(({ covered }) => !covered).map((candidate) => candidate.piece)
+    );
+    found = open.filter((entry) => {
+      const rest = materialBeside(entry, walls).reduce(
+        (parts, clip) => parts.flatMap((part) => ops.difference(part, [clip])),
+        [entry.band]
+      );
+      return ops.area(rest) <= SCRAP * ops.area([entry.band]);
+    });
+    for (const entry of found) entry.covered = true;
+  }
+}
+
 /** Write-back: the walls reach over the stretches that are part of them (`stretchesInLine`). */
 export function joinCoveredStretches(context) {
   for (const cap of context.caps) {

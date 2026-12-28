@@ -34,6 +34,8 @@ export class LineDrawEdit {
     Object.assign(this, { kind, roomId, target, presentation, gridSize });
     this.start = { ...start };
     this.pointer = { ...pointer };
+    /** The way it goes while the pointer is on its first end: a metre to the right, or `turn`ed. */
+    this.heading = { x: gridSize, y: 0 };
     /** The length typed (metres); null: the end follows the pointer. */
     this.held = null;
     /** Where core put the end for the length held (canvas units), or null. */
@@ -55,11 +57,11 @@ export class LineDrawEdit {
     return !this.typing && this.held == null;
   }
 
-  /** The way it goes: towards the pointer, or to the right while the pointer is on its start. */
+  /** The way it goes: towards the pointer, or its `heading` while the pointer is on its start. */
   get toward() {
-    const { start, pointer } = this;
+    const { start, pointer, heading } = this;
     const apart = Math.hypot(pointer.x - start.x, pointer.y - start.y) > 1e-9;
-    return apart ? { ...pointer } : { x: start.x + this.gridSize, y: start.y };
+    return apart ? { ...pointer } : { x: start.x + heading.x, y: start.y + heading.y };
   }
 
   /** Its end as shown, canvas units: the pointer, or core's for the length typed. */
@@ -121,6 +123,17 @@ export class LineDrawEdit {
     const result = this.target.check(this.start, this.toward, this.held);
     if (this.held != null) this.coreEnd = result?.end ?? null;
     this.status = result?.status === 'ready' ? 'ready' : 'refused';
+    return this;
+  }
+
+  /** A quarter turn clockwise about its first end, for a frontend without a pointer to follow. */
+  turn() {
+    const { start, pointer, toward } = this;
+    const turned = { x: start.y - toward.y, y: toward.x - start.x };
+    this.heading = turned;
+    const apart = Math.hypot(pointer.x - start.x, pointer.y - start.y) > 1e-9;
+    if (apart) this.pointer = { x: start.x + turned.x, y: start.y + turned.y };
+    if (this.held != null || this.status === 'refused') this.check();
     return this;
   }
 

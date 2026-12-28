@@ -56,7 +56,8 @@ export function endSituation(lines, caps, line, station, atEnd, pieces = null, s
  * G9 (2026-12-02): the corner block of a junction at the line's end moves with the stretch, as caps
  * do. A push of a Split portion into the neighbour leaves one in the neighbour, where the new step
  * meets the pushed portion: a wall of that room alone (its material no other wall covers), from
- * the stretch's end to the line's end, no longer than the wall on the next line is wide there.
+ * the stretch's end to the line's end, no longer than the wall on the next line is wide there (on a
+ * slant longer, by the slant of that wall and of the moved wall's square end).
  * Left behind by the drag back, it would be a slit inside the room (M7). Only a block with no
  * answers of its own beyond the moved stretch's wall's (`sameCapAnswers`, as a cap) moves: one
  * kept a wall by its own answers stays, and the drag refuses as before.
@@ -95,5 +96,10 @@ function cornerReach(pieces, caps, subjects, line, next, reach, atEnd) {
         cap.from - SAME <= corner &&
         corner <= cap.to + SAME
     )?.source;
-  return jog && Math.abs(end - reach) <= (jog.width ?? 0) + SAME ? end : null;
+  if (!jog) return null;
+  const cos = Math.abs(dot(line.frame.tangent, next.frame.tangent));
+  const sin = Math.sqrt(1 - cos * cos);
+  const width = jog.width ?? 0;
+  const longest = sin < 0.5 ? width : (width + (moving.width ?? 0) * cos) / sin;
+  return Math.abs(end - reach) <= longest + SAME ? end : null;
 }

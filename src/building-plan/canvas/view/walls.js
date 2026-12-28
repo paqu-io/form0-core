@@ -3,8 +3,9 @@
  */
 import { formatLength } from '../draw/dimensions.js';
 import { drawHandle } from '../draw/handles.js';
-import { clipInside, clipOutside } from '../draw/plaster-bands.js';
+import { clipInside } from '../draw/plaster-bands.js';
 import { levelTheme } from '../draw/scope-levels.js';
+import { bandAlong, markWidth, tracePolygon } from '../draw/selection-band.js';
 import { nameBeside } from '../draw/selection-name.js';
 import { wallBeamLines } from '../draw/wall-beams.js';
 import { drawWallFootprints } from '../draw/walls.js';
@@ -14,6 +15,9 @@ import { plasterLabel } from '../plaster-values.js';
 import { litWallPoints } from '../wall-pick.js';
 import { pointInRoom } from './shapes.js';
 import { litWallId, selectedId } from '../selected.js';
+
+// How wide the side of a free wall in its own entry is marked, in screen pixels.
+const SIDE_WIDTH = 4;
 
 export const WALLS_METHODS = {
   drawPhysicalWalls() {
@@ -50,27 +54,30 @@ export const WALLS_METHODS = {
     // `extentPoints`; not while it is previewed).
     const extent = heavy && !freeWall ? litWallPoints(this, wall) : line;
     ctx.strokeStyle = heavy ? this.planTheme.accent : tones.wall;
-    ctx.lineWidth = heavy ? (freeWall ? this.px(4) : 6) : 3;
-    // A selected room wall's stroke keeps to the wall's side of its face, as wide as before, so
-    // the plaster in the room shows (2b hand test).
+    const mark = markWidth('wall', this.px(1));
+    ctx.lineWidth = heavy ? (freeWall ? this.px(SIDE_WIDTH) : mark) : 3;
+    // A selected room wall's mark keeps to the wall's side of its face, so the plaster in the room
+    // shows (2b hand test).
     const wallRoom = heavy && !freeWall && (this.rooms || []).find((r) => r.id === wall.roomId);
-    if (wallRoom?.vertices?.length && !wallRoom.previewRect) {
-      clipOutside(ctx, wallRoom.vertices);
-      ctx.lineWidth = 12;
-    }
+    const beside = Boolean(wallRoom?.vertices?.length && !wallRoom.previewRect);
     // In its own entry a free wall's "This side" line keeps inside its body too.
     const body =
       heavy && freeWall && (this.wallFootprints || []).find((f) => f.id === wall.physicalWallId);
     if (body?.polygons?.length) {
       clipInside(ctx, body.polygons);
-      ctx.lineWidth = this.px(8);
+      ctx.lineWidth = this.px(2 * SIDE_WIDTH);
     }
     ctx.beginPath();
-    ctx.moveTo(extent[0].x, extent[0].y);
-    for (let i = 1; i < extent.length; i += 1) {
-      ctx.lineTo(extent[i].x, extent[i].y);
+    if (beside) {
+      const inRoom = (point) => pointInRoom(point, wallRoom);
+      for (const strip of bandAlong(extent, mark, inRoom)) tracePolygon(ctx, strip);
+      ctx.fillStyle = this.planTheme.accent;
+      ctx.fill();
+    } else {
+      ctx.moveTo(extent[0].x, extent[0].y);
+      for (const point of extent.slice(1)) ctx.lineTo(point.x, point.y);
+      if (!this.wallFootprints || heavy) ctx.stroke();
     }
-    if (!this.wallFootprints || heavy) ctx.stroke();
     ctx.restore();
     if (selected && freeWall) this.drawFreeWallOutline(wall);
     const sideMiddle = ownEntry ? this.drawFreeWallSideLabel(wall, line, start, end) : null;
@@ -137,7 +144,7 @@ export const WALLS_METHODS = {
 
   /**
    * A selected (or list-hovered) free wall shows as a whole (after the V1 hand test; 4a-3c): its
-   * body outlined, as heavy as a selected room wall's line. Returns the body's centre.
+   * body outlined, about as heavy as a selected room wall's mark. Returns the body's centre.
    */
   drawFreeWallOutline(wall) {
     const footprint = (this.wallFootprints || []).find((entry) => entry.id === wall.physicalWallId);
@@ -148,15 +155,10 @@ export const WALLS_METHODS = {
     // Inside the body, so both faces' plaster shows (2b hand test).
     clipInside(ctx, footprint.polygons);
     ctx.strokeStyle = this.planTheme.accent;
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 2 * markWidth('freeWall', this.px(1));
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    for (const polygon of footprint.polygons) {
-      if (!polygon.length) continue;
-      ctx.moveTo(polygon[0].x, polygon[0].y);
-      for (const point of polygon.slice(1)) ctx.lineTo(point.x, point.y);
-      ctx.closePath();
-    }
+    for (const polygon of footprint.polygons) tracePolygon(ctx, polygon);
     ctx.stroke();
     ctx.restore();
     return {
@@ -194,9 +196,9 @@ export const WALLS_METHODS = {
   drawDraftWall(start, end) {
     const ctx = this.ctx;
     ctx.save();
-    ctx.setLineDash([6, 4]);
+    ctx.setLineDash([this.px(6), this.px(4)]);
     ctx.strokeStyle = this.planTheme.accent;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = this.px(2);
     ctx.beginPath();
     ctx.moveTo(start.x, start.y);
     ctx.lineTo(end.x, end.y);

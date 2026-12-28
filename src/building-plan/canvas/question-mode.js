@@ -5,13 +5,11 @@
  * wheel); it pans so what the question names sits above the card, and goes back to where it was
  * once the question is answered; both moves ease (`view-motion.js`).
  */
-import { BUILDING_PLAN_ZOOM_LIMITS } from '../interaction.js';
 import { drawQuestionMarks, questionPillBox } from './draw/question-marks.js';
+import { coverView } from './covered.js';
+import { boundsOf, frameView } from './frame-view.js';
 import { firstShown, selectionTrail } from './selected.js';
 import { moveView, restingView, stopViewMotion } from './view-motion.js';
-
-// What framing keeps clear around the marks and their names, in screen pixels.
-const FRAME_MARGIN = 16;
 
 /** Opens question mode: the view and the selection kept to go back to. */
 export function openQuestion(canvas) {
@@ -23,6 +21,7 @@ export function openQuestion(canvas) {
     zoom: resting.zoom,
     pan: { ...resting.pan },
     trail: selectionTrail(canvas),
+    covered: canvas.covered || 0,
   };
   canvas.selection = null;
   canvas.insertionMark = null;
@@ -42,6 +41,10 @@ export function closeQuestion(canvas) {
   canvas.updateCursor();
   canvas.render();
   moveView(canvas, { zoom: kept.zoom, pan: kept.pan });
+  // Covered since, by a sheet that is back up: what matters in sight above it.
+  const covered = canvas.covered || 0;
+  canvas.covered = kept.covered;
+  coverView(canvas, covered);
 }
 
 /** The marks' extent on screen at `zoom`, their names included, or null. */
@@ -61,14 +64,7 @@ function marksBounds(canvas, zoom) {
         : []),
     ];
   });
-  const xs = points.map((point) => point.x * zoom);
-  const ys = points.map((point) => point.y * zoom);
-  return {
-    left: Math.min(...xs),
-    top: Math.min(...ys),
-    right: Math.max(...xs),
-    bottom: Math.max(...ys),
-  };
+  return boundsOf(points.map((point) => ({ x: point.x * zoom, y: point.y * zoom })));
 }
 
 /**
@@ -76,43 +72,8 @@ function marksBounds(canvas, zoom) {
  * in screen pixels), the least it can; zooms out only when it doesn't fit there.
  */
 export function frameQuestion(canvas, inset) {
-  if (!canvas.questionView) return;
-  const { width, height } = canvas.getViewSize();
-  const area = {
-    left: FRAME_MARGIN,
-    top: FRAME_MARGIN,
-    right: width - FRAME_MARGIN,
-    bottom: height - inset - FRAME_MARGIN,
-  };
-  if (!(area.right - area.left > 40) || !(area.bottom - area.top > 40)) return;
   // From where a move already under way ends (framing again as the card settles).
-  const base = restingView(canvas);
-  let zoom = base.zoom;
-  let bounds = marksBounds(canvas, zoom);
-  if (!bounds) return;
-  const fit = Math.min(
-    (area.right - area.left) / Math.max(bounds.right - bounds.left, 1),
-    (area.bottom - area.top) / Math.max(bounds.bottom - bounds.top, 1)
-  );
-  const pan = { ...base.pan };
-  if (fit < 1) {
-    // Too large to show above the card: zoomed out to fit, centred there.
-    const { min } = BUILDING_PLAN_ZOOM_LIMITS;
-    zoom = Math.max(min, zoom * fit * 0.98);
-    bounds = marksBounds(canvas, zoom);
-    pan.x = (area.left + area.right) / 2 - (bounds.left + bounds.right) / 2;
-    pan.y = (area.top + area.bottom) / 2 - (bounds.top + bounds.bottom) / 2;
-  } else {
-    const shift = (low, high, from, to) =>
-      low + from < to.low
-        ? to.low - (low + from)
-        : high + from > to.high
-          ? to.high - (high + from)
-          : 0;
-    pan.x += shift(bounds.left, bounds.right, pan.x, { low: area.left, high: area.right });
-    pan.y += shift(bounds.top, bounds.bottom, pan.y, { low: area.top, high: area.bottom });
-  }
-  moveView(canvas, { zoom, pan });
+  if (canvas.questionView) frameView(canvas, (zoom) => marksBounds(canvas, zoom), inset);
 }
 
 /**

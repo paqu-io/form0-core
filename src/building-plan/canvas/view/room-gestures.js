@@ -155,7 +155,7 @@ export const ROOM_GESTURES_METHODS = {
         height: Math.max(0.001, rect.height),
       };
       const created = await this.controller?.createRoom(snapped);
-      if (created) this.selection = { collection: 'rooms', id: created.id };
+      if (created) this.selectDrawn('rooms', created.id);
     }
 
     this.updateCursor();

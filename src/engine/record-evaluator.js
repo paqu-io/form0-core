@@ -208,7 +208,10 @@ export function createRecordEvaluator({
         }
       : {}),
   };
-  const schemaRevision = getFormSchemaRevision(context.sourceSchema);
+  // Only a submission asks for it. A form with a building plan is written out over two million
+  // letters, and its revision cost more than all the rest of opening a floor of the plan.
+  let revision = null;
+  const schemaRevision = () => (revision ??= getFormSchemaRevision(context.sourceSchema));
   const diagnostics = createCalculationDiagnostics(
     diagnosticOptions,
     null,
@@ -1006,7 +1009,7 @@ export function createRecordEvaluator({
               ),
               diagnostics: fresh.diagnostics,
               issues: [],
-              freshness: createRecordFreshness(schemaRevision, childChanges),
+              freshness: createRecordFreshness(schemaRevision(), childChanges),
               choices: settings.allowRetain
                 ? ['refresh', 'retain', 'cancel']
                 : ['refresh', 'cancel'],
@@ -1035,7 +1038,7 @@ export function createRecordEvaluator({
         {
           ...prepared,
           changes: fresh.changes,
-          freshness: createRecordFreshness(schemaRevision, pending ? childChanges : []),
+          freshness: createRecordFreshness(schemaRevision(), pending ? childChanges : []),
         },
         scheduler(options)
       );

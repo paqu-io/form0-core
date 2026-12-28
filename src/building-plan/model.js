@@ -1,6 +1,6 @@
 import { areJsonValuesEqual } from '../utilities/value-equality.js';
 import { wallSide } from './wall-sides.js';
-import { resolveInheritedProperty, nodeSubjects } from './inheritance.js';
+import { resolveInheritedProperty, nodeSubjects, roomsOfWall } from './inheritance.js';
 import { generateUuidV7 } from '../utilities/uuid.js';
 import { validateFieldValue } from '../schema/field-value-registry.js';
 import {
@@ -25,12 +25,23 @@ export const BUILDING_PLAN_PROPERTIES = Object.freeze({
   wall_thickness: Object.freeze({ scope: 'physical_wall', inherit: true, fallback: 0.2 }),
   wall_height: Object.freeze({ scope: 'physical_wall', inherit: true, fallback: null }),
 });
-export const copyBuildingPlanData = (value) =>
-  value === undefined
-    ? undefined
-    : typeof structuredClone === 'function'
-      ? structuredClone(value)
-      : JSON.parse(JSON.stringify(value));
+/**
+ * A plan's data copied: plain objects, lists and single values, nothing else. By hand, as every
+ * edit copies the whole plan several times: `structuredClone` costs three times this in a browser,
+ * and on a phone, where it is written in JavaScript, five.
+ */
+export function copyBuildingPlanData(value) {
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) {
+    const list = new Array(value.length);
+    for (let index = 0; index < value.length; index += 1)
+      list[index] = copyBuildingPlanData(value[index]);
+    return list;
+  }
+  const result = {};
+  for (const key of Object.keys(value)) result[key] = copyBuildingPlanData(value[key]);
+  return result;
+}
 export const own = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
 /** Plan data compare by content: key order does not matter (see `areJsonValuesEqual`). */
 export const equalValue = areJsonValuesEqual;
@@ -163,10 +174,11 @@ export function reconcileBuildingPlanProperties(
     for (const wall of floor.walls) {
       wall.properties ||= {};
       wall.provenance ||= {};
+      const wallRooms = roomsOfWall(floor, wall);
       for (const [key, specification] of Object.entries(specifications)) {
         const property = specification.property || key;
         if (specification.scope === 'physical_wall')
-          assign(wall, property, specification, { floor, wall, nodeKey: 'walls' });
+          assign(wall, property, specification, { floor, wall, wallRooms, nodeKey: 'walls' });
         else if (['wall_face', 'room_face'].includes(specification.scope))
           for (const side of wall.sides || [])
             assign(side, property, specification, { floor, wall, side, nodeKey: 'walls' });
@@ -230,9 +242,13 @@ export function buildingPlanFaceSegments(floor, room, face) {
   });
 }
 
-export function validateBuildingPlanSnapshot(snapshot) {
+/**
+ * A plan's problems. `settled`: floors that never change again, shared by the plans before and after
+ * an edit; each is checked once, however many edits follow.
+ */
+export function validateBuildingPlanSnapshot(snapshot, settled = []) {
   try {
-    return validateSnapshot(snapshot);
+    return validateSnapshot(snapshot, new Set(settled));
   } catch {
     return [
       planIssue(
@@ -243,7 +259,20 @@ export function validateBuildingPlanSnapshot(snapshot) {
   }
 }
 
-function validateSnapshot(snapshot) {
+/** What `validateSnapshot` found in a settled floor on its own: its identities and problems. */
+const settledChecks = new WeakMap();
+function settledCheck(snapshot, floor) {
+  let check = settledChecks.get(floor);
+  if (!check) {
+    const ids = new Map();
+    const issues = validateSnapshot({ ...snapshot, floors: [floor] }, new Set(), ids);
+    check = { ids, issues };
+    settledChecks.set(floor, check);
+  }
+  return check;
+}
+
+function validateSnapshot(snapshot, settled, ids = new Map()) {
   const issues = [];
   if (
     !snapshot ||
@@ -257,9 +286,6 @@ function validateSnapshot(snapshot) {
         'Expected BuildingPlan version 2 metric data. Version 1 development payloads are not migrated.'
       ),
     ];
-  const ids = new Map();
-  const subjectFloors = new Map();
-  let containingFloor;
   const register = (type, entity) => {
     if (
       type === 'vertex' &&
@@ -282,11 +308,15 @@ function validateSnapshot(snapshot) {
       );
     else {
       ids.set(entity.id, type);
-      subjectFloors.set(entity.id, containingFloor);
     }
   };
   for (const floor of snapshot.floors) {
-    containingFloor = floor.id;
+    if (settled.has(floor)) {
+      const check = settledCheck(snapshot, floor);
+      issues.push(...check.issues);
+      for (const [id, type] of check.ids) register(type, { id });
+      continue;
+    }
     register('floor', floor);
     if (![floor.rooms, floor.walls].every(Array.isArray)) {
       issues.push(

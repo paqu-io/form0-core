@@ -1,7 +1,7 @@
 /**
- * The pointer on the plan, a mouse's or a finger's: its press, its moves (one step a frame, with
- * core's preview) and its release or loss, and the keys that act on a drag. What takes each is in
- * `tool-gestures.js`.
+ * The pointer on the plan: its press, its moves (one step a frame, with core's preview) and its
+ * release or loss, and the keys that act on a drag. What takes each is in `tool-gestures.js`; a
+ * finger comes here once what it does is known (`touch.js`).
  *
  * A pointer is `{ pointerId, pointerType, button, x, y, shiftKey, altKey }`, `x` and `y` in screen
  * pixels from the canvas's top left.
@@ -24,6 +24,9 @@ export const GESTURES_METHODS = {
    *   under it; 'press', the plan took it as anything else; null, it didn't
    */
   pointerDown(event) {
+    if (this.frontShown()) return this.frontDown(event);
+    if (event.pointerType === 'touch') return this.touchDown(event);
+    if (this.touch) return null;
     // A press stops the view's move where it is (`view-motion.js`).
     stopViewMotion(this);
     // A plan question open on the canvas: a drag pans, nothing else (G34).
@@ -33,6 +36,12 @@ export const GESTURES_METHODS = {
     // A length typed on the canvas takes the press (step 4, `length-typing.js`).
     if (event.button === 0 && !event.shiftKey && lengthPress(this, this.getCanvasPoint(event)))
       return 'press';
+    this.startGesture(event, () => this.handleMouseDown(event));
+    return this.isPanning ? 'pan' : 'press';
+  },
+
+  /** `press` starts a gesture of the plan's, held by `event`'s pointer; `hover`, what is under it. */
+  startGesture(event, press, hover = this.hoverState) {
     this.activePointerId = event.pointerId;
     this.lastPointerEvent = event;
     this.gestureRooms = new Map(
@@ -50,8 +59,8 @@ export const GESTURES_METHODS = {
     this.pressPoint = this.getCanvasPoint(event);
     // A gesture keeps the handle it started on hot and its cursor (3-H1, 3-H3), a grab
     // turned into grabbing.
-    this.pressHover = this.hoverState;
-    this.pressCursor = hoverCursor(this.hoverState, getCapabilities(this.controller));
+    this.pressHover = hover;
+    this.pressCursor = hoverCursor(hover, getCapabilities(this.controller));
     if (this.hintOverride) {
       this.hintOverride = null;
       this.updateStatusLine();
@@ -59,13 +68,17 @@ export const GESTURES_METHODS = {
     this.controller?.clearPreview?.({ clearIssues: true });
     this.controller?.interaction?.begin();
     this.holdPointer(event.pointerId);
-    this.handleMouseDown(event);
-    return this.isPanning ? 'pan' : 'press';
+    press();
   },
 
   /** A move, held or not: taken at the next frame, the last one only. */
   pointerMove(event) {
-    if (questionPointer(this, 'move', event)) return;
+    if (this.frontShown()) return this.frontMove(event);
+    if (event.pointerType === 'touch') return this.touchMove(event);
+    if (!this.touch && !questionPointer(this, 'move', event)) this.movePointer(event);
+  },
+
+  movePointer(event) {
     this.lastPointerEvent = event;
     this.queueEdgePan(event);
     this.pendingMove = event;
@@ -78,46 +91,62 @@ export const GESTURES_METHODS = {
     this.moveFrame = null;
     const event = this.pendingMove;
     this.pendingMove = null;
-    if (event) {
-      this.handleMouseMove(event);
-      // A drag or resize that starts takes the insertion mark away (3b).
-      if (this.insertionMark && this.gestureMoved()) {
-        this.insertionMark = null;
-        this.render();
-      }
-      // Kept before the previews: a refused one shows it (`showIssues`).
-      this.gestureGhost = refusalGhost(this);
-      if (this.cornerDragState?.moved && this.cornerDragState.previewPoint) {
-        const state = this.cornerDragState;
-        this.controller.previewCorner(state.roomId, state.id, state.previewPoint);
-      }
-      if (this.dragState?.moved && this.controller?.previewRoom) {
-        const room = this.rooms.find((entry) => entry.id === this.dragState.roomId);
-        if (room) this.controller.previewRoom(room.id, room.previewRect || room.rect);
-      }
-      if (
-        this.wallDragState?.moved &&
-        this.controller?.previewWall &&
-        this.wallDragState.previewPoints
-      )
-        this.controller.previewWall(this.wallDragState.wallId, this.wallDragState.previewPoints);
-      // The wall closes behind a dragged opening and opens under it while it moves.
-      if (this.openingDragState?.moved && this.controller?.previewOpening) {
-        const state = this.openingDragState;
-        const updates = this.openingDragUpdates(state);
-        if (updates)
-          this.controller.previewOpening(
-            state.type === 'door' ? 'doors' : 'windows',
-            state.openingId,
-            updates
-          );
-      }
+    if (!event) return;
+    this.rendersHeld = true;
+    this.renderWaits = false;
+    try {
+      this.previewMove(event);
+    } finally {
+      this.rendersHeld = false;
+    }
+    if (this.renderWaits) this.render();
+  },
+
+  /** What a move changes: the drag's own picture first, then core's plan. */
+  previewMove(event) {
+    this.handleMouseMove(event);
+    // A drag or resize that starts takes the insertion mark away (3b).
+    if (this.insertionMark && this.gestureMoved()) {
+      this.insertionMark = null;
+      this.render();
+    }
+    // Kept before the previews: a refused one shows it (`showIssues`).
+    this.gestureGhost = refusalGhost(this);
+    if (this.cornerDragState?.moved && this.cornerDragState.previewPoint) {
+      const state = this.cornerDragState;
+      this.controller.previewCorner(state.roomId, state.id, state.previewPoint);
+    }
+    if (this.dragState?.moved && this.controller?.previewRoom) {
+      const room = this.rooms.find((entry) => entry.id === this.dragState.roomId);
+      if (room) this.controller.previewRoom(room.id, room.previewRect || room.rect);
+    }
+    if (
+      this.wallDragState?.moved &&
+      this.controller?.previewWall &&
+      this.wallDragState.previewPoints
+    )
+      this.controller.previewWall(this.wallDragState.wallId, this.wallDragState.previewPoints);
+    // The wall closes behind a dragged opening and opens under it while it moves.
+    if (this.openingDragState?.moved && this.controller?.previewOpening) {
+      const state = this.openingDragState;
+      const updates = this.openingDragUpdates(state);
+      if (updates)
+        this.controller.previewOpening(
+          state.type === 'door' ? 'doors' : 'windows',
+          state.openingId,
+          updates
+        );
     }
   },
 
-  /** The release: the gesture ends, its edit given to core. */
   async pointerUp(event) {
-    if (questionPointer(this, 'up', event)) return;
+    if (this.front.press) return this.frontUp(event);
+    if (event.pointerType === 'touch') return this.touchUp(event);
+    if (!questionPointer(this, 'up', event)) return this.releasePress(event);
+  },
+
+  /** The release: the gesture ends, its edit given to core. */
+  async releasePress(event) {
     if (this.activePointerId !== event.pointerId) return;
     this.flushPointerMove();
     this.activePointerId = null;
@@ -163,8 +192,13 @@ export const GESTURES_METHODS = {
     if (this.activePointerId == null) this.handleMouseLeave();
   },
 
-  /** The pointer lost: its gesture is given up; without one, nothing changes. */
-  pointerCancel() {
+  /**
+   * The pointer lost, or every one of them when none is given: its gesture is given up; without one,
+   * nothing changes.
+   */
+  pointerCancel(pointer = null) {
+    if (this.front.press) return this.frontCancel(pointer);
+    if (this.touch) return this.touchCancel(pointer);
     if (this.questionPan) questionPointer(this, 'up', this.questionPan);
     else if (this.activePointerId != null) this.giveUpGesture();
   },
@@ -174,6 +208,8 @@ export const GESTURES_METHODS = {
     const pointerId = this.activePointerId;
     this.cornerDragState = null;
     this.activePointerId = null;
+    // The finger that did it is still down.
+    if (this.touch) this.touch.does = 'nothing';
     this.stopEdgePan();
     if (pointerId != null) this.releasePointer(pointerId);
     this.isPanning = false;

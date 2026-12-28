@@ -1,7 +1,7 @@
 /**
  * What is selected on a plan canvas: one element at a time, `canvas.selection`, as
- * `{ collection, id }` ('rooms', 'walls', 'doors', 'windows', 'columns', 'beams' or 'wallBeams',
- * the canvas's own lists) or null. What goes with it is worked out here and never kept: its room,
+ * `{ collection, id }` ('rooms', 'walls', 'doors', 'windows', 'columns', 'beams', 'wallBeams' or
+ * 'cuts', the canvas's own lists) or null. What goes with it is worked out here and never kept: its room,
  * and the wall a door or window stands in.
  */
 
@@ -17,6 +17,8 @@ export const SELECTABLE = Object.freeze([
   'beams',
   // A wall beam or band (D1c): from its entry, a problem or the front view, never a plan press.
   'wallBeams',
+  // A split point of a wall: by a finger, which has no Rejoin tool to point with.
+  'cuts',
 ]);
 
 const OPENINGS = ['doors', 'windows'];
@@ -25,8 +27,15 @@ const OPENINGS = ['doors', 'windows'];
 export const shownEntry = (canvas, target) =>
   (target &&
     SELECTABLE.includes(target.collection) &&
-    (canvas[target.collection] || []).find((entry) => entry.id === target.id)) ||
+    listOf(canvas, target.collection).find((entry) => entry.id === target.id)) ||
   null;
+
+/** One of its lists; the split points of the room open only, two rooms sharing a wall's. */
+function listOf(canvas, collection) {
+  if (collection !== 'cuts') return canvas[collection] || [];
+  const roomId = canvas.controller?.scope?.roomId;
+  return (canvas.editingCuts || []).filter((cut) => cut.roomId === roomId);
+}
 
 /** The selected element's id when it is one of `collection`, else null. */
 export const selectedId = (canvas, collection) =>

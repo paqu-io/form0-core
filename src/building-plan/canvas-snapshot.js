@@ -4,7 +4,12 @@ import { buildingPlanFaceSegments, copyBuildingPlanData as copy } from './model.
 import { distance, dot, polygonEdges, roomBounds } from './geometry.js';
 import { faceExtent } from './face-extent.js';
 import { buildingPlanFootprints, buildingPlanFaceAxes } from './footprints.js';
-import { buildingPlanPlasterSurfaces, buildingPlanSidePlaster } from './plaster-surfaces.js';
+import {
+  buildingPlanPlasterSurfaces,
+  buildingPlanSidePlaster,
+  hasPlaster,
+} from './plaster-surfaces.js';
+import { lazily } from './lazily.js';
 import { buildingPlanRoomSides } from './room-sides.js';
 import { buildingPlanColumnLengths } from './column-lengths.js';
 import { buildingPlanRoomLinearLengths } from './linear-lengths.js';
@@ -92,11 +97,12 @@ export function buildingPlanCanvasSnapshot({
     if (floorIndex !== activeFloorIndex) continue;
     Object.assign(output, buildingPlanFootprints(floor, gridSize));
     // Every visible wall face with its plaster (step 2, 2b): display only, previews included.
-    output.plasterSurfaces = buildingPlanPlasterSurfaces(floor, {
-      footprints: output.wallFootprints,
-      openings: output.physicalOpenings,
-      gridSize,
-    });
+    // Worked out when read, as a drawing needs them only where a wall is plastered.
+    const { wallFootprints: footprints, physicalOpenings: openings } = output;
+    output.plastered = hasPlaster(floor);
+    lazily(output, 'plasterSurfaces', () =>
+      buildingPlanPlasterSurfaces(floor, { footprints, openings, gridSize })
+    );
     const roomRows = floorRow.repeatable[key(meta, 'rooms')] || [];
     for (const room of floor.rooms) {
       const cuts = new Set();

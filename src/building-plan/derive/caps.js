@@ -3,6 +3,7 @@ import { buildingPlanMaterialCovered, halfPlane, triangles } from '../footprints
 import { SAME, bends, pointAt } from './grid.js';
 import { stripWidth } from './strip-width.js';
 import {
+  coverScraps,
   endsAtBend,
   insideSharedEnd,
   movedWithWall,
@@ -190,6 +191,8 @@ function hostsOpening(primary, piece, line) {
  * A strip inside a slanted shared wall's own end is one too (`insideSharedEnd`): that wall ends
  * square, short of the corner.
  *
+ * One whose own material is only a scrap is one too (`coverScraps`).
+ *
  * A band's part inside its own room's clear space is no wall's material: at an oblique concave
  * corner the band's square end crosses into the room (on a square plan it never does). At a bend the
  * other way, its part over the next wall's run is that wall's (`withoutNextRun`).
@@ -236,13 +239,12 @@ export function separateCaps(primary, pieces, lines) {
       spaces.set(roomId, triangles(primary.rooms.find((room) => room.id === roomId).vertices));
     return spaces.get(roomId);
   };
+  const materialBeside = (candidate, excluded) => [
+    ...ownSpace(candidate.line.roomId),
+    ...pieces.filter((piece) => !excluded.has(piece)).flatMap((piece) => byPiece.get(piece) || []),
+  ];
   const covered = (candidate, excluded) =>
-    buildingPlanMaterialCovered(candidate.band, [
-      ...ownSpace(candidate.line.roomId),
-      ...pieces
-        .filter((piece) => !excluded.has(piece))
-        .flatMap((piece) => byPiece.get(piece) || []),
-    ]);
+    buildingPlanMaterialCovered(candidate.band, materialBeside(candidate, excluded));
   // First against the walls that are not candidates; a candidate left a wall may then cover
   // another one.
   const all = new Set(candidates.map((candidate) => candidate.piece));
@@ -255,6 +257,7 @@ export function separateCaps(primary, pieces, lines) {
 
   for (const candidate of candidates)
     candidate.covered ||= insideSharedEnd(candidate.piece, candidate.line, pieces, lines);
+  coverScraps(candidates, { pieces, lines, materialBeside, ops });
 
   const caps = [];
   const capped = new Map();

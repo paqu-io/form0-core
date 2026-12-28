@@ -1,6 +1,8 @@
 import { SIDE_OFFSET } from './room-lengths.js';
 import { SplitEdit } from './split-edit.js';
 import { LENGTH_PREVIEW_DELAY } from './length-typing.js';
+import { shownEntry } from './selected.js';
+import { toolDone } from './tool-done.js';
 
 /**
  * Split, place then type (step 4, 4e, T8, SP1 to SP7). Pointing, the mark follows the pointer
@@ -71,10 +73,12 @@ export function placeSplit(canvas, placement) {
   if (!placement) return cancelSplit(canvas);
   canvas.splitEdit?.cancel();
   clearTimeout(canvas.splitPreviewTimer);
+  // Its name before it is split: the plan previewed calls the pieces W2.1 and W2.2.
+  const wall = shownEntry(canvas, { collection: 'walls', id: placement.wallId });
   canvas.splitEdit = new SplitEdit({
     controller: canvas.controller,
     presentation: canvas.presentation,
-    target: placement,
+    target: { ...placement, label: wall?.displayLabel || '' },
   }).preview();
   refresh(canvas);
 }
@@ -105,8 +109,9 @@ export async function applySplit(canvas) {
   previewTyped(canvas, { draw: false });
   const done = await edit.apply();
   if (canvas.splitEdit !== edit) return;
-  if (done) endSplit(canvas);
-  else refresh(canvas);
+  if (!done) return refresh(canvas);
+  endSplit(canvas);
+  toolDone(canvas);
 }
 
 /** A double-click (SP5): splits at once where its clicks placed the mark. */

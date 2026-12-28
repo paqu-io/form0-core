@@ -12,6 +12,7 @@ export const STATUS_METHODS = {
   /** The status text for the current tool, or null for drawing tools (they say nothing yet). */
   statusTextKey() {
     if (this.hintOverride) return this.hintOverride;
+    if (this.frontShown()) return 'plan.status.view';
     // While a drag shows lengths, the line names their unit (3-L4); a column's corner (4f-2) and
     // a move Shift keeps to one direction (SM4), the keys that change it too.
     if (this.lengthsShown) {
@@ -35,9 +36,14 @@ export const STATUS_METHODS = {
 
   /** What the status line adds about a room's lengths (step 2: S9, S12), or null. */
   statusNoteKey() {
-    if (this.hintOverride || this.lengthsShown) return null;
-    if (this.lengthsNote === 'hidden') return 'plan.status.lengthsHidden';
-    if (this.lengthsNote !== 'shown') return null;
+    if (this.hintOverride) return null;
+    if (this.frontShown()) {
+      if (!this.front.layout.lengths) return null;
+    } else {
+      if (this.lengthsShown) return null;
+      if (this.lengthsNote === 'hidden') return 'plan.status.lengthsHidden';
+      if (this.lengthsNote !== 'shown') return null;
+    }
     return this.presentation?.unitFor?.() === 'ft'
       ? 'plan.status.lengthsNote.ft'
       : 'plan.status.lengthsNote.m';
@@ -105,7 +111,10 @@ export const STATUS_METHODS = {
 
   /** Rows with validation findings (index paths), marked on their elements with a "!" (1e, M2). */
   setFindingMarkers(paths) {
-    this.findingMarkers = Array.isArray(paths) ? paths : [];
+    const markers = Array.isArray(paths) ? paths : [];
+    // A frontend works them out again after each edit, the same ones most of the time.
+    if (JSON.stringify(markers) === JSON.stringify(this.findingMarkers)) return;
+    this.findingMarkers = markers;
     this.render();
   },
 

@@ -71,7 +71,7 @@ function centroidCell(vertices) {
  * The label point and the other candidates the search measured, nearest the centre of area first;
  * `precision`: when the search stops (default 1% of the larger extent).
  */
-function labelPoint(vertices, precision) {
+function searchLabelPoint(vertices, precision) {
   const xs = vertices.map((point) => point.x);
   const ys = vertices.map((point) => point.y);
   const [minX, minY, maxX, maxY] = [
@@ -83,7 +83,7 @@ function labelPoint(vertices, precision) {
   const size = Math.min(maxX - minX, maxY - minY);
   if (!(size > 0)) {
     const point = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
-    return { point, candidates: [point] };
+    return { point, candidates: [point], minX, minY, maxX, maxY };
   }
   const tolerance = precision ?? Math.max(maxX - minX, maxY - minY) / 100;
   const queue = [];
@@ -128,30 +128,86 @@ function labelPoint(vertices, precision) {
     .filter((entry) => entry.distance > 0)
     .sort((a, b) => fromCentre(a) - fromCentre(b));
   const point = candidates.find((entry) => entry.distance >= best.distance * NEAR_BEST) || best;
-  return { point, candidates };
+  return { point, candidates, minX, minY, maxX, maxY };
+}
+
+// The search's answers for the outlines drawn lately, and where a badge of a size went in each: a plan
+// is drawn again at every step of a drag or a zoom with most of its rooms unchanged.
+const FOUND = new Map();
+const MOST_FOUND = 200;
+const MOST_PLACED = 60;
+
+function outlineOf(vertices) {
+  let key = '';
+  for (const { x, y } of vertices) key += `${x},${y};`;
+  let found = FOUND.get(key);
+  if (!found) {
+    if (FOUND.size >= MOST_FOUND) FOUND.clear();
+    found = { ...searchLabelPoint(vertices), vertices, placed: new Map() };
+    FOUND.set(key, found);
+  }
+  return found;
 }
 
 // Badge sizes tried, largest first, until the badge fits inside the room.
 const SCALES = [1, 0.85, 0.7, 0.55, 0.4];
 
+// Exactly on one of the room's edges.
+const onEdge = (point, vertices) =>
+  vertices.some((a, i) => segmentDistance(point, a, vertices[(i + 1) % vertices.length]) === 0);
+
 /** A rectangle centred at `point` lies inside the room: its corners inside, no room corner inside it. */
-function badgeFits(vertices, point, width, height) {
+function badgeFits({ vertices, minX, minY, maxX, maxY }, point, width, height) {
   const [left, right, top, bottom] = [
     point.x - width / 2,
     point.x + width / 2,
     point.y - height / 2,
     point.y + height / 2,
   ];
-  const corners = [
-    { x: left, y: top },
-    { x: right, y: top },
-    { x: right, y: bottom },
-    { x: left, y: bottom },
-  ];
+  // Most that don't fit reach past the room's extent, which costs nothing to see.
+  if (left < minX || right > maxX || top < minY || bottom > maxY) return false;
+  const holds = (x, y) => inside({ x, y }, vertices) || onEdge({ x, y }, vertices);
   return (
-    corners.every((corner) => signedDistance(corner, vertices) >= 0) &&
+    holds(left, top) &&
+    holds(right, top) &&
+    holds(right, bottom) &&
+    holds(left, bottom) &&
     !vertices.some((v) => v.x > left && v.x < right && v.y > top && v.y < bottom)
   );
+}
+
+function placeBadge(outline, width, height) {
+  const { point, candidates } = outline;
+  // A margin of 15% of the badge's height keeps it off the walls.
+  const [w, h] = [width + height * 0.3, height * 1.3];
+  const fitsAt = (at, scale) => badgeFits(outline, at, w * scale, h * scale);
+  let index = SCALES.findIndex((scale) => fitsAt(point, scale));
+  let chosen = point;
+  // Too large there: the candidate nearest the centre where the badge can be largest.
+  const larger = index === -1 ? SCALES : SCALES.slice(0, index);
+  for (const [order, scale] of larger.entries()) {
+    const candidate = candidates.find((at) => fitsAt(at, scale));
+    if (!candidate) continue;
+    [chosen, index] = [candidate, order];
+    break;
+  }
+  return {
+    x: chosen.x,
+    y: chosen.y,
+    scale: index === -1 ? SCALES.at(-1) : SCALES[index],
+    fits: index !== -1,
+  };
+}
+
+function placeInOutline(outline, { width = 0, height = 0 } = {}) {
+  const key = `${width}|${height}`;
+  let placement = outline.placed.get(key);
+  if (!placement) {
+    if (outline.placed.size >= MOST_PLACED) outline.placed.clear();
+    placement = placeBadge(outline, width, height);
+    outline.placed.set(key, placement);
+  }
+  return { ...placement };
 }
 
 /**
@@ -164,26 +220,9 @@ function badgeFits(vertices, point, width, height) {
  *   the largest of 1, 0.85, 0.7, 0.55 and 0.4 at which it fits inside the room with a small
  *   margin (0.4 when none does, and `fits` false).
  */
-export function buildingPlanLabelPlacement(vertices, { width = 0, height = 0 } = {}) {
+export function buildingPlanLabelPlacement(vertices, badge) {
   if (!Array.isArray(vertices) || vertices.length < 3) return null;
-  const { point, candidates } = labelPoint(vertices);
-  // A margin of 15% of the badge's height keeps it off the walls.
-  const [w, h] = [width + height * 0.3, height * 1.3];
-  const largest = (at) => SCALES.findIndex((s) => badgeFits(vertices, at, w * s, h * s));
-  let chosen = point;
-  let index = largest(point);
-  // Too large there: the candidate nearest the centre where the badge can be largest.
-  for (const candidate of index === 0 ? [] : candidates) {
-    const fit = largest(candidate);
-    if (fit !== -1 && (index === -1 || fit < index)) [chosen, index] = [candidate, fit];
-    if (index === 0) break;
-  }
-  return {
-    x: chosen.x,
-    y: chosen.y,
-    scale: index === -1 ? SCALES.at(-1) : SCALES[index],
-    fits: index !== -1,
-  };
+  return placeInOutline(outlineOf(vertices), badge);
 }
 
 /** The smallest a room's name shrinks before it is cut instead (3b hand test, 2026-12-11). */
@@ -201,13 +240,12 @@ const LEAST_UNCUT = 0.7;
  * @returns {{text: string, x: number, y: number, scale: number, fits: boolean} | null}
  */
 export function buildingPlanFittedLabel(vertices, text, badgeOf) {
-  const place = (value) => {
-    const placement = buildingPlanLabelPlacement(vertices, badgeOf(value));
-    return placement && { ...placement, text: value };
-  };
+  if (!Array.isArray(vertices) || vertices.length < 3) return null;
+  const outline = outlineOf(vertices);
+  const place = (value) => ({ ...placeInOutline(outline, badgeOf(value)), text: value });
   const large = (placement) => placement.fits && placement.scale >= LEAST_UNCUT;
   const full = place(text);
-  if (!full || large(full)) return full;
+  if (large(full)) return full;
   const letters = [...text];
   const cut = (count) => `${letters.slice(0, count).join('').trimEnd()}…`;
   let best = null;

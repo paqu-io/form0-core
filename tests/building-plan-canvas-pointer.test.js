@@ -66,3 +66,40 @@ test('a press answers what the plan does with it, and one lost gives up only a g
   view.pointerCancel();
   assert.equal(view.pointerDown(press({ pointerId: 3 })), 'pan', 'the lost one is over');
 });
+
+test("a finger's tap may wobble; past that it drags, and a mouse drags at once", async () => {
+  const { view, controller } = show();
+  view.open({ roomId: view.rooms[0].id });
+  Object.assign(view, { nextFrame: () => 1, cancelFrame() {} });
+  const wall = view.walls.find((entry) => entry.roomId === view.rooms[0].id);
+  const [a, b] = view.getRenderedWallPoints(wall);
+  const from = view.worldToScreen({ x: a.x + (b.x - a.x) * 0.1, y: a.y + (b.y - a.y) * 0.1 });
+  const edits = [];
+  controller.updateWall = async (id) => void edits.push(id);
+  const gesture = async (pointerType, ...steps) => {
+    const at = (by) => ({
+      pointerId: 1,
+      pointerType,
+      button: 0,
+      x: from.x + by * 0.6,
+      y: from.y + by * 0.8,
+    });
+    view.pointerDown(at(0));
+    let moved = false;
+    for (const by of steps) {
+      view.pointerMove(at(by));
+      view.flushPointerMove();
+      moved ||= view.gestureMoved();
+    }
+    await view.pointerUp(at(steps.at(-1)));
+    return moved;
+  };
+  assert.equal(await gesture('touch', 3, 7, 5), false);
+  assert.deepEqual(edits, [], 'a tap edits nothing');
+  assert.equal(view.selection.id, wall.id);
+  assert.ok(view.insertionMark, 'and marks where it was, as a click');
+  assert.equal(await gesture('touch', 5, 9), true);
+  assert.equal(await gesture('touch', 20, 2), true, 'a drag brought back is still a drag');
+  assert.equal(await gesture('mouse', 3), true);
+  assert.deepEqual(edits, [wall.id, wall.id, wall.id]);
+});

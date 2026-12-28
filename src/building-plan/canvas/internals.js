@@ -55,6 +55,50 @@ export {
 } from './draw-typing.js';
 export { PILL_HEIGHT, layoutPills } from './draw/dimension-layout.js';
 export { DIMENSION_OFFSET, drawDimensions, pillWidth, drawPill } from './draw/dimensions.js';
+export {
+  FRONT_FIT,
+  FRONT_MARGIN,
+  FRONT_ZOOM,
+  frontCentre,
+  frontTransform,
+  frontZoomed,
+} from './front/front-camera.js';
+export { frontChains } from './front/front-chains.js';
+export { drawFrontLengths } from './front/front-draw-lengths.js';
+export { drawFrontMap, frontMapAt } from './front/front-draw-map.js';
+export { drawFrontShapes } from './front/front-draw.js';
+export { FRONT_MAP, frontMapLayout } from './front/front-map.js';
+export {
+  frontAbout,
+  frontNext,
+  frontShows,
+  frontStart,
+  frontWallOf,
+  frontWalls,
+  opensOnFront,
+} from './front/front-rows.js';
+export { frontShapes } from './front/front-shapes.js';
+export {
+  findingsInScope,
+  indexPathOf,
+  isFindingFixed,
+  locatePlanRow,
+  planIssueView,
+  planSideStates,
+} from './plan-findings.js';
+export {
+  planFloorProblems,
+  planProblemIssues,
+  planProblemLabel,
+  planProblemView,
+} from './plan-problem-items.js';
+export {
+  NO_PLAN_REFUSALS,
+  nextPlanRefusals,
+  planRefusalIssues,
+  withPlanRefusals,
+} from './plan-refusals.js';
+export { isElsewhere, nextEntryStep } from './entry-chain.js';
 export { drawFloorBelow } from './draw/floor-below.js';
 export { gridLevels, drawGrid } from './draw/grid.js';
 export { ringRadius, drawGuides } from './draw/guides.js';
@@ -72,7 +116,9 @@ export {
 export { drawInsertionMark } from './draw/insertion-mark.js';
 export { elementAtPath, findingMarkerAnchors, drawFindingMarkers } from './draw/issue-markers.js';
 export { onLengthSquare, onLengthArrow, drawLengthEnds } from './draw/length-ends.js';
-export { plasterBands, clipOutside, clipInside, drawPlasterBands } from './draw/plaster-bands.js';
+export { plasterBands, clipInside, drawPlasterBands } from './draw/plaster-bands.js';
+export { bandAlong, markWidth, outlineAround, tracePolygon } from './draw/selection-band.js';
+export { drawSplitMark } from './draw/split-mark.js';
 export { questionPillBox, drawQuestionMarks } from './draw/question-marks.js';
 export {
   refusalGhost,

@@ -19,6 +19,7 @@ const VIEW_NAMES = [
   ...['lengthFieldTyped', 'lengthFieldKey', 'lengthFieldLeft', 'flipOpening'],
   ...['showMessage', 'dismissMessages', 'showIssues', 'showHint'],
   ...['setTool', 'addElement', 'zoomIn', 'zoomOut', 'resetZoom', 'fit'],
+  ...['showFront', 'showPlan', 'stepFront', 'setFrontLayout'],
   ...['select', 'selectRow', 'clearSelection', 'pickElement'],
   ...['setHighlight', 'setFocus', 'setFindingMarkers'],
   ...['setTheme', 'setLayers', 'setPresentation', 'setLabelSettings'],
@@ -35,15 +36,21 @@ const SCREEN_NAMES = [
 
 /** What a frontend calls on the plan's controller. */
 const CONTROLLER_NAMES = [
-  ...['getSnapshot', 'edits', 'syncFromState', 'emitUpdate', 'showQuestion', 'clearQuestion'],
+  ...['getSnapshot', 'edits', 'followRecord', 'syncFromState'],
+  ...['emitUpdate', 'showQuestion', 'clearQuestion'],
 ];
 
 test('the names a frontend counts on are all there, and documented', () => {
   assert.deepEqual(Object.keys(stable).sort(), [
+    'DEFAULT_PLAN_LAYERS',
     'DEFAULT_PLAN_THEME',
     'PLAN_REPORTS',
     'PlanView',
     'formatLength',
+    'planFindings',
+    'planHidesSome',
+    'planIssues',
+    'planShowItems',
     'planText',
     'planTextParts',
     'waitingCommands',

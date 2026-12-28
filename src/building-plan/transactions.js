@@ -9,6 +9,7 @@ import { storedOpeningEdit } from './opening-sides.js';
 import { wallChildForNode } from './wall-children.js';
 import { nodeSubjects } from './inheritance.js';
 import { sharedWallRooms } from './shared-value-question.js';
+import { keepReadPlan, lastReadPlan } from './read-plans.js';
 import { buildingPlanIssueWords } from './refusal-words.js';
 import {
   getBuildingPlanRecordMetadata,
@@ -330,8 +331,12 @@ export function createBuildingPlanRecordSession({
   const issueWords = buildingPlanIssueWords({ locale, measurementSystem });
   let source = copy(record || { values: {}, repeatable: {} });
   let evaluationRequest = 0;
+  const read = readBuildingPlanRecord({ meta, record: source, known: lastReadPlan(meta) });
+  // `source` is another object from here on, so what was read stays as it is.
+  keepReadPlan(meta, { record: source, plan: read });
   const session = createBuildingPlanSession({
-    snapshot: readBuildingPlanRecord({ meta, record: source }),
+    snapshot: read,
+    checked: true,
     properties: meta.properties,
     answerNames: authorAnswerNames(meta),
     createId,
@@ -346,14 +351,14 @@ export function createBuildingPlanRecordSession({
     plan: session.getSnapshot(),
     createRowId,
   });
+  // The plan `source` was written from, while nothing else has changed it.
+  let written = session.currentPlan();
   const materialize = (result) => {
-    if (['applied', 'accepted', 'cancelled', 'undone', 'redone'].includes(result.status))
-      source = writeBuildingPlanRecord({
-        meta,
-        record: source,
-        plan: session.getSnapshot(),
-        createRowId,
-      });
+    if (['applied', 'accepted', 'cancelled', 'undone', 'redone'].includes(result.status)) {
+      const plan = session.currentPlan();
+      source = writeBuildingPlanRecord({ meta, record: source, plan, createRowId, written });
+      written = plan;
+    }
     return { ...result, record: copy(source) };
   };
   const apply = (operation, options) => materialize(session.apply(operation, options));
@@ -383,8 +388,11 @@ export function createBuildingPlanRecordSession({
     isUIRequestCurrent: session.isUIRequestCurrent,
     setEditingPolicy: session.setEditingPolicy,
     getRecord: () => copy(source),
+    /** The record itself, for core's own reading: whoever takes it must not change it. */
+    currentRecord: () => source,
     adoptRowMetadata(record) {
-      source = writeBuildingPlanRecord({ meta, record, plan: session.getSnapshot(), createRowId });
+      written = session.currentPlan();
+      source = writeBuildingPlanRecord({ meta, record, plan: written, createRowId });
       return copy(source);
     },
     async evaluate(evaluator, parentValues = {}) {
@@ -422,13 +430,18 @@ export function createBuildingPlanRecordSession({
           }
         }
       };
+      const before = JSON.stringify(source);
       merge(source, result.snapshot, null);
+      if (JSON.stringify(source) !== before) written = null;
       return { status: 'evaluated', issues: [], record: copy(source) };
     },
     getState: session.getState,
     synchronize(record) {
       const result = session.synchronize(readBuildingPlanRecord({ meta, record }));
-      if (result.status === 'synchronized') source = copy(record);
+      if (result.status === 'synchronized') {
+        source = copy(record);
+        written = null;
+      }
       return { ...result, record: copy(source) };
     },
     preview: session.preview,

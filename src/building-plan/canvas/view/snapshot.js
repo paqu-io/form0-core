@@ -3,6 +3,7 @@
  * selection that still exists.
  */
 import { OPENING_STEP_M } from '../opening-snap.js';
+import { lazily } from '../../lazily.js';
 import { firstShown, primaryRoom, selectionTrail } from '../selected.js';
 
 export const SNAPSHOT_METHODS = {
@@ -12,12 +13,14 @@ export const SNAPSHOT_METHODS = {
       const prevActiveFloor = this.activeFloorIndex;
       const prevFloorCount = this.floors ? this.floors.length : 0;
       const trail = selectionTrail(this);
+      this.front.views.clear();
 
       this.rooms = snapshot.rooms || [];
       this.walls = snapshot.walls || [];
       this.lengthStep = snapshot.lengthStep || OPENING_STEP_M;
       this.wallFootprints = snapshot.wallFootprints;
       this.editingCuts = snapshot.editingCuts || [];
+      this.corners = snapshot.corners || [];
       this.columns = snapshot.columns || [];
       this.beams = snapshot.beams || [];
       // Wall beams and bands per room face (D1a), and the openings' gaps they pass over.
@@ -25,13 +28,16 @@ export const SNAPSHOT_METHODS = {
       this.physicalOpenings = snapshot.physicalOpenings || [];
       // Problems to fix (4a): a band with one is drawn in the error colour (D1c).
       this.problems = snapshot.problems || [];
+      this.tellIfNew('problems', this.problems);
       this.doors = snapshot.doors || [];
       this.windows = snapshot.windows || [];
       this.floors = snapshot.floors || [];
       // The floor directly below, drawn under this one (F2).
       this.floorBelow = snapshot.floorBelow || null;
       // Every visible wall face with its plaster (step 2, core), previews included.
-      this.plasterSurfaces = snapshot.plasterSurfaces || [];
+      // Worked out when drawn, and only on a floor with some.
+      this.plastered = snapshot.plastered !== false;
+      lazily(this, 'plasterSurfaces', () => snapshot.plasterSurfaces || []);
       // What an open plan question names (G34), drawn over the plan.
       this.question = snapshot.question || null;
       this.activeFloorIndex =
@@ -57,14 +63,19 @@ export const SNAPSHOT_METHODS = {
         this.wallDragState = null;
         this.openingDragState = null;
       } else if (this.selection) this.selection = firstShown(this, trail);
-      else if (!this.questionView) this.selection = primaryRoom(this);
+      else if (!this.questionView && !this.showsTools()) this.selection = primaryRoom(this);
 
       this.applyHighlight();
-      if (this.fitPending && this.fit({ render: false })) this.fitPending = false;
+      if (this.fitPending && this.fitPlan({ render: false })) this.fitPending = false;
       this.reportFloors();
       this.updateCursor();
       this.render();
     });
+  },
+
+  /** Whether nothing selected is a state to stay in: one panel, showing a floor's tools. */
+  showsTools() {
+    return this.onePanel && !this.controller?.scope?.roomId;
   },
 
   /** Tells the floors to choose from (`reports.js`). */

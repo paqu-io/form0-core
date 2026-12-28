@@ -27,30 +27,28 @@ export const COLUMN_GESTURES_METHODS = {
 
   /** A press on a column: its drag starts. True when it took the press. */
   pressColumn(point, caps) {
-    const columnHit = this.findColumnHit(point);
-    if (columnHit) {
-      this.pendingFocus = () => this.controller?.focusColumn?.(columnHit.column.id);
-      if (!caps.canMoveStructural) {
-        this.selectRoomOf(columnHit.column.roomId);
-        return true;
-      }
-      const { column } = columnHit;
-      this.selection = { collection: 'columns', id: column.id };
-      const center = column._renderCenter || { x: point.x, y: point.y };
-      this.columnDragState = {
-        columnId: column.id,
-        pointerStart: point,
-        offsetX: center.x - point.x,
-        offsetY: center.y - point.y,
-        lastCenter: { x: center.x, y: center.y },
-        moved: false,
-      };
-      this.setHoverState(null);
-      this.updateCursor();
-      this.render();
-      return true;
-    }
-    return false;
+    const column = this.findColumnHit(point)?.column;
+    if (column) this.pressColumnBody(column, point, caps);
+    return Boolean(column);
+  },
+
+  /** A press on `column`: selected and, where structure moves, its drag starts. */
+  pressColumnBody(column, point, caps) {
+    this.pendingFocus = () => this.controller?.focusColumn?.(column.id);
+    if (!caps.canMoveStructural) return this.selectRoomOf(column.roomId);
+    this.selection = { collection: 'columns', id: column.id };
+    const center = column._renderCenter || { x: point.x, y: point.y };
+    this.columnDragState = {
+      columnId: column.id,
+      pointerStart: point,
+      offsetX: center.x - point.x,
+      offsetY: center.y - point.y,
+      lastCenter: { x: center.x, y: center.y },
+      moved: false,
+    };
+    this.setHoverState(null);
+    this.updateCursor();
+    this.render();
   },
 
   /** The column's step. */

@@ -26,6 +26,7 @@ import {
   isDataBatch,
   isDataOperation,
   operationFloorIds,
+  writtenFloorIds,
   thicknessContext,
 } from './data-commands.js';
 import { writeBackBuildingPlanFloor } from './write-back.js';
@@ -65,7 +66,7 @@ const FACE_COMMANDS = {
 /** Derived operations, and batches made only of data operations (J3). */
 export const usesDerivedPath = (operation) =>
   DERIVED_OPERATIONS.includes(operation?.type) || isDataBatch(operation);
-export { operationFloorIds };
+export { operationFloorIds, writtenFloorIds };
 
 function writeFloor(snapshot, floor, primary, options) {
   const { specifications } = options;
@@ -105,14 +106,22 @@ function followAndWrite(snapshot, floor, before, primary, options, operation) {
   };
 }
 
+/** The bands' rows and the beams' heights after a floor is written; whether any changed. */
+function finishBeams(previous, edited, createId) {
+  const bands = keepBandRows(edited, createId);
+  return followBeamHeights(previous, edited) || bands;
+}
+
 /**
  * Apply a room or face operation to a candidate snapshot through the derived core: extract the
- * floor's primary data, apply the command, derive, and write the floor back in place.
+ * floor's primary data, apply the command, derive, and put the floor written back in its place. The
+ * floor it had is only read (`writtenFloorIds`).
  * `entryStates`: the plans the editor the edit runs in went through, earliest first, each
  * `{plan, kind}` (`entry-plans.js`; none outside an editor).
  *
  * @returns {{result: Object, divisions: Array<Object>, removedWalls: Array<Object>,
- *   issues: Array<Object>}}
+ *   issues: Array<Object>, settled: boolean}} `settled`: nothing was changed after the floor was
+ *   written and checked
  */
 export function applyDerivedOperation(
   snapshot,
@@ -122,7 +131,6 @@ export function applyDerivedOperation(
   if (isDataOperation(operation))
     return applyDataOperation(snapshot, operation, { createId, specifications, editingPolicy });
   const floor = findBuildingPlanFloor(snapshot, operation.floorId);
-  const previous = copy(floor);
   const primary = extractBuildingPlanPrimary(floor);
   const before = extractBuildingPlanPrimary(floor);
   const command = FACE_COMMANDS[operation.type];
@@ -152,9 +160,8 @@ export function applyDerivedOperation(
     operation
   );
   const edited = snapshot.floors.find((entry) => entry.id === floor.id);
-  keepBandRows(edited, createId);
-  followBeamHeights(previous, edited);
-  return { result, ...written, issues: [...written.issues, ...short] };
+  const settled = !finishBeams(floor, edited, createId);
+  return { result, ...written, issues: [...written.issues, ...short], settled };
 }
 
 /**
@@ -164,12 +171,17 @@ export function applyDerivedOperation(
  */
 function applyDataOperation(snapshot, operation, options) {
   // Each floor as it was, for the beams' heights to follow what they touch (wall beams 2b).
-  const previous = new Map(snapshot.floors.map((floor) => [floor.id, copy(floor)]));
+  const previous = new Map(
+    snapshot.floors
+      .filter((floor) => operationFloorIds(operation).includes(floor.id))
+      .map((floor) => [floor.id, copy(floor)])
+  );
   const { context, created, floors } = applyDataEdits(snapshot, operation, options);
   const carved = [];
   const divisions = [];
   const removedWalls = [];
   const issues = [];
+  let settled = true;
   for (const { floor, before, original, primary } of floors) {
     const held = holdWallBeamEnds(primary);
     let moved;
@@ -194,8 +206,7 @@ function applyDataOperation(snapshot, operation, options) {
     removedWalls.push(...written.removedWalls);
     issues.push(...written.issues);
     const edited = snapshot.floors.find((entry) => entry.id === floor.id);
-    keepBandRows(edited, options.createId);
-    followBeamHeights(previous.get(floor.id), edited);
+    if (finishBeams(previous.get(floor.id), edited, options.createId)) settled = false;
   }
   const result =
     operation.type === 'batch'
@@ -206,7 +217,7 @@ function applyDataOperation(snapshot, operation, options) {
   // A thickness change lists the rooms it carved (I5).
   if (operation.type === 'batch' || PROPERTY_OPERATIONS.includes(operation.type))
     result.carvedRoomIds = carved;
-  return { result, divisions, removedWalls, issues };
+  return { result, divisions, removedWalls, issues, settled };
 }
 
 /**

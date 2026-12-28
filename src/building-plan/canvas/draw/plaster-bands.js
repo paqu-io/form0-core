@@ -66,22 +66,6 @@ export function plasterBands(surfaces, { unitsPerMetre, pixel }) {
 }
 
 /**
- * Clips what follows to outside a room: a selection stroke drawn twice as wide then lies only on
- * the walls' side of the room's faces, and the plaster in the room shows (2b hand test).
- * @param {CanvasRenderingContext2D} ctx
- * @param {Point[]} vertices the room's outline
- */
-export function clipOutside(ctx, vertices) {
-  if (!vertices?.length) return;
-  ctx.beginPath();
-  ctx.rect(-1e7, -1e7, 2e7, 2e7);
-  ctx.moveTo(vertices[0].x, vertices[0].y);
-  for (const point of vertices.slice(1)) ctx.lineTo(point.x, point.y);
-  ctx.closePath();
-  ctx.clip('evenodd');
-}
-
-/**
  * Clips what follows to inside a wall's body: a selected free wall's outline, drawn twice as
  * wide, then lies inside it and leaves the plaster on both its faces showing (2b hand test).
  * @param {CanvasRenderingContext2D} ctx

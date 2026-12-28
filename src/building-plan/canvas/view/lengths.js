@@ -7,7 +7,7 @@ import { PILL_HEIGHT } from '../draw/dimension-layout.js';
 import { DIMENSION_OFFSET, drawDimensions, formatLength } from '../draw/dimensions.js';
 import { drawSlopeTriangle } from '../draw/slope-triangle.js';
 import { columnRestLengths, freeWallChainLengths, linearRestLengths } from '../element-lengths.js';
-import { changedSince, shownReadOnly } from '../length-pills.js';
+import { changedSince, lengthPixel, shownReadOnly } from '../length-pills.js';
 import { afterLengthsDrawn } from '../length-typing.js';
 import { roomLengths, roomTooSmall } from '../room-lengths.js';
 import { elementSlopeFor, roomSlopeFor, slopeFades, slopeShownKey } from '../slope-lengths.js';
@@ -43,11 +43,12 @@ export const LENGTHS_METHODS = {
     if (this.layers?.lengths === false) return none;
     const target = this.lengthsTarget();
     if (!target) return none;
-    if (roomTooSmall(target.room.vertices, this.zoomLevel)) return { ...none, note: 'hidden' };
+    if (roomTooSmall(target.room.vertices, 1 / lengthPixel(this)))
+      return { ...none, note: 'hidden' };
     // A selected column, free wall or room beam shows only its own lengths (4d-1b: E1 changed
     // after the 4d-1 hand test, the room's ran through a column against a wall; 4d-2); the
     // room's come back when it isn't. A free wall's runs together (it is selected whole).
-    const pixel = { pixel: this.px(1) };
+    const pixel = { pixel: lengthPixel(this) };
     const own = target.column
       ? columnRestLengths(target.column)
       : target.freeWall
@@ -172,6 +173,10 @@ export const LENGTHS_METHODS = {
     const roomId = lengths.roomId || this.controller?.scope?.roomId;
     const inside = (this.rooms || []).find((room) => room.id === roomId);
     const hot = this.hoverState?.type === 'length' ? this.hoverState.key : null;
+    // One panel, as on a phone: the field is over the keyboard, so the length's own pill shows what
+    // is typed (2026-12-27: without it the plan didn't say which length that was).
+    const field = this.lengthEdit || this.splitEdit || this.drawEdit;
+    const typed = this.onePanel ? (field?.text ?? null) : null;
     // While a diagonal's run, rise and angle show, the other lengths fade (D11, 2026-12-21).
     const slope = this.shownSlope(lengths);
     const pills = drawDimensions(
@@ -190,17 +195,14 @@ export const LENGTHS_METHODS = {
         // Step 4: the length you can type under the pointer, and the one being typed; one that
         // can't be typed, without its pill where others can (4d-4).
         hot: Boolean(dimension.key) && hot === `length:${dimension.key}`,
-        editing:
-          Boolean(dimension.key) &&
-          (this.lengthEdit?.key === dimension.key ||
-            this.splitEdit?.key === dimension.key ||
-            this.drawEdit?.key === dimension.key),
+        editing: Boolean(dimension.key) && field?.key === dimension.key,
+        typed,
         readOnly: shownReadOnly(this, dimension, { gesture: lengths.drag.length > 0 }),
         faded: slopeFades(slope, dimension),
       })),
       {
         theme: this.planTheme,
-        pixel: this.px(1),
+        pixel: lengthPixel(this),
         isInside: (point) =>
           inside
             ? pointInRoom(point, inside)
@@ -244,10 +246,11 @@ export const LENGTHS_METHODS = {
     if (!slope) return [];
     return drawSlopeTriangle(this.ctx, slope, {
       theme: this.planTheme,
-      pixel: this.px(1),
+      pixel: lengthPixel(this),
       presentation: this.presentation,
       hot,
       editing: this.lengthEdit?.key ?? null,
+      typed: this.onePanel ? (this.lengthEdit?.text ?? null) : null,
       changing: (dimension) => changedSince(this.lengthBaseline, dimension, this.gridSize),
       avoid: pills,
     });

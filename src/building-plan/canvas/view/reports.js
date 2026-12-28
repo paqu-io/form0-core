@@ -17,10 +17,23 @@ export const PLAN_REPORTS = Object.freeze({
    * and `beamId`.
    */
   selection: null,
+  /**
+   * With one panel for everything (`onePanel`), what it says and offers, null until then: `{ title,
+   * facts, hint, actions, closes }`, the name of what is selected or open, its measures, what a
+   * finger does now or null, `[{ id, label, on, disabled }]` for `runAction`, and whether there is
+   * something to put away (`stepBack`).
+   */
+  panel: null,
   /** The tool on (`setTool`). */
   tool: 'select',
   /** The zoom, 1 being 100%. */
   zoom: 1,
+  /**
+   * `{ available, shown, wall, index, total }`: whether what is open has Front (`showFront`), whether
+   * it is what is drawn, and then its wall's name, which of the room's it is and of how many
+   * (`stepFront`); 1 of 1 where it shows one wall only.
+   */
+  front: Object.freeze({ available: false, shown: false, wall: '', index: 0, total: 0 }),
   /**
    * `{ floors, below }`: the floors to choose from (`showFloor`), in level order, each
    * `{ id, index, label, active, rowId }`, only its own with a floor or room open; and the name of
@@ -38,6 +51,11 @@ export const PLAN_REPORTS = Object.freeze({
     index: 0,
     codes: Object.freeze([]),
   }),
+  /**
+   * What the floor shown has to put right before it is saved, though no edit was refused: core's
+   * problems, `{ id, code, message, wallName, elements, paths, markPaths }`, for `planIssues`.
+   */
+  problems: Object.freeze([]),
   /**
    * The field a length is typed in, or null: `{ key, text, status, imperial, x, y }`, with `measure`
    * on a diagonal and `live` while the pointer still gives it. Its answers: `lengthFieldTyped`,

@@ -6,6 +6,7 @@
  */
 import { createBuildingPlanPresentation } from '../../presentation.js';
 import { DEFAULT_PLAN_THEME } from '../draw/plan-theme.js';
+import { frontState } from '../front/front-place.js';
 import { cancelLengthEdit } from '../length-typing.js';
 import { stopViewMotion } from '../view-motion.js';
 import { MODE_SELECT } from './modes.js';
@@ -16,6 +17,8 @@ import { COLUMN_GESTURES_METHODS } from './column-gestures.js';
 import { COLUMNS_METHODS } from './columns.js';
 import { CORNERS_METHODS } from './corners.js';
 import { DRAG_LENGTHS_METHODS } from './drag-lengths.js';
+import { FRONT_METHODS } from './front.js';
+import { FRONT_TOUCH_METHODS } from './front-touch.js';
 import { GESTURES_METHODS } from './gestures.js';
 import { HOVER_METHODS } from './hover.js';
 import { LENGTHS_METHODS } from './lengths.js';
@@ -23,6 +26,7 @@ import { NAMES_METHODS } from './names.js';
 import { OPENING_GESTURES_METHODS } from './opening-gestures.js';
 import { OPENING_EDITS_METHODS } from './opening-edits.js';
 import { OPENINGS_METHODS } from './openings.js';
+import { PANEL_METHODS } from './panel.js';
 import { RENDER_METHODS } from './render.js';
 import { REPORTS_METHODS } from './reports.js';
 import { ROOM_GESTURES_METHODS } from './room-gestures.js';
@@ -32,6 +36,7 @@ import { SNAPSHOT_METHODS } from './snapshot.js';
 import { STATUS_METHODS } from './status.js';
 import { TOOL_GESTURES_METHODS } from './tool-gestures.js';
 import { TOOLS_METHODS } from './tools.js';
+import { TOUCH_METHODS } from './touch.js';
 import { WALL_GESTURES_METHODS } from './wall-gestures.js';
 import { WALL_PICKING_METHODS } from './wall-picking.js';
 import { WALLS_METHODS } from './walls.js';
@@ -47,6 +52,8 @@ const DEFAULT_LABEL_SETTINGS = {
 };
 
 export class PlanView {
+  /** The view's units in a metre: given to the controller (`gridSize`), it starts in them. */
+  static gridSize = DEFAULT_GRID_SIZE;
   /**
    * @param {object} options
    * @param {object} options.controller the plan's `BuildingPlanCanvasController`
@@ -55,6 +62,10 @@ export class PlanView {
    * @param {boolean} [options.readOnly] nothing is edited, whatever is open
    * @param {boolean} [options.lockedSelection] a click selects even when read only
    * @param {boolean} [options.windowSwing] windows show how they open, and their buttons
+   * @param {boolean} [options.onePanel] the frontend shows the tools and what is selected in one
+   *   place (a phone's panel): a floor's rooms are selected only by a tap, and a drawing tool gives
+   *   way to Select once it drew
+   * @param {number} [options.lengthScale] how much larger than on a web page the lengths are drawn
    */
   constructor({
     controller,
@@ -63,6 +74,8 @@ export class PlanView {
     readOnly = false,
     lockedSelection = false,
     windowSwing = false,
+    onePanel = false,
+    lengthScale = 1,
   }) {
     // A refused edit (1e): its messages, the one shown, and where the gesture would have put the
     // element (the ghost of the running gesture, and the one kept with the messages).
@@ -81,6 +94,8 @@ export class PlanView {
     this.readOnly = readOnly;
     this.lockedSelection = lockedSelection;
     this.windowSwing = windowSwing;
+    this.onePanel = onePanel;
+    this.lengthScale = lengthScale;
 
     this.mode = MODE_SELECT;
     // An element marked from outside (a view-only entry, a hovered list row): { collection, id }.
@@ -90,6 +105,8 @@ export class PlanView {
     this.levels = null;
     // The view fits the plan once it has rooms and a size (on open, after a floor switch).
     this.fitPending = true;
+    // How much of its bottom is covered, in screen pixels (`covered.js`).
+    this.covered = 0;
     this.rooms = [];
     this.walls = [];
     this.doors = [];
@@ -115,18 +132,20 @@ export class PlanView {
     this.hoverState = null;
 
     this.gridSize = DEFAULT_GRID_SIZE;
-    if (this.controller && typeof this.controller.setGridSize === 'function') {
-      this.controller.setGridSize(this.gridSize);
-    }
+    this.controller?.setGridSize?.(this.gridSize);
 
-    // Zoom and pan state
+    // Zoom and pan (always allowed, even in readOnly mode)
     this.zoomLevel = 1;
     this.panOffset = { x: 0, y: 0 };
-
-    // Panning state (always allowed, even in readOnly mode)
     this.isPanning = false;
     this.panStartPoint = null;
     this.panStartOffset = null;
+
+    // The fingers down and what they do (`touch.js`), and the frame that shows the view they moved;
+    // Front, which can take the plan's place (`front.js`).
+    this.touch = null;
+    this.touchFrame = null;
+    this.front = frontState();
 
     this.unsubscribe = null;
   }
@@ -149,10 +168,11 @@ export class PlanView {
     this.controller.setScope(scope);
     const now = this.controller.scope;
     if (now.floorId === floorId && now.roomId === roomId) return;
+    this.leaveFront();
     this.dismissMessages();
     this.setTool(MODE_SELECT);
     this.clearSelection();
-    this.fit();
+    this.fitPlan();
   }
 
   /**
@@ -171,9 +191,11 @@ export class PlanView {
   /** Stops what runs (a length being typed, a move of the view, frames) and the following. */
   destroy() {
     stopViewMotion(this);
+    this.leaveFront();
     cancelLengthEdit(this);
     this.stopEdgePan();
     if (this.moveFrame != null) this.cancelFrame(this.moveFrame);
+    if (this.touchFrame != null) this.cancelFrame(this.touchFrame);
     if (this.unsubscribe) {
       this.unsubscribe();
       this.unsubscribe = null;
@@ -200,9 +222,7 @@ export class PlanView {
       (key) => this.labelSettings[key] !== next[key]
     );
     this.labelSettings = next;
-    if (changed) {
-      this.render();
-    }
+    if (changed) this.render();
   }
 
   shouldShowLabel(type) {
@@ -251,6 +271,8 @@ Object.assign(
   COLUMNS_METHODS,
   CORNERS_METHODS,
   DRAG_LENGTHS_METHODS,
+  FRONT_METHODS,
+  FRONT_TOUCH_METHODS,
   GESTURES_METHODS,
   HOVER_METHODS,
   LENGTHS_METHODS,
@@ -258,6 +280,7 @@ Object.assign(
   OPENING_GESTURES_METHODS,
   OPENING_EDITS_METHODS,
   OPENINGS_METHODS,
+  PANEL_METHODS,
   RENDER_METHODS,
   REPORTS_METHODS,
   ROOM_GESTURES_METHODS,
@@ -267,6 +290,7 @@ Object.assign(
   STATUS_METHODS,
   TOOL_GESTURES_METHODS,
   TOOLS_METHODS,
+  TOUCH_METHODS,
   WALL_GESTURES_METHODS,
   WALL_PICKING_METHODS,
   WALLS_METHODS,

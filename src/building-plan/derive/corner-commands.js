@@ -1,9 +1,10 @@
 import { cleanPoint, isPoint, outlineRefusal, polygonIssue } from '../geometry.js';
 import { SAME, along, lineFrame, offset } from './grid.js';
 import { deriveBuildingPlanPieces } from './pieces.js';
-import { roomLines, signedArea } from './room-lines.js';
+import { signedArea } from './room-lines.js';
 import { editRuns, prepareEnds } from './run-edits.js';
 import { cornerNeighbourRuns } from './corner-neighbours.js';
+import { cornerRun } from './corner-run.js';
 import { dropPassedStations, snapStations, stationsBetweenShared } from './corner-stations.js';
 import { bendAfterTurn, dropPassedByBend } from './corner-bends.js';
 import { bendBesideTurned } from './turned-contact-end.js';
@@ -15,28 +16,6 @@ const refuse = (code, message, details = {}) => {
   throw refusalError(code, message, details);
 };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-
-/**
- * The part of a room boundary a corner drag reshapes on one side of the corner: from the corner
- * through automatic stations on the same straight line to the next corner or cut, which stays
- * (today's rule; an automatic station dragged on its own reshapes only its two edges).
- */
-function cornerRun(room, index, step) {
-  const n = room.vertices.length;
-  const at = (k) => room.vertices[(((index + k * step) % n) + n) % n];
-  const corner = at(0);
-  // Vertices close together at a bend look straight one by one: the run stops where its line does.
-  const lineEnds = new Set(roomLines(room).flatMap(({ frame }) => [frame.start.id, frame.end.id]));
-  let k = 1;
-  if (!corner.physicalBoundaryId || corner.editingCutId)
-    while (k < n - 1 && at(k).physicalBoundaryId && !at(k).editingCutId) {
-      const frame = lineFrame(corner, at(k));
-      if (!frame || Math.abs(offset(frame, at(k + 1))) > SAME) break;
-      if (along(frame, at(k + 1)) <= frame.length + SAME || lineEnds.has(at(k).id)) break;
-      k++;
-    }
-  return { ids: [...Array(k + 1).keys()].map((j) => at(j).id), fixed: at(k), corner };
-}
 
 /**
  * The plane map of a corner drag on one side: the run turns about its fixed end and stretches so
@@ -87,7 +66,8 @@ function respan(from, to, length, next, startFixed, endFixed, follow = false) {
  * return. No widening and no seating: contacts form only where gaps are exact.
  *
  * A typed run, rise or angle (`slope-commands.js`) adds `keepsBend`, when the end it keeps is a
- * bend, and `towards`, where the corner is going when this is only the first of its two steps.
+ * bend, and `towards`, where the corner is going when this is only the first of its two steps. The
+ * session adds `edgesOnly` when a shared wall can't turn whole with the point where it ends.
  *
  * @returns {{result: Object, preferredRoomIds: string[]}}
  */
@@ -100,7 +80,9 @@ export function moveCorner(primary, operation, { createId, specifications }) {
   const corner = room.vertices[index];
   if (gap(corner, operation.point) <= SAME) return { result: {}, preferredRoomIds: all };
   const derived = deriveBuildingPlanPieces(primary, specifications);
-  const sides = [cornerRun(room, index, 1), cornerRun(room, index, -1)].map((run) => {
+  const { point, edgesOnly } = operation;
+  const drag = { derived, room, index, point, edgesOnly };
+  const sides = [cornerRun(drag, 1), cornerRun(drag, -1)].map((run) => {
     const side = { ...run, keepsLine: keepsLine(run.fixed, corner, operation.point) };
     const bend =
       bendAfterTurn(derived, room, side, operation.point) ||

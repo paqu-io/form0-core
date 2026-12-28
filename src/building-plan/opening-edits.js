@@ -46,10 +46,13 @@ export function partialOpeningCuts(snapshot) {
   return cuts;
 }
 
-/** Discover an exact, reviewable removal set before retrying an edit. All attempts are private
+/**
+ * Discover an exact, reviewable removal set before retrying an edit. All attempts are private
  * candidates; the callback settles and validates the complete candidate, including captured extents.
+ * `writtenFloorIds`: the floors the edit writes into; the others are `current`'s own, not copies,
+ * so a building's other floors cost a drag nothing (all are copied when it isn't given).
  */
-export function prepareBuildingPlanEdit(current, operation, apply, validate) {
+export function prepareBuildingPlanEdit(current, operation, apply, validate, writtenFloorIds) {
   const openings = new Map(
     current.floors.flatMap((floor) =>
       floor.walls.flatMap((wall) =>
@@ -71,8 +74,17 @@ export function prepareBuildingPlanEdit(current, operation, apply, validate) {
         ? [edit.openingId]
         : [];
   const editedOpenings = new Set(targets(base));
+  const candidateOf = (removedIds) => {
+    if (!writtenFloorIds) return copy(current);
+    const written = new Set(writtenFloorIds);
+    for (const id of removedIds) written.add(openings.get(id).floorId);
+    return {
+      ...current,
+      floors: current.floors.map((floor) => (written.has(floor.id) ? copy(floor) : floor)),
+    };
+  };
   const run = (ids) => {
-    const candidate = copy(current);
+    const candidate = candidateOf(ids);
     for (const id of ids) {
       const opening = openings.get(id);
       apply(candidate, {

@@ -1,10 +1,12 @@
 // Mobile round 2026-11-13, issue 2: a host listener threw while a room opened; the room's scope
-// stayed open, so its floor could neither be saved nor cancelled.
+// stayed open, so its floor could neither be saved nor cancelled. 2026-12-27: a row that was there
+// opens without telling the listeners, a new one tells them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createBuildingPlanEditor,
   createBuildingPlanSession,
+  createRecordEvaluator,
   expandBuildingPlanSchema,
   writeBuildingPlanRecord,
 } from '../src/index.js';
@@ -41,7 +43,12 @@ function floorEditor() {
   const record = writeBuildingPlanRecord({ meta, plan: plan.getSnapshot() });
   const floorsKey = meta.repeatablesByNodeKey.floors.preferredKey;
   const editor = createBuildingPlanEditor({ meta, record });
-  return { editor, meta, floorPath: [{ key: floorsKey, id: record.repeatable[floorsKey][0].id }] };
+  return {
+    editor,
+    meta,
+    schema,
+    floorPath: [{ key: floorsKey, id: record.repeatable[floorsKey][0].id }],
+  };
 }
 
 const failing = () => {
@@ -49,14 +56,26 @@ const failing = () => {
 };
 const openScopes = (editor) => editor.getState().scopes.map((scope) => scope.id);
 
-test('a listener that throws while a row opens leaves no scope open', () => {
+test('a row that was there opens without telling the others: the plan is as it was', () => {
   const { editor, floorPath } = floorEditor();
   const stop = editor.subscribe(failing);
-  assert.throws(() => editor.openRow({ path: floorPath, scopeId: 'floor' }), /listener failed/);
-  assert.equal(editor.hasEditor('floor'), false);
-  assert.deepEqual(openScopes(editor), []);
+  const revision = editor.getRevision();
+  const opened = editor.openRow({ path: floorPath, scopeId: 'floor' });
+  assert.equal(opened.status, 'opened');
+  assert.deepEqual(opened.row, editor.getRow(floorPath));
+  assert.equal(editor.getRevision(), revision);
+  assert.deepEqual(openScopes(editor), ['floor']);
   stop();
-  assert.equal(editor.openRow({ path: floorPath, scopeId: 'floor' }).status, 'opened');
+});
+
+test('getRow gives a copy of one row, null where there is none', () => {
+  const { editor, meta, floorPath } = floorEditor();
+  const key = meta.repeatablesByNodeKey.floors.preferredKey;
+  const row = editor.getRow(floorPath);
+  assert.deepEqual(row, editor.getRecord().repeatable[key][0]);
+  row.values = {};
+  assert.deepEqual(editor.getRow(floorPath), editor.getRecord().repeatable[key][0]);
+  assert.equal(editor.getRow([{ key, id: 'none' }]), null);
 });
 
 test('a new row whose opening throws is removed, and its floor still saves', () => {
@@ -112,4 +131,48 @@ test("a new row's creation is cancelled with its editor, not undone inside it", 
   assert.equal(editor.getState().undoScopeId, 'floor');
   assert.equal(editor.undo({ scopeId: 'floor' }).status, 'undone');
   assert.equal(rooms(), before);
+});
+
+// 2026-12-27: opening a floor, and each edit on its canvas, wrote the whole plan again from the
+// entry's form, for nothing.
+async function evaluatedFloor() {
+  const { editor, meta, floorPath, schema } = floorEditor();
+  editor.openRow({ path: floorPath, scopeId: 'floor' });
+  const evaluator = createRecordEvaluator({ schema, diagnostics: { console: false } });
+  assert.equal((await editor.evaluate(evaluator)).status, 'evaluated');
+  return { editor, meta, floorPath };
+}
+
+test('what an evaluation works out is no edit of the rows open', async () => {
+  const { editor, floorPath } = await evaluatedFloor();
+  const revision = editor.getRevision();
+  const result = editor.completeRow('floor', editor.getRow(floorPath));
+  assert.equal(result.status, 'unchanged');
+  assert.deepEqual(result.record, editor.getRecord());
+  assert.equal(editor.getRevision(), revision);
+});
+
+test('a row taken from the plan after an edit elsewhere is not written again', async () => {
+  const { editor, meta, floorPath } = await evaluatedFloor();
+  const [floor] = editor.getSnapshot().floors;
+  const [room] = floor.rooms;
+  const name = (value) => ({
+    type: 'set_values',
+    floorId: floor.id,
+    nodeKey: 'rooms',
+    roomId: room.id,
+    elementId: room.id,
+    values: { room_name: value },
+  });
+  editor.apply(name('Kitchen'), { scopeId: 'floor' });
+  const revision = editor.getRevision();
+  const adopted = editor.getRow(floorPath);
+  assert.equal(editor.completeRow('floor', adopted).status, 'unchanged');
+  assert.equal(editor.getRevision(), revision);
+  // It starts from there: a value typed next is an edit, and the only one.
+  const { dataName } = meta.repeatablesByNodeKey.floors.fieldsByOriginalDataName.floor_elevation;
+  const typed = { ...adopted, values: { ...adopted.values, [dataName]: 0.5 } };
+  assert.equal(editor.completeRow('floor', typed, { finishAll: true }).status, 'applied');
+  assert.equal(editor.getRow(floorPath).values[dataName], 0.5);
+  assert.equal(editor.getSnapshot().floors[0].rooms[0].values.room_name, 'Kitchen');
 });

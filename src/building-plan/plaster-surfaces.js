@@ -1,4 +1,6 @@
+import { boundsOf } from './geometry.js';
 import { buildingPlanSegmentThickness } from './model.js';
+import { outlinesByPlace } from './outlines-by-place.js';
 
 /**
  * Plaster surfaces (step 2, 2b; decisions D1 and D2, 2026-11-23): every visible face of a floor's
@@ -57,6 +59,12 @@ export function buildingPlanSidePlaster(side) {
   return value === 'plastered' && typeof thickness === 'number' && thickness > 0 ? thickness : null;
 }
 
+/** Whether a floor has plaster to draw at all. */
+export const hasPlaster = (floor) =>
+  (floor?.walls || []).some((wall) =>
+    (wall.sides || []).some((side) => buildingPlanSidePlaster(side) !== null)
+  );
+
 // Each side's face, as a line: from its segment's start, along it, the side's way out.
 function sideFaces(floor, gridSize) {
   const faces = [];
@@ -78,8 +86,14 @@ function sideFaces(floor, gridSize) {
 }
 
 // The footprint edges' stretches with open space beyond (no wall material, no opening).
-function openStretches(polygons, openings, faces, eps) {
-  const solid = [...polygons.map((entry) => entry.points), ...openings];
+function openStretches(polygons, openings, faces, eps, cell) {
+  const outlines = [...polygons.map((entry) => entry.points), ...openings];
+  const solid = outlinesByPlace(outlines, cell);
+  // Where a line can change: every corner, and both ends of every side's face.
+  const corners = outlinesByPlace(
+    [...outlines, ...faces.map((face) => [face.a, add(face.a, mul(face.u, face.length))])],
+    cell
+  );
   const stretches = [];
   for (const { wallId, points } of polygons)
     for (let i = 0; i < points.length; i++) {
@@ -93,22 +107,21 @@ function openStretches(polygons, openings, faces, eps) {
       if (inPolygon(add(middle, mul(n, eps)), points)) n = mul(n, -1);
       // Where what lies beyond can change: other corners on the line, and side faces' ends.
       const stations = [0, length];
-      const onLine = (point) => {
-        if (Math.abs(cross(u, sub(point, p))) > eps) return;
-        const s = dot(sub(point, p), u);
-        if (s > eps && s < length - eps) stations.push(s);
-      };
-      for (const polygon of solid) polygon.forEach(onLine);
-      for (const face of faces) {
-        onLine(face.a);
-        onLine(add(face.a, mul(face.u, face.length)));
-      }
+      // Every edge against every corner near it, and nothing made for a corner off the line.
+      for (const outline of corners.near(boundsOf([p, q]), eps))
+        for (const point of outline) {
+          const x = point.x - p.x;
+          const y = point.y - p.y;
+          if (Math.abs(u.x * y - u.y * x) > eps) continue;
+          const s = x * u.x + y * u.y;
+          if (s > eps && s < length - eps) stations.push(s);
+        }
       stations.sort((x, y) => x - y);
       for (let k = 0; k < stations.length - 1; k++) {
         const [s0, s1] = [stations[k], stations[k + 1]];
         if (s1 - s0 < eps) continue;
         const probe = add(add(p, mul(u, (s0 + s1) / 2)), mul(n, eps));
-        if (solid.some((polygon) => inPolygon(probe, polygon))) continue;
+        if (solid.near(boundsOf([probe])).some((outline) => inPolygon(probe, outline))) continue;
         stretches.push({ from: add(p, mul(u, s0)), to: add(p, mul(u, s1)), u, normal: n, wallId });
       }
     }
@@ -231,15 +244,17 @@ export function buildingPlanPlasterSurfaces(floor, { footprints, openings, gridS
   const holes = (openings || []).map((opening) => opening.polygon).filter((p) => p?.length > 2);
   const faces = sideFaces(floor, gridSize);
   const caps = roomCaps(floor, gridSize);
-  const stretches = distinct(openStretches(polygons, holes, faces, eps), eps).map((stretch) => {
-    const face = ownerOf(stretch, faces, eps);
-    const owner = face || capOf(stretch, caps, eps);
-    return {
-      ...stretch,
-      owner: owner ? { wall: owner.wall, side: owner.side } : null,
-      own: Boolean(face),
-    };
-  });
+  const stretches = distinct(openStretches(polygons, holes, faces, eps, gridSize), eps).map(
+    (stretch) => {
+      const face = ownerOf(stretch, faces, eps);
+      const owner = face || capOf(stretch, caps, eps);
+      return {
+        ...stretch,
+        owner: owner ? { wall: owner.wall, side: owner.side } : null,
+        own: Boolean(face),
+      };
+    }
+  );
   // A free wall's free end has no plaster (2b hand test, 2026-11-23): it stays without an owner.
   const freeWalls = new Set(
     (floor.rooms || []).flatMap((room) =>

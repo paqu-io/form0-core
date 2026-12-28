@@ -56,7 +56,19 @@ function inReceivingWords(field, value) {
   };
 }
 
-/** Resolve explicit intent without materializing inherited defaults as overrides. */
+/** The rooms a wall takes its rooms' answers from: those on its sides and those with a row of it. */
+export const roomsOfWall = (floor, wall) =>
+  floor.rooms.filter(
+    (room) =>
+      wall.sides?.some((side) => side.roomId === room.id) ||
+      room.faces.some((face) => face.wallId === wall.id)
+  );
+
+/**
+ * Resolve explicit intent without materializing inherited defaults as overrides.
+ * `context.wallRooms`: the wall's rooms (`roomsOfWall`), from a caller that resolves many
+ * properties of one wall.
+ */
 export function resolveInheritedProperty(context, property, specification = {}) {
   const { floor, subject, room, wall, side } = context;
   if (own(subject.overrides, property))
@@ -85,11 +97,7 @@ export function resolveInheritedProperty(context, property, specification = {}) 
         ? floor.rooms.filter((entry) => entry.id === side.roomId)
         : []
       : wall
-        ? floor.rooms.filter(
-            (entry) =>
-              wall.sides?.some((entrySide) => entrySide.roomId === entry.id) ||
-              entry.faces.some((face) => face.wallId === wall.id)
-          )
+        ? (context.wallRooms ?? roomsOfWall(floor, wall))
         : room
           ? [room]
           : [];

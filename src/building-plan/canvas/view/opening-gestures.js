@@ -27,18 +27,17 @@ export const OPENING_GESTURES_METHODS = {
     // Anywhere else on an opening selects it and moves it, as its centre handle does (before,
     // only the centre selected an opening that wasn't selected yet).
     const openingHit = this.findOpeningNearPoint(point);
-    if (openingHit) {
-      // The plan page can't move it; a double-click there still opens its room (2026-11-22).
-      const focus = openingHit.type === 'door' ? 'focusDoor' : 'focusWindow';
-      this.pendingFocus = () => this.controller?.[focus]?.(openingHit.openingId);
-      if (!caps.canMove) {
-        this.selectRoomOf(openingHit.geometry?.wall?.roomId);
-        return true;
-      }
-      this.grabOpening(openingHit, 'move', point);
-      return true;
-    }
-    return false;
+    if (openingHit) this.pressOpeningBody(openingHit, point, caps);
+    return Boolean(openingHit);
+  },
+
+  /** A press on the opening `hit`, off its handles: selected and, where openings move, its drag. */
+  pressOpeningBody(hit, point, caps) {
+    // The plan page can't move it; a double-click there still opens its room (2026-11-22).
+    const focus = hit.type === 'door' ? 'focusDoor' : 'focusWindow';
+    this.pendingFocus = () => this.controller?.[focus]?.(hit.openingId);
+    if (caps.canMove) this.grabOpening(hit, 'move', point);
+    else this.selectRoomOf(hit.geometry?.wall?.roomId);
   },
 
   /** Selects an opening and starts dragging it: `handle` is move, start or end. */
