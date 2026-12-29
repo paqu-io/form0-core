@@ -11,11 +11,15 @@ import { writeBackBuildingPlanFloor } from './write-back.js';
 /**
  * @param {Object} primary Primary data (see `extractBuildingPlanPrimary`).
  * @param {Object} specifications Session property specifications.
+ * @param {Object} [boundary] The rooms' walls (`deriveBuildingPlanPieces`), when they are known.
  * @returns {{pieces: Array<Object>, caps: Array<Object>, lines: Array<Object>,
  *   issues: Array<Object>}}
  */
-export function deriveBuildingPlanPrimary(primary, specifications) {
-  const boundary = deriveBuildingPlanPieces(primary, specifications);
+export function deriveBuildingPlanPrimary(
+  primary,
+  specifications,
+  boundary = deriveBuildingPlanPieces(primary, specifications)
+) {
   const partitions = derivePartitionPieces(primary, specifications);
   return {
     pieces: [...boundary.pieces, ...partitions.pieces],

@@ -1,5 +1,6 @@
 import { copyBuildingPlanData as copy, equalValue } from '../model.js';
-import { buildingPlanMaterialCovered, halfPlane, triangles } from '../footprints.js';
+import { buildingPlanMaterialCovered, clear, halfPlane, triangles } from '../footprints.js';
+import { boundsOf } from '../geometry.js';
 import { SAME, bends, pointAt } from './grid.js';
 import { stripWidth } from './strip-width.js';
 import {
@@ -229,9 +230,16 @@ export function separateCaps(primary, pieces, lines) {
   }
   if (!candidates.length) return { pieces, caps: [] };
 
+  // Only the material that reaches a candidate's band: the rest of the floor covers none of it.
+  for (const candidate of candidates) candidate.box = boundsOf(candidate.band);
+  const near = (polygon) => {
+    const box = boundsOf(polygon);
+    return candidates.some((candidate) => !clear(box, candidate.box));
+  };
   const { byPiece } = pieceMaterial(
     { rooms: primary.rooms, partitions: primary.partitions },
-    { pieces, caps: [] }
+    { pieces, caps: [] },
+    { near }
   );
   const spaces = new Map();
   const ownSpace = (roomId) => {
@@ -239,9 +247,14 @@ export function separateCaps(primary, pieces, lines) {
       spaces.set(roomId, triangles(primary.rooms.find((room) => room.id === roomId).vertices));
     return spaces.get(roomId);
   };
-  const materialBeside = (candidate, excluded) => [
-    ...ownSpace(candidate.line.roomId),
-    ...pieces.filter((piece) => !excluded.has(piece)).flatMap((piece) => byPiece.get(piece) || []),
+  const material = pieces.flatMap((piece) =>
+    (byPiece.get(piece) || []).map((polygon) => ({ piece, polygon, box: boundsOf(polygon) }))
+  );
+  const materialBeside = ({ line, box }, excluded) => [
+    ...ownSpace(line.roomId),
+    ...material
+      .filter((entry) => !excluded.has(entry.piece) && !clear(entry.box, box))
+      .map(({ polygon }) => polygon),
   ];
   const covered = (candidate, excluded) =>
     buildingPlanMaterialCovered(candidate.band, materialBeside(candidate, excluded));

@@ -57,7 +57,7 @@ export function halfPlane(points, start, end, side) {
 }
 
 /** Whether two boxes (`boundsOf`) have nothing in common but an edge. */
-const clear = (a, b) =>
+export const clear = (a, b) =>
   a.right <= b.left + EPS ||
   b.right <= a.left + EPS ||
   a.bottom <= b.top + EPS ||

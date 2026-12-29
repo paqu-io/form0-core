@@ -55,11 +55,12 @@ export function deriveBuildingPlanMaterial(floor, derived, options = {}) {
 /**
  * The same from primary geometry: `rooms` (clear polygons), `partitions` (primary partitions)
  * and `openings` (rectangles with their axis; none to judge solid material).
+ * `near`: whether a polygon can matter to who asks; one that can't gets no material.
  */
 export function pieceMaterial(
   { rooms: roomList, partitions, openings = [] },
   derived,
-  { ops = convexPolygonOps } = {}
+  { ops = convexPolygonOps, near = () => true } = {}
 ) {
   const rooms = new Map(roomList.map((room) => [room.id, room]));
   const linesByRoom = new Map(roomList.map((room) => [room.id, roomLines(room)]));
@@ -86,9 +87,11 @@ export function pieceMaterial(
   for (const piece of derived.pieces) {
     const axis = axisOf(piece);
     if (!axis || !(piece.thickness > 0)) continue;
+    const whole = band(axis, 0, axis.length, piece.thickness / 2);
+    if (!near(whole)) continue;
     // A partition stands inside its room, so its room's clear space does not clip it.
     const clipRooms = piece.partition ? [] : piece.roomIds;
-    add(piece, clipFor(band(axis, 0, axis.length, piece.thickness / 2), clipRooms, [axis]));
+    add(piece, clipFor(whole, clipRooms, [axis]));
   }
 
   // Corner fills: where line k of a room ends and line k+1 starts.
@@ -128,7 +131,7 @@ export function pieceMaterial(
         widthOf(b),
         side
       );
-      if (!polygon) continue;
+      if (!polygon || !near(polygon)) continue;
       const owner = sourcePiece(a);
       if (!owner) continue;
       // A supplied cap stands on its source's axis, so openings there clip the corner too.

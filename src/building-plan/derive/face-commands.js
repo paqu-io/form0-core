@@ -25,9 +25,13 @@ const refuse = (code, message, subject) => {
   });
 };
 
-/** The dragged stretch and the neighbours sharing it, on the floor as it is now. */
-function prepareFace(primary, operation, specifications) {
-  const derived = deriveBuildingPlanPieces(primary, specifications);
+/** The dragged stretch and the neighbours sharing it, on the floor as it is now (`derived`). */
+function prepareFace(
+  primary,
+  operation,
+  specifications,
+  derived = deriveBuildingPlanPieces(primary, specifications)
+) {
   const stretch = locateFace(primary, operation, derived.lines);
   return { derived, stretch, sharing: followers(derived, derived.lines, stretch) };
 }
@@ -42,12 +46,14 @@ function prepareFace(primary, operation, specifications) {
  * option 2; `entry-return.js`). A wall those drags widened thins before it moves whole, and is held
  * or parted from its own width (N3; `entry-widening.js`).
  *
+ * `options.derived`: the floor's pieces before the edit, only read, when they are known.
+ *
  * @returns {{result: Object, preferredRoomIds: string[]}}
  */
 export function resizeFace(primary, operation, options) {
   if (!Number.isFinite(operation.distance))
     refuse('invalid_dimension', 'A finite face displacement is required.');
-  const prepared = prepareFace(primary, operation, options.specifications);
+  const prepared = prepareFace(primary, operation, options.specifications, options.derived);
   const widened = widenedInEntry(primary, operation, prepared, options);
   const thinned = widened && thinning(primary, operation, prepared, widened, options);
   if (thinned) {

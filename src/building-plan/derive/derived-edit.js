@@ -31,7 +31,13 @@ import {
 } from './data-commands.js';
 import { writeBackBuildingPlanFloor } from './write-back.js';
 import { followAttached } from './follow-attached.js';
-import { heldBeamRefusal, holdWallBeamEnds, releaseWallBeamEnds } from './wall-beam-ends.js';
+import {
+  heldBeamRefusal,
+  holdWallBeamEnds,
+  isHeldWhole,
+  releaseWallBeamEnds,
+} from './wall-beam-ends.js';
+import { startPieces } from './kept-start.js';
 import { stopLengthenedRows } from './lengthened-rows.js';
 import { followBeamHeights } from './follow-beam-heights.js';
 import { keepBandRows } from '../band-rows.js';
@@ -39,6 +45,9 @@ import { wallBeamPlacementIssues } from '../wall-beam-placement.js';
 
 /** Edits a wall beam's ends don't follow through: a cut across a beam is refused (WB8). */
 const CUT_OPERATIONS = ['split_face', 'rejoin_cut'];
+
+/** Edits that begin with the walls of the floor as it is, before they change any of it. */
+const FROM_START = ['resize_face', 'move_corner'];
 
 /** Operations that run on the derived core; the plain data edits are in `plan-data-commands.js`. */
 export const DERIVED_OPERATIONS = Object.freeze([
@@ -68,11 +77,12 @@ export const usesDerivedPath = (operation) =>
   DERIVED_OPERATIONS.includes(operation?.type) || isDataBatch(operation);
 export { operationFloorIds, writtenFloorIds };
 
-function writeFloor(snapshot, floor, primary, options) {
+/** `options.derived`: the rooms' walls as the edit left them, when they are known; used up here. */
+function writeFloor(snapshot, floor, primary, { derived, ...options }) {
   const { specifications } = options;
   const written = writeBackBuildingPlanFloor(
     primary,
-    deriveBuildingPlanPrimary(primary, specifications),
+    deriveBuildingPlanPrimary(primary, specifications, derived),
     options
   );
   snapshot.floors[snapshot.floors.indexOf(floor)] = written.floor;
@@ -146,24 +156,35 @@ export function applyDerivedOperation(
     .filter((entry) => entry.floor);
   // A wall beam's end at its wall's end follows it (wall beams 2b): held as a point meanwhile.
   const held = CUT_OPERATIONS.includes(operation.type) ? [] : holdWallBeamEnds(primary);
+  // A beam held at one end by a point isn't where the start has it, so the start's walls don't do.
+  const fromStart =
+    FROM_START.includes(operation.type) && held.every(({ entry }) => isHeldWhole(entry));
   let applied;
   try {
     applied = command
-      ? command(primary, operation, { createId, specifications, editingPolicy, entryFloors })
+      ? command(primary, operation, {
+          createId,
+          specifications,
+          editingPolicy,
+          entryFloors,
+          derived: fromStart ? startPieces(before, specifications) : undefined,
+        })
       : applyRoomCommand(primary, operation, { createId, specifications });
   } catch (error) {
     throw heldBeamRefusal(error, held);
   }
   const { result, preferredRoomIds } = applied;
   // A row whose edge the edit lengthened stops where another room's wall was (option b).
-  stopLengthenedRows(before, primary, specifications, createId, Boolean(applied.returned));
+  const { returned } = applied;
+  const now = stopLengthenedRows(before, primary, specifications, createId, Boolean(returned));
   const short = releaseWallBeamEnds(primary, held);
   const written = followAndWrite(
     snapshot,
     floor,
     before,
     primary,
-    { createId, specifications, preferredRoomIds },
+    // The beams' release may change what the walls are worked out from.
+    { createId, specifications, preferredRoomIds, derived: (!held.length && now) || undefined },
     operation
   );
   const edited = snapshot.floors.find((entry) => entry.id === floor.id);

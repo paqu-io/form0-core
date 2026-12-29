@@ -1,4 +1,5 @@
 import { extractBuildingPlanPrimary } from './extract.js';
+import { deriveBuildingPlanPieces } from './pieces.js';
 
 /**
  * A floor's primary data (`extractBuildingPlanPrimary`) as an edit finds it, only to read. The last
@@ -16,4 +17,15 @@ export function keptStart() {
     }
     return start;
   };
+}
+
+const pieces = new WeakMap();
+
+/**
+ * The walls derived from a start (`keptStart`), only to read: worked out once, for as long as the
+ * start is kept.
+ */
+export function startPieces(start, specifications) {
+  if (!pieces.has(start)) pieces.set(start, deriveBuildingPlanPieces(start, specifications));
+  return pieces.get(start);
 }

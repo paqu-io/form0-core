@@ -71,10 +71,11 @@ function respan(from, to, length, next, startFixed, endFixed, follow = false) {
  * A typed run, rise or angle (`slope-commands.js`) adds `keepsBend`, when the end it keeps is a
  * bend, and `towards`, where the corner is going when this is only the first of its two steps. The
  * session adds `edgesOnly` when a shared wall can't turn whole with the point where it ends.
+ * `known`: the floor's pieces before the edit, only read, when they are.
  *
  * @returns {{result: Object, preferredRoomIds: string[]}}
  */
-export function moveCorner(primary, operation, { createId, specifications }) {
+export function moveCorner(primary, operation, { createId, specifications, derived: known }) {
   const room = primary.rooms.find((entry) => entry.id === operation.roomId);
   const index = room ? room.vertices.findIndex((v) => v.id === operation.vertexId) : -1;
   if (index < 0 || !isPoint(operation.point))
@@ -82,7 +83,7 @@ export function moveCorner(primary, operation, { createId, specifications }) {
   const all = primary.rooms.map((entry) => entry.id);
   const corner = room.vertices[index];
   if (gap(corner, operation.point) <= SAME) return { result: {}, preferredRoomIds: all };
-  const derived = deriveBuildingPlanPieces(primary, specifications);
+  const derived = known || deriveBuildingPlanPieces(primary, specifications);
   const { point, edgesOnly } = operation;
   const drag = { derived, room, index, point, edgesOnly };
   const sides = [cornerRun(drag, 1), cornerRun(drag, -1)].map((run) => {

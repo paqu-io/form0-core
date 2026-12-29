@@ -2,6 +2,7 @@ import { copyBuildingPlanData as copy } from '../model.js';
 import { GAP_TOLERANCE, SAME, along, offset, pointAt } from './grid.js';
 import { resolutionFloor, resolveWallThickness } from './thickness.js';
 import { deriveBuildingPlanPieces } from './pieces.js';
+import { startPieces } from './kept-start.js';
 import { sameAnswers } from './subject-joins.js';
 
 /**
@@ -21,12 +22,16 @@ import { sameAnswers } from './subject-joins.js';
  * @param {Object} specifications
  * @param {() => string} createId
  * @param {boolean} returned Whether the edit returned a neighbour in its editor.
+ * @returns {Object | null} The floor's pieces after the edit, when it had to derive them and no row
+ *   stopped.
  */
 export function stopLengthenedRows(before, primary, specifications, createId, returned = false) {
   const followers = primary.anchors.filter((anchor) => anchor.followed);
+  const { anchors } = primary;
+  let now = null;
   if (followers.length && !returned) {
-    const was = deriveBuildingPlanPieces(before, specifications);
-    const now = deriveBuildingPlanPieces(primary, specifications);
+    const was = startPieces(before, specifications);
+    now = deriveBuildingPlanPieces(primary, specifications);
     for (const anchor of followers)
       for (const line of now.lines.filter((entry) => entry.roomId === anchor.roomId)) {
         const edge = line.edges.find((entry) => entry.id === anchor.edgeId);
@@ -60,6 +65,8 @@ export function stopLengthenedRows(before, primary, specifications, createId, re
     delete anchor.followed;
     delete anchor.parts;
   }
+  // A row that stops leaves a new list (`stopRow`).
+  return primary.anchors === anchors ? now : null;
 }
 
 /**
