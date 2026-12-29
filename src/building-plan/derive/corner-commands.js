@@ -8,6 +8,7 @@ import { cornerRun } from './corner-run.js';
 import { dropPassedStations, snapStations, stationsBetweenShared } from './corner-stations.js';
 import { bendAfterTurn, dropPassedByBend } from './corner-bends.js';
 import { bendBesideTurned } from './turned-contact-end.js';
+import { openingsOnTurned, placeOnTurned } from './turned-openings.js';
 import { nameOf } from '../wall-children.js';
 import { isHeldWhole, keepHeldWhole } from './wall-beam-ends.js';
 import { openingPart, refusalError, said } from '../refusal-words.js';
@@ -20,7 +21,8 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /**
  * The plane map of a corner drag on one side: the run turns about its fixed end and stretches so
  * the corner reaches `point`; points beside the run keep their distance from it. A bend at the
- * fixed end may go to `bend` (`bendAfterTurn`).
+ * fixed end may go to `bend` (`bendAfterTurn`). `keep` turns a point without the stretch: it keeps
+ * its distance from the fixed end.
  */
 function turnMap(fixed, corner, point, bend) {
   const before = lineFrame(fixed, corner);
@@ -35,6 +37,7 @@ function turnMap(fixed, corner, point, bend) {
   return {
     map: (p) => place(after, along(before, p) * scale, offset(before, p)),
     unmap: (p) => place(before, along(after, p) / scale, offset(after, p)),
+    keep: (p) => place(after, along(before, p), offset(before, p)),
   };
 }
 
@@ -94,6 +97,7 @@ export function moveCorner(primary, operation, { createId, specifications }) {
   const runs = cornerNeighbourRuns(derived, room, sides);
   const between = stationsBetweenShared(derived, room);
   prepareEnds(derived, runs, primary.subjects);
+  const places = openingsOnTurned(primary, { room, sides, runs });
 
   for (const side of sides) if (side.bend) dropPassedByBend(primary, room, side);
 
@@ -130,7 +134,7 @@ export function moveCorner(primary, operation, { createId, specifications }) {
     const [p2, q2] = after.get(id);
     lengths.set(id, [gap(p, q), gap(p2, q2), gap(p, p2) <= 1e-12, gap(q, q2) <= 1e-12]);
   }
-  respanRoom(primary, room, lengths);
+  respanRoom(primary, room, lengths, places);
 
   editRuns(
     primary,
@@ -141,12 +145,16 @@ export function moveCorner(primary, operation, { createId, specifications }) {
   );
   primary.contactWidths = [];
   snapStations(primary, room, sides, specifications, between);
+  placeOnTurned(primary, places);
   const edited = new Set([room.id, ...runs.map((run) => run.roomId)]);
   return { result: {}, preferredRoomIds: all.filter((id) => !edited.has(id)) };
 }
 
-/** Anchors and openings on the corner room's edges after its runs turned. */
-function respanRoom(primary, room, lengths) {
+/**
+ * Anchors and openings on the corner room's edges after its runs turned. The openings in `places`
+ * get theirs once the walls around them have settled (`placeOnTurned`): not refused here.
+ */
+function respanRoom(primary, room, lengths, places) {
   for (const anchor of primary.anchors) {
     if (anchor.roomId !== room.id) continue;
     const [length, next, startFixed, endFixed] = lengths.get(anchor.edgeId);
@@ -183,7 +191,7 @@ function respanRoom(primary, room, lengths) {
         endFixed
       );
       const start = startFixed || endFixed ? from : (from + to - opening.width) / 2;
-      if (start < -SAME || start + opening.width > next + SAME)
+      if (!places.has(opening) && (start < -SAME || start + opening.width > next + SAME))
         // Named, so the session offers its removal, as for a face drag (G23).
         refuse(
           'opening_crosses_edit_boundary',
