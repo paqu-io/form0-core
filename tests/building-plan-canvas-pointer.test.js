@@ -98,7 +98,10 @@ test("a finger's tap may wobble; past that it drags, and a mouse drags at once",
   assert.deepEqual(edits, [], 'a tap edits nothing');
   assert.equal(view.selection.id, wall.id);
   assert.ok(view.insertionMark, 'and marks where it was, as a click');
-  assert.equal(await gesture('touch', 5, 9), true);
+  // The wall starts from there: a finger hardly past it has not moved it yet.
+  assert.equal(await gesture('touch', 5, 9), false);
+  assert.deepEqual(edits, []);
+  assert.equal(await gesture('touch', 5, 12), true);
   assert.equal(await gesture('touch', 20, 2), true, 'a drag brought back is still a drag');
   assert.equal(await gesture('mouse', 3), true);
   assert.deepEqual(edits, [wall.id, wall.id, wall.id]);

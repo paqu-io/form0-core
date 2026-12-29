@@ -122,6 +122,44 @@ test('a drag moves the view, unless it starts on what is selected', async () => 
   assert.deepEqual(view.panOffset, { x: pan.x + 30, y: pan.y });
 });
 
+test('a wall starts from where the finger is known to drag, without a hold or a jump', async () => {
+  const { view, beside, edits, tap } = opened();
+  const from = beside(0.1);
+  await tap(from);
+  const { points } = view.walls.find(({ id }) => id === view.selection.id);
+  const along = Math.abs(points[1].x - points[0].x) > Math.abs(points[1].y - points[0].y);
+  const to = (pixels) => (along ? by(from, 3, pixels) : by(from, pixels, 3));
+  const gone = () => {
+    const [now, was] = [view.wallDragState.previewPoints[0], points[0]];
+    return (along ? now.y - was.y : now.x - was.x) * view.zoomLevel;
+  };
+  const path = (pointer, pixels) => {
+    view.pointerDown({ ...pointer, ...from });
+    return pixels.map((at) => {
+      view.pointerMove({ ...pointer, ...to(at) });
+      view.flushPointerMove();
+      return gone();
+    });
+  };
+  // Behind the finger by the 8 px it took to know, across the wall; on the step, a centimetre.
+  const step = (view.gridSize / 100) * view.zoomLevel;
+  const follows = (pixels, first) => {
+    const behind = (8 * first) / Math.hypot(3, first);
+    path(finger(from), pixels).forEach((at, index) => {
+      const goes = pixels[index] - behind;
+      assert.ok(Math.abs(at - goes) <= step / 2 + 1e-6, `${pixels[index]}: ${at}, not ${goes}`);
+    });
+  };
+  follows([9, 12, 15, 20, 30], 9);
+  view.pointerCancel();
+  // A quick finger's first move is far already.
+  follows([30], 30);
+  await view.pointerUp(finger(to(30)));
+  assert.equal(edits.length, 1);
+  assert.deepEqual(path({ ...finger(from), pointerType: 'mouse' }, [5, 12]), [0, 0]);
+  view.pointerCancel();
+});
+
 test('a handle taken beside its middle stays that far from the finger', () => {
   const { view } = opened();
   const door = view.doors.find((entry) => entry.roomId === view.rooms[0].id);

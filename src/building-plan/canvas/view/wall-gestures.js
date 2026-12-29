@@ -129,6 +129,7 @@ export const WALL_GESTURES_METHODS = {
             zoom: this.zoomLevel,
             originalPoints: state.originalPoints,
             bypass: Boolean(this.lastPointerEvent?.altKey),
+            heading: state.heading,
           });
       const roundedPoints = roundPoints(snappedPoints);
       if (previewWall) previewWall.previewPoints = roundedPoints;

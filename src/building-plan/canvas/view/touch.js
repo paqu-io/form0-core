@@ -7,6 +7,8 @@
  *   tool; any other drag moves the view;
  * - two fingers move and zoom the view, also when the first one had just started a drag of the plan:
  *   fingers seldom land together. One more finger later in that drag changes nothing;
+ * - a wall moved whole leaves its line at once (decided 2026-12-28, `leave-at-once.js`), where a
+ *   mouse's holds on to it for a moment;
  * - while a length is typed a drag moves the view too, but for one from a split's mark or an end of
  *   what is drawn, which moves that.
  *
@@ -88,7 +90,7 @@ export const TOUCH_METHODS = {
     if (!finger) return;
     if (touch.does === 'wait') {
       if (Math.hypot(event.x - finger.x, event.y - finger.y) <= TOUCH_SLOP) return;
-      this.startTouchDrag();
+      this.startTouchDrag(event);
       // The view starts from here, or it would jump by the slop.
       if (touch.does === 'view') Object.assign(finger, { x: event.x, y: event.y });
     }
@@ -103,8 +105,11 @@ export const TOUCH_METHODS = {
     this.followFingers(from, spreadOf(touch.fingers));
   },
 
-  /** What a finger that moved does, from where it was pressed: a drag of the plan, or the view's. */
-  startTouchDrag() {
+  /**
+   * What a finger that moved to `event` does, from where it was pressed: a drag of the plan, or the
+   * view's.
+   */
+  startTouchDrag(event) {
     const { touch } = this;
     const { first } = touch;
     const point = this.getCanvasPoint(first);
@@ -130,6 +135,21 @@ export const TOUCH_METHODS = {
     const pointer = this.touchPointer(first);
     if (grab) this.startGesture(pointer, () => grab.start(), { key: grab.key });
     else this.startGesture(pointer, () => this.handleMouseDown(pointer));
+    this.followWall(event);
+  },
+
+  /**
+   * A wall moved whole starts from where the finger was known to drag, or it would jump by the slop;
+   * a quick finger is further already, and the wall goes there.
+   */
+  followWall(event) {
+    if (this.wallDragState?.type !== 'move') return;
+    const { touch } = this;
+    const heading = { x: event.x - touch.first.x, y: event.y - touch.first.y };
+    const slop = TOUCH_SLOP / Math.hypot(heading.x, heading.y);
+    const { x = 0, y = 0 } = touch.shift || {};
+    touch.shift = { x: x - heading.x * slop, y: y - heading.y * slop };
+    this.wallDragState.heading = heading;
   },
 
   /** A finger as the pointer of the drag it does: on the handle it took, or the wall it is near. */

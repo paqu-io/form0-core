@@ -12,6 +12,7 @@ import { dragStep, stepCorner, stepTranslation } from './drag-step.js';
 import { createEdgePan } from './edge-pan.js';
 import { heldColumnCentre, holdPoints } from './one-way-move.js';
 import { cornerStartPull, wallStartPull } from './drag-start-pull.js';
+import { goneFrom, pullsAway } from './leave-at-once.js';
 import {
   snapFreeWallEnd as snapEnd,
   snapFreeWallTranslation as snapMove,
@@ -49,6 +50,8 @@ export function createBuildingPlanInteraction({
   let cornerAxis = null;
   let wallAxis = null;
   let lastEnd = null;
+  // Whether a wall that left its line at once has gone far enough to be pulled back.
+  let gone = false;
   // What this drag asked of the plan, by what it asked for.
   const asked = new Map();
   const once = (key, ask) => {
@@ -121,6 +124,7 @@ export function createBuildingPlanInteraction({
       bypass = false,
       translationAxis = null,
       only = null,
+      heading = null,
     } = {}
   ) {
     if (only) {
@@ -141,7 +145,7 @@ export function createBuildingPlanInteraction({
       points.length > 2
         ? points.map((point, index) => [point, points[(index + 1) % points.length]])
         : [[points[0], points[1]]];
-    const candidates = [];
+    let candidates = [];
     // A face that shares its wall already: the other room's faces in line with that wall's far
     // face would only hold it where it is (across the band), so they don't capture it (G4).
     const farFaces = physicalWallId
@@ -293,7 +297,12 @@ export function createBuildingPlanInteraction({
         });
       }
     }
+    if (heading) {
+      gone ||= goneFrom(originalPoints, points, zoom);
+      candidates = pullsAway(candidates, { began: originalPoints, points, gone });
+    }
     if (
+      (!heading || gone) &&
       !candidates.some((candidate) => captureError(candidate) * zoom <= 8) &&
       originalPoints.length === points.length
     ) {
@@ -358,8 +367,13 @@ export function createBuildingPlanInteraction({
     }
     return stepped(points);
   }
+  /**
+   * A room wall's move. `heading`: the way a finger went before its drag began; with it the wall
+   * leaves its line at once (`leave-at-once.js`), that way.
+   */
   function snapWallTranslation(points, options = {}) {
     const { originalPoints = [], zoom = 1, bypass = false, perpendicular = false } = options;
+    const { heading = null } = options;
     if (perpendicular && originalPoints.length >= 2 && points.length === originalPoints.length) {
       const frame = segmentFrame(originalPoints[0], originalPoints.at(-1));
       const amount = project(frame, points[0]).offset;
@@ -380,6 +394,7 @@ export function createBuildingPlanInteraction({
       end = originalPoints.at(-1);
     if (Math.abs(end.x - start.x) < 1e-6) wallAxis = 'x';
     else if (Math.abs(end.y - start.y) < 1e-6) wallAxis = 'y';
+    if (!wallAxis && heading) wallAxis = Math.abs(heading.x) >= Math.abs(heading.y) ? 'x' : 'y';
     if (!wallAxis && Math.hypot(dx, dy) * zoom >= 3)
       wallAxis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
     const axis = wallAxis || (Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y');
@@ -570,6 +585,7 @@ export function createBuildingPlanInteraction({
       cornerAxis = null;
       wallAxis = null;
       lastEnd = null;
+      gone = false;
       asked.clear();
     },
     snapPoint,
@@ -595,6 +611,7 @@ export function createBuildingPlanInteraction({
       cornerAxis = null;
       wallAxis = null;
       lastEnd = null;
+      gone = false;
       asked.clear();
       latch.clear();
       guides = [];
