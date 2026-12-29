@@ -9,7 +9,8 @@ import { intersect } from './stretch-ends.js';
  * wall material (a neighbour's corner, say), so the jog steps back to where that material begins.
  * Today's junction allowance, read from the material itself. The strip ends with the stretch, at
  * the room's line there when its corner slides along it: what stands past that end isn't in the
- * jog's way (a stretch shorter than two walls are wide).
+ * jog's way (a stretch shorter than two walls are wide). Nor is material that stands only at that
+ * other end: stepping back would never clear it (a short part of a divided wall was gone).
  *
  * @param {Object} primary Primary data before the edit.
  * @param {Object} derived Its derivation.
@@ -60,6 +61,12 @@ export function retreatStation(primary, derived, line, station, atEnd, gained, o
   const blocks = corners.filter(
     ({ roomId, pieces }) => roomId !== line.roomId && pieces.some((piece) => !ours(piece))
   );
+  const isInTheWay = (part) => {
+    const values = part.map((vertex) => sign * (along(line.frame, vertex) - near));
+    return (
+      Math.min(...values) > leans + SAME || Math.max(...values) >= Math.min(reach, length) - SAME
+    );
+  };
   const clearOf = (list, from) => {
     let limit = from;
     for (const polygon of list.flat()) {
@@ -68,7 +75,7 @@ export function retreatStation(primary, derived, line, station, atEnd, gained, o
       const inside = outside.length
         ? ops.difference(strip, outside).filter((part) => ops.area([part]) > 1e-9)
         : [strip];
-      for (const vertex of inside.flat()) {
+      for (const vertex of inside.filter(isInTheWay).flat()) {
         const value = along(line.frame, vertex);
         limit = atEnd ? Math.min(limit, value) : Math.max(limit, value);
       }

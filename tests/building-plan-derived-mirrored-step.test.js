@@ -54,3 +54,46 @@ test('a wall no longer than the corner is thick is still dragged out', () => {
   // Room 2's left wall below the shared one, 0.2 m long.
   applied(plan, plan.wall(1, [3.303, 6.1], 0.1));
 });
+
+// A part of a divided wall no longer than two walls are wide, pushed outwards: the other room's wall
+// that stands past its far end pulled the step back over the whole part. The push was refused, or
+// said "applied" and changed nothing.
+const splitAndPush = (plan, room, on, offset, part) => {
+  const split = plan.apply({ type: 'split_face', faceId: plan.faceAt(room, on).id, offset });
+  applied(plan, split, 'split');
+  applied(plan, plan.wall(room, part, 0.1), 'pushed');
+};
+
+test("a short part of a divided wall moves out beside the other room's thicker wall", () => {
+  // The Bedroom's bottom 0.3 thick beside Room 2's corner: 0.1 of it stands past Room 2's top side.
+  for (const [turn, length] of ['asDrawn', 'mirrored'].flatMap((name) =>
+    [0.3, 0.5, 0.7, 0.9].map((value) => [name, value])
+  )) {
+    const own = [
+      [0, [1.5, 3], 0.3],
+      [1, [3, 5], 0.3],
+    ];
+    const plan = layout({ rooms: twoRooms(), own, turn, width: 8, height: 6.2 });
+    const y = +(3.2 + length).toFixed(3);
+    const offset = turn === 'asDrawn' ? 3 - length : length;
+    splitAndPush(plan, 1, [3, 5], offset, [3, 3.2 + length / 2]);
+    const outline = plan.outline(1);
+    for (const corner of [
+      [2.9, 3.2],
+      [2.9, y],
+      [3, y],
+    ])
+      assert.ok(
+        outline.some((at) => String(at) === String(corner)),
+        `${turn} ${length}: ${corner} in ${JSON.stringify(outline)}`
+      );
+  }
+});
+
+test('a short part beside the end of a shared wall moves out, its step clear of that end', () => {
+  const plan = layout({ rooms: twoRooms() });
+  splitAndPush(plan, 1, [6.5, 3.2], 0.5, [5.25, 3.2]);
+  const outline = plan.outline(1).map(String);
+  for (const corner of ['5.2,3.2', '5.2,3.1', '5.5,3.1', '5.5,3.2'])
+    assert.ok(outline.includes(corner), `${corner} in ${outline.join(' ')}`);
+});
