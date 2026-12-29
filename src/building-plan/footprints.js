@@ -11,7 +11,7 @@ import {
   junctionIntersection,
 } from './geometry.js';
 import { buildingPlanSegmentThickness, planIssue } from './model.js';
-import { createBuildingPlanAxisNetwork } from './axis-network.js';
+import { collinear, createBuildingPlanAxisNetwork } from './axis-network.js';
 import { wallCornerPolygon } from './corner-profiles.js';
 import { freeWallSegmentBodies } from './free-wall-body.js';
 import { roomPart, said } from './refusal-words.js';
@@ -56,18 +56,17 @@ export function halfPlane(points, start, end, side) {
   return result.length >= 3 && area(result) > EPS * EPS ? result : [];
 }
 
+/** Whether two boxes (`boundsOf`) have nothing in common but an edge. */
+const clear = (a, b) =>
+  a.right <= b.left + EPS ||
+  b.right <= a.left + EPS ||
+  a.bottom <= b.top + EPS ||
+  b.bottom <= a.top + EPS;
+
 // The input and each result are convex. Keeping disjoint pieces avoids a renderer-specific
 // boolean/path API, internal strokes, and a second persisted geometry representation.
 export function subtractConvex(subject, clip) {
-  const a = boundsOf(subject),
-    b = boundsOf(clip);
-  if (
-    a.right <= b.left + EPS ||
-    b.right <= a.left + EPS ||
-    a.bottom <= b.top + EPS ||
-    b.bottom <= a.top + EPS
-  )
-    return [subject];
+  if (clear(boundsOf(subject), boundsOf(clip))) return [subject];
   const side = Math.sign(polygonArea(clip));
   const result = [];
   let remaining = subject;
@@ -149,16 +148,25 @@ export function buildingPlanFootprints(
 ) {
   const pixels = (p) => ({ x: p.x * gridSize, y: p.y * gridSize });
   const walls = new Map();
-  const network = createBuildingPlanAxisNetwork(floor);
+  // Which rooms may cut a polygon is worked out only where one's box reaches into it: next to each
+  // other, as walls and rooms are, there is nothing to cut (faster drags, 2026-12-28).
+  let network = null;
+  const incidence = () => (network ??= createBuildingPlanAxisNetwork(floor));
   const clipsByPolygon = new WeakMap(),
     axesByPolygon = new WeakMap();
   const openings = [];
   const boundaryRooms = new Map(floor.walls.map((wall) => [wall.id, new Set()]));
+  const boundarySegments = new Set();
   // Free walls' bodies, their ends cut along what they stop on (4a-3b).
   const freeBodies = freeWallSegmentBodies(floor);
   const trims = thickEnds(floor);
   for (const room of floor.rooms)
-    for (const face of room.faces) if (!face.freePath) boundaryRooms.get(face.wallId).add(room.id);
+    for (const face of room.faces) {
+      if (face.freePath) continue;
+      boundaryRooms.get(face.wallId).add(room.id);
+      for (const { segmentId } of face.bindings)
+        boundarySegments.add(`${face.wallId}:${segmentId}`);
+    }
   for (const wall of floor.walls) {
     const entry = {
       id: wall.id,
@@ -168,21 +176,17 @@ export function buildingPlanFootprints(
     };
     walls.set(wall.id, entry);
     for (const segment of wall.segments) {
-      if (
-        boundaryOnly &&
-        !network.runs.some((run) => run.wall.id === wall.id && run.segment.id === segment.id)
-      )
-        continue;
+      const key = `${wall.id}:${segment.id}`;
+      if (boundaryOnly && !boundarySegments.has(key)) continue;
       const frame = segmentFrame(segment.start, segment.end);
       const thickness = buildingPlanSegmentThickness(wall, segment);
       if (inset && frame.length <= inset * 2) continue;
       if (thickness > 0) {
-        const key = `${wall.id}:${segment.id}`;
         const band =
           freeBodies.get(key) || rect(frame, inset, frame.length - inset, thickness / 2 - inset);
         for (const polygon of trimBand(band, trims.get(key), halfPlane, inset)) {
           entry.polygons.push(polygon);
-          clipsByPolygon.set(polygon, network.roomsForSegment(wall, segment));
+          clipsByPolygon.set(polygon, () => incidence().roomsForSegment(wall, segment));
           axesByPolygon.set(polygon, [frame]);
         }
       } else
@@ -210,7 +214,7 @@ export function buildingPlanFootprints(
 
   // Bound axes terminate at the room's corner projections. Fill the exterior corner up to
   // the two outer faces; concave corners are trimmed against their room interiors below.
-  for (const room of floor.rooms) {
+  for (const room of boundaryOnly ? [] : floor.rooms) {
     const side = Math.sign(polygonArea(room.vertices));
     const edges = room.vertices.map((p, i) =>
       segmentFrame(p, room.vertices[(i + 1) % room.vertices.length])
@@ -252,7 +256,7 @@ export function buildingPlanFootprints(
     // A cap (an edge with no row, rule F4) is part of its source wall, so its band is drawn with
     // that wall (2026-11-21): at a room's inner corner two caps can cover each other, and the
     // corner was left empty.
-    for (let i = 0; !boundaryOnly && i < edges.length; i++) {
+    for (let i = 0; i < edges.length; i++) {
       const edge = room.edges.find((e) => e.startId === room.vertices[i].id);
       const wall = edge?.profile && floor.walls.find((entry) => entry.id === edge.profile.wallId);
       const segment = wall?.segments[0];
@@ -272,34 +276,32 @@ export function buildingPlanFootprints(
         at(edges[i], 0, out),
       ];
       walls.get(wall.id).polygons.push(polygon);
-      clipsByPolygon.set(polygon, [room.id]);
+      clipsByPolygon.set(polygon, () => [room.id]);
     }
-    for (let i = 0; !boundaryOnly && i < edges.length; i++) {
+    for (let i = 0; i < edges.length; i++) {
       const previous = (i + edges.length - 1) % edges.length;
       const a = bound(previous, true),
         b = bound(i, false);
       addWallCorner(walls, edges[previous], edges[i], room.vertices[i], a, b, side, (polygon) => {
-        const joint = a?.axis && b?.axis && junctionIntersection(a.axis, b.axis);
-        clipsByPolygon.set(polygon, [
-          ...new Set([
+        clipsByPolygon.set(polygon, () => {
+          const joint = a?.axis && b?.axis && junctionIntersection(a.axis, b.axis);
+          return new Set([
             room.id,
-            ...(joint ? network.roomsAtJunction(a, b, joint) : []),
+            ...(joint ? incidence().roomsAtJunction(a, b, joint) : []),
             ...[a, b]
               .filter((reference) => reference?.profile)
               .flatMap((reference) =>
                 reference.wall.sides.map((side) => side.roomId).filter(Boolean)
               ),
-          ]),
-        ]);
+          ]);
+        });
         axesByPolygon.set(polygon, [a?.axis, b?.axis].filter(Boolean));
       });
     }
     // Explicit partition cuts connect their derived return to the same captured chain.
-    const partitions = boundaryOnly
-      ? []
-      : room.faces.filter(
-          (face) => face.freePath?.length === 2 && face.lineage?.editingOriginFaceId
-        );
+    const partitions = room.faces.filter(
+      (face) => face.freePath?.length === 2 && face.lineage?.editingOriginFaceId
+    );
     const construction = (face, binding) => {
       const wall = floor.walls.find((wall) => wall.id === face.wallId);
       return {
@@ -339,23 +341,38 @@ export function buildingPlanFootprints(
       }
     }
   }
-  const roomTriangles = new Map(floor.rooms.map((r) => [r.id, triangles(r.vertices)]));
+  const rooms = new Map(
+    floor.rooms.map(({ id, vertices }) => [
+      id,
+      { box: boundsOf(vertices), triangles: triangles(vertices) },
+    ])
+  );
+  const cuts = openings
+    .filter((opening) => cutOpenings && opening.polygon.length)
+    .map((opening) => ({
+      ...opening,
+      box: boundsOf(opening.polygon),
+      axis: segmentFrame(...opening.points),
+    }));
   for (const entry of walls.values()) {
     entry.polygons = entry.polygons.flatMap((polygon) => {
-      const clips = (clipsByPolygon.get(polygon) || []).flatMap((id) => roomTriangles.get(id));
+      const box = boundsOf(polygon);
+      const reaching = new Set();
+      for (const [id, room] of rooms) if (!clear(box, room.box)) reaching.add(id);
+      const cutting = reaching.size ? [...(clipsByPolygon.get(polygon)?.() || [])] : [];
       const axes = axesByPolygon.get(polygon) || [];
-      clips.push(
-        ...openings
+      const clips = [
+        ...cutting.filter((id) => reaching.has(id)).flatMap((id) => rooms.get(id).triangles),
+        ...cuts
           .filter(
-            (o) =>
-              cutOpenings &&
-              o.polygon.length &&
+            (cut) =>
+              !clear(box, cut.box) &&
               (axes.length
-                ? axes.some((axis) => network.collinear(axis, segmentFrame(...o.points)))
-                : o.wallId === entry.id)
+                ? axes.some((axis) => collinear(axis, cut.axis))
+                : cut.wallId === entry.id)
           )
-          .map((o) => o.polygon)
-      );
+          .map((cut) => cut.polygon),
+      ];
       let pieces = [polygon];
       for (const clip of clips) pieces = pieces.flatMap((piece) => subtractConvex(piece, clip));
       return pieces;

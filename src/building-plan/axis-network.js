@@ -11,6 +11,14 @@ import {
 import { buildingPlanSegmentThickness } from './model.js';
 
 /**
+ * Whether two axes lie on one line. The offset as `project`'s, without the point it makes: asked of
+ * every pair of runs.
+ */
+export const collinear = ({ start, normal }, b) =>
+  Math.abs(dot(normal, b.tangent)) <= EPS &&
+  Math.abs((b.start.x - start.x) * normal.x + (b.start.y - start.y) * normal.y) <= EPS;
+
+/**
  * Geometric wall incidence, independent of physical subject grouping. Axis stations
  * include room-facing coverage; junction stations describe where supporting axes meet.
  * The network is derived, so no additional collected rows or persisted editor state exist.
@@ -73,10 +81,6 @@ export function createBuildingPlanAxisNetwork(floor) {
     }
     if (run.span[1] - run.span[0] <= EPS) run.span = [0, run.axis.length];
   }
-  // The offset as `project`'s, without the point it makes: asked of every pair of runs.
-  const collinear = ({ start, normal }, b) =>
-    Math.abs(dot(normal, b.tangent)) <= EPS &&
-    Math.abs((b.start.x - start.x) * normal.x + (b.start.y - start.y) * normal.y) <= EPS;
   // Asked again and again for the same run by its junctions: nothing changes once it is made.
   const known = new Map();
   function users(source, span) {
@@ -172,5 +176,5 @@ export function createBuildingPlanAxisNetwork(floor) {
       }
     return [...rooms];
   }
-  return { runs, partitions, users, collinear, roomsForSegment, roomsAtJunction };
+  return { runs, partitions, users, roomsForSegment, roomsAtJunction };
 }

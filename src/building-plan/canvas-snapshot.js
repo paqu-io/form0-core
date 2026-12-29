@@ -34,6 +34,16 @@ const storage = (meta, key) =>
     (field) => field.binding?.role === 'storage' || field.binding?.storageRole === 'storage'
   ).dataName;
 const subjectId = (meta, key, row) => JSON.parse(row.values[storage(meta, key)]).id;
+/** Where each subject's row stands among `rows`, -1 for one without: every row read once. */
+function rowPlaces(meta, key, rows) {
+  const places = new Map();
+  const name = rows.length ? storage(meta, key) : null;
+  rows.forEach((row, index) => {
+    const { id } = JSON.parse(row.values[name]);
+    if (!places.has(id)) places.set(id, index);
+  });
+  return (id) => places.get(id) ?? -1;
+}
 const key = (meta, name) => node(meta, name).preferredKey;
 
 /** A portable, read-only rendering projection. Row paths retain the host's normal nesting. */
@@ -80,10 +90,11 @@ export function buildingPlanCanvasSnapshot({
   };
   const pixels = (point) => ({ x: point.x * gridSize, y: point.y * gridSize });
   const floorRows = record.repeatable?.[key(meta, 'floors')] || [];
+  const floorPlace = rowPlaces(meta, 'floors', floorRows);
   // Where each floor stands in level order (its tab's place); the floors keep their own order.
   const levels = buildingPlanFloorsByLevel(plan.floors, (floor, name) => floor.values?.[name]);
   for (const [floorIndex, floor] of plan.floors.entries()) {
-    const index = floorRows.findIndex((row) => subjectId(meta, 'floors', row) === floor.id);
+    const index = floorPlace(floor.id);
     const floorRow = floorRows[index];
     const floorPath = [{ key: key(meta, 'floors'), index }];
     output.floors.push({
@@ -104,6 +115,7 @@ export function buildingPlanCanvasSnapshot({
       buildingPlanPlasterSurfaces(floor, { footprints, openings, gridSize })
     );
     const roomRows = floorRow.repeatable[key(meta, 'rooms')] || [];
+    const roomPlace = rowPlaces(meta, 'rooms', roomRows);
     for (const room of floor.rooms) {
       const cuts = new Set();
       const onCentreline = freeWallCutPoints(floor, room);
@@ -132,7 +144,7 @@ export function buildingPlanCanvasSnapshot({
           point: pixels(onCentreline.get(point.id) || point),
         });
       }
-      const roomIndex = roomRows.findIndex((row) => subjectId(meta, 'rooms', row) === room.id);
+      const roomIndex = roomPlace(room.id);
       const roomRow = roomRows[roomIndex];
       const roomPath = [...floorPath, { key: key(meta, 'rooms'), index: roomIndex }];
       output.corners.push(
@@ -189,10 +201,11 @@ export function buildingPlanCanvasSnapshot({
         sides,
       });
       const faceRows = roomRow.repeatable[key(meta, 'walls')] || [];
+      const facePlace = rowPlaces(meta, 'walls', faceRows);
       // Its free walls' and beams' lengths, with their ends, for typing (step 4, 4d-2).
       const linear = buildingPlanRoomLinearLengths(floor, room, sides, gridSize);
       for (const face of room.faces) {
-        const faceIndex = faceRows.findIndex((row) => subjectId(meta, 'walls', row) === face.id);
+        const faceIndex = facePlace(face.id);
         const faceRow = faceRows[faceIndex];
         const wallPath = [...roomPath, { key: key(meta, 'walls'), index: faceIndex }];
         const physical = floor.walls.find((wall) => wall.id === face.wallId);
@@ -247,6 +260,7 @@ export function buildingPlanCanvasSnapshot({
         for (const collection of ['doors', 'windows']) {
           const projectionName = collection === 'doors' ? 'face_doors' : 'face_windows';
           const projected = faceRow.repeatable?.[key(meta, projectionName)] || [];
+          const projectedPlace = rowPlaces(meta, projectionName, projected);
           for (const opening of physical[collection]) {
             const bindingIndex = face.bindings.findIndex(
               (binding) =>
@@ -261,9 +275,7 @@ export function buildingPlanCanvasSnapshot({
               binding.direction > 0
                 ? opening.offset - binding.interval[0]
                 : binding.interval[1] - opening.offset - opening.width;
-            const projectedIndex = projected.findIndex(
-              (row) => subjectId(meta, projectionName, row) === opening.id
-            );
+            const projectedIndex = projectedPlace(opening.id);
             const entry = {
               id: `${face.id}:${opening.id}`,
               subjectId: opening.id,
@@ -315,7 +327,11 @@ export function buildingPlanCanvasSnapshot({
           }
       }
       for (const collection of ['columns', 'beams']) {
-        const rows = roomRow.repeatable?.[key(meta, collection)] || [];
+        const place = rowPlaces(
+          meta,
+          collection,
+          roomRow.repeatable?.[key(meta, collection)] || []
+        );
         for (const item of room[collection]) {
           if (
             item.width == null ||
@@ -323,7 +339,7 @@ export function buildingPlanCanvasSnapshot({
             (collection === 'columns' ? !item.position : !item.start || !item.end)
           )
             continue;
-          const index = rows.findIndex((row) => subjectId(meta, collection, row) === item.id);
+          const index = place(item.id);
           const prefix = collection === 'columns' ? 'column' : 'beam';
           const values = item.values || {};
           output[collection].push({
