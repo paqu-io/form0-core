@@ -45,6 +45,17 @@ export { buildingPlanCanvasSnapshot };
 // A managed host's canvas previews in this scope of its own session (`previewScopeId`).
 const PREVIEW_SCOPE_ID = 'canvas-preview';
 
+/** A view's lists with an object of its own for each element, and what these hold as it is. */
+const takeElements = (view) =>
+  Object.fromEntries(
+    Object.entries(view).map(([name, value]) => [
+      name,
+      Array.isArray(value)
+        ? value.map((item) => (item && typeof item === 'object' ? { ...item } : item))
+        : value,
+    ])
+  );
+
 /**
  * Shared canvas rules. Hosts supply record transactions, navigation, and issue presentation.
  * No DOM, framework, lifecycle event, or record persistence belongs in this controller.
@@ -269,6 +280,10 @@ export class BuildingPlanCanvasController {
     return this.busy;
   }
   getSnapshot() {
+    return this.viewOf(copy);
+  }
+  /** The view as shown now, its elements taken over by `take`: each a copy of its own. */
+  viewOf(take) {
     const shown = this.previewView ||
       this.snapshot || {
         floors: [],
@@ -281,7 +296,7 @@ export class BuildingPlanCanvasController {
         wallBeams: [],
       };
     const { plasterSurfaces, ...parts } = Object.getOwnPropertyDescriptors(shown);
-    const view = copy({
+    const view = take({
       ...Object.defineProperties({}, parts),
       history: this.session?.getState(),
       guides: this.interaction?.getGuides() || [],
@@ -295,13 +310,19 @@ export class BuildingPlanCanvasController {
     for (const wall of view.walls) wall.pinned = this.pinnedFaceIds.has(wall.id);
     return dimOutside(view, this.scope);
   }
+  /**
+   * `listener` hears the view now and at each change. At a step of a drag its elements are its own,
+   * to add to, but what they hold (points, bindings) is shared with the preview: only to read.
+   */
   subscribe(listener) {
     this.listeners.add(listener);
     listener(this.getSnapshot());
     return () => this.listeners.delete(listener);
   }
   emitUpdate() {
-    for (const listener of this.listeners) listener(this.getSnapshot());
+    // A drag's preview is made for its step alone: copying all of it took a twentieth of the step.
+    for (const listener of this.listeners)
+      listener(this.previewView ? this.viewOf(takeElements) : this.getSnapshot());
   }
   /**
    * Shows what a plan question names on this canvas while it is open (G34): the marks of the floor

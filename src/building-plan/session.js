@@ -44,6 +44,7 @@ import {
   rederiveFloor,
   writtenFloorIds,
 } from './derive/derived-edit.js';
+import { keptStart } from './derive/kept-start.js';
 import { distanceToStart, stepsPastStart } from './derive/past-start.js';
 import { dragsInARow, rowDrag, rowStartedAt } from './derive/drags-in-a-row.js';
 import { dragsWallEnd } from './derive/corner-run.js';
@@ -115,6 +116,7 @@ export function createBuildingPlanSession({
   const proposals = new WeakMap();
   const scopes = new Map();
   const entryPlans = createEntryPlans();
+  const startOf = keptStart();
   const remember = (operation = null, drag = null) =>
     entryPlans.remember(scopes.values(), current, operation, drag);
   const questions = createUIRequestRegistry({ createId });
@@ -210,7 +212,7 @@ export function createBuildingPlanSession({
               const applied = applyDerivedOperation(
                 candidate,
                 step.type === 'set_length' ? resolveBuildingPlanLength(candidate, step) : step,
-                { createId, specifications, editingPolicy, entryStates }
+                { createId, specifications, editingPolicy, entryStates, startOf }
               );
               divisions.push(...applied.divisions);
               removedWalls.push(...(applied.removedWalls || []));

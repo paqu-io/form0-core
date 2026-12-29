@@ -118,6 +118,7 @@ function finishBeams(previous, edited, createId) {
  * floor it had is only read (`writtenFloorIds`).
  * `entryStates`: the plans the editor the edit runs in went through, earliest first, each
  * `{plan, kind}` (`entry-plans.js`; none outside an editor).
+ * `startOf`: the floor's primary data before the edit, only read (`keptStart`, of a session).
  *
  * @returns {{result: Object, divisions: Array<Object>, removedWalls: Array<Object>,
  *   issues: Array<Object>, settled: boolean}} `settled`: nothing was changed after the floor was
@@ -126,13 +127,19 @@ function finishBeams(previous, edited, createId) {
 export function applyDerivedOperation(
   snapshot,
   operation,
-  { createId, specifications, editingPolicy = {}, entryStates = null }
+  {
+    createId,
+    specifications,
+    editingPolicy = {},
+    entryStates = null,
+    startOf = extractBuildingPlanPrimary,
+  }
 ) {
   if (isDataOperation(operation))
     return applyDataOperation(snapshot, operation, { createId, specifications, editingPolicy });
   const floor = findBuildingPlanFloor(snapshot, operation.floorId);
   const primary = extractBuildingPlanPrimary(floor);
-  const before = extractBuildingPlanPrimary(floor);
+  const before = startOf(floor);
   const command = FACE_COMMANDS[operation.type];
   const entryFloors = (entryStates || [])
     .map(({ plan, kind }) => ({ floor: plan.floors?.find((entry) => entry.id === floor.id), kind }))
