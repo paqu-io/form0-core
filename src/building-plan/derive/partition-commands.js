@@ -3,6 +3,7 @@ import { copyBuildingPlanData as copy } from '../model.js';
 import { createWallSides } from '../wall-sides.js';
 import { SAME, lineFrame } from './grid.js';
 import { movePartitionPortion } from './partition-portions.js';
+import { leaveSplitPoints } from './partition-leftovers.js';
 import { bendPartition } from './partition-bend.js';
 
 const refuse = (code, message, details = {}) => {
@@ -128,7 +129,8 @@ function updateWall(primary, operation, options) {
 
 /**
  * `remove_face` (rule 15) on a partition row: the row goes, and its wall with it when the wall
- * has no other row, openings included. A room's boundary rows follow its outline (K1, pending).
+ * has no other row, openings included; what is left of a split wall is split only where two parts
+ * still meet (`leaveSplitPoints`). A room's boundary rows follow its outline (K1, pending).
  */
 function removeFace(primary, operation) {
   const partition = primary.partitions.find((entry) => entry.faceId === operation.faceId);
@@ -141,6 +143,7 @@ function removeFace(primary, operation) {
     );
   }
   primary.partitions = primary.partitions.filter((entry) => entry !== partition);
+  leaveSplitPoints(primary, partition);
   const room = primary.rooms.find((entry) => entry.id === partition.roomId);
   if (room.faceOrder) room.faceOrder = room.faceOrder.filter((id) => id !== partition.faceId);
   const id = partition.subjectId;
