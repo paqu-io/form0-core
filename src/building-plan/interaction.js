@@ -12,6 +12,7 @@ import { dragStep, stepCorner, stepTranslation } from './drag-step.js';
 import { createEdgePan } from './edge-pan.js';
 import { heldColumnCentre, holdPoints } from './one-way-move.js';
 import { cornerStartPull, wallStartPull } from './drag-start-pull.js';
+import { followedSlant, landsOnStart, onSlant, slantAt, slantsAt } from './corner-slant-pull.js';
 import { goneFrom, pullsAway } from './leave-at-once.js';
 import {
   snapFreeWallEnd as snapEnd,
@@ -48,6 +49,8 @@ export function createBuildingPlanInteraction({
   let guides = [];
   let referenceScene = null;
   let cornerAxis = null;
+  // Whether a dragged corner slides along its own slanted wall, not level or plumb.
+  let onOwnSlant = true;
   let wallAxis = null;
   let lastEnd = null;
   // Whether a wall that left its line at once has gone far enough to be pulled back.
@@ -459,15 +462,22 @@ export function createBuildingPlanInteraction({
       ...point,
       [axis === 'x' ? 'y' : 'x']: originalPoint[axis === 'x' ? 'y' : 'x'],
     };
+    // Its own slanted wall comes before level and plumb (`corner-slant-pull.js`).
+    const moved = { x: dx, y: dy };
+    const { vertices = [] } = (view.rooms || []).find((room) => room.id === roomId) || {};
+    const slants = once(`slants:${vertexId}`, () => slantsAt(vertices, originalPoint));
+    const slant = followedSlant(slants, moved, axis, { zoom, isFollowing: onOwnSlant });
+    onOwnSlant = Boolean(slant);
+    if (slant) Object.assign(result, onSlant(slant, originalPoint, moved));
+    const stood = once(`start:${vertexId}`, () => dragStart({ roomId, vertexId }));
+    if (landsOnStart(slants, stood[0], point, axis, zoom)) {
+      guides.push({ from: { ...originalPoint }, to: { ...stood[0] } });
+      return { ...stood[0] };
+    }
     const targets = [
       ...(view.corners || []).filter((corner) => corner.id !== vertexId),
       ...belowCorners(view).map((point) => ({ point, below: true })),
-      ...cornerStartPull(
-        result,
-        originalPoint,
-        once(`start:${vertexId}`, () => dragStart({ roomId, vertexId })),
-        axis
-      ),
+      ...cornerStartPull(result, originalPoint, stood, axis),
     ];
     const nearest = targets
       .filter((c) => Math.abs(c.point[axis] - result[axis]) * zoom <= 8)
@@ -477,9 +487,11 @@ export function createBuildingPlanInteraction({
           Number(Boolean(a.below)) - Number(Boolean(b.below))
       )[0];
     if (nearest) {
-      result[axis] = nearest.point[axis];
+      if (slant) Object.assign(result, slantAt(slant, originalPoint, nearest.point[axis], axis));
+      else result[axis] = nearest.point[axis];
       guides.push(marked({ from: guideFrom(nearest.point), to: { ...result } }, nearest));
-    } else Object.assign(result, stepCorner(result, originalPoint, step, [axis]));
+    } else if (slant) Object.assign(result, onSlant(slant, originalPoint, moved, step));
+    else Object.assign(result, stepCorner(result, originalPoint, step, [axis]));
     guides.push({ from: { ...originalPoint }, to: { ...result } });
     return result;
   }
@@ -583,6 +595,7 @@ export function createBuildingPlanInteraction({
     begin() {
       referenceScene = copyBuildingPlanData(scene());
       cornerAxis = null;
+      onOwnSlant = true;
       wallAxis = null;
       lastEnd = null;
       gone = false;
@@ -609,6 +622,7 @@ export function createBuildingPlanInteraction({
     reset() {
       referenceScene = null;
       cornerAxis = null;
+      onOwnSlant = true;
       wallAxis = null;
       lastEnd = null;
       gone = false;
