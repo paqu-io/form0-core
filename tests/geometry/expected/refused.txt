@@ -1747,7 +1747,6 @@ pairs/answers-square: B 5,3 up 0.1, then R2 5,3.1 down 0.1 > refused invalid_roo
 pairs/answers-square: B 5,3 up 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
 pairs/answers-square: B 5,3 down 0.1, then B 3.004,3.06s right 0.1 > refused wall_clearance_conflict
 pairs/answers-square: B 5,3 right 0.1, then B 5,3s up 0.1 > refused wall_clearance_conflict
-pairs/answers-square: B 5,3 right 0.1, then B 5,3s down 0.1 > refused invalid_operation
 pairs/answers-square: B 5,3 right 0.1, then B 5,3s right 0.1 > refused invalid_room_geometry
 pairs/answers-square: B 5,3 right 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
 pairs/answers-square: B 5,3 right 0.1, then R2 5,3.2s down 0.1 > refused wall_clearance_conflict
@@ -1757,7 +1756,6 @@ pairs/answers-square: B 3,3s up 0.1, then R2 3,3.1 left 0.1 > refused wall_clear
 pairs/answers-square: B 3,3s up 0.1, then R2 4.995,3.2s right 0.1 > refused wall_clearance_conflict
 pairs/answers-square: B 0,3 up 0.1, then B 3.004,2.96s right 0.1 > refused wall_clearance_conflict
 pairs/answers-square: B wall 5,1.5 out 0.1, then B 5,3s up 0.1 > refused wall_clearance_conflict
-pairs/answers-square: B wall 5,1.5 out 0.1, then B 5,3s down 0.1 > refused invalid_operation
 pairs/answers-square: B wall 5,1.5 out 0.1, then B 5,3s right 0.1 > refused invalid_room_geometry
 pairs/answers-square: B wall 5,1.5 out 0.1, then R2 5,3.2s up 0.1 > refused invalid_room_geometry
 pairs/answers-square: B wall 5,1.5 out 0.1, then R2 5,3.2s down 0.1 > refused wall_clearance_conflict
@@ -1777,7 +1775,6 @@ pairs/answers-square: R2 3,3.2 down 0.1, then B 3,3s down 0.1 > refused invalid_
 pairs/answers-square: R2 3,3.2 left 0.1, then B 3,3s up 0.1 > refused wall_clearance_conflict
 pairs/answers-square: R2 3,3.2 left 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
 pairs/answers-square: R2 3,3.2 left 0.1, then B wall 2.95,3 in 0.1 > asks pending
-pairs/answers-square: R2 3,3.2 left 0.1, then R2 3,3.2s up 0.1 > refused invalid_operation
 pairs/answers-square: R2 3,3.2 left 0.1, then R2 3,3.2s down 0.1 > refused wall_clearance_conflict
 pairs/answers-square: R2 3,3.2 left 0.1, then R2 3,3.2s left 0.1 > refused invalid_room_geometry
 pairs/answers-square: R2 5,3.2s down 0.1, then B 5,3.1 right 0.1 > refused wall_clearance_conflict
@@ -1796,7 +1793,6 @@ pairs/answers-square: R2 wall 6.5,3.2 out 0.1, then R2 5.2,3.2 up 0.1 > refused 
 pairs/answers-square: R2 wall 6.5,3.2 out 0.1, then R2 5.2,3.1 down 0.1 > refused invalid_room_geometry
 pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 3,3s up 0.1 > refused wall_clearance_conflict
 pairs/answers-square: R2 wall 3,4.7 out 0.1, then B 3,3s down 0.1 > refused invalid_room_geometry
-pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 3,3.2s up 0.1 > refused invalid_operation
 pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 3,3.2s down 0.1 > refused wall_clearance_conflict
 pairs/answers-square: R2 wall 3,4.7 out 0.1, then R2 3,3.2s left 0.1 > refused invalid_room_geometry
 pairs/thin-square: B 5,0 right 0.1, then B 5,3 down 0.1 > refused wall_clearance_conflict

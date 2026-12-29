@@ -184,10 +184,11 @@ function anchorNewEdges(primary, additions, specifications, createId) {
   const after = deriveBuildingPlanPieces(primary, specifications);
   const lineOf = (roomId, index) =>
     after.lines.find((entry) => entry.roomId === roomId && entry.index === index);
-  const meetsExistingWall = ({ room, edgeId }) => {
-    const line = after.lines.find(
+  const lineWith = ({ room, edgeId }) =>
+    after.lines.find(
       (entry) => entry.roomId === room.id && entry.edges.some((edge) => edge.id === edgeId)
     );
+  const meetsExistingWall = ({ room, edgeId }, line) => {
     const edge = line.edges.find((entry) => entry.id === edgeId);
     return after.pieces.some((piece) => {
       const own = piece.lines.find(
@@ -203,7 +204,10 @@ function anchorNewEdges(primary, additions, specifications, createId) {
   const { anchors } = primary;
   const { length } = anchors;
   for (const addition of additions) {
-    if (addition.jog && meetsExistingWall(addition)) {
+    const line = addition.jog && lineWith(addition);
+    // A later stretch of the same edit took this jog's edge away again: nothing to anchor.
+    if (addition.jog && !line) continue;
+    if (addition.jog && meetsExistingWall(addition, line)) {
       primary.anchors = primary.anchors.filter(
         (anchor) => !(anchor.roomId === addition.room.id && anchor.edgeId === addition.edgeId)
       );

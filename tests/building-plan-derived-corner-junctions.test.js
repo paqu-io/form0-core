@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBuildingPlanSession } from '../src/index.js';
 import { createBuildingPlanExample } from '../examples/building-plan/create-example.js';
+import { dragOnce, dragsOf } from './geometry/drags.js';
+import { PLANS, openPlan } from './geometry/plans.js';
+import { readState } from './geometry/plan-state.js';
 import { rotate } from './helpers/building-plan-derive.js';
 import { readFileSync } from 'node:fs';
 
@@ -215,4 +218,26 @@ for (const angle of [0, 0.37])
       [stepDown, (t) => t.moveB(3, 3.6), (t) => t.moveB(3, 1.8), (t) => t.moveB(3, 2.2)],
       angle
     );
+  });
+
+// Two rooms whose walls along the line they share each have answers of their own. The first drag puts
+// a short shared wall beside the long one; the second moves the point between them, which turns a
+// stretch on either side. A jog the first of them makes is taken away again by the second.
+for (const [first, second] of [
+  ['B 5,3 right 0.1', 'B 5,3s down 0.1'],
+  ['B wall 5,1.5 out 0.1', 'B 5,3s down 0.1'],
+  ['R2 3,3.2 left 0.1', 'R2 3,3.2s up 0.1'],
+  ['R2 wall 3,4.7 out 0.1', 'R2 3,3.2s up 0.1'],
+])
+  test(`a jog the same drag takes away again has no wall: ${first}, then ${second}`, () => {
+    const { names } = PLANS.answers;
+    const drag = (plan, name) =>
+      dragOnce(plan, dragsOf(readState(plan), names, [0.1]).get(name)).dragged;
+    const before = drag(openPlan('answers', 'square'), first).copy();
+    const { command, dragged, there } = dragOnce(
+      before,
+      dragsOf(readState(before), names, [0.1]).get(second)
+    );
+    assert.equal(there.refusal, undefined, JSON.stringify(command));
+    assert.deepEqual(dragged.validate(), []);
   });
