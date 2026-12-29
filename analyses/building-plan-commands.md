@@ -344,12 +344,6 @@ Added after this comparison (agreed 2026-12-26):
 - Undo brings a removed room back with every answer, but its rows have new ids and lose what the host kept beside the
   answers (a creation date): core's undo, also on the canvas.
 - Core takes a room 1 mm wide.
-- **A corner's move can crash in core** ("Cannot read properties of undefined (reading 'edges')", `invalid_operation`; the plan
-  stays as it was): rare, where the walls of two rooms meet and are split, on the canvas too. The move drops an edge it had just
-  made, and `anchorNewEdges` (`derive/run-edits.js`) then looks for its line. To fix with the work on corners going on in
-  `derive/`: leave out the additions whose edge is gone, as `settleBareStretches` does. With only that look-up guarded, the one
-  plan that crashed (in some 2,000 random corner moves) came out sound. Four stored results of `tests/geometry` are
-  refused with the same code (`refused.txt`, `pairs/answers-square`), maybe for this, and would change.
 - **A free wall split, with one part removed:** what is left still counts as split, on the canvas too. It moves sideways, but
   can't be lengthened, turned or given a length. Removing it and drawing it again does. To fix in core
   (`derive/partition-commands.js`), once the other work on `derive/` is in.
