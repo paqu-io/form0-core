@@ -116,7 +116,9 @@
  * - `setCursor(name)`, `holdPointer(id)` and `releasePointer(id)`: a CSS cursor name, and a drag's
  *   pointer kept until its release; they may do nothing on a touch screen;
  * - `nextFrame(callback)`, `cancelFrame(id)` and `lessMotion()`: frames for a drag and for a view
- *   that glides (`callback` gets the time in milliseconds), and whether it moves at once instead.
+ *   that glides (`callback` gets the time in milliseconds), and whether it moves at once instead;
+ * - `nextStep(callback)`, if a drag's next step is not to wait for `nextFrame`, as it does without
+ *   it: where a step takes longer than a frame. `cancelFrame` gets what it returns too.
  *
  * **Words.** `planText(key, params)` and `planTextParts` say the texts the reports name by key;
  * `formatLength` writes a length as the plan does.

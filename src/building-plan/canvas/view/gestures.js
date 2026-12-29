@@ -87,7 +87,12 @@ export const GESTURES_METHODS = {
     this.lastPointerEvent = event;
     this.queueEdgePan(event);
     this.pendingMove = event;
-    if (this.moveFrame == null) this.moveFrame = this.nextFrame(() => this.flushPointerMove());
+    if (this.moveFrame == null) this.moveFrame = this.nextStep(() => this.flushPointerMove());
+  },
+
+  /** When a move that waits is taken: at the next frame, unless a frontend has a better time. */
+  nextStep(callback) {
+    return this.nextFrame(callback);
   },
 
   /** Takes the move that waits for its frame, if any, and previews what it changes in core. */
