@@ -334,17 +334,15 @@ long/two-square: R2 3,3.2 right 0.7 > refused opening_cut_requires_confirmation
 long/two-square: R2 3,3.2 right 1.1 > refused opening_cut_requires_confirmation
 long/two-square: R2 wall 3,4.7 in 0.7 > refused opening_cut_requires_confirmation
 long/two-square: R2 wall 3,4.7 in 1.1 > refused opening_cut_requires_confirmation
+long/two-c0: B 5,2.639 left 0.5 > refused opening_cut_requires_confirmation
+long/two-c0: B 5,2.639 left 0.7 > refused opening_cut_requires_confirmation
 long/two-c0: B 5,2.639 left 1.1 > refused opening_cut_requires_confirmation
 long/two-c0: B 5,2.639 left 1.5 > refused opening_cut_requires_confirmation
 long/two-c0: B 5,2.639 left 1.9 > refused invalid_room_geometry
-long/two-c0: B 5,2.639 right 1.1 > refused opening_cut_requires_confirmation
-long/two-c0: B 5,2.639 right 1.5 > refused opening_cut_requires_confirmation
-long/two-c0: B 5,2.639 right 1.9 > refused opening_cut_requires_confirmation
 long/two-c0: B 2.8,2.375 down 0.7 > refused invalid_room_geometry
 long/two-c0: B 2.8,2.375 down 1.1 > refused invalid_room_geometry
 long/two-c0: B 2.8,2.375 down 1.5 > refused invalid_room_geometry
 long/two-c0: B 2.8,2.375 down 1.9 > refused invalid_room_geometry
-long/two-c0: B 2.8,2.375 right 0.7 > refused opening_cut_requires_confirmation
 long/two-c0: B 2.8,2.375 right 1.1 > refused opening_cut_requires_confirmation
 long/two-c0: B 2.8,2.375 right 1.5 > refused opening_cut_requires_confirmation
 long/two-c0: B 2.8,2.375 right 1.9 > refused opening_cut_requires_confirmation
@@ -381,8 +379,7 @@ long/two-c0: R2 4.976,2.837s right 0.7 > refused opening_cut_requires_confirmati
 long/two-c0: R2 4.976,2.837s right 1.1 > refused opening_cut_requires_confirmation
 long/two-c0: R2 4.976,2.837s right 1.5 > refused opening_cut_requires_confirmation
 long/two-c0: R2 4.976,2.837s right 1.9 > refused opening_cut_requires_confirmation
-long/two-c0: R2 8,3.2 left 1.5 > refused opening_cut_requires_confirmation
-long/two-c0: R2 8,3.2 left 1.9 > refused opening_cut_requires_confirmation
+long/two-c0: R2 8,3.2 right 1.5 > refused opening_cut_requires_confirmation
 long/two-c0: R2 8,3.2 right 1.9 > refused opening_cut_requires_confirmation
 long/two-c0: R2 3,3s up 0.5 > refused invalid_room_geometry
 long/two-c0: R2 3,3s up 0.7 > refused invalid_room_geometry
@@ -393,6 +390,8 @@ long/two-c0: R2 3,3s right 1.9 > refused invalid_room_geometry
 long/two-c0: R2 wall 3,2.8 in 0.7 > refused opening_cut_requires_confirmation
 long/two-c0: R2 wall 3,2.8 in 1.1 > refused opening_cut_requires_confirmation
 long/two-c0: R2 wall 3,2.8 in 1.5 > refused opening_cut_requires_confirmation
+long/two-c1: B 5,2.759 left 0.7 > refused opening_cut_requires_confirmation
+long/two-c1: B 5,2.759 left 1.1 > refused opening_cut_requires_confirmation
 long/two-c1: B 5,2.759 left 1.5 > refused opening_cut_requires_confirmation
 long/two-c1: B 5,2.759 left 1.9 > refused overlapping_rooms
 long/two-c1: B 5,2.759 right 0.2 > refused wall_clearance_conflict
@@ -410,31 +409,25 @@ long/two-c1: B wall 5,1.379 in 0.7 > refused opening_cut_requires_confirmation
 long/two-c1: B wall 5,1.379 in 1.1 > refused opening_cut_requires_confirmation
 long/two-c1: B wall 5,1.379 in 1.5 > refused opening_cut_requires_confirmation
 long/two-c1: B wall 5,1.379 in 1.9 > refused opening_cut_requires_confirmation
+long/two-c1: R2 3,3.2 right 0.7 > refused opening_cut_requires_confirmation
 long/two-c1: R2 3,3.2 right 1.1 > refused opening_cut_requires_confirmation
 long/two-c1: R2 3,3.2 right 1.5 > refused opening_cut_requires_confirmation
 long/two-c1: R2 3,3.2 right 1.9 > refused opening_cut_requires_confirmation
-long/two-c1: R2 5.024,2.957s left 0.5 > refused opening_cut_requires_confirmation
 long/two-c1: R2 5.024,2.957s left 0.7 > refused opening_cut_requires_confirmation
 long/two-c1: R2 5.024,2.957s left 1.1 > refused opening_cut_requires_confirmation
-long/two-c1: R2 5.024,2.957s left 1.5 > refused opening_cut_requires_confirmation
 long/two-c1: R2 5.024,2.957s left 1.9 > refused invalid_room_geometry
-long/two-c1: R2 5.024,2.957s right 0.7 > refused opening_cut_requires_confirmation
 long/two-c1: R2 5.024,2.957s right 1.1 > refused opening_cut_requires_confirmation
 long/two-c1: R2 5.024,2.957s right 1.5 > refused opening_cut_requires_confirmation
 long/two-c1: R2 5.024,2.957s right 1.9 > refused opening_cut_requires_confirmation
-long/two-c1: R2 8,2.6 left 1.5 > refused opening_cut_requires_confirmation
-long/two-c1: R2 8,2.6 left 1.9 > refused opening_cut_requires_confirmation
 long/two-c1: R2 8,2.6 right 1.9 > refused opening_cut_requires_confirmation
 long/two-c1: R2 wall 6.512,2.779 out 1.9 > refused wall_clearance_conflict
 long/two-c1: R2 wall 3,4.7 in 0.7 > refused opening_cut_requires_confirmation
 long/two-c1: R2 wall 3,4.7 in 1.1 > refused opening_cut_requires_confirmation
-long/two-c1: R2 wall 3,4.7 in 1.5 > refused opening_cut_requires_confirmation
+long/two-c2: B 5,3.239 left 0.5 > refused opening_cut_requires_confirmation
+long/two-c2: B 5,3.239 left 0.7 > refused opening_cut_requires_confirmation
 long/two-c2: B 5,3.239 left 1.1 > refused opening_cut_requires_confirmation
 long/two-c2: B 5,3.239 left 1.5 > refused opening_cut_requires_confirmation
 long/two-c2: B 5,3.239 left 1.9 > refused invalid_room_geometry
-long/two-c2: B 5,3.239 right 1.1 > refused opening_cut_requires_confirmation
-long/two-c2: B 5,3.239 right 1.5 > refused opening_cut_requires_confirmation
-long/two-c2: B 5,3.239 right 1.9 > refused opening_cut_requires_confirmation
 long/two-c2: B 3.012,3s left 0.02 > refused wall_clearance_conflict
 long/two-c2: B 3.012,3s left 0.05 > refused wall_clearance_conflict
 long/two-c2: B 3.012,3s left 0.15 > refused wall_clearance_conflict
@@ -468,12 +461,10 @@ long/two-c2: R2 4.976,3.437s right 0.7 > refused opening_cut_requires_confirmati
 long/two-c2: R2 4.976,3.437s right 1.1 > refused opening_cut_requires_confirmation
 long/two-c2: R2 4.976,3.437s right 1.5 > refused opening_cut_requires_confirmation
 long/two-c2: R2 4.976,3.437s right 1.9 > refused opening_cut_requires_confirmation
-long/two-c2: R2 8,3.8 left 1.5 > refused opening_cut_requires_confirmation
-long/two-c2: R2 8,3.8 left 1.9 > refused opening_cut_requires_confirmation
 long/two-c2: R2 8,3.8 right 1.9 > refused opening_cut_requires_confirmation
 long/two-c2: R2 wall 3,4.7 in 0.7 > refused opening_cut_requires_confirmation
 long/two-c2: R2 wall 3,4.7 in 1.1 > refused opening_cut_requires_confirmation
-long/two-c2: R2 wall 3,4.7 in 1.5 > refused opening_cut_requires_confirmation
+long/two-up0.1: B 5,2.96 left 0.7 > refused opening_cut_requires_confirmation
 long/two-up0.1: B 5,2.96 left 1.1 > refused opening_cut_requires_confirmation
 long/two-up0.1: B 5,2.96 left 1.5 > refused opening_cut_requires_confirmation
 long/two-up0.1: B 5,2.96 left 1.9 > refused opening_cut_requires_confirmation
@@ -492,37 +483,33 @@ long/two-up0.1: B wall 5,1.48 in 0.7 > refused opening_cut_requires_confirmation
 long/two-up0.1: B wall 5,1.48 in 1.1 > refused opening_cut_requires_confirmation
 long/two-up0.1: B wall 5,1.48 in 1.5 > refused opening_cut_requires_confirmation
 long/two-up0.1: B wall 5,1.48 in 1.9 > refused opening_cut_requires_confirmation
+long/two-up0.1: R2 3,3.2 right 0.7 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 3,3.2 right 1.1 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 3,3.2 right 1.5 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 3,3.2 right 1.9 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 5.004,3.16s left 0.02 > refused uncovered_edge
 long/two-up0.1: R2 5.004,3.16s left 0.05 > refused uncovered_edge
-long/two-up0.1: R2 5.004,3.16s left 0.5 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 5.004,3.16s left 0.7 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 5.004,3.16s left 1.1 > refused opening_cut_requires_confirmation
-long/two-up0.1: R2 5.004,3.16s left 1.5 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 5.004,3.16s left 1.9 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 5.004,3.16s right 0.7 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 5.004,3.16s right 1.1 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 5.004,3.16s right 1.5 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 5.004,3.16s right 1.9 > refused opening_cut_requires_confirmation
-long/two-up0.1: R2 8,3.1 left 1.5 > refused opening_cut_requires_confirmation
-long/two-up0.1: R2 8,3.1 left 1.9 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 8,3.1 right 1.9 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 wall 3,4.7 in 0.7 > refused opening_cut_requires_confirmation
 long/two-up0.1: R2 wall 3,4.7 in 1.1 > refused opening_cut_requires_confirmation
-long/two-up0.1: R2 wall 3,4.7 in 1.5 > refused opening_cut_requires_confirmation
+long/two-down0.1: B 5,3.04 left 0.5 > refused opening_cut_requires_confirmation
+long/two-down0.1: B 5,3.04 left 0.7 > refused opening_cut_requires_confirmation
 long/two-down0.1: B 5,3.04 left 1.1 > refused opening_cut_requires_confirmation
 long/two-down0.1: B 5,3.04 left 1.5 > refused opening_cut_requires_confirmation
 long/two-down0.1: B 5,3.04 left 1.9 > refused opening_cut_requires_confirmation
-long/two-down0.1: B 5,3.04 right 1.1 > refused opening_cut_requires_confirmation
-long/two-down0.1: B 5,3.04 right 1.5 > refused opening_cut_requires_confirmation
-long/two-down0.1: B 5,3.04 right 1.9 > refused opening_cut_requires_confirmation
 long/two-down0.1: B wall 5,1.52 in 0.5 > refused opening_cut_requires_confirmation
 long/two-down0.1: B wall 5,1.52 in 0.7 > refused opening_cut_requires_confirmation
 long/two-down0.1: B wall 5,1.52 in 1.1 > refused opening_cut_requires_confirmation
 long/two-down0.1: B wall 5,1.52 in 1.5 > refused opening_cut_requires_confirmation
 long/two-down0.1: B wall 5,1.52 in 1.9 > refused opening_cut_requires_confirmation
+long/two-down0.1: R2 3,3.2 right 0.7 > refused opening_cut_requires_confirmation
 long/two-down0.1: R2 3,3.2 right 1.1 > refused opening_cut_requires_confirmation
 long/two-down0.1: R2 3,3.2 right 1.5 > refused opening_cut_requires_confirmation
 long/two-down0.1: R2 3,3.2 right 1.9 > refused opening_cut_requires_confirmation
@@ -540,12 +527,9 @@ long/two-down0.1: R2 4.996,3.24s right 0.7 > refused opening_cut_requires_confir
 long/two-down0.1: R2 4.996,3.24s right 1.1 > refused opening_cut_requires_confirmation
 long/two-down0.1: R2 4.996,3.24s right 1.5 > refused opening_cut_requires_confirmation
 long/two-down0.1: R2 4.996,3.24s right 1.9 > refused opening_cut_requires_confirmation
-long/two-down0.1: R2 8,3.3 left 1.5 > refused opening_cut_requires_confirmation
-long/two-down0.1: R2 8,3.3 left 1.9 > refused opening_cut_requires_confirmation
 long/two-down0.1: R2 8,3.3 right 1.9 > refused opening_cut_requires_confirmation
 long/two-down0.1: R2 wall 3,4.7 in 0.7 > refused opening_cut_requires_confirmation
 long/two-down0.1: R2 wall 3,4.7 in 1.1 > refused opening_cut_requires_confirmation
-long/two-down0.1: R2 wall 3,4.7 in 1.5 > refused opening_cut_requires_confirmation
 long/answers-square: B 5,3 left 0.7 > refused opening_cut_requires_confirmation
 long/answers-square: B 5,3 left 1.1 > refused opening_cut_requires_confirmation
 long/answers-square: B 5,3 left 1.5 > refused opening_cut_requires_confirmation
@@ -562,17 +546,15 @@ long/answers-square: R2 3,3.2 right 0.7 > refused opening_cut_requires_confirmat
 long/answers-square: R2 3,3.2 right 1.1 > refused opening_cut_requires_confirmation
 long/answers-square: R2 wall 3,4.7 in 0.7 > refused opening_cut_requires_confirmation
 long/answers-square: R2 wall 3,4.7 in 1.1 > refused opening_cut_requires_confirmation
+long/answers-c0: B 5,2.639 left 0.5 > refused opening_cut_requires_confirmation
+long/answers-c0: B 5,2.639 left 0.7 > refused opening_cut_requires_confirmation
 long/answers-c0: B 5,2.639 left 1.1 > refused opening_cut_requires_confirmation
 long/answers-c0: B 5,2.639 left 1.5 > refused opening_cut_requires_confirmation
 long/answers-c0: B 5,2.639 left 1.9 > refused invalid_room_geometry
-long/answers-c0: B 5,2.639 right 1.1 > refused opening_cut_requires_confirmation
-long/answers-c0: B 5,2.639 right 1.5 > refused opening_cut_requires_confirmation
-long/answers-c0: B 5,2.639 right 1.9 > refused opening_cut_requires_confirmation
 long/answers-c0: B 2.8,2.375 down 0.7 > refused invalid_room_geometry
 long/answers-c0: B 2.8,2.375 down 1.1 > refused invalid_room_geometry
 long/answers-c0: B 2.8,2.375 down 1.5 > refused invalid_room_geometry
 long/answers-c0: B 2.8,2.375 down 1.9 > refused invalid_room_geometry
-long/answers-c0: B 2.8,2.375 right 0.7 > refused opening_cut_requires_confirmation
 long/answers-c0: B 2.8,2.375 right 1.1 > refused opening_cut_requires_confirmation
 long/answers-c0: B 2.8,2.375 right 1.5 > refused opening_cut_requires_confirmation
 long/answers-c0: B 2.8,2.375 right 1.9 > refused opening_cut_requires_confirmation
@@ -616,8 +598,9 @@ long/answers-c0: R2 4.976,2.837s right 1.5 > refused opening_cut_requires_confir
 long/answers-c0: R2 4.976,2.837s right 1.9 > refused opening_cut_requires_confirmation
 long/answers-c0: R2 8,3.2 left 0.7 > asks pending
 long/answers-c0: R2 8,3.2 left 1.1 > asks pending
-long/answers-c0: R2 8,3.2 left 1.5 > refused opening_cut_requires_confirmation
-long/answers-c0: R2 8,3.2 left 1.9 > refused opening_cut_requires_confirmation
+long/answers-c0: R2 8,3.2 left 1.5 > asks pending
+long/answers-c0: R2 8,3.2 left 1.9 > asks pending
+long/answers-c0: R2 8,3.2 right 1.5 > refused opening_cut_requires_confirmation
 long/answers-c0: R2 8,3.2 right 1.9 > refused opening_cut_requires_confirmation
 long/answers-c0: R2 3,3s up 0.5 > refused invalid_room_geometry
 long/answers-c0: R2 3,3s up 0.7 > refused invalid_room_geometry
@@ -628,6 +611,8 @@ long/answers-c0: R2 3,3s right 1.9 > refused invalid_room_geometry
 long/answers-c0: R2 wall 3,2.8 in 0.7 > refused opening_cut_requires_confirmation
 long/answers-c0: R2 wall 3,2.8 in 1.1 > refused opening_cut_requires_confirmation
 long/answers-c0: R2 wall 3,2.8 in 1.5 > refused opening_cut_requires_confirmation
+long/answers-c1: B 5,2.759 left 0.7 > refused opening_cut_requires_confirmation
+long/answers-c1: B 5,2.759 left 1.1 > refused opening_cut_requires_confirmation
 long/answers-c1: B 5,2.759 left 1.5 > refused opening_cut_requires_confirmation
 long/answers-c1: B 5,2.759 left 1.9 > refused overlapping_rooms
 long/answers-c1: B 5,2.759 right 0.2 > refused wall_clearance_conflict
@@ -650,28 +635,25 @@ long/answers-c1: R2 3,3.2 left 0.7 > asks pending
 long/answers-c1: R2 3,3.2 left 1.1 > asks pending
 long/answers-c1: R2 3,3.2 left 1.5 > asks pending
 long/answers-c1: R2 3,3.2 left 1.9 > asks pending
+long/answers-c1: R2 3,3.2 right 0.7 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 3,3.2 right 1.1 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 3,3.2 right 1.5 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 3,3.2 right 1.9 > refused opening_cut_requires_confirmation
-long/answers-c1: R2 5.024,2.957s left 0.5 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 5.024,2.957s left 0.7 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 5.024,2.957s left 1.1 > refused opening_cut_requires_confirmation
-long/answers-c1: R2 5.024,2.957s left 1.5 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 5.024,2.957s left 1.9 > refused invalid_room_geometry
-long/answers-c1: R2 5.024,2.957s right 0.7 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 5.024,2.957s right 1.1 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 5.024,2.957s right 1.5 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 5.024,2.957s right 1.9 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 8,2.6 left 0.5 > asks pending
 long/answers-c1: R2 8,2.6 left 0.7 > asks pending
 long/answers-c1: R2 8,2.6 left 1.1 > asks pending
-long/answers-c1: R2 8,2.6 left 1.5 > refused opening_cut_requires_confirmation
-long/answers-c1: R2 8,2.6 left 1.9 > refused opening_cut_requires_confirmation
+long/answers-c1: R2 8,2.6 left 1.5 > asks pending
+long/answers-c1: R2 8,2.6 left 1.9 > asks pending
 long/answers-c1: R2 8,2.6 right 1.9 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 wall 6.512,2.779 out 1.9 > refused wall_clearance_conflict
 long/answers-c1: R2 wall 3,4.7 in 0.7 > refused opening_cut_requires_confirmation
 long/answers-c1: R2 wall 3,4.7 in 1.1 > refused opening_cut_requires_confirmation
-long/answers-c1: R2 wall 3,4.7 in 1.5 > refused opening_cut_requires_confirmation
 long/whole-square: B 5,3 left 0.7 > refused opening_cut_requires_confirmation
 long/whole-square: B 5,3 left 1.1 > refused opening_cut_requires_confirmation
 long/whole-square: B 5,3 left 1.5 > refused opening_cut_requires_confirmation
@@ -688,17 +670,15 @@ long/whole-square: R2 3,3.2 right 0.7 > refused opening_cut_requires_confirmatio
 long/whole-square: R2 3,3.2 right 1.1 > refused opening_cut_requires_confirmation
 long/whole-square: R2 wall 3,4.7 in 0.7 > refused opening_cut_requires_confirmation
 long/whole-square: R2 wall 3,4.7 in 1.1 > refused opening_cut_requires_confirmation
+long/whole-c0: B 5,2.639 left 0.5 > refused opening_cut_requires_confirmation
+long/whole-c0: B 5,2.639 left 0.7 > refused opening_cut_requires_confirmation
 long/whole-c0: B 5,2.639 left 1.1 > refused opening_cut_requires_confirmation
 long/whole-c0: B 5,2.639 left 1.5 > refused opening_cut_requires_confirmation
 long/whole-c0: B 5,2.639 left 1.9 > refused invalid_room_geometry
-long/whole-c0: B 5,2.639 right 1.1 > refused opening_cut_requires_confirmation
-long/whole-c0: B 5,2.639 right 1.5 > refused opening_cut_requires_confirmation
-long/whole-c0: B 5,2.639 right 1.9 > refused opening_cut_requires_confirmation
 long/whole-c0: B 2.8,2.375 down 0.7 > refused invalid_room_geometry
 long/whole-c0: B 2.8,2.375 down 1.1 > refused invalid_room_geometry
 long/whole-c0: B 2.8,2.375 down 1.5 > refused invalid_room_geometry
 long/whole-c0: B 2.8,2.375 down 1.9 > refused invalid_room_geometry
-long/whole-c0: B 2.8,2.375 right 0.7 > refused opening_cut_requires_confirmation
 long/whole-c0: B 2.8,2.375 right 1.1 > refused opening_cut_requires_confirmation
 long/whole-c0: B 2.8,2.375 right 1.5 > refused opening_cut_requires_confirmation
 long/whole-c0: B 2.8,2.375 right 1.9 > refused opening_cut_requires_confirmation
@@ -735,8 +715,7 @@ long/whole-c0: R2 4.976,2.837s right 0.7 > refused opening_cut_requires_confirma
 long/whole-c0: R2 4.976,2.837s right 1.1 > refused opening_cut_requires_confirmation
 long/whole-c0: R2 4.976,2.837s right 1.5 > refused opening_cut_requires_confirmation
 long/whole-c0: R2 4.976,2.837s right 1.9 > refused opening_cut_requires_confirmation
-long/whole-c0: R2 8,3.2 left 1.5 > refused opening_cut_requires_confirmation
-long/whole-c0: R2 8,3.2 left 1.9 > refused opening_cut_requires_confirmation
+long/whole-c0: R2 8,3.2 right 1.5 > refused opening_cut_requires_confirmation
 long/whole-c0: R2 8,3.2 right 1.9 > refused opening_cut_requires_confirmation
 long/whole-c0: R2 3,3s up 0.5 > refused invalid_room_geometry
 long/whole-c0: R2 3,3s up 0.7 > refused invalid_room_geometry
@@ -749,6 +728,8 @@ long/whole-c0: R2 wall 3,2.8 in 0.7 > refused opening_cut_requires_confirmation
 long/whole-c0: R2 wall 3,2.8 in 1.1 > refused opening_cut_requires_confirmation
 long/whole-c0: R2 wall 3,2.8 in 1.5 > refused opening_cut_requires_confirmation
 long/whole-c0: R2 wall 3,2.8 in 1.9 > refused opening_cut_requires_confirmation
+long/whole-c1: B 5,2.759 left 0.7 > refused opening_cut_requires_confirmation
+long/whole-c1: B 5,2.759 left 1.1 > refused opening_cut_requires_confirmation
 long/whole-c1: B 5,2.759 left 1.5 > refused opening_cut_requires_confirmation
 long/whole-c1: B 5,2.759 left 1.9 > refused overlapping_rooms
 long/whole-c1: B 5,2.759 right 0.2 > refused wall_clearance_conflict
@@ -766,25 +747,20 @@ long/whole-c1: B wall 5,1.379 in 0.7 > refused opening_cut_requires_confirmation
 long/whole-c1: B wall 5,1.379 in 1.1 > refused opening_cut_requires_confirmation
 long/whole-c1: B wall 5,1.379 in 1.5 > refused opening_cut_requires_confirmation
 long/whole-c1: B wall 5,1.379 in 1.9 > refused opening_cut_requires_confirmation
+long/whole-c1: R2 3,3.2 right 0.7 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 3,3.2 right 1.1 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 3,3.2 right 1.5 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 3,3.2 right 1.9 > refused opening_cut_requires_confirmation
-long/whole-c1: R2 5.024,2.957s left 0.5 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 5.024,2.957s left 0.7 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 5.024,2.957s left 1.1 > refused opening_cut_requires_confirmation
-long/whole-c1: R2 5.024,2.957s left 1.5 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 5.024,2.957s left 1.9 > refused invalid_room_geometry
-long/whole-c1: R2 5.024,2.957s right 0.7 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 5.024,2.957s right 1.1 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 5.024,2.957s right 1.5 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 5.024,2.957s right 1.9 > refused opening_cut_requires_confirmation
-long/whole-c1: R2 8,2.6 left 1.5 > refused opening_cut_requires_confirmation
-long/whole-c1: R2 8,2.6 left 1.9 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 8,2.6 right 1.9 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 wall 6.512,2.779 out 1.9 > refused wall_clearance_conflict
 long/whole-c1: R2 wall 3,4.7 in 0.7 > refused opening_cut_requires_confirmation
 long/whole-c1: R2 wall 3,4.7 in 1.1 > refused opening_cut_requires_confirmation
-long/whole-c1: R2 wall 3,4.7 in 1.5 > refused opening_cut_requires_confirmation
 long/thin-square: B 5,0 right 1.1 > refused wall_clearance_conflict
 long/thin-square: B 5,0 right 1.5 > refused wall_clearance_conflict
 long/thin-square: B 5,0 right 1.9 > refused wall_clearance_conflict
@@ -1097,8 +1073,7 @@ splits/two-square: B split 4.5,3, then B 3,3s down 0.1 > refused opening_cut_req
 splits/two-square: B split 4.5,3, then B 0,3 down 0.1 > refused opening_cut_requires_confirmation
 splits/two-square: B split 4.5,3, then B wall 4.75,3 out 0.1 > refused opening_cut_requires_confirmation
 splits/two-square: B split 4.5,3, then R2 3,3.2 up 0.1 > refused opening_cut_requires_confirmation
-splits/two-square: B split 4.5,3, then R2 3,3.2 down 0.1 > refused opening_cut_requires_confirmation
-splits/two-square: B split 4.5,3, then R2 4.5,3.2x up 0.1 > refused opening_cut_requires_confirmation
+splits/two-square: B split 4.5,3, then R2 4.5,3.2x down 0.1 > refused opening_cut_requires_confirmation
 splits/two-square: B split 4.5,3, then R2 4.5,3.2x left 0.1 > refused opening_cut_requires_confirmation
 splits/two-square: B split 4.5,3, then R2 5,3.2s up 0.1 > refused opening_cut_requires_confirmation
 splits/two-square: B split 4.5,3, then R2 8,3.2 up 0.1 > refused opening_cut_requires_confirmation
@@ -1151,10 +1126,12 @@ splits/two-c0: R2 split 3,4.6, then R2 4.976,2.837s left 0.1 > refused wall_clea
 splits/two-c0: R2 split 3,3.5, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
 splits/two-c1: B split 4.504,2.818, then B 4.504,2.818x left 0.1 > refused opening_cut_requires_confirmation
 splits/two-c1: B split 4.504,2.818, then B wall 4.752,2.788 out 0.1 > refused opening_cut_requires_confirmation
+splits/two-c1: B split 4.504,2.818, then R2 4.527,3.017x left 0.1 > refused opening_cut_requires_confirmation
 splits/two-c1: B split 4.504,2.818, then R2 wall 4.776,2.987 out 0.1 > refused opening_cut_requires_confirmation
 splits/two-c1: B split 3.994,2.879 > refused opening_crosses_cut
+splits/two-c1: B split 3.484,2.94, then B 3.484,2.94x right 0.1 > refused opening_cut_requires_confirmation
 splits/two-c1: B split 3.484,2.94, then B wall 3.236,2.97 out 0.1 > refused opening_cut_requires_confirmation
-splits/two-c1: B split 3.484,2.94, then R2 5.024,2.957s left 0.1 > refused opening_cut_requires_confirmation
+splits/two-c1: B split 3.484,2.94, then R2 3.508,3.139x right 0.1 > refused opening_cut_requires_confirmation
 splits/two-c1: B split 3.484,2.94, then R2 wall 3.26,3.169 out 0.1 > refused opening_cut_requires_confirmation
 splits/two-c1: B split 2.488,3, then B 2.988,3s up 0.1 > refused wall_clearance_conflict
 splits/two-c1: B split 2.488,3, then B 2.488,3x down 0.1 > refused wall_clearance_conflict
@@ -1169,8 +1146,7 @@ splits/answers-square: B split 4.5,3, then B 3,3s down 0.1 > refused opening_cut
 splits/answers-square: B split 4.5,3, then B 0,3 down 0.1 > refused opening_cut_requires_confirmation
 splits/answers-square: B split 4.5,3, then B wall 4.75,3 out 0.1 > refused opening_cut_requires_confirmation
 splits/answers-square: B split 4.5,3, then R2 3,3.2 up 0.1 > refused opening_cut_requires_confirmation
-splits/answers-square: B split 4.5,3, then R2 3,3.2 down 0.1 > refused opening_cut_requires_confirmation
-splits/answers-square: B split 4.5,3, then R2 4.5,3.2x up 0.1 > refused opening_cut_requires_confirmation
+splits/answers-square: B split 4.5,3, then R2 4.5,3.2x down 0.1 > refused opening_cut_requires_confirmation
 splits/answers-square: B split 4.5,3, then R2 4.5,3.2x left 0.1 > refused opening_cut_requires_confirmation
 splits/answers-square: B split 4.5,3, then R2 5,3.2s up 0.1 > refused opening_cut_requires_confirmation
 splits/answers-square: B split 4.5,3, then R2 8,3.2 up 0.1 > refused opening_cut_requires_confirmation
@@ -1223,10 +1199,12 @@ splits/answers-c0: R2 split 3,4.6, then R2 4.976,2.837s left 0.1 > refused wall_
 splits/answers-c0: R2 split 3,3.5, then R2 4.976,2.837s left 0.1 > refused wall_clearance_conflict
 splits/answers-c1: B split 4.504,2.818, then B 4.504,2.818x left 0.1 > refused opening_cut_requires_confirmation
 splits/answers-c1: B split 4.504,2.818, then B wall 4.752,2.788 out 0.1 > refused opening_cut_requires_confirmation
+splits/answers-c1: B split 4.504,2.818, then R2 4.527,3.017x left 0.1 > refused opening_cut_requires_confirmation
 splits/answers-c1: B split 4.504,2.818, then R2 wall 4.776,2.987 out 0.1 > refused opening_cut_requires_confirmation
 splits/answers-c1: B split 3.994,2.879 > refused opening_crosses_cut
+splits/answers-c1: B split 3.484,2.94, then B 3.484,2.94x right 0.1 > refused opening_cut_requires_confirmation
 splits/answers-c1: B split 3.484,2.94, then B wall 3.236,2.97 out 0.1 > refused opening_cut_requires_confirmation
-splits/answers-c1: B split 3.484,2.94, then R2 5.024,2.957s left 0.1 > refused opening_cut_requires_confirmation
+splits/answers-c1: B split 3.484,2.94, then R2 3.508,3.139x right 0.1 > refused opening_cut_requires_confirmation
 splits/answers-c1: B split 3.484,2.94, then R2 wall 3.26,3.169 out 0.1 > refused opening_cut_requires_confirmation
 splits/answers-c1: B split 2.488,3, then B 2.988,3s up 0.1 > refused wall_clearance_conflict
 splits/answers-c1: B split 2.488,3, then B 2.488,3x down 0.1 > refused wall_clearance_conflict
@@ -1242,8 +1220,7 @@ splits/whole-square: B split 4.5,3, then B 0,3 down 0.1 > refused opening_cut_re
 splits/whole-square: B split 4.5,3, then B wall 4.75,3 in 0.1 > refused opening_cut_requires_confirmation
 splits/whole-square: B split 4.5,3, then B wall 4.75,3 out 0.1 > refused opening_cut_requires_confirmation
 splits/whole-square: B split 4.5,3, then R2 3,3.2 up 0.1 > refused opening_cut_requires_confirmation
-splits/whole-square: B split 4.5,3, then R2 3,3.2 down 0.1 > refused opening_cut_requires_confirmation
-splits/whole-square: B split 4.5,3, then R2 4.5,3.2x up 0.1 > refused opening_cut_requires_confirmation
+splits/whole-square: B split 4.5,3, then R2 4.5,3.2x down 0.1 > refused opening_cut_requires_confirmation
 splits/whole-square: B split 4.5,3, then R2 4.5,3.2x left 0.1 > refused opening_cut_requires_confirmation
 splits/whole-square: B split 4.5,3, then R2 5,3.2s up 0.1 > refused opening_cut_requires_confirmation
 splits/whole-square: B split 4.5,3, then R2 8,3.2 up 0.1 > refused opening_cut_requires_confirmation
@@ -1267,8 +1244,7 @@ splits/own-square: B split 4.5,3, then B 3,3s down 0.1 > refused opening_cut_req
 splits/own-square: B split 4.5,3, then B 0,3 down 0.1 > refused opening_cut_requires_confirmation
 splits/own-square: B split 4.5,3, then B wall 4.75,3 out 0.1 > refused opening_cut_requires_confirmation
 splits/own-square: B split 4.5,3, then R2 3,3.2 up 0.1 > refused opening_cut_requires_confirmation
-splits/own-square: B split 4.5,3, then R2 3,3.2 down 0.1 > refused opening_cut_requires_confirmation
-splits/own-square: B split 4.5,3, then R2 4.5,3.2x up 0.1 > refused opening_cut_requires_confirmation
+splits/own-square: B split 4.5,3, then R2 4.5,3.2x down 0.1 > refused opening_cut_requires_confirmation
 splits/own-square: B split 4.5,3, then R2 4.5,3.2x left 0.1 > refused opening_cut_requires_confirmation
 splits/own-square: B split 4.5,3, then R2 5,3.2s up 0.1 > refused opening_cut_requires_confirmation
 splits/own-square: B split 4.5,3, then R2 8,3.2 up 0.1 > refused opening_cut_requires_confirmation
@@ -1284,8 +1260,7 @@ splits/corner-square: A split 4.5,3, then A 4.5,3x left 0.1 > refused opening_cu
 splits/corner-square: A split 4.5,3, then A 0,3 down 0.1 > refused opening_cut_requires_confirmation
 splits/corner-square: A split 4.5,3, then A wall 4.75,3 out 0.1 > refused opening_cut_requires_confirmation
 splits/corner-square: A split 4.5,3, then C 3.2,3.2 up 0.1 > refused opening_cut_requires_confirmation
-splits/corner-square: A split 4.5,3, then C 3.2,3.2 down 0.1 > refused opening_cut_requires_confirmation
-splits/corner-square: A split 4.5,3, then C 4.5,3.2x up 0.1 > refused opening_cut_requires_confirmation
+splits/corner-square: A split 4.5,3, then C 4.5,3.2x down 0.1 > refused opening_cut_requires_confirmation
 splits/corner-square: A split 4.5,3, then C 4.5,3.2x left 0.1 > refused opening_cut_requires_confirmation
 splits/corner-square: A split 4.5,3, then C 5,3.2s up 0.1 > refused opening_cut_requires_confirmation
 splits/corner-square: A split 4.5,3, then C 8,3.2 up 0.1 > refused opening_cut_requires_confirmation
@@ -1456,6 +1431,7 @@ pairs/two-c1: R2 wall 4.018,3.078 out 0.1, then B 2.8,3 right 0.1 > refused inva
 pairs/two-c1: R2 wall 4.018,3.078 out 0.1, then R2 5,2.859 down 0.1 > refused wall_clearance_conflict
 pairs/two-c1: R2 wall 6.512,2.779 in 0.1, then B 5,2.759 down 0.1 > refused binding_thickness_mismatch
 pairs/two-c1: R2 wall 6.512,2.779 in 0.1, then R2 wall 5.03,3.007 in 0.1 > refused invalid_room_geometry
+pairs/two-c1: R2 wall 3,4.7 out 0.1, then R2 3.012,3.199s down 0.1 > refused opening_cut_requires_confirmation
 pairs/two-c1: R2 wall 3,4.7 out 0.1, then R2 3.012,3.199s right 0.1 > refused wall_clearance_conflict
 pairs/two-c1: R2 wall 3,4.7 out 0.1, then R2 wall 2.956,3.205 out 0.1 > refused invalid_room_geometry
 pairs/two-c2: B 0,0 up 0.1, then B 3.012,3s left 0.1 > refused wall_clearance_conflict
