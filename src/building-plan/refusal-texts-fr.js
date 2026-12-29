@@ -54,6 +54,8 @@ export const REFUSAL_TEXTS_FR = Object.freeze({
     'Alignez les parties divisées sur une même droite avant de les réunir.',
   "These portions no longer meet, so they can't be rejoined.":
     'Ces parties ne se touchent plus : elles ne peuvent pas être réunies.',
+  "Another wall ends between these portions, so they can't be rejoined.":
+    'Un autre mur se termine entre ces parties : elles ne peuvent pas être réunies.',
   "These portions face different rooms, so they can't be rejoined.":
     'Ces parties donnent sur des pièces différentes : elles ne peuvent pas être réunies.',
   '{first} and {second} have different thicknesses ({firstThickness} and {secondThickness}). Set the same thickness on both, then rejoin.':

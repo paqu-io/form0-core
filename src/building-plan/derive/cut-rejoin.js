@@ -209,6 +209,19 @@ export function rejoinCut(primary, { cutId }, { createId, specifications }) {
     );
     const station = along(line.frame, vertex);
     const [p, q] = [station - 2 * SAME, station + 2 * SAME].map((s) => pieceAt(derived, line, s));
+    // Another wall's end there (`caps.js`): the room's walls on both sides of it stand apart.
+    const isAtEnd = derived.caps.some(
+      (cap) =>
+        cap.roomId === room.id &&
+        cap.index === line.index &&
+        cap.from - SAME <= station &&
+        station <= cap.to + SAME
+    );
+    if (isAtEnd && !(p && q))
+      refuse(
+        'cut_physical_conflict',
+        "Another wall ends between these portions, so they can't be rejoined."
+      );
     const rooms = (piece) =>
       piece &&
       piece.lines

@@ -20,6 +20,7 @@ import { buildingPlanFloorsByLevel } from './floor-order.js';
 import { buildingPlanFloorBelow } from './floor-below.js';
 import { buildingPlanProblems, problemRowPaths, sayBuildingPlanProblems } from './plan-problems.js';
 import { canvasWallBeams } from './canvas-wall-beams.js';
+import { wallsMeetBetween } from './wall-joints.js';
 
 const COLORS = ['#dbeafe', '#dcfce7', '#fef3c7', '#fce7f3', '#ede9fe', '#cffafe'];
 const label = (value, fallback) =>
@@ -131,9 +132,7 @@ export function buildingPlanCanvasSnapshot({
           !point.editingCutId &&
           edges.length === 2 &&
           dot(edges[0].tangent, edges[1].tangent) > 1 - 1e-6 &&
-          edges.every((edge) =>
-            room.faces.some((face) => face.bindings.some((binding) => binding.edgeId === edge.id))
-          );
+          wallsMeetBetween(room, ...edges);
         const token = `${marker}:${point.x}:${point.y}`;
         if (!marker || (!point.editingCutId && !automatic) || cuts.has(token)) continue;
         cuts.add(token);

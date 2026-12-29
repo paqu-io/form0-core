@@ -56,6 +56,8 @@ export const REFUSAL_TEXTS_IT = Object.freeze({
     'Allinea le porzioni divise sulla stessa retta prima di riunirle.',
   "These portions no longer meet, so they can't be rejoined.":
     'Queste porzioni non si toccano più, quindi non si possono riunire.',
+  "Another wall ends between these portions, so they can't be rejoined.":
+    'Tra queste porzioni finisce un’altra parete, quindi non si possono riunire.',
   "These portions face different rooms, so they can't be rejoined.":
     'Queste porzioni danno su stanze diverse, quindi non si possono riunire.',
   '{first} and {second} have different thicknesses ({firstThickness} and {secondThickness}). Set the same thickness on both, then rejoin.':
