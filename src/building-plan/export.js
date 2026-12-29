@@ -1,5 +1,6 @@
 import { expandBuildingPlanSchema } from '../schema/building-plan-expander.js';
 import { buildFormRecordSnapshot } from '../utilities/structured-record.js';
+import { beamOutline } from './beam-body.js';
 import { exportWallJunctions } from './export-junctions.js';
 import { buildingPlanFootprints } from './footprints.js';
 import { polygonEdges } from './geometry.js';
@@ -52,6 +53,14 @@ export function exportBuildingPlan({ schema, record, sectionKey, ownerId }) {
     const { wallFootprints } = buildingPlanFootprints(floor, 1, { cutOpenings: false });
     const footprints = new Map(wallFootprints.map(({ id, polygons }) => [id, polygons]));
     for (const wall of floor.walls) wall.footprints = footprints.get(wall.id);
+    for (const room of floor.rooms)
+      for (const beam of room.beams) {
+        const outline =
+          beam.start && beam.end
+            ? beamOutline(beam.start, beam.end, beam.width / 2, room.vertices)
+            : [];
+        beam.footprints = outline.length ? [outline] : [];
+      }
     floor.wallJunctions = exportWallJunctions(floor.walls);
   }
 
@@ -150,6 +159,7 @@ function exportRoom(room) {
       name: answer(beam, 'beam_label'),
       start: point(beam.start),
       end: point(beam.end),
+      footprints: beam.footprints,
       width: beam.width ?? null,
       depth: beam.height ?? null,
       underside: answer(beam, 'beam_underside'),

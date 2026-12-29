@@ -88,6 +88,12 @@ Pass `sectionKey` when the schema has multiple BuildingPlanSections. Use the sec
 - **Compact** uses `format: 'building-plan-geometry'` and its own version number. Room outlines, wall axes and dimensions, sides, openings, and room and wall beams use named geometry fields. Other available answers appear once under `attributes`. Unanswered dimensions remain `null`. A wall-beam `kind` of `null` can mean an ordinary beam or a saved record without the typed band value.
 - **Both** include uncut wall `footprints` and `wallJunctions` derived per floor. Footprints are metric polygon pieces. Union a wall's pieces before building its solid and subtract hosted openings from the solid using their vertical dimensions. An empty footprint indicates that no body was established from the saved dimensions.
 
+Both exports also include each room beam's metric `footprints`, with its ends cut along the
+room faces they meet. Use these polygons for its body rather than a square-ended rectangle
+around its centreline. They are derived at export time, not written into the saved record;
+regenerate older plan JSON to include them. The full-plan version remains 2 and the compact
+format version remains 1: the footprint is an additive geometry field.
+
 A compact room face span's `edgeIndex` refers to the start of an edge in the room's `outline`, or in the face's `path` for a free wall. The outline closes from its last point to its first. `wallInterval` is measured along the physical axis and `edgeInterval` along the room edge. Opening and wall-beam offsets start at the corresponding `axis.start`. All lengths and positions use metres, and column rotations use degrees.
 
 A junction connects two walls whose known plan-view bodies touch or overlap. Its `contact` is a representative point and each `station` is the projection of that point along a saved wall axis. The `axisIntersection` records where the supporting lines cross and can fall outside a saved span. Parallel axes have a `null` intersection. Junction IDs identify pairs within an export. These contacts describe the plan view, and receivers still determine vertical connections from elevations and heights.

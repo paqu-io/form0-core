@@ -201,6 +201,53 @@ test('a selected plan inside a repeatable exports one owning record', () => {
   assert.deepEqual(exportBuildingPlan({ schema, record, sectionKey: 'another' }).floors, []);
 });
 
+test('room beams export their cut ends without adding footprints to the saved record', () => {
+  for (const [start, end, ends] of [
+    [{ x: 1, y: 1 }, { x: 5, y: 2 }, [{ axis: 'x', value: 5, count: 2 }]],
+    [{ x: 0, y: 1 }, { x: 4, y: 2 }, [{ axis: 'x', value: 0, count: 2 }]],
+    [
+      { x: 1, y: 1 },
+      { x: 5, y: 3 },
+      [
+        { axis: 'x', value: 5, count: 2 },
+        { axis: 'y', value: 3, count: 2 },
+      ],
+    ],
+    [{ x: 1, y: 1 }, { x: 4, y: 2 }, []],
+  ]) {
+    const t = example();
+    applied(
+      t.apply({
+        type: 'create_element',
+        roomId: t.floor().rooms[0].id,
+        collection: 'beams',
+        element: { start, end, width: 0.2, height: 0.3 },
+        values: { beam_underside: 2.5 },
+      })
+    );
+    const { schema, meta } = t.f;
+    const snapshot = t.session.getSnapshot();
+    const record = serialize(schema, writeBuildingPlanRecord({ meta, plan: snapshot }));
+    const before = structuredClone(record);
+    const full = exportBuildingPlan({ schema, record });
+    const compact = exportBuildingPlanGeometry({ schema, record });
+    const fullBeam = full.floors[0].rooms[0].beams[0];
+    const beam = compact.floors[0].rooms[0].beams[0];
+    assert.deepEqual(beam.footprints, fullBeam.footprints);
+    assert.equal(beam.footprints.length, 1);
+    const [polygon] = beam.footprints;
+    assert.ok(polygon.length >= 4);
+    for (const { x, y } of polygon) {
+      assert.ok(x >= -1e-9 && x <= 5 + 1e-9);
+      assert.ok(y >= -1e-9 && y <= 3 + 1e-9);
+    }
+    for (const { axis, value, count } of ends)
+      assert.equal(polygon.filter((p) => Math.abs(p[axis] - value) < 1e-9).length, count);
+    assert.deepEqual(record, before);
+    assert.ok(!Object.hasOwn(snapshot.floors[0].rooms[0].beams[0], 'footprints'));
+  }
+});
+
 test('an unknown thickness retains the wall axis and door with no inferred material contacts', () => {
   const t = example();
   const wallId = t.wall('W3.1').id;
