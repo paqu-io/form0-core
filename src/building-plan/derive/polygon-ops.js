@@ -8,6 +8,7 @@ import { polygonArea } from '../geometry.js';
  *
  * @typedef {Array<{x: number, y: number}>} Polygon
  * @typedef {{
+ *   convexParts: (polygon: Polygon) => Polygon[],
  *   difference: (subject: Polygon, clips: Polygon[]) => Polygon[],
  *   area: (polygons: Polygon[]) => number,
  * }} PolygonOps
@@ -28,9 +29,10 @@ const isConvex = (polygon) => {
 
 /** @type {PolygonOps} */
 export const convexPolygonOps = {
+  convexParts: (polygon) => (isConvex(polygon) ? [polygon] : triangles(polygon)),
   difference(subject, clips) {
     let pieces = [subject];
-    for (const clip of clips.flatMap((entry) => (isConvex(entry) ? [entry] : triangles(entry))))
+    for (const clip of clips.flatMap(convexPolygonOps.convexParts))
       pieces = pieces.flatMap((piece) => subtractConvex(piece, clip));
     return pieces;
   },

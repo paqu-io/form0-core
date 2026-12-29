@@ -37,6 +37,7 @@ import {
   isHeldWhole,
   releaseWallBeamEnds,
 } from './wall-beam-ends.js';
+import { nextStepLeftovers } from './kept-leftovers.js';
 import { startPieces } from './kept-start.js';
 import { stopLengthenedRows } from './lengthened-rows.js';
 import { followBeamHeights } from './follow-beam-heights.js';
@@ -150,6 +151,7 @@ export function applyDerivedOperation(
   const floor = findBuildingPlanFloor(snapshot, operation.floorId);
   const primary = extractBuildingPlanPrimary(floor);
   const before = startOf(floor);
+  if (FROM_START.includes(operation.type)) primary.leftovers = nextStepLeftovers(before);
   const command = FACE_COMMANDS[operation.type];
   const entryFloors = (entryStates || [])
     .map(({ plan, kind }) => ({ floor: plan.floors?.find((entry) => entry.id === floor.id), kind }))

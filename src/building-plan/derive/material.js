@@ -56,11 +56,12 @@ export function deriveBuildingPlanMaterial(floor, derived, options = {}) {
  * The same from primary geometry: `rooms` (clear polygons), `partitions` (primary partitions)
  * and `openings` (rectangles with their axis; none to judge solid material).
  * `near`: whether a polygon can matter to who asks; one that can't gets no material.
+ * `kept`: a drag's `kept-leftovers.js`, for solid material only.
  */
 export function pieceMaterial(
   { rooms: roomList, partitions, openings = [] },
   derived,
-  { ops = convexPolygonOps, near = () => true } = {}
+  { ops = convexPolygonOps, near = () => true, kept = null } = {}
 ) {
   const rooms = new Map(roomList.map((room) => [room.id, room]));
   const linesByRoom = new Map(roomList.map((room) => [room.id, roomLines(room)]));
@@ -70,15 +71,27 @@ export function pieceMaterial(
   // Counter-clockwise, as today's footprints, so overlapping pieces never cancel in a union.
   const oriented = (polygon) => (signedArea(polygon) < 0 ? [...polygon].reverse() : polygon);
   const add = (piece, polygons) => {
-    const kept = polygons.filter((polygon) => polygon.length >= 3).map(oriented);
-    bySubject.set(piece.subjectId, [...(bySubject.get(piece.subjectId) || []), ...kept]);
-    byPiece.set(piece, [...(byPiece.get(piece) || []), ...kept]);
+    bySubject.set(piece.subjectId, [...(bySubject.get(piece.subjectId) || []), ...polygons]);
+    byPiece.set(piece, [...(byPiece.get(piece) || []), ...polygons]);
+  };
+  // A room is divided once, not again for every wall and corner it clips.
+  const divided = new Map();
+  const partsOf = (id) => {
+    if (!divided.has(id)) divided.set(id, ops.convexParts(rooms.get(id).vertices));
+    return divided.get(id);
   };
   const clipFor = (polygon, roomIds, axes) => {
-    const clips = [...new Set(roomIds)].filter(Boolean).map((id) => rooms.get(id).vertices);
-    for (const opening of openings)
-      if (axes.some((axis) => collinear(axis, opening.axis))) clips.push(opening.polygon);
-    return ops.difference(polygon, clips);
+    const ids = [...new Set(roomIds)].filter(Boolean);
+    const workOut = () => {
+      const clips = ids.flatMap(partsOf);
+      for (const opening of openings)
+        if (axes.some((axis) => collinear(axis, opening.axis))) clips.push(opening.polygon);
+      const left = ops.difference(polygon, clips);
+      return left.filter((part) => part.length >= 3).map(oriented);
+    };
+    if (!kept || openings.length) return workOut();
+    const shapes = ids.map((id) => kept.shapeOf(rooms.get(id)));
+    return kept.material(polygon, shapes, workOut);
   };
   const axisOf = (piece) => lineFrame(piece.axis.start, piece.axis.end);
 
@@ -171,7 +184,7 @@ export function pieceMaterial(
         pieceB.thickness,
         a.sides.at(-1)
       );
-      if (polygon) add(pieceA, [polygon]);
+      if (polygon) add(pieceA, [oriented(polygon)]);
     }
   return { bySubject, byPiece, corners };
 }

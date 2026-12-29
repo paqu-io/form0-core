@@ -208,6 +208,7 @@ function hostsOpening(primary, piece, line) {
  *   former subject, retired in favour of the source on write-back).
  */
 export function separateCaps(primary, pieces, lines) {
+  const { leftovers: kept = null } = primary;
   const lineOf = (entry) => lines.find((line) => onLine(entry, line));
   const widest = Math.max(0, ...pieces.map((piece) => piece.width || 0));
   const candidates = [];
@@ -239,12 +240,16 @@ export function separateCaps(primary, pieces, lines) {
   const { byPiece } = pieceMaterial(
     { rooms: primary.rooms, partitions: primary.partitions },
     { pieces, caps: [] },
-    { near }
+    { near, kept }
   );
   const spaces = new Map();
   const ownSpace = (roomId) => {
-    if (!spaces.has(roomId))
-      spaces.set(roomId, triangles(primary.rooms.find((room) => room.id === roomId).vertices));
+    if (!spaces.has(roomId)) {
+      const room = primary.rooms.find((entry) => entry.id === roomId);
+      const shape = kept?.shapeOf(room) ?? {};
+      shape.triangles ??= triangles(room.vertices);
+      spaces.set(roomId, shape.triangles);
+    }
     return spaces.get(roomId);
   };
   const material = pieces.flatMap((piece) =>
@@ -256,8 +261,11 @@ export function separateCaps(primary, pieces, lines) {
       .filter((entry) => !excluded.has(entry.piece) && !clear(entry.box, box))
       .map(({ polygon }) => polygon),
   ];
-  const covered = (candidate, excluded) =>
-    buildingPlanMaterialCovered(candidate.band, materialBeside(candidate, excluded));
+  const covered = (candidate, excluded) => {
+    const beside = materialBeside(candidate, excluded);
+    const workOut = () => buildingPlanMaterialCovered(candidate.band, beside);
+    return kept ? kept.isCovered(candidate.band, beside, workOut) : workOut();
+  };
   // First against the walls that are not candidates; a candidate left a wall may then cover
   // another one.
   const all = new Set(candidates.map((candidate) => candidate.piece));
