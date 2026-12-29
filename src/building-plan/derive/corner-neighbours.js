@@ -13,16 +13,20 @@ function crossing(a, b, c, d) {
 }
 
 /**
- * A dragged Split point's counterpart (rule 6 of item 4): both stretches lie on one line of the
- * neighbour and meet at its cut with the same ID. Returns that station, or null.
+ * The dragged point's counterpart on one straight line of the neighbour, where both stretches meet:
+ * its cut with the same ID for a Split point (rule 6 of item 4), its own point there where two
+ * shared walls meet by themselves (their answers differ). Returns that station, or null.
  */
-function counterpartCut(first, second) {
-  const cutId = first.side.corner.editingCutId;
-  if (!cutId || first.line !== second.line || Math.abs(first.to - second.from) > SAME) return null;
+function counterpartPoint(first, second) {
+  const { editingCutId: cutId, physicalBoundaryId } = first.side.corner;
+  if (first.line !== second.line || Math.abs(first.to - second.from) > SAME) return null;
   const meet = first.to;
-  return first.line.cuts.some((cut) => cut.cutId === cutId && Math.abs(cut.station - meet) <= SAME)
-    ? meet
-    : null;
+  const isThere = (station) => Math.abs(station - meet) <= SAME;
+  const { cuts, edges } = first.line;
+  const found = cutId
+    ? cuts.some((cut) => cut.cutId === cutId && isThere(cut.station))
+    : physicalBoundaryId && edges.some((edge) => isThere(edge.to));
+  return found ? meet : null;
 }
 
 /** The corner room's line holding a side's run (its first edge lies on it). */
@@ -116,7 +120,7 @@ function clearBetween(derived, line, from, to) {
  * A neighbour wraps the corner when it faces both runs on two consecutive lines of its own: the
  * corner between them is the dragged corner's counterpart. Both stretches reach it (caps and
  * remainders between follow the line) and it slides to where the moved lines meet. For a dragged
- * Split point the counterpart is the neighbour's cut with the same ID on one straight line.
+ * point of a straight line the counterpart is the neighbour's point across (`counterpartPoint`).
  */
 function wrapCorners(derived, runs) {
   const following = runs.filter((run) => !run.stationary);
@@ -124,9 +128,9 @@ function wrapCorners(derived, runs) {
   for (const first of following)
     for (const second of following) {
       if (first.roomId !== second.roomId || first.side === second.side) continue;
-      const meet = counterpartCut(first, second);
+      const meet = counterpartPoint(first, second);
       if (meet != null) {
-        // One stretch that becomes two lines at the cut: the cut goes where they meet.
+        // One stretch that becomes two lines at the point, which goes where they meet.
         const { start, end } = first.line.frame;
         const point = crossing(
           first.map(start),

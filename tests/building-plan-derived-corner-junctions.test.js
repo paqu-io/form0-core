@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBuildingPlanSession } from '../src/index.js';
 import { createBuildingPlanExample } from '../examples/building-plan/create-example.js';
-import { dragOnce, dragsOf } from './geometry/drags.js';
+import { differences } from './geometry/differences.js';
+import { dragOnce, dragsOf, tryDrag } from './geometry/drags.js';
 import { PLANS, openPlan } from './geometry/plans.js';
 import { readState } from './geometry/plan-state.js';
 import { rotate } from './helpers/building-plan-derive.js';
@@ -220,24 +221,72 @@ for (const angle of [0, 0.37])
     );
   });
 
+/** A drag tried on a copy of the plan, named as the geometry suite names it. */
+const dragged = (name, plan, key) => {
+  const distance = Number(key.split(' ').at(-1));
+  const drag = dragsOf(readState(plan), PLANS[name].names, [distance]).get(key);
+  assert.ok(drag, key);
+  return { drag, ...dragOnce(plan, drag) };
+};
+const wallsOf = (plan) =>
+  plan
+    .floor()
+    .walls.map(({ autoLabel }) => autoLabel)
+    .sort();
+
 // Two rooms whose walls along the line they share each have answers of their own. The first drag puts
 // a short shared wall beside the long one; the second moves the point between them, which turns a
-// stretch on either side. A jog the first of them makes is taken away again by the second.
-for (const [first, second] of [
-  ['B 5,3 right 0.1', 'B 5,3s down 0.1'],
-  ['B wall 5,1.5 out 0.1', 'B 5,3s down 0.1'],
-  ['R2 3,3.2 left 0.1', 'R2 3,3.2s up 0.1'],
-  ['R2 wall 3,4.7 out 0.1', 'R2 3,3.2s up 0.1'],
+// stretch on either side: the other room's side bends there too, with no step and no wall of its own.
+for (const [name, slant, first, second] of [
+  ['answers', 'square', 'B 5,3 right 0.1', 'B 5,3s down 0.1'],
+  ['answers', 'square', 'B wall 5,1.5 out 0.1', 'B 5,3s down 0.1'],
+  ['answers', 'square', 'R2 3,3.2 left 0.1', 'R2 3,3.2s up 0.1'],
+  ['answers', 'square', 'R2 wall 3,4.7 out 0.1', 'R2 3,3.2s up 0.1'],
+  ['answers', 'square', 'B wall 5,1.5 out 0.1', 'B 5,3s up 0.1'],
+  ['answers', 'square', 'B wall 5,1.5 out 0.1', 'R2 5,3.2s down 0.1'],
+  ['concrete', 'square', 'B wall 5,1.5 out 0.3', 'B 5,3s down 0.76'],
+  ['concrete', 'c0', 'B wall 5,1.319 out 0.1', 'B 5,2.639s up 0.05'],
 ])
-  test(`a jog the same drag takes away again has no wall: ${first}, then ${second}`, () => {
-    const { names } = PLANS.answers;
-    const drag = (plan, name) =>
-      dragOnce(plan, dragsOf(readState(plan), names, [0.1]).get(name)).dragged;
-    const before = drag(openPlan('answers', 'square'), first).copy();
-    const { command, dragged, there } = dragOnce(
-      before,
-      dragsOf(readState(before), names, [0.1]).get(second)
-    );
+  test(`both rooms bend where two shared walls meet: ${name} ${slant}, ${first}, then ${second}`, () => {
+    const before = dragged(name, openPlan(name, slant), first).dragged.copy();
+    const { drag, command, dragged: plan, there } = dragged(name, before, second);
     assert.equal(there.refusal, undefined, JSON.stringify(command));
-    assert.deepEqual(dragged.validate(), []);
+    assert.deepEqual(plan.validate(), []);
+    assert.deepEqual(wallsOf(plan), wallsOf(before));
+    const { back, saved } = tryDrag(before, drag, { back: true, saved: true });
+    for (const way of [back, saved])
+      assert.deepEqual(differences(readState(before), way.state, PLANS[name]), []);
   });
+
+test('the other room bends where its two moved sides cross', () => {
+  const before = dragged(
+    'concrete',
+    openPlan('concrete', 'square'),
+    'B wall 5,1.5 out 0.3'
+  ).dragged.copy();
+  const { dragged: plan } = dragged('concrete', before, 'B 5,3s down 0.2');
+  const [a, bend, b] = [
+    { x: 3, y: 3 },
+    { x: 5, y: 3.2 },
+    { x: 5.3, y: 3 },
+  ];
+  const across = plan
+    .floor()
+    .rooms[1].vertices.filter(
+      (v) => Math.abs(toLine(v, a, bend) - 0.2) < 1e-6 && Math.abs(toLine(v, bend, b) - 0.2) < 1e-6
+    );
+  assert.deepEqual(
+    across.map(({ x, y }) => [round(x), round(y)]),
+    [[5.051, 3.406]]
+  );
+});
+
+test("a bend past the room's own corner is refused, with no question about a door", () => {
+  const before = dragged(
+    'concrete',
+    openPlan('concrete', 'square'),
+    'B 5,3 right 0.1'
+  ).dragged.copy();
+  const { there } = dragged('concrete', before, 'R2 5,3.2s up 0.15');
+  assert.equal(there.refusal, 'refused invalid_room_geometry');
+});

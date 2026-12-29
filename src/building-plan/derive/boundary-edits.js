@@ -51,7 +51,7 @@ export function moveRoomStretch(room, plan, createId) {
   const frame = line.frame;
   const map = plan.map || ((point) => plus(point, delta));
   const unmap = plan.unmap || ((point) => minus(point, delta));
-  // A stretch that becomes two lines at one vertex (a dragged Split point's counterpart): beyond
+  // A stretch that becomes two lines at one vertex (a dragged point's counterpart): beyond
   // `bendAt.station` the line moves by `bendAt.map`, and that vertex goes to `bendAt.point`. Each
   // end then reconnects its own part.
   const bend = plan.bendAt || null;
@@ -172,6 +172,12 @@ export function moveRoomStretch(room, plan, createId) {
   };
   reconnectEnd(stretch, startEnd, false);
   reconnectEnd(stretch, endEnd, true);
+  // The room's own corner passed the point where the stretch bends, between two shared walls: the
+  // second would be drawn on the first's line. (A cut passed retires instead, decision I3.)
+  const isBend = (entry) => bend && Math.abs(station(entry) - bend.station) <= SAME;
+  const passed = lineEntries.find((entry) => isBend(entry) && removed.has(entry.vertex.id));
+  if (passed && !passed.vertex.editingCutId)
+    refuse('invalid_room_geometry', outlineRefusal('edit', 'A room edge has collapsed.'));
   list = list.filter((entry) => !removed.has(entry.vertex.id));
   list = mergeCollapsed(list, room, jogs);
 
