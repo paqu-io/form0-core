@@ -7,6 +7,7 @@ import { joinEdges } from './cut-edges.js';
 import { prepareJoinChoice } from './value-choices.js';
 import { carrySharedChoices } from './shared-choices.js';
 import { mergeMeetingBeams } from './beam-divisions.js';
+import { compareLabels } from './subject-joins.js';
 import { refusalError, said, valuePart, wallPart } from '../refusal-words.js';
 
 const beamIds = (subject) =>
@@ -93,14 +94,30 @@ function compatible(a, b, facing, adjacent = true) {
 
 /**
  * Decision I6: Rejoin gives back the wall the Split divided. When one subject was divided from the
- * other (`dividedFromWallId` or `splitFromWallId`), that other survives; null leaves the choice
- * to the write-back's join rule (W7).
+ * other (`dividedFromWallId` or `splitFromWallId`), that other survives; null when neither
+ * was.
  */
 function divisionSurvivor(a, b) {
   const from = (x, y) => [x.lineage?.dividedFromWallId, x.lineage?.splitFromWallId].includes(y.id);
   if (from(b, a)) return [a, b];
   if (from(a, b)) return [b, a];
   return null;
+}
+
+const lengthOf = (piece) => Math.max(...piece.lines.map((entry) => entry.to - entry.from));
+
+/**
+ * The wall that stays and the one that goes, of two that were never one (a drag left them side by
+ * side, their answers keeping them apart): the longer stays, then the lower label. The same from
+ * both rooms of a shared wall.
+ */
+function longerFirst([a, p], [b, q]) {
+  const longer = lengthOf(q) - lengthOf(p);
+  const order =
+    (Math.abs(longer) > SAME && longer) ||
+    compareLabels(a.autoLabel, b.autoLabel) ||
+    (a.id < b.id ? -1 : 1);
+  return order > 0 ? [b, a] : [a, b];
 }
 
 /**
@@ -164,7 +181,7 @@ function rejoinPartitions(primary, roomId, cutId, createId) {
  * `rejoin_cut` on the derived core (item 4, rule 5): an explicit cut, or an automatic boundary
  * by its ID, goes from every room and partition carrying it. The portions must continue each other
  * and face the same rooms; their differing values are asked once (2026-11-16). The wall the Split
- * divided survives (I6); other pieces join in the write-back, which asks the same way.
+ * divided survives (I6); of two that were never one, the longer (`longerFirst`).
  *
  * @returns {{result: Object, preferredRoomIds: string[]}}
  */
@@ -205,19 +222,20 @@ export function rejoinCut(primary, { cutId }, { createId, specifications }) {
         : -1;
     const [a, b] = [p, q].map((piece) => piece && primary.subjects.get(piece.subjectId));
     compatible(a, b, facing, rooms(p) === rooms(q));
-    joins.push({ room, vertex, subjects: [a, b], facing });
+    const pair = a === b ? [a, a] : divisionSurvivor(a, b) || longerFirst([a, p], [b, q]);
+    joins.push({ room, vertex, pair, facing });
   }
   const merges = [];
-  for (const { subjects, facing } of joins) {
-    const pair = subjects[0] !== subjects[1] && divisionSurvivor(...subjects);
-    const survivor = pair ? pair[0] : subjects[0];
+  for (const { pair, facing } of joins) {
+    const [survivor, other] = pair;
     merges.push({ survivor, keepIds: beamIds(survivor) });
-    if (pair && primary.subjects.has(pair[1].id)) absorbDivision(primary, ...pair, facing);
+    if (other !== survivor && primary.subjects.has(other.id))
+      absorbDivision(primary, survivor, other, facing);
   }
-  for (const { room, vertex, subjects } of joins) {
+  for (const { room, vertex, pair } of joins) {
     joinEdges(primary, room, vertex.id);
     // The cut was the separation today's Split recorded on both walls: it goes with the cut.
-    for (const subject of subjects)
+    for (const subject of pair)
       if (subject.lineage?.explicitPhysicalSeparation) {
         const { explicitPhysicalSeparation: _, ...lineage } = subject.lineage;
         subject.lineage = lineage;

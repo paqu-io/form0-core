@@ -84,3 +84,82 @@ test('without a Split, a wall dragged far out and back leaves its neighbour its 
   ])
     returns(plan('square', 'move_wall', false, answers), room, label, 1.9, `${label} 1.9`);
 });
+
+// Room 0's bottom-right corner is Room 2's 5 m: pulled in, W3.1 leaves a piece of itself on Room 2's
+// top side, beside W5, which it was never part of; pushed out, it covers a piece of W5.
+const apart = (answers, distance) => {
+  const p = plan('square', 'move_wall', false, answers);
+  p.applied(faceOf(p.floor(), 0, 'W2'), distance);
+  const { vertices } = p.floor().rooms[1];
+  const joint = vertices.find((vertex) => vertex.y === 3.2 && Math.abs(vertex.x - 5) < 1e-6);
+  const rejoin = () =>
+    p.session.apply({
+      type: 'rejoin_cut',
+      floorId: p.floorId,
+      cutId: joint.editingCutId || joint.physicalBoundaryId,
+    });
+  const doors = () => p.floor().walls.flatMap(({ doors: own }) => own.map(({ id }) => id));
+  return { ...p, rejoin, doors };
+};
+const topOf = (floor) => ['W3.1', 'W3.2', 'W5.1', 'W5'].filter((name) => wallOf(floor, name));
+
+test('two walls side by side that were never one rejoin when asked, the longer one staying', () => {
+  for (const [distance, before, after] of [
+    [-0.3, ['W3.1', 'W3.2', 'W5'], ['W3.1', 'W5']],
+    [0.3, ['W3.1', 'W5.1', 'W5'], ['W3.1', 'W5']],
+  ]) {
+    const p = apart({ W5: 'stone' }, distance);
+    assert.deepEqual(topOf(p.floor()), before);
+    const doors = p.doors();
+    const result = p.rejoin();
+    assert.equal(result.status, 'applied', JSON.stringify(result.issues));
+    assert.deepEqual(topOf(p.floor()), after, `${distance}`);
+    assert.deepEqual(p.doors(), doors);
+    assert.deepEqual(p.session.validate(), []);
+    const [longer] = distance < 0 ? ['W5'] : ['W3.1'];
+    assert.equal(wallOf(p.floor(), longer).values.material, 'stone');
+  }
+});
+
+test('their Rejoin asks which value to keep when they differ', () => {
+  for (const [distance, names] of [
+    [-0.3, ['W5: stone', 'W3.2: concrete']],
+    [0.3, ['W3.1: concrete', 'W5.1: stone']],
+  ])
+    for (const [index, name] of names.entries()) {
+      const p = apart({ 'W3.1': 'concrete', W5: 'stone' }, distance);
+      const asked = p.rejoin();
+      assert.equal(asked.status, 'pending', `${distance}`);
+      const { requestId, buttons } = asked.uiOperations[0].params;
+      assert.deepEqual(
+        buttons.slice(0, 2).map(({ label }) => label),
+        names
+      );
+      const answered = p.session.resolveUIRequest(requestId, { value: buttons[index].id });
+      assert.equal(answered.status, 'applied', JSON.stringify(answered.issues));
+      assert.deepEqual(topOf(p.floor()), ['W3.1', 'W5']);
+      const kept = wallOf(p.floor(), distance < 0 ? 'W5' : 'W3.1');
+      assert.equal(kept.values.material, name.split(': ')[1]);
+      assert.deepEqual(p.session.validate(), []);
+    }
+});
+
+test('a side of the wall that goes keeps its answer on the same side of the one that stays', () => {
+  const p = apart({ W5: 'stone' }, 0.3);
+  const room2 = () => p.floor().rooms[1];
+  const sideOf = (label) => {
+    const wall = wallOf(p.floor(), label);
+    const face = room2().faces.find(({ wallId }) => wallId === wall.id);
+    return { face, side: wall.sides.find(({ id }) => id === face.sideId) };
+  };
+  const set = p.session.apply({
+    type: 'set_property',
+    floorId: p.floorId,
+    faceId: sideOf('W5.1').face.id,
+    property: 'finish',
+    value: 'paint',
+  });
+  assert.equal(set.status, 'applied', JSON.stringify(set.issues));
+  assert.equal(p.rejoin().status, 'applied');
+  assert.equal(sideOf('W3.1').side.overrides.finish ?? sideOf('W3.1').side.values.finish, 'paint');
+});

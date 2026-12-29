@@ -16,9 +16,9 @@ const labelParts = (label) =>
 const labelOf = (context, subject) =>
   subject.autoLabel ?? context.original.get(context.children.get(subject.id))?.autoLabel;
 
-/** Lower label first (W2 before W7, W3 before W12, W3 before W3.1), then lower ID. */
-export function compareSubjects(context, a, b) {
-  const [x, y] = [labelParts(labelOf(context, a)), labelParts(labelOf(context, b))];
+/** Lower label first: W2 before W7, W3 before W12, W3 before W3.1. */
+export function compareLabels(first, second) {
+  const [x, y] = [labelParts(first), labelParts(second)];
   if (x && !y) return -1;
   if (y && !x) return 1;
   if (x && y)
@@ -26,8 +26,13 @@ export function compareSubjects(context, a, b) {
       const difference = (x[i] ?? -1) - (y[i] ?? -1);
       if (difference) return difference;
     }
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  return 0;
 }
+
+/** Lower label first, then lower ID. */
+export const compareSubjects = (context, a, b) =>
+  compareLabels(labelOf(context, a), labelOf(context, b)) ||
+  (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** The anchors on the room lines a piece faces that overlap its span, with their room. */
 export function pieceAnchors(context, piece) {
