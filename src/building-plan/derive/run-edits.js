@@ -200,6 +200,8 @@ function anchorNewEdges(primary, additions, specifications, createId) {
       return other && anchorAt(lineOf(other.roomId, other.index), other.from, other.to);
     });
   };
+  const { anchors } = primary;
+  const { length } = anchors;
   for (const addition of additions) {
     if (addition.jog && meetsExistingWall(addition)) {
       primary.anchors = primary.anchors.filter(
@@ -220,17 +222,21 @@ function anchorNewEdges(primary, additions, specifications, createId) {
       step: addition.step,
     });
   }
-  settleBareStretches(primary, additions, specifications, createId);
+  // No row changed: the walls are those just worked out.
+  const same =
+    primary.anchors.length === length &&
+    primary.anchors.every((anchor, i) => anchor === anchors[i]);
+  settleBareStretches(primary, additions, specifications, createId, same ? after : null);
 }
 
 /**
  * A stretch the edit created that is neither a cap nor part of a contact is a wall of its own: it
  * takes the identity it came from (a jog its F1 copy, an extension the wall it was part of).
  */
-function settleBareStretches(primary, additions, specifications, createId) {
+function settleBareStretches(primary, additions, specifications, createId, known) {
   const pending = additions.filter((addition) => addition.fallback);
   if (!pending.length) return;
-  const settled = deriveBuildingPlanPieces(primary, specifications);
+  const settled = known || deriveBuildingPlanPieces(primary, specifications);
   for (const { room, edgeId, fallback, step } of pending) {
     const line = settled.lines.find(
       (entry) => entry.roomId === room.id && entry.edges.some((edge) => edge.id === edgeId)

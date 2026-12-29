@@ -120,3 +120,63 @@ test('a row that follows its longer edge leaves the walls it was judged by, read
 test('a row that stops leaves none: the walls are others by then', () => {
   assert.equal(widened(true).now, null);
 });
+
+/** Every wall of two rooms, one beside the other, dragged by itself: what each drag leaves. */
+function draggedAlone(distance) {
+  const f = derivedSession();
+  f.apply({ type: 'create_room', rectangle: { x: 3, y: 3.2, width: 5, height: 3 } });
+  const { properties: specifications } = f.meta;
+  const drags = [];
+  for (const { id } of f.floor().rooms.flatMap((entry) => entry.faces)) {
+    const primary = extractBuildingPlanPrimary(f.floor());
+    // Working out the walls reads the floor's ID once, and so does the drag itself.
+    const { floorId } = primary;
+    let reads = 0;
+    Object.defineProperty(primary, 'floorId', { get: () => (reads += 1) && floorId });
+    let serial = 0;
+    const options = {
+      createId: () => `made-${++serial}`,
+      specifications,
+      editingPolicy: {},
+      entryFloors: [],
+    };
+    try {
+      resizeFace(primary, { type: 'resize_face', faceId: id, distance }, options);
+    } catch (error) {
+      if (!error.issues && !error.code) throw error;
+      continue;
+    }
+    drags.push({ primary, reads, made: serial });
+  }
+  return drags;
+}
+
+test('the walls are worked out again only after a drag gave a new stretch its row', () => {
+  const reads = draggedAlone(1)
+    .filter(({ made }) => made)
+    .map((drag) => drag.reads);
+  // Two walls only get longer; the other two need a step, which has a row.
+  assert.deepEqual(
+    reads.map((times) => times - Math.max(...reads)),
+    [-1, 0, 0, -1]
+  );
+});
+
+test('a stretch given its row by the drag gets no second one', () => {
+  for (const distance of [1, 0.4, -0.4])
+    for (const { primary } of draggedAlone(distance)) {
+      // `to`: null for a row as long as its edge.
+      const twice = primary.anchors.filter((row, i) =>
+        primary.anchors.some(
+          (other, j) =>
+            j > i &&
+            other.roomId === row.roomId &&
+            other.edgeId === row.edgeId &&
+            Math.max(row.from, other.from) < Math.min(row.to ?? Infinity, other.to ?? Infinity)
+        )
+      );
+      assert.deepEqual(twice, []);
+      const { pieces } = deriveBuildingPlanPieces(primary, derivedSession().meta.properties);
+      assert.ok(pieces.every((piece) => piece.partition || piece.subjectId));
+    }
+});
