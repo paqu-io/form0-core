@@ -44,9 +44,9 @@ export const ROOMS_METHODS = {
     room._labelRect = null;
 
     // While another element is marked (a wall, a door…), its room doesn't draw as selected, so
-    // the mark stands out.
+    // the mark stands out; nor while one of its corners is dragged (`corner-mark.js`).
     const marksElement = Boolean(this.highlight && this.highlight.collection !== 'rooms');
-    const isSelected = selectedRoomId(this) === room.id && !marksElement;
+    const isSelected = selectedRoomId(this) === room.id && !marksElement && !this.cornerDragState;
     const level = this.levelOf('rooms', room);
     const faded = level === OUT;
 

@@ -1,7 +1,7 @@
 /**
  * What a finger means on the plan (`touch.js`). A fingertip covers about 44 points: a tap takes what
  * is right under it as a click does, else the nearest element that far around; a drag takes hold of
- * the selected element only, by the nearest of its handles or by its body.
+ * the selected element, by the nearest of its handles or by its body, else of a corner drawn.
  */
 import { columnCornerHandles } from '../column-corners.js';
 import { hitAt } from '../canvas-selection.js';
@@ -125,24 +125,38 @@ export function aimAtWall(view, event) {
   return { ...event, ...view.worldToScreen(hit.closestPoint) };
 }
 
+/** The nearest of `handles` to a finger at `point`, if it reaches one. */
+function nearestHandle(view, point, handles) {
+  const reach = view.px(reachAt(view, point));
+  const [nearest] = handles
+    .map((handle) => ({ ...handle, gap: distance(point, handle.at) }))
+    .filter(({ gap }) => gap <= reach)
+    .sort((a, b) => a.gap - b.gap);
+  return nearest || null;
+}
+
 /**
- * What a drag from `point` takes hold of on the selected element, or null when it takes none of it.
+ * What a drag from `point` takes hold of: the selected element, else one of the corners drawn,
+ * which need no tap first (decided 2026-12-28); or null, and it moves the view.
  * @returns {{ at?: { x: number, y: number }, key?: string, start: () => void } | null} `at`, a
  *   handle's middle; `key`, the handle to draw held (`isHot`); `start`, the press that starts it
  */
 export function grabUnderFinger(view, point, caps) {
+  return grabSelected(view, point, caps) || nearestHandle(view, point, cornerGrabs(view));
+}
+
+function grabSelected(view, point, caps) {
   const entry = shownEntry(view, view.selection);
   const grabsOf = GRABS[view.selection?.collection];
   if (!entry || entry.isDimmed || !grabsOf) return null;
   const { handles = [], middle, body } = grabsOf(view, entry, caps);
-  const reach = view.px(reachAt(view, point));
   // A handle a finger can't tell from the element's middle leaves the drag to move it: zoom in.
   const apart = ({ at }) => !middle || distance(at, middle) >= view.px(FINGER_REACH);
-  const [nearest] = handles
-    .filter((handle) => handle.moves || apart(handle))
-    .map((handle) => ({ ...handle, gap: distance(point, handle.at) }))
-    .filter(({ gap }) => gap <= reach)
-    .sort((a, b) => a.gap - b.gap);
+  const nearest = nearestHandle(
+    view,
+    point,
+    handles.filter((handle) => handle.moves || apart(handle))
+  );
   if (nearest) return nearest;
   return body?.(view.px(reachAt(view, point, BODY_REACH)), point) || null;
 }
@@ -154,6 +168,13 @@ function cornerGrab(view, point) {
   const at = corner.point;
   return { at, key: cornerKey(corner), start: () => view.pressRoomCorner(at) };
 }
+
+/** The corners drawn, as handles. */
+const cornerGrabs = (view) =>
+  view
+    .shownCorners()
+    .map((corner) => cornerGrab(view, corner.point))
+    .filter(Boolean);
 
 const onBody = (gap, start) => (reach, point) =>
   gap(point) <= reach ? { start: () => start(point) } : null;

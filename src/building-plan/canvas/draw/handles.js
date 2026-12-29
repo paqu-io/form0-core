@@ -12,6 +12,9 @@ export const HANDLE_RADIUS = 5;
 export const COLUMN_GRIP_RADIUS = 11;
 /** The grip on a selected wall's middle: 28 px. */
 export const WALL_GRIP_RADIUS = 14;
+/** The ring round a corner while it is dragged by a mouse, and by a finger, which hides 60 px. */
+export const HELD_RING_RADIUS = 14;
+export const FINGER_RING_RADIUS = 44;
 /** A pinned wall's badge: 16 px. */
 export const PIN_BADGE_RADIUS = 8;
 
@@ -44,6 +47,26 @@ export function drawHandle(ctx, point, { theme, pixel, hot = false }) {
   ctx.arc(point.x, point.y, HANDLE_RADIUS * pixel, 0, Math.PI * 2);
   ctx.fillStyle = hot ? theme.accent : theme.handle;
   ctx.fill();
+  ctx.strokeStyle = theme.accent;
+  ctx.lineWidth = 2 * pixel;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * The ring round a corner while it is dragged; its handle is drawn over it.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Point} point
+ * @param {HandleStyle & { radius: number }} style `radius` in screen pixels
+ */
+export function drawHeldRing(ctx, point, { theme, pixel, radius }) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(point.x, point.y, radius * pixel, 0, Math.PI * 2);
+  ctx.globalAlpha = GRIP_HOT_ALPHA;
+  ctx.fillStyle = theme.accent;
+  ctx.fill();
+  ctx.globalAlpha = 1;
   ctx.strokeStyle = theme.accent;
   ctx.lineWidth = 2 * pixel;
   ctx.stroke();

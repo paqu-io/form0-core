@@ -3,8 +3,8 @@
  * as a mouse does (decided 2026-12-26):
  * - a tap takes what is under it, else the nearest element a finger's width around
  *   (`touch-picks.js`); a second one at once opens it, as a double-click does;
- * - a drag moves only what is already selected, by a handle or its body, or draws with a drawing
- *   tool; any other drag moves the view;
+ * - a drag moves only what is already selected, by a handle or its body, or a corner drawn (decided
+ *   2026-12-28), or draws with a drawing tool; any other drag moves the view;
  * - two fingers move and zoom the view, also when the first one had just started a drag of the plan:
  *   fingers seldom land together. One more finger later in that drag changes nothing;
  * - a wall moved whole leaves its line at once (decided 2026-12-28, `leave-at-once.js`), where a

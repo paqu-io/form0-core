@@ -1,8 +1,9 @@
 /**
  * Room corners' handles, the pinned walls' badges, and the split and rejoin marks.
  */
-import { drawHandle, drawPinBadge, quarterAlong } from '../draw/handles.js';
-import { markWidth } from '../draw/selection-band.js';
+import { heldCorner } from '../corner-mark.js';
+import { drawHandle, drawHeldRing, drawPinBadge, quarterAlong } from '../draw/handles.js';
+import { bandAlong, markWidth, tracePolygon } from '../draw/selection-band.js';
 import { drawSplitMark } from '../draw/split-mark.js';
 import { MODE_SELECT } from './modes.js';
 import { selectedId, selectedRoomId } from '../selected.js';
@@ -26,21 +27,45 @@ export const CORNERS_METHODS = {
     });
   },
 
-  drawCornerControls() {
-    if (!this.controller?.getCornerPlacement) return;
+  /** The corners drawn, which can be dragged: those of the room open, or else selected. */
+  shownCorners() {
+    if (!this.controller?.getCornerPlacement || !this.cutAllowed() || this.mode !== MODE_SELECT)
+      return [];
     const roomId =
       this.controller.scope?.roomId ||
       this.controller.getActiveRoomId?.() ||
       this.controller.preferredRoomId ||
       selectedRoomId(this);
+    return (this.corners || []).filter((corner) => corner.roomId === roomId);
+  },
+
+  /** The walls a dragged corner moves, lit as a selected wall is (`corner-mark.js`). */
+  drawHeldCornerWalls() {
+    const held = heldCorner(this);
+    if (!held) return;
+    for (const wall of this.walls)
+      if (held.wallIds.includes(wall.id)) this.drawFreeWallOutline(wall);
+    const { ctx } = this;
+    const inRoom = (point) => pointInRoom(point, held.room);
+    ctx.save();
+    ctx.beginPath();
+    for (const side of held.sides)
+      for (const strip of bandAlong(side, markWidth('wall', this.px(1)), inRoom))
+        tracePolygon(ctx, strip);
+    ctx.fillStyle = this.planTheme.accent;
+    ctx.fill();
+    ctx.restore();
+  },
+
+  drawCornerControls() {
+    if (!this.controller?.getCornerPlacement) return;
     const ctx = this.ctx;
     const style = { theme: this.planTheme, pixel: this.px(1) };
+    const held = heldCorner(this);
+    if (held) drawHeldRing(ctx, held.point, { ...style, radius: held.radius });
     // Corners and a free wall's split points take the handle every dragged point has (3-H1).
-    if (this.cutAllowed() && this.mode === MODE_SELECT)
-      for (const corner of this.corners || []) {
-        if (corner.roomId !== roomId) continue;
-        drawHandle(ctx, corner.point, { ...style, hot: this.isHot(cornerKey(corner)) });
-      }
+    for (const corner of this.shownCorners())
+      drawHandle(ctx, corner.point, { ...style, hot: this.isHot(cornerKey(corner)) });
     // A pinned wall's badge, a quarter along its axis (3-P); its tooltip comes from the hover.
     this.pinBadges = [];
     for (const wall of this.walls.filter((wall) => wall.pinned)) {

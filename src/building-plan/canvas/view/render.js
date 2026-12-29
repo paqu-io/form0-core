@@ -104,6 +104,7 @@ export const RENDER_METHODS = {
     this.drawPhysicalWalls();
     this.drawSelectedOutline();
     this.walls.forEach((wall) => this.drawWall(wall));
+    this.drawHeldCornerWalls();
     this.drawAlignmentGuides();
 
     // Beams over columns (3a): a beam is overhead, its outline shows across a column.
