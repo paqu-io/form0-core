@@ -1,7 +1,11 @@
 import { cross, subtract } from './geometry.js';
 import { planIssue } from './model.js';
 import { buildingPlanRoomSides } from './room-sides.js';
-import { locateEnds, resolveBuildingPlanLength } from './length-commands.js';
+import {
+  buildingPlanLengthReached,
+  locateEnds,
+  resolveBuildingPlanLength,
+} from './length-commands.js';
 import { resolveLinearSlope } from './linear-length-commands.js';
 import { buildingPlanSlope, slopeTarget } from './slope.js';
 
@@ -80,6 +84,23 @@ export function resolveBuildingPlanTypedLength(plan, command) {
   if (from?.kind !== 'corner' || to?.kind !== 'corner')
     refuse('slope_needs_whole_side', SLOPE_ENDS);
   return roomSideSlope(plan, floor, room, command, measure, value, rest);
+}
+
+/**
+ * A bend kept where a shared wall ends slides along that wall as the side turns (by millimetres), so
+ * a run, rise or angle aimed from its old place misses: the operations that aim it again from there.
+ * @param {object} plan the plan the edit left
+ * @param {object} command the `set_length` typed
+ * @returns {object[]} none for a length, a value reached, or one that can't be aimed again
+ */
+export function aimBuildingPlanSlopeAgain(plan, { removeOpeningIds: _, ...command }) {
+  if (command.length !== undefined || buildingPlanLengthReached(plan, command) !== false) return [];
+  try {
+    const next = resolveBuildingPlanTypedLength(plan, command);
+    return next.type === 'batch' ? next.operations : [next];
+  } catch {
+    return [];
+  }
 }
 
 function roomSideSlope(plan, floor, room, { from, to, keep }, measure, value, rest) {

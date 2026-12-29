@@ -30,7 +30,7 @@ import {
 import { applyOpeningOperation } from './opening-operations.js';
 import { buildingPlanEditContext } from './edit-context.js';
 import { buildingPlanLengthReached, resolveBuildingPlanLength } from './length-commands.js';
-import { resolveBuildingPlanTypedLength } from './slope-commands.js';
+import { aimBuildingPlanSlopeAgain, resolveBuildingPlanTypedLength } from './slope-commands.js';
 import { resolveBuildingPlanColumnResize } from './column-resize.js';
 import {
   resolveBuildingPlanBeamCreation,
@@ -79,6 +79,9 @@ function validate(snapshot, settled) {
     ];
   }
 }
+
+// How often a typed slope is aimed at most (`aimBuildingPlanSlopeAgain`): the second one reaches it.
+const SLOPE_AIMS = 4;
 
 /**
  * Own immutable candidate operations, accepted history, and nested editor scopes.
@@ -190,6 +193,10 @@ export function createBuildingPlanSession({
       // batch, are plain data edits.
       const path = chain ? 'derived' : buildingPlanOperationPath(operation);
       const entryStates = scopeId == null ? null : entryPlans.of(scopes.get(scopeId));
+      const aimAgain = (candidate) =>
+        aimBuildingPlanSlopeAgain(candidate, typed).map((step) =>
+          buildingPlanEditContext(candidate, step, editingPolicy)
+        );
       // `run`: the plan the edit starts from, the edit on it, and the plans before it. `start`: a
       // wall dragged back past where it started goes there first (chunk 6, unit D).
       const prepare = ({ from, operation, entryStates, start }) => {
@@ -207,18 +214,21 @@ export function createBuildingPlanSession({
             divisions = [];
             removedWalls = [];
             let result = {};
-            const steps = start ? stepsPastStart(edit, start) : chain ? edit.operations : [edit];
-            for (const step of steps) {
-              const applied = applyDerivedOperation(
-                candidate,
-                step.type === 'set_length' ? resolveBuildingPlanLength(candidate, step) : step,
-                { createId, specifications, editingPolicy, entryStates, startOf }
-              );
-              divisions.push(...applied.divisions);
-              removedWalls.push(...(applied.removedWalls || []));
-              derivedIssues = applied.issues;
-              settled = applied.settled;
-              result = applied.result;
+            let steps = start ? stepsPastStart(edit, start) : chain ? edit.operations : [edit];
+            for (let aims = typed ? SLOPE_AIMS : 1; aims > 0 && steps.length; aims--) {
+              for (const step of steps) {
+                const applied = applyDerivedOperation(
+                  candidate,
+                  step.type === 'set_length' ? resolveBuildingPlanLength(candidate, step) : step,
+                  { createId, specifications, editingPolicy, entryStates, startOf }
+                );
+                divisions.push(...applied.divisions);
+                removedWalls.push(...(applied.removedWalls || []));
+                derivedIssues = applied.issues;
+                settled = applied.settled;
+                result = applied.result;
+              }
+              steps = typed ? aimAgain(candidate) : [];
             }
             return result;
           },
