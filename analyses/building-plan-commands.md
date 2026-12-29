@@ -344,9 +344,6 @@ Added after this comparison (agreed 2026-12-26):
 - Undo brings a removed room back with every answer, but its rows have new ids and lose what the host kept beside the
   answers (a creation date): core's undo, also on the canvas.
 - Core takes a room 1 mm wide.
-- **A free wall split, with one part removed:** what is left still counts as split, on the canvas too. It moves sideways, but
-  can't be lengthened, turned or given a length. Removing it and drawing it again does. To fix in core
-  (`derive/partition-commands.js`), once the other work on `derive/` is in.
 
 **Not a gap** (the user, 2026-12-27): a condition on a wall or a door can't read its room's answers. It is core's rule for every
 repeatable section, plan or not: a row reads itself, the rows it is in and the form, never a list beside it or inside it
