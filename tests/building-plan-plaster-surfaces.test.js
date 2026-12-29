@@ -200,13 +200,14 @@ test("a slanted wall's covered stretch has its own wall's plaster, not the wall'
     assert.equal(surface.wallId, wall.physicalWallId);
     assert.equal(surface.thickness, 0.015);
   }
-  // The row beside it, up to the shared door, along the slanted wall: it was drawn level, on the
-  // line of a 2 cm corner piece, up to 7 cm off the wall.
+  // The row beside it, up to the shared door (3.5 m from the wall's end that stayed, as before the
+  // corner was raised), along the slanted wall: it was drawn level, on the line of a 2 cm corner
+  // piece, up to 7 cm off the wall.
   const row = t.snapshot.plasterSurfaces.filter(
     (s) => s.own && s.wallId === wall.physicalWallId && s.roomId === bedroom && s.from.x < 4 * G
   );
   assert.equal(row.length, 1);
-  assert.ok(Math.abs(length(row[0]) - 0.614 * G) < 0.5);
+  assert.ok(Math.abs(length(row[0]) - 0.636 * G) < 0.5);
   assert.equal(row[0].thickness, 0.015);
   t.controller.dispose();
 });
