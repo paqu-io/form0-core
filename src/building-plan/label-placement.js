@@ -68,8 +68,10 @@ function centroidCell(vertices) {
 }
 
 /**
- * The label point and the other candidates the search measured, nearest the centre of area first;
- * `precision`: when the search stops (default 1% of the larger extent).
+ * The label point, and `candidates()`: it and the other points measured, nearest the centre of area
+ * first. Those are many, so they are measured only when asked for: a drag asks for the label point of
+ * a new outline at every step, and mostly the centre is it. `precision`: when the search stops
+ * (default 1% of the larger extent).
  */
 function searchLabelPoint(vertices, precision) {
   const xs = vertices.map((point) => point.x);
@@ -83,7 +85,7 @@ function searchLabelPoint(vertices, precision) {
   const size = Math.min(maxX - minX, maxY - minY);
   if (!(size > 0)) {
     const point = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
-    return { point, candidates: [point], minX, minY, maxX, maxY };
+    return { point, candidates: () => [point], minX, minY, maxX, maxY };
   }
   const tolerance = precision ?? Math.max(maxX - minX, maxY - minY) / 100;
   const queue = [];
@@ -113,21 +115,24 @@ function searchLabelPoint(vertices, precision) {
       seen.push(child);
     }
   }
-  for (let i = 0; i < GRID; i++)
-    for (let j = 0; j < GRID; j++)
-      seen.push(
-        cell(
-          minX + ((i + 0.5) * (maxX - minX)) / GRID,
-          minY + ((j + 0.5) * (maxY - minY)) / GRID,
-          0,
-          vertices
-        )
-      );
   const fromCentre = (entry) => Math.hypot(entry.x - centre.x, entry.y - centre.y);
-  const candidates = seen
-    .filter((entry) => entry.distance > 0)
-    .sort((a, b) => fromCentre(a) - fromCentre(b));
-  const point = candidates.find((entry) => entry.distance >= best.distance * NEAR_BEST) || best;
+  let measured = null;
+  const measure = () => {
+    for (let i = 0; i < GRID; i++)
+      for (let j = 0; j < GRID; j++)
+        seen.push(
+          cell(
+            minX + ((i + 0.5) * (maxX - minX)) / GRID,
+            minY + ((j + 0.5) * (maxY - minY)) / GRID,
+            0,
+            vertices
+          )
+        );
+    return seen.filter((entry) => entry.distance > 0).sort((a, b) => fromCentre(a) - fromCentre(b));
+  };
+  const candidates = () => (measured ??= measure());
+  const good = (entry) => entry.distance > 0 && entry.distance >= best.distance * NEAR_BEST;
+  const point = good(centre) ? centre : candidates().find(good) || best;
   return { point, candidates, minX, minY, maxX, maxY };
 }
 
@@ -186,7 +191,7 @@ function placeBadge(outline, width, height) {
   // Too large there: the candidate nearest the centre where the badge can be largest.
   const larger = index === -1 ? SCALES : SCALES.slice(0, index);
   for (const [order, scale] of larger.entries()) {
-    const candidate = candidates.find((at) => fitsAt(at, scale));
+    const candidate = candidates().find((at) => fitsAt(at, scale));
     if (!candidate) continue;
     [chosen, index] = [candidate, order];
     break;

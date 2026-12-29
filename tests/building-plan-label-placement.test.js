@@ -74,3 +74,43 @@ test('without a badge size the label point is still inside the room', () => {
   assert.deepEqual(round(buildingPlanLabelPlacement(rect(4, 4))), [2, 2, 1]);
   assert.equal(buildingPlanLabelPlacement([{ x: 0, y: 0 }]), null);
 });
+
+/** How often a room's outline is read to place a badge: each point measured reads all of it. */
+function readsFor(vertices, badge) {
+  let reads = 0;
+  const outline = vertices.map(({ x, y }) => ({
+    get x() {
+      reads += 1;
+      return x;
+    },
+    y,
+  }));
+  return { placement: buildingPlanLabelPlacement(outline, badge), reads };
+}
+
+test('a room is measured all over only when its middle is no place for its name', () => {
+  // One corner dragged: a drag asks for a new outline's place at every step.
+  const slanted = (x) => [
+    { x: 0, y: 0 },
+    { x: 5, y: 0 },
+    { x, y: 3.3 },
+    { x: 0, y: 3 },
+  ];
+  const small = readsFor(slanted(5.4), { width: 2, height: 0.5 });
+  assert.equal(small.placement.scale, 1);
+  const large = readsFor(slanted(5.5), { width: 5, height: 2 });
+  assert.ok(large.placement.scale < 1);
+  assert.ok(small.reads < large.reads / 2, `${small.reads} beside ${large.reads}`);
+});
+
+test('a name too large for the middle goes where it can be larger', () => {
+  const wedge = [
+    { x: 0, y: 0 },
+    { x: 6, y: 0 },
+    { x: 6, y: 3 },
+    { x: 5, y: 3 },
+  ];
+  const middle = buildingPlanLabelPlacement(wedge);
+  const moved = buildingPlanLabelPlacement(wedge, { width: 2.4, height: 0.9 });
+  assert.ok(Math.hypot(moved.x - middle.x, moved.y - middle.y) > 0.05, JSON.stringify(moved));
+});
