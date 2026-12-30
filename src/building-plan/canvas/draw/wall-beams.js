@@ -12,6 +12,7 @@ import { nameBeside } from './selection-name.js';
  *
  * D1c: the one whose entry is open (or selected from a problem) is drawn on top in the accent
  * colour, the others faded; a band with a problem in the error colour; both whatever the switches.
+ * A sill band's dashes stop where a door or window cuts it through (2026-12-29).
  */
 
 const RANK = { [OUT]: 0, [HALF]: 1, [FULL]: 2 };
@@ -77,10 +78,24 @@ export function shownWallBeams({
   return [...kept.values()].sort((a, b) => TONE_ORDER[a.tone] - TONE_ORDER[b.tone]);
 }
 
-/** The beam's outline drawn `inset` inside its own, so the dashes lie on the wall. */
-function insetOutline(entry, inset) {
-  const [a, b] = entry.axisPoints || [];
-  const length = a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0;
+/** The stretches of a beam's axis line left where doors and windows cut it through (`cuts`). */
+function stretchesOf({ axisPoints, cuts }) {
+  const [a, b] = axisPoints || [];
+  if (!a || !b) return [];
+  if (!cuts?.length) return [[a, b]];
+  const at = (ratio) => ({ x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio });
+  const stretches = [];
+  let from = 0;
+  for (const [start, end] of [...cuts, [1, 1]]) {
+    if (start > from) stretches.push([at(from), at(start)]);
+    from = Math.max(from, end);
+  }
+  return stretches;
+}
+
+/** A stretch of the beam's outline drawn `inset` inside its own, so the dashes lie on the wall. */
+function insetOutline(entry, [a, b], inset) {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
   if (!(length > 0)) return null;
   const t = { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
   const n = { x: -t.y, y: t.x };
@@ -112,15 +127,20 @@ function trace(ctx, points) {
  */
 export function drawWallBeams(ctx, items, { theme, pixel, gapsOf }) {
   for (const { entry, level, tone } of items) {
-    const outline = insetOutline(entry, INSET * pixel);
-    if (!outline) continue;
+    const outlines = stretchesOf(entry)
+      .map((stretch) => insetOutline(entry, stretch, INSET * pixel))
+      .filter(Boolean);
+    if (!outlines.length) continue;
+    const traceAll = () => {
+      ctx.beginPath();
+      for (const outline of outlines) trace(ctx, outline);
+    };
     const tones = levelTheme(theme, level);
     ctx.save();
     if (tone === 'accent' || tone === 'error') {
       // On a halo of the room colour, in the selection's or the problem's colour (D1c).
       ctx.lineJoin = 'miter';
-      ctx.beginPath();
-      trace(ctx, outline);
+      traceAll();
       ctx.lineWidth = 4 * pixel;
       ctx.strokeStyle = tones.room;
       ctx.stroke();
@@ -135,8 +155,7 @@ export function drawWallBeams(ctx, items, { theme, pixel, gapsOf }) {
     ctx.setLineDash(DASH.map((value) => value * pixel));
     ctx.lineWidth = LINE * pixel;
     ctx.lineJoin = 'miter';
-    ctx.beginPath();
-    trace(ctx, outline);
+    traceAll();
     ctx.strokeStyle = tones.room;
     ctx.stroke();
     const gaps = gapsOf(entry.physicalWallId).filter((gap) => gap.length > 2);
@@ -145,8 +164,7 @@ export function drawWallBeams(ctx, items, { theme, pixel, gapsOf }) {
       ctx.beginPath();
       for (const gap of gaps) trace(ctx, gap);
       ctx.clip();
-      ctx.beginPath();
-      trace(ctx, outline);
+      traceAll();
       ctx.strokeStyle = tones.symbol;
       ctx.stroke();
       ctx.restore();

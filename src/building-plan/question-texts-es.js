@@ -123,6 +123,7 @@ export const QUESTION_TEXTS_ES = Object.freeze({
     '{names} se quedarían sin altura: el ajuste las deja como están.',
   'Fit the openings': 'Ajustar las aberturas',
   "Keep them, I'll fix them": 'Mantenerlas, las corregiré yo',
+  'Cut the band': 'Cortar la banda',
 
   // The door cut.
   'Openings no longer in the plan': 'Aberturas que ya no forman parte del plano',

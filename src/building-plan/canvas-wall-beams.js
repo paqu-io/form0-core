@@ -1,6 +1,7 @@
 import { at, segmentFrame } from './geometry.js';
 import { buildingPlanSegmentThickness } from './model.js';
 import { bandOf } from './band-rows.js';
+import { bandCutsThrough } from './band-openings.js';
 import { nameOf } from './wall-children.js';
 import { buildingPlanShortLabel } from './short-labels.js';
 
@@ -9,8 +10,9 @@ import { buildingPlanShortLabel } from './short-labels.js';
  * windows are, each beam of the face's physical wall over the stretch of its segment that face
  * covers. An entry gives where it lies (ratios along the face's binding; its outline at its width,
  * centred on the wall's axis; its axis line), its heights, its band kind (ring, lintel or sill;
- * null for a beam added by hand) and its name. Both faces of a wall give the same outline. Display
- * only: the plan doesn't pick or drag them (WB10).
+ * null for a beam added by hand), its name, and where doors and windows cut it through (`cuts`: ratios
+ * along its axis line, 2026-12-29). Both faces of a wall give the same outline. Display only: the
+ * plan doesn't pick or drag them (WB10).
  */
 
 const EPS = 1e-6;
@@ -85,6 +87,9 @@ export function canvasWallBeams({
         at(frame, low, -width / 2),
       ].map(pixels),
       axisPoints: [at(frame, low), at(frame, high)].map(pixels),
+      cuts: bandCutsThrough(physical, beam)
+        .map((cut) => cut.map((offset) => Math.max(0, Math.min(1, (offset - low) / (high - low)))))
+        .filter(([start, end]) => end > start),
       label: beam.values?.wall_beam_label || '',
       // A band by its kind's words, a beam by its short name (3b, 2026-12-11).
       displayLabel: bandOf(beam)

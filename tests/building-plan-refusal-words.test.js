@@ -141,12 +141,11 @@ test("the plan's problems give their heights, in the form's units", () => {
 
 test("a window over a band gives its sill, two bands the lower one's top, a band its wall's height", () => {
   const t = bands();
-  applied(t.answer('sill'));
-  applied(t.window('W1', 0.5, 0.9, 1.2, 'Window 1'));
-  applied(t.keep(t.floorValues({ floor_sill_band_underside: 0.8, floor_sill_band_depth: 0.2 })));
+  applied(t.answer('lintel'));
+  applied(t.window('W1', 0.5, 2.2, 0.5, 'Window 1'));
   assert.deepEqual(
     t.problems().map((problem) => problem.message),
-    ["Window 1's sill (0.9 m) is below Sill band's top (1 m)."]
+    ["Window 1's sill (2.2 m) is below Lintel band's top (2.25 m)."]
   );
   const s = bands();
   applied(s.answer('ring'));

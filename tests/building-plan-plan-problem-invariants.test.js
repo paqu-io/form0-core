@@ -18,7 +18,7 @@ const plans = {
     applied(t.answer('lintel'));
     applied(t.keep(t.floorValues({ floor_lintel_band_underside: 1.9 })));
   },
-  'the lintel band into the ring beam, the sill band into a window': (t) => {
+  'the lintel band into the ring beam, the sill band cut at a window': (t) => {
     for (const kind of ['ring', 'lintel', 'sill']) applied(t.answer(kind));
     applied(t.window('W1', 0.5, 0.9, 1.2, 'Window 1'));
     applied(

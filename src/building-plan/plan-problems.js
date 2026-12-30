@@ -1,5 +1,5 @@
 import { nameOf } from './wall-children.js';
-import { bandOf } from './band-rows.js';
+import { alongWall, bandSpan, isCutAtOpenings, openingsInBands, overlap } from './band-openings.js';
 import { buildingPlanIssueWords, openingPart, said, valuePart } from './refusal-words.js';
 
 /**
@@ -7,9 +7,9 @@ import { buildingPlanIssueWords, openingPart, said, valuePart } from './refusal-
  * doesn't make sense, though no edit was refused for it, so the person can fix it in any order
  * before the floor is saved. Listed per wall:
  *
- * - `opening_into_band`: a door or window and a band (ring beam, lintel or sill band) on its
- *   segment overlapping in height; touching is allowed, and doors pass through sill bands. A
- *   window wholly above a lintel band, or a vent wholly under a sill band, is fine.
+ * - `opening_into_band`: a door or window and a band (ring beam or lintel band) on its segment
+ *   overlapping in height; touching is allowed, and a window wholly above a lintel band is fine. A
+ *   sill band is cut at the opening instead (2026-12-29, `band-openings.js`).
  * - `bands_overlap`: two bands of one segment overlapping in height (the lower named first).
  * - `band_above_wall`, `band_below_floor`: a band beyond its wall, from the floor's values or an
  *   opening pushing it (typed on the band row itself, it is refused: `opening-operations.js`).
@@ -25,21 +25,6 @@ const height = (metres) => valuePart(metres, 'wall_height');
 
 const EPS = 1e-6;
 const finite = (value) => typeof value === 'number' && Number.isFinite(value);
-const overlap = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > EPS;
-
-/** A band's place in height, or null while unknown. */
-function bandSpan(beam) {
-  if (!bandOf(beam) || !finite(beam.underside) || !finite(beam.depth)) return null;
-  return { beam, bottom: beam.underside, top: beam.underside + beam.depth };
-}
-
-/** Whether two wall children on one segment overlap along it. */
-function alongWall(a, aLength, b, bLength) {
-  return (
-    a.segmentId === b.segmentId &&
-    overlap(a.offset, a.offset + aLength, b.offset, b.offset + bLength)
-  );
-}
 
 /**
  * @param {object} floor a stored floor
@@ -99,32 +84,26 @@ export function buildingPlanProblems(floor) {
           })
         );
     }
-    for (const opening of [...(wall.doors || []), ...(wall.windows || [])]) {
-      if (!finite(opening.height)) continue;
-      const sill = opening.sillHeight || 0;
-      for (const { beam, bottom, top } of bands) {
-        if (opening.type === 'door' && bandOf(beam) === 'sill') continue;
-        if (!alongWall(opening, opening.width, beam, beam.length)) continue;
-        if (!overlap(sill, sill + opening.height, bottom, top)) continue;
-        const named = { opening: openingPart(opening), band: openingPart(beam) };
-        // From below, its head reaches into the band; from within or above, its sill does.
-        add(
-          'opening_into_band',
-          wall,
-          [opening, beam],
-          sill < bottom - EPS
-            ? said("{opening}'s head ({head}) is above {band}'s underside ({underside}).", {
-                ...named,
-                head: height(sill + opening.height),
-                underside: height(bottom),
-              })
-            : said("{opening}'s sill ({sill}) is below {band}'s top ({top}).", {
-                ...named,
-                sill: height(sill),
-                top: height(top),
-              })
-        );
-      }
+    for (const { opening, beam, sill, head, bottom, top } of openingsInBands(wall, bands)) {
+      if (isCutAtOpenings(beam)) continue;
+      const named = { opening: openingPart(opening), band: openingPart(beam) };
+      // From below, its head reaches into the band; from within or above, its sill does.
+      add(
+        'opening_into_band',
+        wall,
+        [opening, beam],
+        sill < bottom - EPS
+          ? said("{opening}'s head ({head}) is above {band}'s underside ({underside}).", {
+              ...named,
+              head: height(head),
+              underside: height(bottom),
+            })
+          : said("{opening}'s sill ({sill}) is below {band}'s top ({top}).", {
+              ...named,
+              sill: height(sill),
+              top: height(top),
+            })
+      );
     }
     const rising = [...bands].sort((a, b) => a.bottom - b.bottom);
     for (const [index, lower] of rising.entries())

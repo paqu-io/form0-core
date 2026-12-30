@@ -1,4 +1,5 @@
 import { bandOf } from './band-rows.js';
+import { isCutAtOpenings } from './band-openings.js';
 import { buildingPlanRoomSides } from './room-sides.js';
 import { nameOf } from './wall-children.js';
 import { buildingPlanShortLabel } from './short-labels.js';
@@ -18,7 +19,8 @@ import { buildingPlanDoorSwing, buildingPlanWindowSwing } from './opening-swing.
  * - `pieces`: the walls along the side, corner to corner, end to end, the shown row's marked;
  *   a row on several sides is unfolded, `folds` where the sides meet;
  * - `openings`, `beams` (wall beams and bands): those of every row on the side, by their ends
- *   along it and their heights from the floor; one of unknown height isn't drawn;
+ *   along it and their heights from the floor; one of unknown height isn't drawn; a sill band
+ *   with its `cuts`, the parts doors and windows take away (null for other beams);
  * - `columns`, `roomBeams`, `freeWalls`: the room's columns, beams and free walls against the
  *   side (2026-11-26, `front-view-structure.js`);
  * - `problems`: where the floor's problems clash in this view;
@@ -212,13 +214,27 @@ function elementsOf(rows, parts, walls) {
           to: known ? Math.max(known.to, stretch.to) : stretch.to,
           bottom: clean(beam.underside),
           top: clean(beam.underside + beam.depth),
+          cuts: isCutAtOpenings(beam) ? [] : null,
         });
       }
     }
   }
   const byPlace = (a, b) => a.from - b.from || a.bottom - b.bottom;
-  return { openings: openings.sort(byPlace), beams: [...beams.values()].sort(byPlace) };
+  openings.sort(byPlace);
+  for (const beam of beams.values()) if (beam.cuts) beam.cuts = cutsOf(beam, openings);
+  return { openings, beams: [...beams.values()].sort(byPlace) };
 }
+
+/** The parts of a sill band that doors and windows take away (`band-openings.js`), in the view. */
+const cutsOf = (beam, openings) =>
+  openings
+    .map((opening) => ({
+      from: Math.max(beam.from, opening.from),
+      to: Math.min(beam.to, opening.to),
+      bottom: Math.max(beam.bottom, opening.bottom),
+      top: Math.min(beam.top, opening.top),
+    }))
+    .filter(({ from, to, bottom, top }) => to - from > EPS && top - bottom > EPS);
 
 /** The shown row's levels, rising: the floor, its top when known, its elements' edges. */
 function levelsOf(top, elements, faceId) {

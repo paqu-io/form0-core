@@ -1,4 +1,4 @@
-import { buildingPlanProblems } from './plan-problems.js';
+import { isCutAtOpenings, openingsInBands } from './band-openings.js';
 import { bandOf } from './band-rows.js';
 import { buildingPlanQuestionWords } from './question-words.js';
 import { cleanLength as clean } from './geometry.js';
@@ -11,7 +11,9 @@ import { cleanLength as clean } from './geometry.js';
  * lintel or sill band it pushes the band; into the ring beam it is a problem to fix, 4a). Other
  * problems (bands overlapping, a band beyond its wall) don't ask. "Fit the openings" shrinks
  * them, their other edge staying: a head down to the underside of the lowest band above it, a
- * window's sill up to the sill band's top; one that would keep no height is left as it is.
+ * window's sill up to the sill band's top; one that would keep no height is left as it is. Kept,
+ * they are a problem to fix; a sill band is cut at them instead (2026-12-29), so its button says
+ * "Cut the band". Doors go through sill bands: those don't ask.
  */
 
 const EPS = 1e-6;
@@ -24,6 +26,15 @@ const placement = (opening) =>
     opening?.sillHeight,
   ]);
 const openingsOf = (wall) => [...(wall?.doors || []), ...(wall?.windows || [])];
+const keyOf = (opening, band) => `${opening.id}|${bandOf(band)}`;
+
+/** A floor's openings in its bands, each with its wall; a door in a sill band is no clash. */
+const clashesOf = (floor) =>
+  (floor?.walls || []).flatMap((wall) =>
+    openingsInBands(wall)
+      .filter(({ opening, beam }) => opening.type !== 'door' || !isCutAtOpenings(beam))
+      .map(({ opening, beam }) => ({ wall, opening, band: beam }))
+  );
 
 /**
  * The clashes between openings and bands the edit made by moving or adding bands.
@@ -35,22 +46,14 @@ export function newBandClashes(before, after) {
   const clashes = [];
   for (const floor of after?.floors || []) {
     const previous = before?.floors?.find((entry) => entry.id === floor.id);
-    const walls = new Map((previous?.walls || []).map((wall) => [wall.id, wall]));
-    const known = new Set();
-    for (const problem of buildingPlanProblems(previous))
-      if (problem.code === 'opening_into_band') {
-        const wall = walls.get(problem.wallId);
-        const band = wall?.beams?.find((beam) => beam.id === problem.elements[1].id);
-        known.add(`${problem.elements[0].id}|${bandOf(band)}`);
-      }
-    for (const problem of buildingPlanProblems(floor)) {
-      if (problem.code !== 'opening_into_band') continue;
-      const wall = floor.walls.find((entry) => entry.id === problem.wallId);
-      const opening = openingsOf(wall).find((entry) => entry.id === problem.elements[0].id);
-      const band = wall.beams.find((beam) => beam.id === problem.elements[1].id);
-      if (known.has(`${opening.id}|${bandOf(band)}`)) continue;
+    const known = new Set(clashesOf(previous).map(({ opening, band }) => keyOf(opening, band)));
+    const openings = new Map(
+      (previous?.walls || []).flatMap(openingsOf).map((opening) => [opening.id, opening])
+    );
+    for (const { wall, opening, band } of clashesOf(floor)) {
+      if (known.has(keyOf(opening, band))) continue;
       // Placed or moved by the edit itself: the opening ran into the band, not the other way.
-      const was = [...walls.values()].flatMap(openingsOf).find((entry) => entry.id === opening.id);
+      const was = openings.get(opening.id);
       if (!was || placement(was) !== placement(opening)) continue;
       clashes.push({ floorId: floor.id, wall, opening, band });
     }
@@ -102,6 +105,7 @@ export function bandClashQuestion(clashes, options = {}) {
   const openings = list(more ? [...shown, say('{count} more', { count: more })] : shown);
   const stuck = groups.filter((group) => !fitToBands(group.opening, group.bands)).map(named);
   const names = list(stuck);
+  const cut = clashes.every(({ band }) => isCutAtOpenings(band));
   return {
     // The openings the message names, for the canvas (G34).
     named: groups.slice(0, SHOWN).map(({ opening }) => ({
@@ -130,7 +134,7 @@ export function bandClashQuestion(clashes, options = {}) {
       .join(' '),
     buttons: [
       { id: 'fit', label: say('Fit the openings') },
-      { id: 'keep', label: say("Keep them, I'll fix them") },
+      { id: 'keep', label: cut ? say('Cut the band') : say("Keep them, I'll fix them") },
       { id: 'cancel', label: say('Cancel') },
     ],
   };

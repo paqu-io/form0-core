@@ -116,20 +116,22 @@ test('a sill band alone keeps the head; the ring beam caps a head on a low wall'
   assert.deepEqual(await r.placed('door', 'W2', 0.2), [null, 2]);
 });
 
-test("bands that leave no height: today's heights, listed as a problem", async () => {
+test("bands that leave no height: today's heights; into a lintel band a problem, a sill band cut", async () => {
   const t = example();
   applied(t.keep(t.answer('sill')));
   applied(t.keep(t.floorValues({ floor_sill_band_underside: 2, floor_sill_band_depth: 0.3 })));
-  const c = canvas(t);
-  const id = await c.add('window', 'W1', 0.1);
-  assert.deepEqual(heights(c.stored(id)), [0.9, 1.2]);
-  const problems = getBuildingPlanProblems(c.controller.session.getSnapshot(), t.f.floorId);
-  assert.ok(
-    problems.some(
-      (problem) => problem.code === 'opening_into_band' && problem.elements[0].id === id
-    ),
-    JSON.stringify(problems)
-  );
+  const reachedInto = async () => {
+    const c = canvas(t);
+    const id = await c.add('window', 'W1', 0.1);
+    assert.deepEqual(heights(c.stored(id)), [0.9, 1.2]);
+    return getBuildingPlanProblems(c.controller.session.getSnapshot(), t.f.floorId)
+      .filter(({ code, elements }) => code === 'opening_into_band' && elements[0].id === id)
+      .map(({ elements }) => elements[1].name);
+  };
+  assert.deepEqual(await reachedInto(), []);
+  applied(t.keep(t.answer('lintel')));
+  applied(t.keep(t.floorValues({ floor_lintel_band_underside: 2 })));
+  assert.deepEqual(await reachedInto(), ['Lintel band']);
 });
 
 test('a typed height wins; moving an opening keeps its blank heights blank', async () => {

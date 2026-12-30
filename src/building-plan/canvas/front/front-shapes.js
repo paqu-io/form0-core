@@ -6,10 +6,12 @@
  * clash areas, folds, the floor line, the selected element and the "!"
  * markers of rows with issues. In an element's entry (A4) the element (`subject`) in the accent
  * colour and the wall's other elements and clash areas at half strength (the wall in full, the
- * side's other row faded as before); one Front can't draw is said in the view. Core's front view
+ * side's other row faded as before); one Front can't draw is said in the view. A sill band cut at
+ * doors and windows has its `outline`, a path, drawn in place of its box. Core's front view
  * gives the facts (`frontView`), in metres.
  */
 
+import { cutOutline } from './cut-outline.js';
 import { beamName } from './front-names.js';
 
 const MARKER_OFFSET = 11; // px up and to the right of an element's top right corner, as on the plan
@@ -107,9 +109,11 @@ export function frontShapes(
   }));
   const beams = view.beams.map((beam) => {
     const box = rect(beam.from, beam.to, beam.bottom, beam.top);
+    const holes = (beam.cuts || []).map((cut) => rect(cut.from, cut.to, cut.bottom, cut.top));
     return {
       key: `beam:${beam.subjectId}:${beam.faceId}`,
       ...box,
+      outline: holes.length ? cutOutline(box, holes) : null,
       name: beam.name,
       band: beam.band,
       faded: faded(beam),

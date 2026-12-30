@@ -8,7 +8,7 @@ import {
 import { applied, example } from './helpers/building-plan-bands.js';
 
 // Bands unit 4a (decided 2026-11-25): problems to fix before saving. An opening and a band
-// overlapping in height (touching allowed; doors pass through sill bands), two bands overlapping,
+// overlapping in height (touching allowed; a sill band is cut there instead), two bands overlapping,
 // a band beyond its wall: listed for the floor, never refused, except a band row's own value typed
 // beyond its wall. The example's walls are 3 m high; the Shared door (2 m) is on W3.1; W1 (5 m)
 // runs above the Bedroom. Band rows by default: the lintel band's underside 2.1, 30 cm deep.
@@ -41,12 +41,12 @@ test('an opening reaching into a band is a problem; touching or clear of it is n
   applied(t.window('W1', 3.5, 0.2, 0.3, 'Vent'));
   assert.deepEqual(t.listed(), ['W1 opening_into_band Window 1 + Lintel band']);
   applied(t.floorValues({ floor_lintel_band_underside: 2.1 }));
-  // The sill band (its top at 0.9 m by default) touches the window's sill; raised to 1 m, it
-  // reaches into it. The Shared door passes through it.
+  // A sill band is cut at doors and windows (`building-plan-sill-band-cuts.test.js`): raised into
+  // the window it is no problem.
   applied(t.answer('sill'));
   assert.deepEqual(t.listed(), []);
   applied(t.keep(t.floorValues({ floor_sill_band_underside: 0.8, floor_sill_band_depth: 0.2 })));
-  assert.deepEqual(t.listed(), ['W1 opening_into_band Window 1 + Sill band']);
+  assert.deepEqual(t.listed(), []);
 });
 
 test('two bands overlapping in height are a problem, a sill band into the ring beam too', () => {

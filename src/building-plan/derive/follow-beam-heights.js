@@ -1,5 +1,6 @@
 import { cleanLength as clean } from '../geometry.js';
 import { bandOf, withOwnValue } from '../band-rows.js';
+import { isCutAtOpenings } from '../band-openings.js';
 
 /**
  * A beam's height moves only when something runs into it ("push, never pull", decided 2026-11-24,
@@ -8,7 +9,8 @@ import { bandOf, withOwnValue } from '../band-rows.js';
  * - an opening whose head rises past a wall beam above it pushes the beam up (several: the
  *   highest head); past the wall's top the edit is refused (`wall-beam-placement.js`);
  * - an opening whose sill drops past a wall beam below it pushes the beam down (several: the
- *   lowest sill); below the floor the edit is refused;
+ *   lowest sill); below the floor the edit is refused, but a sill band, which openings may cut,
+ *   stays where it is (2026-12-29);
  * - a wall's top coming down past a wall beam (the wall lowered, or the beam made deeper) pushes it
  *   down; a room's structural clear height does the same to a room beam;
  * - a head lowered, a sill raised, a wall or ceiling raised leave the beam where it is.
@@ -47,7 +49,10 @@ function pushedByOpenings(was, beam, openingsNow) {
       dropping.push(sillNow);
   }
   if (rising.length) return Math.max(...rising);
-  if (dropping.length) return Math.min(...dropping) - beam.depth;
+  if (dropping.length) {
+    const underside = Math.min(...dropping) - beam.depth;
+    return underside < -EPS && isCutAtOpenings(beam) ? null : underside;
+  }
   return null;
 }
 

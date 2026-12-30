@@ -42,24 +42,38 @@ function strokeLine(ctx, x1, y1, x2, y2) {
   ctx.stroke();
 }
 
-/** A box in a tone of the symbols' over the rooms' colour. */
-function fillTone(ctx, { x, y, w, h }, tone, theme, strength) {
+/** Fills a shape's box, or what is left of it where doors and windows cut it (`outline`). */
+function fillShape(ctx, { x, y, w, h, outline: cut = null }) {
+  if (cut === null) return ctx.fillRect(x, y, w, h);
+  tracePath(ctx, cut);
+  ctx.fill();
+}
+
+function strokeShape(ctx, { x, y, w, h, outline: cut = null }) {
+  if (cut === null) return ctx.strokeRect(x, y, w, h);
+  tracePath(ctx, cut);
+  ctx.stroke();
+}
+
+/** A shape in a tone of the symbols' over the rooms' colour. */
+function fillTone(ctx, shape, tone, theme, strength) {
   ctx.globalAlpha = strength;
   ctx.fillStyle = theme.room;
-  ctx.fillRect(x, y, w, h);
+  fillShape(ctx, shape);
   if (tone) {
     ctx.globalAlpha = strength * tone;
     ctx.fillStyle = theme.symbol;
-    ctx.fillRect(x, y, w, h);
+    fillShape(ctx, shape);
   }
   ctx.globalAlpha = strength;
 }
 
-/** The box's outline; with its height unknown, its top dashed. */
-function outline(ctx, { x, y, w, h, unknown = false }, theme, width) {
+/** The shape's outline; with its height unknown, its top dashed. */
+function outline(ctx, shape, theme, width) {
+  const { x, y, w, h, unknown = false } = shape;
   ctx.strokeStyle = theme.symbol;
   ctx.lineWidth = width;
-  if (!unknown) return ctx.strokeRect(x, y, w, h);
+  if (!unknown) return strokeShape(ctx, shape);
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.lineTo(x, y + h);
@@ -72,14 +86,14 @@ function outline(ctx, { x, y, w, h, unknown = false }, theme, width) {
 }
 
 /** What is selected, or what the entry is about. */
-function markSelected(ctx, { x, y, w, h }, theme, strength = 1) {
+function markSelected(ctx, shape, theme, strength = 1) {
   ctx.globalAlpha = strength * 0.22;
   ctx.fillStyle = theme.accent;
-  ctx.fillRect(x, y, w, h);
+  fillShape(ctx, shape);
   ctx.globalAlpha = strength;
   ctx.strokeStyle = theme.accent;
   ctx.lineWidth = 2;
-  ctx.strokeRect(x, y, w, h);
+  strokeShape(ctx, shape);
 }
 
 function drawPiece(ctx, piece, theme) {

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { applied, example } from './helpers/building-plan-bands.js';
 
 // Bands unit 4b (decided 2026-11-25): a band edit that runs bands into openings asks first: fit
-// the openings (a head down to the band's underside, a window's sill up to the sill band's top),
+// the openings (a head down to the band's underside, a window's sill up to the sill band's top;
+// a sill band may be cut at them instead: `building-plan-sill-band-cuts.test.js`),
 // keep them (problems to fix, 4a) or cancel. Clashes already there, opening edits and other
 // problems don't ask. The example's walls are 3 m high; the Shared door (2 m) is on W3.1.
 
