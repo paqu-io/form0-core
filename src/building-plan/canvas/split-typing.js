@@ -3,6 +3,7 @@ import { SplitEdit } from './split-edit.js';
 import { LENGTH_PREVIEW_DELAY } from './length-typing.js';
 import { selectedId, shownEntry } from './selected.js';
 import { toolDone } from './tool-done.js';
+import { tellTypedField } from './typed-field.js';
 
 /**
  * Split, place then type (step 4, 4e, T8, SP1 to SP7). Pointing, the mark follows the pointer
@@ -241,8 +242,5 @@ function report(canvas) {
         y: Math.round(at.y * 10) / 10,
       }
     : null;
-  const signature = JSON.stringify(detail);
-  if (signature === canvas.lengthEditReported) return;
-  canvas.lengthEditReported = signature;
-  canvas.tell('lengthField', detail);
+  tellTypedField(canvas, detail);
 }

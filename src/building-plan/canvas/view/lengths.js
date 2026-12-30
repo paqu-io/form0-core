@@ -17,6 +17,7 @@ import { afterLengthsDrawn } from '../length-typing.js';
 import { roomLengths, roomTooSmall } from '../room-lengths.js';
 import { elementSlopeFor, roomSlopeFor, slopeFades, slopeShownKey } from '../slope-lengths.js';
 import { afterSplitDrawn } from '../split-typing.js';
+import { typedNow } from '../typed-field.js';
 import { distance, lengthToMeters, pointInRoom } from './shapes.js';
 import { selectedId, selectedRoomId } from '../selected.js';
 
@@ -180,7 +181,7 @@ export const LENGTHS_METHODS = {
     const hot = this.hoverState?.type === 'length' ? this.hoverState.key : null;
     // One panel, as on a phone: the field is over the keyboard, so the length's own pill shows what
     // is typed (2026-12-27: without it the plan didn't say which length that was).
-    const field = this.lengthEdit || this.splitEdit || this.drawEdit;
+    const field = typedNow(this);
     const typed = this.onePanel ? (field?.text ?? null) : null;
     // While a diagonal's run, rise and angle show, the other lengths fade (D11, 2026-12-21).
     const slope = this.shownSlope(lengths);
@@ -250,7 +251,7 @@ export const LENGTHS_METHODS = {
    */
   shownSlope(lengths) {
     const key = slopeShownKey(this);
-    if (!key || lengths.drag.length || !lengths.slope) return null;
+    if (!key || this.questionView || lengths.drag.length || !lengths.slope) return null;
     return lengths.slope(key, this.lengthEdit?.keep);
   },
 

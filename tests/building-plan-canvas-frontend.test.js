@@ -285,3 +285,39 @@ test('a length is typed and a door flipped through the view’s own answers', as
   assert.equal(field.at(-1), null);
   view.destroy();
 });
+
+test('a plan question sets a typed length aside, and it is back once the question goes', async () => {
+  // Found 2026-12-30: a typed length core asks about left its field over the question's plan.
+  const { view } = show();
+  view.nextFrame = (callback) => (callback(0), 0);
+  view.lessMotion = () => true;
+  view.open({ roomId: view.rooms[0].id });
+  const field = hear(view, 'lengthField').heard;
+  const press = async (at) => {
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0, ...view.worldToScreen(at) };
+    view.pointerDown(pointer);
+    await view.pointerUp(pointer);
+  };
+  // Whether a length is drawn as the one being typed, without its value.
+  const beingTyped = () =>
+    view.layLengths(view.planLengths(null)).lines.some(({ editing }) => editing);
+  const { centre } = view.lengthPills.find((entry) => entry.dimension.ends);
+  await press(centre);
+  view.lengthFieldTyped('9.99');
+  assert.equal(field.at(-1).text, '9.99');
+  assert.equal(beingTyped(), true, 'the field stands for its pill');
+  assert.ok(internals.lengthEditMarks(view));
+
+  view.openQuestion();
+  assert.equal(field.at(-1), null, 'no field over the question');
+  assert.equal(beingTyped(), false, 'the plan says that length again');
+  assert.equal(internals.lengthEditMarks(view), null);
+
+  // The previous layout kept: what was typed is there to change.
+  view.closeQuestion();
+  assert.equal(field.at(-1).text, '9.99');
+  assert.equal(beingTyped(), true);
+  view.lengthFieldKey('Escape');
+  assert.equal(field.at(-1), null);
+  view.destroy();
+});

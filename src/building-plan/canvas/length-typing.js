@@ -11,6 +11,7 @@ import {
   typeablePillAt,
 } from './length-pills.js';
 import { formatAngle } from './slope-lengths.js';
+import { tellTypedField, typedNow } from './typed-field.js';
 
 /**
  * Typing a length on the plan canvas (step 4, 4a): a click on a pill you can type opens its edit
@@ -230,10 +231,13 @@ export function afterLengthsDrawn(canvas) {
   if (next?.dimension.ends) startLengthEdit(canvas, next);
 }
 
-/** Where the edited length's ends are drawn, or null (no edit, or its length not drawn). */
+/**
+ * Where the edited length's ends are drawn, or null (no edit, a question open, or its length not
+ * drawn).
+ */
 export function lengthEditMarks(canvas) {
   const edit = canvas.lengthEdit;
-  if (!edit) return null;
+  if (!edit || !typedNow(canvas)) return null;
   const pill = (canvas.lengthPills || []).find((entry) => entry.dimension.key === edit.key);
   if (!pill) return null;
   const ends = lengthLineEnds(pill.dimension, lengthPixel(canvas));
@@ -296,8 +300,5 @@ function reportLengthEdit(canvas) {
         y: Math.round(at.y * 10) / 10,
       }
     : null;
-  const signature = JSON.stringify(detail);
-  if (signature === canvas.lengthEditReported) return;
-  canvas.lengthEditReported = signature;
-  canvas.tell('lengthField', detail);
+  tellTypedField(canvas, detail);
 }

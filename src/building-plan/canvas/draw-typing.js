@@ -5,6 +5,7 @@ import { LineDrawEdit } from './line-draw-edit.js';
 import { RoomDrawEdit } from './room-draw-edit.js';
 import { LENGTH_PREVIEW_DELAY } from './length-typing.js';
 import { toolDone } from './tool-done.js';
+import { tellTypedField } from './typed-field.js';
 
 /**
  * Drawing by typing (step 4, 4g, T14, TD1 to TD9). A drag draws as before; a click places the first
@@ -246,8 +247,5 @@ function report(canvas) {
         y: Math.round(at.y * 10) / 10,
       }
     : null;
-  const signature = JSON.stringify(detail);
-  if (signature === canvas.lengthEditReported) return;
-  canvas.lengthEditReported = signature;
-  canvas.tell('lengthField', detail);
+  tellTypedField(canvas, detail);
 }
