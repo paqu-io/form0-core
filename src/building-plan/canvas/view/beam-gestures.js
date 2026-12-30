@@ -114,9 +114,11 @@ export const BEAM_GESTURES_METHODS = {
         { ...beamOptions, originalPoints: [originalStart, originalEnd], only }
       );
     } else if (state.mode === 'resize-start') {
-      startPoint = snapBeamEnd(this, point, { ...beamOptions, from: originalEnd });
+      const level = event.shiftKey;
+      startPoint = snapBeamEnd(this, point, { ...beamOptions, from: originalEnd, level });
     } else if (state.mode === 'resize-end') {
-      endPoint = snapBeamEnd(this, point, { ...beamOptions, from: originalStart });
+      const level = event.shiftKey;
+      endPoint = snapBeamEnd(this, point, { ...beamOptions, from: originalStart, level });
     } else {
       return;
     }
@@ -183,11 +185,16 @@ export const BEAM_GESTURES_METHODS = {
     this.render();
   },
 
-  updateBeamDraft(point) {
+  updateBeamDraft(point, event = {}) {
     if (!this.beamDraft) return;
     const { roomId, start } = this.beamDraft;
     if (!this.getRoomRect(roomId)) return;
-    const current = snapBeamEnd(this, point, { roomId, from: start, width: DEFAULT_BEAM_WIDTH_M });
+    const current = snapBeamEnd(this, point, {
+      roomId,
+      from: start,
+      width: DEFAULT_BEAM_WIDTH_M,
+      level: event.shiftKey,
+    });
     this.beamDraft.current = current;
     this.beamDraft.preview = beamPreview(this, roomId, start, current);
   },

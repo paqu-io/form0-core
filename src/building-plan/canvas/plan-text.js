@@ -134,6 +134,10 @@ const TEXT = {
   'plan.status.dragKeys.m': 'Lengths in metres · {shift} one direction · {alt} no snapping',
   'plan.status.dragKeys.ft':
     'Lengths in feet and inches · {shift} one direction · {alt} no snapping',
+  // A free wall's or a room beam's end dragged, or drawn by a drag (2026-12-29).
+  'plan.status.endKeys.m': 'Lengths in metres · {shift} horizontal or vertical · {alt} no snapping',
+  'plan.status.endKeys.ft':
+    'Lengths in feet and inches · {shift} horizontal or vertical · {alt} no snapping',
   // Such a move that shows no lengths (a room moved on its floor, SM4): its keys on their own.
   'plan.status.moveKeys': '{shift} one direction · {alt} no snapping',
   // After the hint while a room's lengths show (step 2, S9), or are hidden zoomed out (S12).

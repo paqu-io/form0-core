@@ -179,7 +179,7 @@ export {
   lengthEditMarks,
 } from './length-typing.js';
 export { LineDrawEdit } from './line-draw-edit.js';
-export { movePoint, freeMoveRunning, freeMoveKey } from './move-one-way.js';
+export { movePoint, freeEndRunning, freeMoveRunning, freeMoveKey } from './move-one-way.js';
 export { columnStretch, keepInStretch } from './opening-clear.js';
 export {
   canFlipOpenings,

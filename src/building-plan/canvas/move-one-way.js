@@ -6,6 +6,9 @@
  * releasing Shift, or Alt (no snapping), redoes the move at once. Shift before the press still
  * pans: press first. The same as a column's corner (4f-2, `column-corners.js`). Room walls, doors
  * and windows already move one way.
+ *
+ * An end of a room beam or a free wall, dragged or being drawn, is kept horizontal or vertical with
+ * the other end instead, whichever the pointer is nearer (2026-12-29; core's snapping, `level`).
  */
 
 /** @typedef {{ x: number, y: number }} Point */
@@ -41,6 +44,20 @@ export function freeMoveRunning(canvas) {
 }
 
 /**
+ * Whether an end Shift keeps horizontal or vertical is being dragged: a free wall's or a room
+ * beam's, once it has moved, or the one a drag is drawing.
+ * @param {object} canvas the plan canvas
+ */
+export function freeEndRunning(canvas) {
+  const { wallDragState, beamDragState, wallDraft, beamDraft, drawEdit } = canvas;
+  return Boolean(
+    (wallDragState?.type === 'resize' && wallDragState.freeEnd && wallDragState.moved) ||
+      (['resize-start', 'resize-end'].includes(beamDragState?.mode) && beamDragState.moved) ||
+      ((wallDraft || beamDraft) && !drawEdit)
+  );
+}
+
+/**
  * Shift or Alt pressed or released during such a move: the move redone where the pointer is,
  * with the keys as they are now, without waiting for the pointer to move (through the canvas's
  * own pointer move, which also previews it in core).
@@ -50,7 +67,8 @@ export function freeMoveRunning(canvas) {
  * @returns {boolean} whether the key was the move's
  */
 export function freeMoveKey(canvas, event) {
-  if (!['Shift', 'Alt'].includes(event.key) || !freeMoveRunning(canvas)) return false;
+  if (!['Shift', 'Alt'].includes(event.key)) return false;
+  if (!freeMoveRunning(canvas) && !freeEndRunning(canvas)) return false;
   const last = canvas.lastPointerEvent;
   if (!last) return true;
   const redone = {

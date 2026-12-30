@@ -171,13 +171,16 @@ export const TOOL_GESTURES_METHODS = {
     if (this.mode === MODE_DRAW_WALL && this.wallDraft) {
       const room = this.rooms.find((r) => r.id === this.wallDraft.roomId);
       if (!room) return;
-      this.wallDraft.end = this.snapFreeWallPoint(point, room, { from: this.wallDraft.start });
+      this.wallDraft.end = this.snapFreeWallPoint(point, room, {
+        from: this.wallDraft.start,
+        level: event.shiftKey,
+      });
       this.render();
       return;
     }
 
     if (this.mode === MODE_DRAW_BEAM && this.beamDraft) {
-      this.updateBeamDraft(point);
+      this.updateBeamDraft(point, event);
       this.render();
       return;
     }
@@ -234,7 +237,7 @@ export const TOOL_GESTURES_METHODS = {
     if (this.drawEdit && DRAW_TYPED_MODES.includes(this.mode)) return;
     if (this.mode === MODE_DRAW_ROOM && this.roomDraft) return this.finishRoomDraft(point);
 
-    if (this.mode === MODE_DRAW_WALL && this.wallDraft) return this.finishWallDraft(point);
+    if (this.mode === MODE_DRAW_WALL && this.wallDraft) return this.finishWallDraft(point, event);
 
     if (this.mode === MODE_DRAW_BEAM && this.beamDraft) return this.finishBeamDraft(point);
 

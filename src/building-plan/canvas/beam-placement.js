@@ -30,12 +30,19 @@ const shared = (plan, beam) => ({
  * @param {object} plan the plan canvas
  * @param {{ x: number, y: number }} point
  * @param {{ roomId: string, beamId?: string | null, width: number,
- *   from?: { x: number, y: number } | null }} beam its width in metres; `from`: the other end
- *   (none for a drawing's first point)
+ *   from?: { x: number, y: number } | null, level?: boolean }} beam its width in metres; `from`:
+ *   the other end (none for a drawing's first point); `level` (Shift): horizontal or vertical
+ *   with it
  */
 export function snapBeamEnd(plan, point, beam) {
   const { interaction } = plan.controller;
-  return tidy(interaction.snapBeamEnd(point, { ...shared(plan, beam), from: beam.from ?? null }));
+  return tidy(
+    interaction.snapBeamEnd(point, {
+      ...shared(plan, beam),
+      from: beam.from ?? null,
+      level: Boolean(beam.level),
+    })
+  );
 }
 
 /**

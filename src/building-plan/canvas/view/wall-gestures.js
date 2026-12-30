@@ -26,6 +26,8 @@ export const WALL_GESTURES_METHODS = {
         handleIndex: index,
         originalPoints: basePoints,
         pointerStart: point,
+        // A free wall's end goes anywhere, Shift keeping it level (`move-one-way.js`).
+        freeEnd: !wall.isBoundary && !wall.isCutPortion,
         moved: false,
       };
       this.setHoverState(null);
@@ -148,6 +150,7 @@ export const WALL_GESTURES_METHODS = {
               state.handleIndex === 0 ? state.originalPoints.length - 1 : 0
             ],
             wallId: wall.id,
+            level: event.shiftKey,
           });
       let newPoints = state.originalPoints.map((pt, idx) =>
         idx === state.handleIndex ? { ...snappedPoint } : { ...pt }
@@ -217,10 +220,13 @@ export const WALL_GESTURES_METHODS = {
   },
 
   /** The wall tool's release: the wall drawn, or its length typed after a click. */
-  async finishWallDraft(point) {
+  async finishWallDraft(point, event = {}) {
     const room = this.rooms.find((r) => r.id === this.wallDraft.roomId);
     if (room) {
-      const endPoint = this.snapFreeWallPoint(point, room, { from: this.wallDraft.start });
+      const endPoint = this.snapFreeWallPoint(point, room, {
+        from: this.wallDraft.start,
+        level: event.shiftKey,
+      });
       // A click, not a drag: the first end placed, its length typed (4g-2, TD2).
       if (releasedAsClick(this, point)) {
         const { start } = this.wallDraft;
@@ -244,9 +250,10 @@ export const WALL_GESTURES_METHODS = {
 
   /**
    * An end of a free wall being drawn or dragged, through core's free wall snapping: horizontal or
-   * vertical with `from`, pulls, lining up, the 1 cm step, and never outside the room.
+   * vertical with `from` (always, with Shift: `level`), pulls, lining up, the 1 cm step, and never
+   * outside the room.
    */
-  snapFreeWallPoint(point, room, { from = null, wallId = null } = {}) {
+  snapFreeWallPoint(point, room, { from = null, wallId = null, level = false } = {}) {
     const { interaction } = this.controller;
     return roundPointValues(
       interaction.snapFreeWallEnd(point, {
@@ -255,6 +262,7 @@ export const WALL_GESTURES_METHODS = {
         from,
         zoom: this.zoomLevel,
         bypass: Boolean(this.lastPointerEvent?.altKey),
+        level: Boolean(level),
       })
     );
   },

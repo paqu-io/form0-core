@@ -6,7 +6,7 @@ import { groupBuildingPlanIssues } from '../../issue-messages.js';
 import { alsoChanges } from '../also-changes.js';
 import { drawFindingMarkers, findingMarkerAnchors } from '../draw/issue-markers.js';
 import { drawRefusalMarks, refusalArrowStart, refusalOutlines } from '../draw/refusal-marks.js';
-import { freeMoveRunning } from '../move-one-way.js';
+import { freeEndRunning, freeMoveRunning } from '../move-one-way.js';
 import { MODE_DRAW_BEAM, MODE_DRAW_ROOM, MODE_DRAW_WALL, MODE_SELECT } from './modes.js';
 
 export const STATUS_METHODS = {
@@ -16,9 +16,11 @@ export const STATUS_METHODS = {
     if (this.view3dShown()) return 'plan.status.view3dTouch';
     if (this.frontShown()) return 'plan.status.view';
     // While a drag shows lengths, the line names their unit (3-L4); a column's corner (4f-2) and
-    // a move Shift keeps to one direction (SM4), the keys that change it too.
+    // a move Shift keeps to one direction (SM4), or an end it keeps level, the keys that change it
+    // too.
     if (this.lengthsShown) {
       const unit = this.presentation?.unitFor?.() === 'ft' ? 'ft' : 'm';
+      if (freeEndRunning(this)) return `plan.status.endKeys.${unit}`;
       return this.columnCornerState?.moved || freeMoveRunning(this)
         ? `plan.status.dragKeys.${unit}`
         : `plan.status.lengths.${unit}`;

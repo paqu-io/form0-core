@@ -10,6 +10,7 @@ import { belowMove, belowRing, isBelow, pullGuide } from './floor-below-pulls.js
  *
  * - an end locks horizontal or vertical with the other end when it is within reach of either;
  *   on a locked line the end slides along it, so a corner off the line never bends the wall;
+ *   with Shift (`level`) it locks however far it is, with the nearer of the two;
  * - pulls, in order: a corner or end (the room's corners, other free walls' corners and ends,
  *   columns' corners), a line (the room's faces, other free walls' sides, columns' sides), lining
  *   up with corners and ends anywhere on the floor (a dashed guide), else the 1 cm step; the
@@ -60,13 +61,25 @@ function lineUp(point, axis, align, tolerance) {
  *   tolerance: (key: string) => number,
  *   free?: boolean,
  *   stepM?: number,
+ *   level?: boolean,
  * }} options `from`: the other end (none for the first point of a drawing); `free`: no pulls
- *   (Alt, or snapping off): only the step and the room; `stepM`: the step in metres
+ *   (Alt, or snapping off): only the step and the room; `stepM`: the step in metres; `level`
+ *   (Shift): horizontal or vertical with `from`, with no pulls too
  * @returns {{ point: { x: number, y: number }, guides: object[], keys: string[] }}
  */
 export function snapFreeWallEnd(
   point,
-  { from = null, targets, gridSize, tolerance, free = false, half = 0, last = null, stepM = STEP_M }
+  {
+    from = null,
+    targets,
+    gridSize,
+    tolerance,
+    free = false,
+    half = 0,
+    last = null,
+    stepM = STEP_M,
+    level = false,
+  }
 ) {
   const step = stepM * gridSize;
   const round = (value) => Math.round(value / step) * step;
@@ -75,20 +88,16 @@ export function snapFreeWallEnd(
   let result = { x: round(point.x), y: round(point.y) };
   const dx = from ? point.x - from.x : 0;
   const dy = from ? point.y - from.y : 0;
-  const axis = free
-    ? null
-    : from && Math.abs(dx) >= Math.abs(dy) && Math.abs(dy) <= tolerance('lock:y')
-      ? 'y'
-      : from && Math.abs(dy) > Math.abs(dx) && Math.abs(dx) <= tolerance('lock:x')
-        ? 'x'
-        : null;
+  const nearer = Math.abs(dx) >= Math.abs(dy) ? 'y' : 'x';
+  const near = () => Math.abs(nearer === 'y' ? dy : dx) <= tolerance(`lock:${nearer}`);
+  const axis = from && (level || (!free && near())) ? nearer : null;
   if (axis) {
     // Locked: `axis` keeps the other end's value; the end slides along the line.
     const along = axis === 'y' ? 'x' : 'y';
     keys.push(`lock:${axis}`);
     result = { [axis]: from[axis], [along]: point[along] };
     const hit = nearest(
-      targets.lines.flatMap(([a, b], index) => {
+      (free ? [] : targets.lines).flatMap(([a, b], index) => {
         const value = crossing(a, b, axis, from[axis]);
         if (value == null) return [];
         const key = `line:${index}`;
@@ -96,7 +105,7 @@ export function snapFreeWallEnd(
         return error <= tolerance(key) ? [{ value, key, error, below: isBelow([a, b]) }] : [];
       })
     );
-    const lined = hit ? null : lineUp(result, along, targets.align, tolerance);
+    const lined = hit || free ? null : lineUp(result, along, targets.align, tolerance);
     if (hit) {
       result[along] = hit.value;
       keys.push(hit.key);
@@ -143,9 +152,11 @@ export function snapFreeWallEnd(
   if (kept !== result) guides.splice(0, guides.length, ...guides.filter((guide) => !guide.below));
   const stepped = kept === result ? result : onStep(kept, targets.outline, round);
   // Its body stays in the room too (4a-3b): an end near a face meets it, else it stops.
+  // Kept level, not from where it last fitted off that line.
+  const fitted = level && last && Math.abs(last[axis] - from[axis]) > EPS ? null : last;
   const settled =
     from && half > 0
-      ? settleFreeWallEnd(from, stepped, half, targets.outline, TOUCH_M * gridSize, last)
+      ? settleFreeWallEnd(from, stepped, half, targets.outline, TOUCH_M * gridSize, fitted)
       : stepped;
   return { point: settled, guides, keys };
 }

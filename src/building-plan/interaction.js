@@ -533,7 +533,11 @@ export function createBuildingPlanInteraction({
     // Where this end last fitted while the other end holds (an end stops there).
     const last =
       from && lastEnd?.from && distance(lastEnd.from, from) < 1e-9 ? lastEnd.point : null;
-    const settled = via((shared) => snapEnd(point, { ...shared, from, last }), options).point;
+    const level = Boolean(options.level);
+    const settled = via(
+      (shared) => snapEnd(point, { ...shared, from, last, level }),
+      options
+    ).point;
     lastEnd = from ? { from: { ...from }, point: { ...settled } } : null;
     return settled;
   }
