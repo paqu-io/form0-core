@@ -4,7 +4,12 @@
 import { draftRoomLengths } from '../drag-lengths.js';
 import { afterDrawDrawn } from '../draw-typing.js';
 import { PILL_HEIGHT } from '../draw/dimension-layout.js';
-import { DIMENSION_OFFSET, drawDimensions, formatLength } from '../draw/dimensions.js';
+import {
+  DIMENSION_OFFSET,
+  formatLength,
+  layDimensions,
+  paintDimensions,
+} from '../draw/dimensions.js';
 import { drawSlopeTriangle } from '../draw/slope-triangle.js';
 import { columnRestLengths, freeWallChainLengths, linearRestLengths } from '../element-lengths.js';
 import { changedSince, lengthPixel, shownReadOnly } from '../length-pills.js';
@@ -163,11 +168,11 @@ export const LENGTHS_METHODS = {
   },
 
   /**
-   * Draws what `planLengths` found, over the plan. A pill that doesn't fit goes past its line's
-   * end, inside the room first (S11): the lengths' room, else the room in scope, else any. The
-   * status line names the unit (3-L4, S9), or says to zoom in while the room's are hidden (S12).
+   * Where what `planLengths` found goes, for the room's name to keep clear of (`room-name.js`). A
+   * pill that doesn't fit goes past its line's end, inside the room first (S11): the lengths' room,
+   * else the room in scope, else any.
    */
-  drawLengths(lengths) {
+  layLengths(lengths) {
     const dimensions = lengths.drag.length ? lengths.drag : lengths.room;
     const fallback = lengths.draft ? DIMENSION_OFFSET : OPENING_CHAIN_OFFSET;
     const roomId = lengths.roomId || this.controller?.scope?.roomId;
@@ -179,7 +184,7 @@ export const LENGTHS_METHODS = {
     const typed = this.onePanel ? (field?.text ?? null) : null;
     // While a diagonal's run, rise and angle show, the other lengths fade (D11, 2026-12-21).
     const slope = this.shownSlope(lengths);
-    const pills = drawDimensions(
+    const laid = layDimensions(
       this.ctx,
       dimensions.map((dimension) => ({
         ...dimension,
@@ -201,7 +206,6 @@ export const LENGTHS_METHODS = {
         faded: slopeFades(slope, dimension),
       })),
       {
-        theme: this.planTheme,
         pixel: lengthPixel(this),
         isInside: (point) =>
           inside
@@ -209,6 +213,19 @@ export const LENGTHS_METHODS = {
             : (this.rooms || []).some((room) => pointInRoom(point, room)),
       }
     );
+    return { ...laid, dimensions, slope, hot, gesture: lengths.drag.length > 0, roomId };
+  },
+
+  /**
+   * Draws the lengths where `layLengths` put them, over the plan. The status line names the unit
+   * (3-L4, S9), or says to zoom in while the room's are hidden (S12).
+   */
+  drawLengths(lengths, laid = this.layLengths(lengths)) {
+    const { dimensions, slope, hot } = laid;
+    const pills = paintDimensions(this.ctx, laid, {
+      theme: this.planTheme,
+      pixel: lengthPixel(this),
+    });
     this.lengthsShown = lengths.drag.length > 0;
     this.lengthsNote = lengths.note;
     // What a press on a pill types (step 4, `length-typing.js`): the room's lengths only, and a

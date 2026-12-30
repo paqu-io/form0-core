@@ -4,6 +4,7 @@
 import { buildingPlanFittedLabel } from '../../label-placement.js';
 import { levelTheme, OUT } from '../draw/scope-levels.js';
 import { markWidth, outlineAround, tracePolygon } from '../draw/selection-band.js';
+import { clearOfLengths } from '../room-name.js';
 import { pointInRect, pointInRoom } from './shapes.js';
 import { selectedRoomId } from '../selected.js';
 
@@ -94,41 +95,39 @@ export const ROOMS_METHODS = {
 
     ctx.restore();
 
-    if (this.shouldShowLabel('rooms')) {
-      // Its full name, from core's snapshot (3b, 2026-12-11).
-      const labelText = room.displayLabel || '';
-      if (labelText) {
-        // Inside the room, clear of its walls, shrunk when the room is small (form0-core).
-        const outline = vertices?.length
-          ? vertices
-          : [
-              { x: rect.x, y: rect.y },
-              { x: rect.x + rect.width, y: rect.y },
-              { x: rect.x + rect.width, y: rect.y + rect.height },
-              { x: rect.x, y: rect.y + rect.height },
-            ];
-        // Cut with "…" when it doesn't fit even at the smallest size (3b).
-        const badgeOf = (text) =>
-          this.computeLabelRect(text, { x: 0, y: 0 }, { position: 'center', strong: true });
-        const placement = buildingPlanFittedLabel(outline, labelText, badgeOf) || {
-          text: labelText,
-          x: rect.x + rect.width / 2,
-          y: rect.y + rect.height / 2,
-          scale: 1,
-        };
-        const labelRect = this.drawLabelBadge(placement.text, placement, {
-          position: 'center',
-          scale: placement.scale,
-          strong: true,
-          theme: levelTheme(theme, level),
-        });
-        if (labelRect) {
-          room._labelRect = labelRect;
-        }
-      }
-    } else {
-      room._labelRect = null;
-    }
+    // With the other names, over the elements, once the lengths have their places (`paintNames`).
+    if (this.waitingNames) this.waitingNames.push(() => this.drawRoomName(room));
+    else this.drawRoomName(room);
+  },
+
+  /** A room's full name, from core's snapshot (3b, 2026-12-11). */
+  drawRoomName(room) {
+    const text = this.shouldShowLabel('rooms') ? room.displayLabel : '';
+    if (!text) return;
+    const rect = room.previewRect || room.rect;
+    // Inside the room, clear of its walls, shrunk when the room is small (form0-core).
+    const outline =
+      !room.previewRect && room.vertices?.length
+        ? room.vertices
+        : [
+            { x: rect.x, y: rect.y },
+            { x: rect.x + rect.width, y: rect.y },
+            { x: rect.x + rect.width, y: rect.y + rect.height },
+            { x: rect.x, y: rect.y + rect.height },
+          ];
+    // Cut with "…" when it doesn't fit even at the smallest size (3b).
+    const badgeOf = (name) =>
+      this.computeLabelRect(name, { x: 0, y: 0 }, { position: 'center', strong: true });
+    const fitted = buildingPlanFittedLabel(outline, text, badgeOf);
+    const placement = fitted
+      ? clearOfLengths(this, room, { outline, placement: fitted, badge: badgeOf(fitted.text) })
+      : { text, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, scale: 1 };
+    room._labelRect = this.drawLabelBadge(placement.text, placement, {
+      position: 'center',
+      scale: placement.scale,
+      strong: true,
+      theme: levelTheme(this.planTheme, this.levelOf('rooms', room)),
+    });
   },
 
   /** The selected room's outline (from `drawRoom`), on the walls' side of its faces. */

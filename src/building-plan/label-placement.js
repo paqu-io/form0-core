@@ -181,11 +181,15 @@ function badgeFits({ vertices, minX, minY, maxX, maxY }, point, width, height) {
   );
 }
 
+// Whether a badge fits at a point at a scale, a margin of 15% of its height keeping it off the walls.
+const fitting = (outline, { width, height }) => {
+  const [w, h] = [width + height * 0.3, height * 1.3];
+  return (at, scale) => badgeFits(outline, at, w * scale, h * scale);
+};
+
 function placeBadge(outline, width, height) {
   const { point, candidates } = outline;
-  // A margin of 15% of the badge's height keeps it off the walls.
-  const [w, h] = [width + height * 0.3, height * 1.3];
-  const fitsAt = (at, scale) => badgeFits(outline, at, w * scale, h * scale);
+  const fitsAt = fitting(outline, { width, height });
   let index = SCALES.findIndex((scale) => fitsAt(point, scale));
   let chosen = point;
   // Too large there: the candidate nearest the centre where the badge can be largest.
@@ -230,8 +234,19 @@ export function buildingPlanLabelPlacement(vertices, badge) {
   return placeInOutline(outlineOf(vertices), badge);
 }
 
+/**
+ * Other places for a badge in a room, where its own is taken: `points()`, nearest the room's centre
+ * first, and whether it fits at one at a scale. The points are measured once an outline.
+ * @param {Array<{x: number, y: number}>} vertices The room's outline.
+ * @param {{width: number, height: number}} badge The badge's size at full scale.
+ */
+export function buildingPlanLabelPlaces(vertices, badge) {
+  const outline = outlineOf(vertices);
+  return { points: outline.candidates, fitsAt: fitting(outline, badge) };
+}
+
 /** The smallest a room's name shrinks before it is cut instead (3b hand test, 2026-12-11). */
-const LEAST_UNCUT = 0.7;
+export const LEAST_UNCUT = 0.7;
 
 /**
  * A room's name as the canvas shows it (3b, decided 2026-12-11): in full, shrunk as far as 0.7;

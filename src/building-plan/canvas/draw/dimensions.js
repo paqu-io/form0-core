@@ -70,7 +70,15 @@ export function formatLength(metres, presentation, options = {}) {
  * @returns {Array<{ centre: Point, angle: number, width: number, height: number }>} the pills,
  *   their size in screen pixels (for a later hit test)
  */
-export function drawDimensions(ctx, dimensions, { theme, pixel, isInside = null }) {
+export function drawDimensions(ctx, dimensions, style) {
+  return paintDimensions(ctx, layDimensions(ctx, dimensions, style), style);
+}
+
+/**
+ * Where a set of lengths goes, nothing drawn yet: what else is drawn can keep clear of them.
+ * @returns {{ lines: Array<object>, spots: Array<import('./dimension-layout.js').PillSpot> }}
+ */
+export function layDimensions(ctx, dimensions, { pixel, isInside = null }) {
   ctx.save();
   ctx.font = FONT;
   const lines = dimensions
@@ -78,7 +86,11 @@ export function drawDimensions(ctx, dimensions, { theme, pixel, isInside = null 
     .filter(Boolean)
     .map((line) => ({ ...line, width: ctx.measureText(line.text).width + 2 * PILL_PADDING }));
   ctx.restore();
-  const spots = layoutPills(lines, { pixel, isInside });
+  return { lines, spots: layoutPills(lines, { pixel, isInside }) };
+}
+
+/** Draws lengths where `layDimensions` put them; returns their pills, as `drawDimensions`. */
+export function paintDimensions(ctx, { lines, spots }, { theme, pixel }) {
   lines.forEach((line, index) => strokeLine(ctx, line, spots[index], { theme, pixel }));
   lines.forEach((line, index) => drawPill(ctx, line, spots[index].centre, { theme, pixel }));
   return lines.map((line, index) => ({

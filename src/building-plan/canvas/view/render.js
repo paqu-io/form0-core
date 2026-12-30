@@ -114,6 +114,7 @@ export const RENDER_METHODS = {
     this.drawOpenings();
     // Wall beams and bands (D1b), over the openings' gaps.
     this.drawWallBeams();
+    this.lengthsLaid = this.layLengths(lengths);
     this.paintNames();
     drawInsertionMark(this.ctx, this);
     this.drawEditingCuts();
@@ -132,7 +133,8 @@ export const RENDER_METHODS = {
     else if (this.draftStart && this.mode === MODE_DRAW_ROOM)
       drawHandle(this.ctx, this.draftStart, { theme: this.planTheme, pixel: this.px(1) });
     if (this.onePanel && this.drawEdit) this.drawTypedStart(this.drawEdit);
-    this.drawLengths(lengths);
+    this.drawLengths(lengths, this.lengthsLaid);
+    this.lengthsLaid = null;
 
     this.drawFindings();
     // A plan question open: what it names, not the gesture's refused ghost (G34).
