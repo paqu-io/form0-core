@@ -3,6 +3,7 @@
  * selected, or of the room or floor open, with its main measures, and what a finger does now. The
  * measures are the model's, in the plan's units and language.
  */
+import { alsoChanges } from './also-changes.js';
 import { buildingPlanDecimalSign } from '../length-text.js';
 import { buildingPlanDisplayUnit, convertBuildingPlanValue } from '../display-units.js';
 import { buildingPlanRoomMeasures } from '../record-measures.js';
@@ -139,10 +140,12 @@ export function planSummary(view) {
   const selected = entryElement(view) || (in3d ? null : selectedInside(view));
   const hintKey = touchHint(view, selected);
   const leftOut = in3d ? view3dNote(data3d(view)) : null;
+  const others = in3d || view.frontShown() ? null : alsoChanges(view);
   const summary = (title, facts) => ({
     title: title || '',
     facts: facts.filter(Boolean),
-    hint: leftOut || (hintKey && planText(hintKey)),
+    hint:
+      leftOut || (others && planText(others.key, others.params)) || (hintKey && planText(hintKey)),
   });
   if (TOOL_NAMES[view.mode]) return summary(planText(TOOL_NAMES[view.mode]), []);
   if (selected?.collection === 'cuts') return summary(planText('plan.summary.cut'), []);

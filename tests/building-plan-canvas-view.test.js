@@ -3,64 +3,15 @@ import { readdirSync } from 'node:fs';
 import test from 'node:test';
 
 import { createBuildingPlanExample } from '../examples/building-plan/create-example.js';
-import { PlanView } from '../src/building-plan/canvas/index.js';
 import { BuildingPlanCanvasController } from '../src/index.js';
+import { PlanView } from '../src/building-plan/canvas/index.js';
+import { NoScreen } from './helpers/no-screen.js';
 
 // The whole plan canvas in core (`canvas/view/plan-view.js`), opened as a frontend opens it but with
 // no browser: a context that only counts, frames run by hand, a pointer given as plain numbers. What it tells and what may be edited:
 // `building-plan-canvas-frontend.test.js`.
 
 const VIEW = new URL('../src/building-plan/canvas/view/', import.meta.url);
-
-/** A plan view on a screen that isn't there, 800 × 600 at 2 pixels each; what it asks is kept. */
-class NoScreen extends PlanView {
-  constructor(options) {
-    super(options);
-    this.drawn = [];
-    this.frames = new Map();
-    this.canvas = { width: 0, height: 0 };
-    const measure = (text) => ({
-      width: String(text).length * 7,
-      actualBoundingBoxAscent: 8,
-      actualBoundingBoxDescent: 3,
-    });
-    this.ctx = new Proxy(
-      { measureText: measure },
-      {
-        get: (own, key) =>
-          own[key] ?? ((...args) => this.drawn.push(key === 'fillText' ? args[0] : key)),
-        set: (own, key, value) => ((own[key] = value), true),
-      }
-    );
-    this.setSize(800, 600, 2);
-    this.start();
-  }
-  setCursor(name) {
-    this.cursor = name;
-  }
-  holdPointer(id) {
-    this.held = id;
-  }
-  releasePointer() {
-    this.held = null;
-  }
-  nextFrame(callback) {
-    this.frames.set(this.frames.size + 1, callback);
-    return this.frames.size;
-  }
-  cancelFrame(id) {
-    this.frames.delete(id);
-  }
-  lessMotion() {
-    return true;
-  }
-  /** Runs the frames asked for so far. */
-  frame() {
-    const due = [...this.frames.values()];
-    this.frames.clear();
-    for (const callback of due) callback(0);
-  }
-}
 
 /** The example plan open on it, its Bedroom for editing, with a column in it. */
 async function open() {

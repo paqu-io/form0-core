@@ -36,6 +36,7 @@ import { buildingPlanCanvasSnapshot } from './canvas-snapshot.js';
 import { buildingPlanPreviewRows } from './preview-rows.js';
 import { buildingPlanEdits, buildingPlanScope, dimOutside } from './canvas-scope.js';
 import { openingCutQuestion } from './opening-cut-question.js';
+import { otherRoomsChanged } from './changed-rooms.js';
 import { buildingPlanIssueWords } from './refusal-words.js';
 import { stepCorners } from './derive/step-corners.js';
 
@@ -139,6 +140,9 @@ export class BuildingPlanCanvasController {
     this.busy = false;
     // The marks of the question open on this canvas (G34), in the view's units.
     this.question = null;
+    // The other rooms the last edit changed, or the length being typed (`changed-rooms.js`), as long
+    // as a refusal's sentences stay: until the next press.
+    this.changedRooms = null;
     // The last edit previewed (`proposalOf`).
     this.lastPreview = null;
     this.views3d = keptViews3d();
@@ -151,7 +155,10 @@ export class BuildingPlanCanvasController {
    * @param {{ floorId?: string | null, roomId?: string | null } | null} scope
    */
   setScope(scope) {
+    const { floorId, roomId } = this.scope || {};
     this.scope = buildingPlanScope(scope, this.semanticSnapshot);
+    // A host gives the same one at each of its updates.
+    if (this.scope.floorId !== floorId || this.scope.roomId !== roomId) this.changedRooms = null;
     if (this.scope.floorId) this.showFloor(this.scope.floorId);
     this.emitUpdate();
   }
@@ -177,6 +184,7 @@ export class BuildingPlanCanvasController {
     try {
       const record = this.currentRecord?.() ?? copy(this.readRecord());
       const plan = this.planOf(record);
+      const before = this.session?.currentPlan();
       if (!this.session) {
         this.session = createBuildingPlanSession({
           snapshot: plan,
@@ -195,6 +203,8 @@ export class BuildingPlanCanvasController {
           throw Object.assign(new Error(result.issues[0].message), { issues: result.issues });
       }
       this.record = record;
+      // Another plan (an undo, a field): not the edit just made, given back by its host.
+      if (this.session.currentPlan() !== before) this.changedRooms = null;
       keepReadPlan(this.meta, { record: this.record, plan });
       this.refresh();
       this.follow();
@@ -592,6 +602,7 @@ export class BuildingPlanCanvasController {
       this.record = taken || next;
       this.refresh();
       if (plan) this.follow();
+      this.changedRooms = this.otherRoomsChanged(before, this.session.currentPlan());
       this.reportIssues([]);
       const created = result.createdFace || result.created;
       if (created)
@@ -743,7 +754,10 @@ export class BuildingPlanCanvasController {
   clearPreview({ clearIssues = false } = {}) {
     this.previewView = null;
     this.interaction.reset();
-    if (clearIssues) this.reportIssues([]);
+    if (clearIssues) {
+      this.changedRooms = null;
+      this.reportIssues([]);
+    }
     this.emitUpdate();
   }
   createFloor(values = {}) {
@@ -969,7 +983,19 @@ export class BuildingPlanCanvasController {
    * from a side's stations; previewed as a drag is, applied as one edit.
    */
   previewLength(command) {
-    return this.previewOperation({ ...command, type: 'set_length', floorId: this.floorId });
+    const operation = { ...command, type: 'set_length', floorId: this.floorId };
+    const proposal = this.previewOperation(operation);
+    this.changedRooms =
+      proposal.status === 'ready'
+        ? this.otherRoomsChanged(this.session.currentPlan(), this.session.previewedPlan(proposal))
+        : null;
+    return proposal;
+  }
+  /** The other rooms an edit in the room open changed (`changedRooms`), or null for none. */
+  otherRoomsChanged(before, after) {
+    const at = { floorId: this.floorId, roomId: this.scope?.roomId };
+    const rooms = otherRoomsChanged(before, after, at);
+    return rooms.length ? rooms : null;
   }
   applyLength(command) {
     return this.apply({ ...command, type: 'set_length', floorId: this.floorId });

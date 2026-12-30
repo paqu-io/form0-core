@@ -46,8 +46,11 @@ export const PLAN_REPORTS = Object.freeze({
    * the floor drawn under the one shown, or null.
    */
   floors: Object.freeze({ floors: Object.freeze([]), below: null }),
-  /** `{ hintKey, hintParams, noteKey }`: what the tool does now and a note, for `planText`. */
-  status: Object.freeze({ hintKey: null, hintParams: null, noteKey: null }),
+  /**
+   * `{ hintKey, hintParams, noteKey, noteParams }`: what the tool does now and a note, for
+   * `planText`; a note with params is news (another room an edit changed).
+   */
+  status: Object.freeze({ hintKey: null, hintParams: null, noteKey: null, noteParams: null }),
   /**
    * `{ messages, index, codes }`: the sentences of an edit core refused, the one shown
    * (`showMessage`, `dismissMessages`) and its codes; no messages: nothing refused.

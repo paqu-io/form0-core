@@ -26,6 +26,7 @@ const followed = (view) => {
     view.readOnly,
     view.lockedSelection,
     view.windowSwing,
+    controller?.changedRooms,
     presentation,
     floorId,
     roomId,

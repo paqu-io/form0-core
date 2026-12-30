@@ -3,6 +3,7 @@
  * refused, and the marks of rows with problems.
  */
 import { groupBuildingPlanIssues } from '../../issue-messages.js';
+import { alsoChanges } from '../also-changes.js';
 import { drawFindingMarkers, findingMarkerAnchors } from '../draw/issue-markers.js';
 import { drawRefusalMarks, refusalArrowStart, refusalOutlines } from '../draw/refusal-marks.js';
 import { freeMoveRunning } from '../move-one-way.js';
@@ -51,10 +52,14 @@ export const STATUS_METHODS = {
   },
 
   updateStatusLine() {
+    // Another room an edit changed goes before the lengths' unit, also under a typed length's keys.
+    const others = alsoChanges(this);
+    const rooms = others && !this.frontShown() && !this.view3dShown() ? others : null;
     this.tellIfNew('status', {
       hintKey: this.statusTextKey(),
       hintParams: (this.hintOverride && this.hintParams) || null,
-      noteKey: this.statusNoteKey(),
+      noteKey: rooms?.key ?? this.statusNoteKey(),
+      noteParams: rooms?.params ?? null,
     });
   },
 

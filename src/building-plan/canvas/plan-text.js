@@ -140,6 +140,11 @@ const TEXT = {
   'plan.status.lengthsNote.m': 'lengths in metres',
   'plan.status.lengthsNote.ft': 'lengths in feet and inches',
   'plan.status.lengthsHidden': 'zoom in to see the lengths',
+  // Other rooms an edit made in one room changed (2026-12-29, `also-changes.js`), after the hint.
+  'plan.status.alsoChanges.one': '{room} changes too',
+  'plan.status.alsoChanges.another': 'another {room} changes too',
+  'plan.status.alsoChanges.two': '{first} and {second} change too',
+  'plan.status.alsoChanges.other': '{count} other rooms change too',
   // While a length is typed (step 4, 4a): the keys, as key caps; the arrow at the end that moves
   // keeps it instead, when the other end can move; what a length looks like, when what is typed
   // isn't one.
