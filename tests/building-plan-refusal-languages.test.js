@@ -134,7 +134,7 @@ test('the canvas reports refusals in its language and says its problems again wh
   controller.setLocale('it');
   controller.setMeasurementSystem('imperial');
   assert.deepEqual(problem(), [
-    'La sommità di Shared door (6,56 ft) è sopra l’intradosso di Bandeau de linteau (6,23 ft).',
+    `La sommità di Shared door (6' 6 3/4") è sopra l’intradosso di Bandeau de linteau (6' 2 13/16").`,
   ]);
 });
 

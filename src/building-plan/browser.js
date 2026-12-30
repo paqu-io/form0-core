@@ -57,6 +57,8 @@ export { buildingPlan3dShownParts } from './view-3d/shown-parts.js';
 export { buildingPlanFloorTitle, buildingPlanRowTitle } from './row-title.js';
 export { buildingPlanFloorsByLevel } from './floor-order.js';
 export { createBuildingPlanPresentation, normalizeBuildingPlanLocale } from './presentation.js';
+export { keepsBuildingPlanFieldDraft, typeInBuildingPlanField } from './field-draft.js';
+
 // The plan by commands, typed or called by an AI (2026-12-26).
 export { createBuildingPlanCommands, BUILDING_PLAN_COMMANDS } from './commands/index.js';
 export { buildingPlanShownUnit } from './commands/shown-units.js';

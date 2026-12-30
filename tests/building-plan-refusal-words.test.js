@@ -104,7 +104,7 @@ test("Rejoin's two thicknesses as the thickness field shows them, in imperial", 
   t.apply({ type: 'set_property', faceId: other.id, property: 'wall_thickness', value: 0.3 });
   assert.match(
     conflict(t.apply({ type: 'rejoin_cut', cutId: cut })).message,
-    /have different thicknesses \((7\.9 in and 11\.8 in|11\.8 in and 7\.9 in)\)/
+    /have different thicknesses \((7 7\/8" and 11 13\/16"|11 13\/16" and 7 7\/8")\)/
   );
 });
 
@@ -123,7 +123,7 @@ test("the plan's problems give their heights, in the form's units", () => {
   );
   assert.deepEqual(
     getBuildingPlanProblems(plan, metric.f.floorId, IMPERIAL).map((problem) => problem.message),
-    ["Shared door's head (6.56 ft) is above Lintel band's underside (6.23 ft)."]
+    [`Shared door's head (6' 6 3/4") is above Lintel band's underside (6' 2 13/16").`]
   );
   // The canvas snapshot's problems, in the canvas's units.
   const record = writeBuildingPlanRecord({ meta: metric.f.meta, plan });
@@ -135,7 +135,7 @@ test("the plan's problems give their heights, in the form's units", () => {
   });
   assert.deepEqual(
     controller.getSnapshot().problems.map((problem) => problem.message),
-    ["Shared door's head (6.56 ft) is above Lintel band's underside (6.23 ft)."]
+    [`Shared door's head (6' 6 3/4") is above Lintel band's underside (6' 2 13/16").`]
   );
 });
 

@@ -136,6 +136,10 @@ export {
   createBuildingPlanPresentation,
   normalizeBuildingPlanLocale,
 } from './building-plan/presentation.js';
+export {
+  keepsBuildingPlanFieldDraft,
+  typeInBuildingPlanField,
+} from './building-plan/field-draft.js';
 export { buildingPlanLengthEnds } from './building-plan/length-commands.js';
 export { buildingPlanSlope } from './building-plan/slope.js';
 export {

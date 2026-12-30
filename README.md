@@ -390,14 +390,16 @@ when resuming a review. This is value validation, not unknown-field sanitization
 
 The form setting `measurement_system` accepts `si` (default) or `imperial`. Canonical system
 measurements and geometry remain metres. SI controls display ordinary lengths in m and wall/plaster
-thickness in mm; Imperial controls use decimal ft/in. Unitless counts and ordinary custom numeric
-fields retain their values. Protected Floor providers supply room elevation/structural clear height
+thickness in mm; Imperial controls show and take feet and inches (`8' 10"`, `4 7/8"`), as the plan's
+drawing does. Unitless counts and ordinary custom numeric fields retain their values. Protected Floor providers supply room elevation/structural clear height
 and physical-wall thickness or face-owned plaster defaults; receivers retain live override/reset.
 
 Custom hosts can use `createBuildingPlanPresentation({ metadata, measurementSystem, locale })`,
 exported from the main package and `form0-core/building-plan`. Pass compiled BuildingPlan metadata
 and use `field(field)` for translated display definitions, `toDisplay(field, value)` for measurements
-and `fromDisplay(field, value)` before managed updates. EN/FR/IT/ES regional locales normalize with
+and `fromDisplay(field, value)` before managed updates. For a box in feet and inches
+(`readsFeet(field)`), `fieldText(field, metres)` is its text and `readField(field, text)` the metres
+typed in it: `null` for none, `undefined` for a text that can't be read. EN/FR/IT/ES regional locales normalize with
 English fallback. These helpers do not mutate schemas, stored values or stored choice labels;
 actual choice changes are normalized back to the canonical definition. React/Native expose the
 same behavior through the dynamic FormRenderer `locale` prop; CLI uses its configured language.

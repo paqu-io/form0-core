@@ -19,7 +19,7 @@ import {
 } from './helpers/question-cases.js';
 
 // G33 (aligned 2026-12-16): a question's values in the form's measurement system, as the fields
-// show them (m to 3 decimals, mm whole, ft to 2, in to 1). The session and the editor take
+// show them (m to 3 decimals, mm to 1; feet and inches as the drawing, 2026-12-30). The session and the editor take
 // `measurementSystem` beside `locale`; the canvas controller takes a locale for the door question
 // it asks, and gives both to its own session. Openings in the way and the door cut name no values.
 
@@ -29,10 +29,10 @@ test('walls removed, in imperial: the plaster thickness in inches', () => {
   const question = removedWallCase(IMPERIAL);
   assert.equal(
     question.message,
-    "After this edit, W3 is no longer part of the plan. Its own answers go with it: Plaster thickness on Room 1's side: 0.6 in."
+    `After this edit, W3 is no longer part of the plan. Its own answers go with it: Plaster thickness on Room 1's side: 9/16".`
   );
   assert.deepEqual(buttons(question), [
-    ['remove-walls', 'W3 removed, with its 0.6 in'],
+    ['remove-walls', 'W3 removed, with its 9/16"'],
     ['cancel', 'Keep the previous layout'],
   ]);
 });
@@ -40,8 +40,8 @@ test('walls removed, in imperial: the plaster thickness in inches', () => {
 test('choose one value, in imperial: thicknesses in inches', () => {
   const question = sharedValueCase(IMPERIAL, 'wall_thickness', [0.2, 0.3]);
   assert.deepEqual(buttons(question), [
-    ['candidate:0', 'Bedroom (room 1): 7.9 in'],
-    ['candidate:1', 'Bedroom (room 2): 11.8 in'],
+    ['candidate:0', 'Bedroom (room 1): 7 7/8"'],
+    ['candidate:1', 'Bedroom (room 2): 11 13/16"'],
     ['cancel', 'Cancel edit'],
   ]);
 });
@@ -50,11 +50,11 @@ test('Review wall changes, in imperial: heights in feet', () => {
   const question = reviewCase(IMPERIAL, 'height');
   assert.equal(
     question.message,
-    "North's Height is shown at the new default, 8.86 ft. It was 9.84 ft."
+    `North's Height is shown at the new default, 8' 10 5/16". It was 9' 10 1/8".`
   );
   assert.deepEqual(buttons(question), [
-    ['apply', '8.86 ft, new default'],
-    ['preserve', '9.84 ft, as before'],
+    ['apply', `8' 10 5/16", new default`],
+    ['preserve', `9' 10 1/8", as before`],
     ['cancel', 'Cancel operation'],
   ]);
 });
@@ -63,7 +63,7 @@ test('bands with values of their own, in imperial: the underside in feet', () =>
   const question = bandRemovalCase(IMPERIAL);
   assert.equal(
     question.message,
-    "W1's Lintel band has values of its own (underside 8.53 ft). Remove it?"
+    `W1's Lintel band has values of its own (underside 8' 6 3/8"). Remove it?`
   );
 });
 
@@ -134,7 +134,7 @@ test('the editor asks in its locale and measurement system', async () => {
   );
   assert.deepEqual(
     questions[0].buttons.map((button) => button.label),
-    ['Pièce 1 : 9,84 ft', 'Pièce 2 : 8,2 ft', 'Annuler la modification']
+    [`Pièce 1 : 9' 10 1/8"`, `Pièce 2 : 8' 2 7/16"`, 'Annuler la modification']
   );
 });
 
@@ -215,7 +215,7 @@ test('the canvas’s own session asks in the canvas’s locale and units', async
   assert.equal(questions[0].title, 'Parete condivisa: scegli un valore');
   assert.deepEqual(
     questions[0].buttons.map((button) => button.label),
-    ['Stanza 1: 9,84 ft', 'Stanza 2: 8,2 ft', 'Annulla la modifica']
+    [`Stanza 1: 9' 10 1/8"`, `Stanza 2: 8' 2 7/16"`, 'Annulla la modifica']
   );
   controller.dispose();
 });

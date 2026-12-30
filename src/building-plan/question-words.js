@@ -1,5 +1,5 @@
 import { BUILDING_PLAN_MEASURES } from '../schema/building-plan-measures.js';
-import { buildingPlanDisplayUnit, convertBuildingPlanValue } from './display-units.js';
+import { measureInWords } from './field-text.js';
 import { buildingPlanDecimalSign } from './length-text.js';
 import { buildingPlanTranslator, normalizeBuildingPlanLocale } from './presentation.js';
 import { buildingPlanFloorTitle } from './row-title.js';
@@ -36,8 +36,6 @@ export function buildingPlanQuestionWords({ locale = 'en', measurementSystem = '
     fillSentence(text, (name) => (name in params ? String(params[name]) : undefined), language);
   /** A sentence of `question-texts.js` in the plan's language, its placeholders filled. */
   const say = (sentence, params = {}) => fill(t(sentence), params);
-  const number = (value, decimals) =>
-    String(decimals == null ? value : Number(value.toFixed(decimals))).replace('.', sign);
   /** A text answer, or a choice's label as its field shows it. */
   const answerText = (value) =>
     typeof value === 'string'
@@ -59,9 +57,9 @@ export function buildingPlanQuestionWords({ locale = 'en', measurementSystem = '
     if (raw == null || raw === '') return say('empty');
     if (typeof raw === 'number') {
       const measure = BUILDING_PLAN_MEASURES[property];
-      if (!measure) return number(raw);
-      const { unit, factor, decimals } = buildingPlanDisplayUnit(measurementSystem, measure);
-      return `${number(convertBuildingPlanValue(raw, factor), decimals)} ${unit}`;
+      return measure
+        ? measureInWords(raw, measure, { measurementSystem, locale: language })
+        : String(raw).replace('.', sign);
     }
     if (typeof raw === 'object') {
       const labels = [

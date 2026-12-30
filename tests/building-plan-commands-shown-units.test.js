@@ -31,7 +31,7 @@ test('a field, an argument and what an answer gives are shown in the unit of the
   assert.deepEqual(buildingPlanShownUnit('wall_thickness'), {
     unit: 'mm',
     factor: 1000,
-    decimals: 0,
+    decimals: 1,
   });
 });
 

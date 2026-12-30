@@ -86,6 +86,16 @@ export function parseBuildingPlanLength(text, { measurementSystem = 'si', locale
 }
 
 /**
+ * Feet and inches written as words, by their marks, as the parser takes them: "12 ft 6 in".
+ * @param {string} text
+ * @returns {string}
+ */
+export const lengthWithMarks = (text) =>
+  text
+    .replace(/\s*(?:feet|foot|ft)\.?(?=[\s\d-]|$)/i, "'")
+    .replace(/\s*(?:inches|inch|in)\.?$/i, '"');
+
+/**
  * What a drag lands on when nothing pulls it (4c, C4): the centimetre, or the inch in imperial, at
  * every zoom. Typed values are finer in imperial (the eighth of an inch); an inch is eight of them.
  * @param {'si' | 'imperial'} [measurementSystem]
@@ -101,24 +111,25 @@ export function buildingPlanLengthStep(measurementSystem = 'si') {
  * of an inch, the fraction in plain text as it is typed (12' 6 1/2", 12' 0", 12' 0 5/16", 6 1/2"
  * under a foot, 1/2", 0").
  * @param {number} metres
- * @param {{ measurementSystem?: 'si' | 'imperial', locale?: string, unit?: boolean }} [options]
- *   `unit`: metres followed by " m" (feet and inches carry their marks)
+ * @param {{ measurementSystem?: 'si' | 'imperial', locale?: string, unit?: boolean,
+ *   feet?: boolean }} [options] `unit`: metres followed by " m" (feet and inches carry their
+ *   marks); `feet`: false for inches alone, as a thickness is written (14", not 1' 2")
  * @returns {string}
  */
 export function formatBuildingPlanLength(
   metres,
-  { measurementSystem = 'si', locale = 'en', unit = false } = {}
+  { measurementSystem = 'si', locale = 'en', unit = false, feet = true } = {}
 ) {
-  if (measurementSystem === 'imperial') return feetAndInches(metres);
+  if (measurementSystem === 'imperial') return feetAndInches(metres, feet);
   // Rounded as a typed value is first, so float noise reads the same both ways.
   const text = metricFormat(locale).format(roundBuildingPlanLength(metres));
   return unit ? `${text} m` : text;
 }
 
-function feetAndInches(metres) {
+function feetAndInches(metres, inFeet) {
   const parts = Math.round(Number(((Math.abs(metres) / INCH) * SIXTEENTHS).toFixed(9)));
-  const feet = Math.floor(parts / (12 * SIXTEENTHS));
-  const whole = Math.floor((parts % (12 * SIXTEENTHS)) / SIXTEENTHS);
+  const feet = inFeet ? Math.floor(parts / (12 * SIXTEENTHS)) : 0;
+  const whole = Math.floor(parts / SIXTEENTHS) - feet * 12;
   const fraction = reduced(parts % SIXTEENTHS, SIXTEENTHS);
   // Under a foot a fraction stands alone (1/2"); with feet the inches are always written
   // (12' 0 1/2").

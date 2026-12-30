@@ -1,6 +1,8 @@
 import { BUILDING_PLAN_MEASURES } from '../schema/building-plan-measures.js';
 import { createFieldTagPresentation } from './field-tag.js';
 import { buildingPlanDisplayUnit, convertBuildingPlanValue } from './display-units.js';
+import { planText } from './canvas/plan-text.js';
+import { feetExample, measureText, readMeasure, readsInFeet } from './field-text.js';
 import { BAND_TEXTS } from './presentation-band-texts.js';
 import { TAG_TEXTS } from './presentation-tag-texts.js';
 import { QUESTION_TEXTS } from './question-texts.js';
@@ -387,8 +389,18 @@ export function createBuildingPlanPresentation({
     locale: language,
     measurementSystem,
     field: present,
+    // A plain number in the field's unit, as an application's own field component is given it.
     toDisplay,
     fromDisplay,
+    // The plan's own number fields (2026-12-30, `field-text.js`): what one measures, null for any
+    // other field; its text at rest and what a text stands for, in metres; whether that text is
+    // feet and inches, which no number box takes, and what to say of one that can't be read.
+    measureOf: kindFor,
+    readsFeet: (field) => readsInFeet(kindFor(field), measurementSystem),
+    fieldText: (field, value) => measureText(value, kindFor(field), measurementSystem),
+    readField: (field, text) => readMeasure(text, kindFor(field), measurementSystem),
+    unreadField: (field) =>
+      planText('plan.status.lengthInvalid', { example: feetExample(kindFor(field)) }),
     unitFor,
     toDisplayLength: (value) => convert(value, factorFor('length')),
     fromDisplayLength: (value) => convert(value, 1 / factorFor('length')),

@@ -238,7 +238,7 @@ test('inspect problems lists what to fix before saving: of the plan, a floor or 
     ]
   );
   // In the form's units, as its rows say it.
-  assert.match(message, /^Door 1's head \(.*ft\) is above Lintel band's underside \(.*ft\)\.$/);
+  assert.match(message, /^Door 1's head \(6' .*"\) is above Lintel band's underside \(6' .*"\)\.$/);
 
   assert.deepEqual(about(await problems({ floor })), about(all));
   assert.deepEqual(about(await problems({ element: floor })), about(all));

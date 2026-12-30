@@ -1,4 +1,4 @@
-import { parseBuildingPlanLength } from '../length-text.js';
+import { lengthWithMarks, parseBuildingPlanLength } from '../length-text.js';
 
 /**
  * Lengths given to a command (2026-12-26): a number is metres, whatever units the form shows; a
@@ -11,12 +11,6 @@ import { parseBuildingPlanLength } from '../length-text.js';
 const METRIC = /\d[.,]?\s*(?:mm|cm|m)$/i;
 const IMPERIAL = /['"’′‘`”″“]/;
 
-/** Feet and inches written as words, by their marks, as the canvas's parser takes them. */
-const withMarks = (text) =>
-  text
-    .replace(/\s*(?:feet|foot|ft)\.?(?=[\s\d-]|$)/i, "'")
-    .replace(/\s*(?:inches|inch|in)\.?$/i, '"');
-
 /**
  * @param {unknown} value a number of metres, or a text with its unit
  * @returns {unknown} metres; anything that is no length as it was given
@@ -24,7 +18,7 @@ const withMarks = (text) =>
 export function readLength(value) {
   if (typeof value !== 'string') return value;
   const [, sign, size] = /^\s*([-−+]?)\s*(.*?)\s*$/s.exec(value);
-  const text = withMarks(size);
+  const text = lengthWithMarks(size);
   const system = METRIC.test(text) ? 'si' : IMPERIAL.test(text) ? 'imperial' : null;
   if (!system) return value;
   const { value: metres } = parseBuildingPlanLength(text, { measurementSystem: system });
