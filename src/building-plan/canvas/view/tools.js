@@ -7,7 +7,7 @@ import { cancelDraw } from '../draw-typing.js';
 import { updateLengthTip } from '../length-tip.js';
 import { cancelLengthEdit } from '../length-typing.js';
 import { planText } from '../plan-text.js';
-import { cancelSplit, steppedPlacement } from '../split-typing.js';
+import { cancelSplit, startSplit, steppedPlacement, wallToSplit } from '../split-typing.js';
 import {
   getCapabilities,
   MODE_DRAW_BEAM,
@@ -32,6 +32,7 @@ export const TOOLS_METHODS = {
    * Turns a tool on: 'select', 'draw-room', 'draw-wall', 'draw-beam', 'split', 'rejoin' or 'pin'
    * ('draw-column', 'draw-door' and 'draw-window' too; `addElement` is the usual way for those). One
    * that what is open doesn't allow leaves the tool there was; on Front and in 3D there is only 'select'.
+   * Split starts on the wall selected (`startSplit`).
    */
   setTool(mode) {
     if (mode !== MODE_SELECT && (this.frontShown() || this.view3dShown())) return;
@@ -61,10 +62,13 @@ export const TOOLS_METHODS = {
     if (!modeAllowed) {
       return;
     }
+    const toSplit = mode === 'split' && this.mode !== mode ? wallToSplit(this) : null;
     this.mode = mode;
     // Split, Rejoin and Pin act on the wall a click finds: an element left selected would suggest
-    // otherwise (4e hand test, 2026-12-01). The room stays, the entry's.
-    if (['split', 'rejoin', 'pin'].includes(mode)) this.selection = selectedRoom(this);
+    // otherwise (4e hand test, 2026-12-01). The room stays, the entry's; and for a panel, the wall
+    // its Split is on.
+    if (['split', 'rejoin', 'pin'].includes(mode) && !(toSplit && this.onePanel))
+      this.selection = selectedRoom(this);
 
     // Ensure a primary room is selected when entering wall mode
     if (mode === MODE_DRAW_WALL && !selectedRoom(this)) this.selection = primaryRoom(this);
@@ -80,6 +84,7 @@ export const TOOLS_METHODS = {
     this.updateCursor();
     this.render();
     this.tell('tool', mode);
+    if (toSplit) startSplit(this, toSplit);
   },
 
   /**

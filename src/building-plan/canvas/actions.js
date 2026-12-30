@@ -5,7 +5,6 @@
  * 'details' (the fields of what is selected, or open) and 'remove' (which its form confirms).
  */
 import { planText } from './plan-text.js';
-import { placeSplit } from './split-typing.js';
 import { entryElement, selectedInside } from './summary.js';
 
 /** Those a frontend does itself. */
@@ -92,44 +91,6 @@ export function planActions(view) {
 }
 
 /**
- * Where Split's mark starts on a wall, as a share of it: in the middle, or at the nearest side of
- * the doors and windows there, which a cut can't cross.
- */
-function firstCut(view, { id, points: [start, end] }) {
-  const along = { x: end.x - start.x, y: end.y - start.y };
-  const squared = along.x ** 2 + along.y ** 2 || 1;
-  const shareOf = ({ x, y }) => ((x - start.x) * along.x + (y - start.y) * along.y) / squared;
-  const openings = [...view.doors, ...view.windows]
-    .filter(({ wallId }) => wallId === id)
-    .map((opening) => {
-      const { startPoint, endPoint } = view.getOpeningGeometry(opening);
-      return [shareOf(startPoint), shareOf(endPoint)].sort((a, b) => a - b);
-    });
-  const free = (share) => !openings.some(([from, to]) => share > from + 1e-9 && share < to - 1e-9);
-  const places = openings.flat().filter((share) => share > 0 && share < 1 && free(share));
-  places.sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5));
-  return free(0.5) ? 0.5 : (places[0] ?? 0.5);
-}
-
-/** Split on the wall selected: its mark placed, the distance ready to type. */
-function splitSelected(view, wall) {
-  const [start, end] = wall.points;
-  const { selection } = view;
-  view.setTool('split');
-  if (view.mode !== 'split') return;
-  view.selection = selection;
-  const length = Math.hypot(end.x - start.x, end.y - start.y) / view.gridSize;
-  placeSplit(view, {
-    wallId: wall.id,
-    roomId: wall.roomId,
-    start: { ...start },
-    end: { ...end },
-    offset: length * firstCut(view, wall),
-    length,
-  });
-}
-
-/**
  * Does one of `planActions`.
  * @param {object} view the plan's view
  * @param {string} id
@@ -142,7 +103,8 @@ export function runPlanAction(view, id) {
   if (id === 'select') view.setTool('select');
   else if (TOOLS[id]) view.setTool(TOOLS[id]);
   else if (['door', 'window', 'column'].includes(id)) view.addElement(id);
-  else if (id === 'split') splitSelected(view, entry);
+  // On the wall selected (`setTool`).
+  else if (id === 'split') view.setTool('split');
   else if (id === 'pin' || id === 'unpin') view.controller.toggleWallPin(entry.id);
   else if (id === 'flipHinge') view.flipOpening('hinge');
   else if (id === 'flipSwing') view.flipOpening('swing');

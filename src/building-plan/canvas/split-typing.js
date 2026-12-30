@@ -1,7 +1,7 @@
 import { SIDE_OFFSET } from './room-lengths.js';
 import { SplitEdit } from './split-edit.js';
 import { LENGTH_PREVIEW_DELAY } from './length-typing.js';
-import { shownEntry } from './selected.js';
+import { selectedId, shownEntry } from './selected.js';
 import { toolDone } from './tool-done.js';
 
 /**
@@ -11,6 +11,8 @@ import { toolDone } from './tool-done.js';
  * typing moves it, previewed when typing pauses; Tab measures from the other end; Enter splits; Esc
  * goes back to pointing; a click elsewhere places it there; a double-click splits at once. The
  * field is the lengths' (`field-typing.js`), told what to show as they tell it (`lengthEdit`).
+ * Chosen with a wall selected, Split starts on that wall: its mark in the middle, the field open
+ * (a phone's since 2026-12-26; the web's too, 2026-12-29).
  */
 
 /** @typedef {{ x: number, y: number }} Point */
@@ -81,6 +83,47 @@ export function placeSplit(canvas, placement) {
     target: { ...placement, label: wall?.displayLabel || '' },
   }).preview();
   refresh(canvas);
+}
+
+/**
+ * Where Split's mark starts on a wall, as a share of it: in the middle, or at the nearest side of
+ * the doors and windows there, which a cut can't cross.
+ */
+function firstCut(view, { id, points: [start, end] }) {
+  const along = { x: end.x - start.x, y: end.y - start.y };
+  const squared = along.x ** 2 + along.y ** 2 || 1;
+  const shareOf = ({ x, y }) => ((x - start.x) * along.x + (y - start.y) * along.y) / squared;
+  const openings = [...view.doors, ...view.windows]
+    .filter(({ wallId }) => wallId === id)
+    .map((opening) => {
+      const { startPoint, endPoint } = view.getOpeningGeometry(opening);
+      return [shareOf(startPoint), shareOf(endPoint)].sort((a, b) => a - b);
+    });
+  const free = (share) => !openings.some(([from, to]) => share > from + 1e-9 && share < to - 1e-9);
+  const places = openings.flat().filter((share) => share > 0 && share < 1 && free(share));
+  places.sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5));
+  return free(0.5) ? 0.5 : (places[0] ?? 0.5);
+}
+
+/** The wall Split starts on: the one selected, when it is straight and the canvas splits; or null. */
+export function wallToSplit(canvas) {
+  if (!canvas.cutAllowed()) return null;
+  const wall = selectedId(canvas, 'walls') && shownEntry(canvas, canvas.selection);
+  return wall && wall.points.length === 2 ? wall : null;
+}
+
+/** Split on a wall: its mark placed, the distance ready to type. */
+export function startSplit(canvas, wall) {
+  const [start, end] = wall.points;
+  const length = Math.hypot(end.x - start.x, end.y - start.y) / canvas.gridSize;
+  placeSplit(canvas, {
+    wallId: wall.id,
+    roomId: wall.roomId,
+    start: { ...start },
+    end: { ...end },
+    offset: length * firstCut(canvas, wall),
+    length,
+  });
 }
 
 /** What was typed: shown at once, the mark moved when typing pauses. */
