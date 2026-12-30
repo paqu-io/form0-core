@@ -28,12 +28,14 @@ const GLYPHS = {
 const NUMBER = '(\\d+(?:[.,]\\d*)?|[.,]\\d+)';
 const DECIMAL = '(\\d+(?:\\.\\d*)?)';
 const FRACTION = '(?:(\\d+) ?/ ?(\\d+))';
+// 6, 6 1/2 or 1/2: a space parts the inches from their fraction, or 15/16 would be 1 5/16.
+const INCH_PART = `(?:${DECIMAL}(?: ${FRACTION})?|${FRACTION})`;
 const METRIC = new RegExp(`^${NUMBER} ?(m|cm|mm)?$`);
 const METRIC_WITH_UNIT = new RegExp(`^${NUMBER} ?(m|cm|mm)$`);
 // 12' 6 1/2", 12'-6", 12' (the inches and the closing mark optional).
-const FEET_INCHES = new RegExp(`^${DECIMAL} ?' ?-? ?(?:${DECIMAL}?(?: ?${FRACTION})?) ?"?$`);
+const FEET_INCHES = new RegExp(`^${DECIMAL} ?' ?-? ?${INCH_PART}? ?"?$`);
 // 6 1/2", 150", 1/2" (the inch mark required).
-const INCHES = new RegExp(`^(?:${DECIMAL})? ?${FRACTION}? ?"$`);
+const INCHES = new RegExp(`^${INCH_PART} ?"$`);
 // 12 6 and 12 6 1/2: feet, then inches.
 const FEET_THEN_INCHES = new RegExp(`^(\\d+) ${DECIMAL}(?: ${FRACTION})?$`);
 const FEET = new RegExp(`^${DECIMAL}$`);
@@ -161,15 +163,17 @@ function metricMetres(text, pattern) {
 
 function imperialMetres(text) {
   if (METRIC_WITH_UNIT.test(text)) return metricMetres(text, METRIC_WITH_UNIT);
-  const inches = (whole, numerator, denominator) =>
-    (whole ? Number(whole) : 0) + (numerator ? Number(numerator) / Number(denominator) : 0);
+  // What INCH_PART (or a whole and its fraction) caught.
+  const inches = (whole, numerator, denominator, ...alone) =>
+    Number(whole || 0) +
+    (numerator ? Number(numerator) / Number(denominator) : alone[0] ? alone[0] / alone[1] : 0);
   const length = (feet, inch) => (feet * 12 + inch) * INCH;
   let match = text.match(FEET_INCHES);
-  if (match) return length(Number(match[1]), inches(match[2], match[3], match[4]));
+  if (match) return length(Number(match[1]), inches(...match.slice(2)));
   match = text.match(INCHES);
-  if (match && (match[1] || match[2])) return length(0, inches(match[1], match[2], match[3]));
+  if (match) return length(0, inches(...match.slice(1)));
   match = text.match(FEET_THEN_INCHES);
-  if (match) return length(Number(match[1]), inches(match[2], match[3], match[4]));
+  if (match) return length(Number(match[1]), inches(...match.slice(2)));
   match = text.match(FEET);
   return match ? length(Number(match[1]), 0) : NaN;
 }

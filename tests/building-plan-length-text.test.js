@@ -58,6 +58,12 @@ test('feet and inches: the usual ways of writing them, rounded to the sixteenth 
     [`12'`, inches(144)],
     [`150"`, inches(150)],
     [`6 1/2"`, inches(6.5)],
+    // A fraction of two figures is one fraction, not 1 5/16" (2026-12-30).
+    [`15/16"`, inches(15 / 16)],
+    [`11/16"`, inches(11 / 16)],
+    [`6 13/16"`, inches(6 + 13 / 16)],
+    [`12' 11/16"`, inches(144 + 11 / 16)],
+    [`12' 0 15/16`, inches(144 + 15 / 16)],
     [`6.5"`, inches(6.5)],
     [`1/2"`, inches(0.5)],
     ['12.5', inches(150)],
