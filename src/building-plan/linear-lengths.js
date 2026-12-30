@@ -14,6 +14,7 @@ import { buildingPlanFreeWallChain, freeWallOpenings } from './free-wall-chain.j
  *   on a line sliding along it; along with the other end on a line, only the free end moves.
  *
  * A free wall that bends or is split into portions shows its runs' lengths read-only (`fixed`).
+ * A length that can't be typed says why, for its tooltip: `held`, `bent` or `resting`.
  * Sides are named as seen walking from the start: left, right. Units are the sides' (canvas units
  * in the snapshot, metres for a command).
  */
@@ -137,6 +138,7 @@ export function buildingPlanLinearLengths(
             keep: attached.to && !attached.from ? 'to' : 'from',
             movable: { from: !attached.from, to: !attached.to },
           },
+    ...(fixed ? { held: 'bent' } : attached.from && attached.to ? { held: 'resting' } : {}),
   };
   const result = [...chain, length];
   if (fixed) return result;

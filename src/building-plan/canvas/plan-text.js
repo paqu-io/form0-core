@@ -154,8 +154,19 @@ const TEXT = {
   'plan.length.rise': 'Rise · y',
   'plan.length.angle': 'Angle · from x',
   'plan.status.angleInvalid': 'Not an angle: type it like {example}',
-  // A length that can't be typed, in the plan's tooltip on its value (4d-4).
+  // A length that can't be typed, in the plan's tooltip on its value (4d-4), and why
+  // (`length-reasons.js`, 2026-12-29).
   'plan.length.readOnly': "Can't be typed: this length follows from the rest of the plan",
+  'plan.length.split': "Can't be typed: it ends at a split point, which stays where it is",
+  'plan.length.pinned': "Can't be typed: the walls at both its ends are pinned",
+  'plan.length.bend': "Can't be typed: a shared wall ends at both its corners, so they stay",
+  'plan.length.pinnedBend':
+    "Can't be typed: the wall at one end is pinned, and a shared wall ends at the other",
+  'plan.length.resting': "Can't be typed: both its ends rest on a wall or a beam",
+  'plan.length.standing': "Can't be typed: there is a wall on both sides",
+  'plan.length.bent': "Can't be typed: this free wall bends or is split",
+  'plan.length.beam': "Can't be typed here: type the beam's distance and length in its fields",
+  'plan.length.band': "Can't be typed here: this band is as long as its wall",
   // A pinned wall's badge on the canvas (step 3).
   'plan.wall.pinned': 'Pinned: stays in place while you edit other walls',
   // A refused edit in the status line (1e): "1 of 2" steps through several messages.

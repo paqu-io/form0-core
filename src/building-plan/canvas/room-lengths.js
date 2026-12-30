@@ -34,7 +34,8 @@ export const ROOM_MIN_PIXELS = 100;
  *   length that can be typed, its ends by id and the one that stays (core's
  *   `buildingPlanLengthEnds`), else null; `key`: the same length after an edit, from its ends;
  *   `id`: every length's, from what is where it starts and ends, so a typed value's preview can
- *   mark the lengths it changes (4e-0)
+ *   mark the lengths it changes (4e-0); without `ends`, `between` (its two stations) or `beamId`
+ *   (a wall beam's or band's chain) say why
  */
 
 const gap = (p, q) => Math.hypot(q.x - p.x, q.y - p.y);
@@ -89,14 +90,7 @@ export function roomLengths(
       Boolean(beam);
     const stations = selected
       ? chainStations(side, along, length, minLength, beam)
-      : [
-          { value: 0, refs: side.stations?.[0]?.refs || [], moves: side.stations?.[0]?.moves },
-          {
-            value: length,
-            refs: side.stations?.at(-1)?.refs || [],
-            moves: side.stations?.at(-1)?.moves,
-          },
-        ];
+      : [stationAt(0, side.stations?.[0]), stationAt(length, side.stations?.at(-1))];
     // A length between two stations; typed (step 4) where one of its ends can move, never on a
     // beam's chain (its lengths are its fields, WB10).
     // A station by what is there; a beam's chain's (no refs) by its place in the chain.
@@ -116,6 +110,8 @@ export function roomLengths(
         offset,
         ends,
         key: ends ? lengthKey(ends) : null,
+        // What its tooltip says why from, when pointed at (`length-reasons.js`).
+        ...(beam ? { beamId } : !ends && { between: [a, b] }),
       };
     };
     if (stations.length > 2) {
@@ -132,17 +128,21 @@ export function roomLengths(
   return { dimensions, reach };
 }
 
+// A place along a side with what is there: core's station, its rows that move and its bend.
+const stationAt = (value, station) => ({
+  value,
+  refs: station?.refs || [],
+  moves: station?.moves,
+  bend: station?.bend,
+});
+
 // Where the chain breaks along a side, with what is there: core's stations (its corners, split
 // points and openings' edges), or for a selected beam (D1c) its ends instead of the openings';
 // two closer than `minLength` count once, with what both hold.
 function chainStations(side, along, length, minLength, beam = null) {
   const marks =
     side.stations && !beam
-      ? side.stations.map((station) => ({
-          value: along(station.at),
-          refs: station.refs,
-          moves: station.moves,
-        }))
+      ? side.stations.map((station) => stationAt(along(station.at), station))
       : [
           0,
           length,
@@ -160,7 +160,8 @@ function chainStations(side, along, length, minLength, beam = null) {
     if (last && mark.value - last.value < minLength) {
       last.refs = [...last.refs, ...mark.refs];
       last.moves = last.moves || mark.moves;
-    } else stations.push({ value: mark.value, refs: [...mark.refs], moves: mark.moves });
+      last.bend = last.bend || mark.bend;
+    } else stations.push({ ...mark, refs: [...mark.refs] });
   }
   // The side's far end closes the chain, even when a station just before it was kept.
   if (length - stations.at(-1).value < minLength) stations.at(-1).value = length;

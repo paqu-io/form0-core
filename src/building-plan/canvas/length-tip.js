@@ -1,14 +1,14 @@
 import { canTypeLengths, lengthPixel, readOnlyPillAt } from './length-pills.js';
+import { lengthReasonKey } from './length-reasons.js';
 import { planText } from './plan-text.js';
 
 /**
  * A read-only length's tooltip (4d-4, asked at its hand test, 2026-12-01): with the Select tool on
  * a canvas that types lengths, the pointer on the value of a length that can't be typed (drawn
- * without its pill) brings up the plan's tooltip saying so, as a pinned wall's badge does
- * (`canvas.tell('tooltip', { text, box })`, the value's box from the canvas's top left). One text
- * whatever the reason (a split point, pinned corners, a wall resting on walls at both ends, a bent
- * or split free wall, a wall beam's chain): a text per reason would need core to say why. The
- * canvas keeps `lengthTip`, the id of the length it shows the tip for.
+ * without its pill) brings up the plan's tooltip saying so, and why since 2026-12-29
+ * (`length-reasons.js`, worked out for that length only), as a pinned wall's badge does
+ * (`canvas.tell('tooltip', { text, box })`, the value's box from the canvas's top left). The canvas
+ * keeps `lengthTip`, the id of the length it shows the tip for.
  */
 
 const tipId = (pill) => pill.dimension.id || `${pill.centre.x},${pill.centre.y}`;
@@ -44,7 +44,7 @@ function announce(canvas, pill) {
     const left = at.x - width / 2;
     const top = at.y - height / 2;
     detail = {
-      text: planText('plan.length.readOnly'),
+      text: planText(`plan.length.${lengthReasonKey(canvas, pill.dimension)}`),
       box: { left, top, right: left + width, bottom: top + height, width, height },
     };
   }

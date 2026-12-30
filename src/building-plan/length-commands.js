@@ -98,6 +98,25 @@ export function buildingPlanLengthEnds(a, b, { pinnedFaceIds = [] } = {}) {
 }
 
 /**
+ * Why neither end of a length between two stations can move (`buildingPlanLengthEnds` gave null):
+ * `split`, it ends at a split point; else both its corners stay: `pinned`, `bend` (a shared wall
+ * ends there) or `pinnedBend`, one of each. Null for anything else.
+ * @param {{ refs: LengthRef[], moves?: string[], bend?: boolean }} a
+ * @param {{ refs: LengthRef[], moves?: string[], bend?: boolean }} b
+ * @param {{ pinnedFaceIds?: Iterable<string> }} [options]
+ * @returns {'split' | 'pinned' | 'bend' | 'pinnedBend' | null}
+ */
+export function buildingPlanLengthStays(a, b, { pinnedFaceIds = [] } = {}) {
+  if ([a, b].some((station) => station.refs.some((ref) => ref.kind === 'split'))) return 'split';
+  const pinned = new Set(pinnedFaceIds);
+  const [first, second] = [a, b].map((station) =>
+    station.bend ? 'bend' : (station.moves || []).some((id) => pinned.has(id)) ? 'pinned' : null
+  );
+  if (!first || !second) return null;
+  return first === second ? first : 'pinnedBend';
+}
+
+/**
  * The operation a `set_length` command stands for, on the plan as it is.
  * @param {object} plan the session's snapshot
  * @param {object} command

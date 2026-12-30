@@ -25,7 +25,8 @@ import { buildingPlanRoomSides } from './room-sides.js';
  *   ends: { from: object, to: object, keep: 'from' | 'to',
  *     movable: { from: boolean, to: boolean } } | null,
  * }} ColumnLength `normal`: the side its line stands off to (a size), or across it (a clearance);
- *   `ends`: by id, the one that stays by default and which can move; null when it can't be typed
+ *   `ends`: by id, the one that stays by default and which can move; null when it can't be typed,
+ *   a size then with `held: 'standing'` (both its sides on faces), for its tooltip
  */
 
 const SIDES = {
@@ -177,6 +178,7 @@ export function buildingPlanColumnLengths(sides, column, { minLength }) {
               keep,
               movable: { from: !fixed.from, to: !fixed.to },
             },
+      ...(fixed.from && fixed.to && { held: 'standing' }),
     });
   }
   return lengths;

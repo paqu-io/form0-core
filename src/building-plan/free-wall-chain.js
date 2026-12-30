@@ -89,6 +89,7 @@ export function buildingPlanFreeWallChain(element, { attached, fixed = false, no
         fixed || (!ends.from && !ends.to)
           ? null
           : { from, to, keep: ends.to ? 'from' : 'to', movable: ends },
+      ...(fixed && { held: 'bent' }),
     });
   }
   return chain;
