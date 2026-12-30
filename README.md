@@ -48,6 +48,11 @@ custom form runtime.
 npm install form0-core
 ```
 
+`form0-core` has everything. On a phone, where Metro ships all that an entry names, an app that only
+shows and fills forms can import from `form0-core/runtime` instead: the same functions, without the
+form commands, the authoring tools (the AI's included) and the editors' catalogs. The two can be
+mixed in one app.
+
 ## ⚡ Quick example
 
 ```javascript
