@@ -1,4 +1,8 @@
-import { buildingPlanShownUnit } from '../building-plan/commands/shown-units.js';
+import {
+  buildingPlanShownMeasure,
+  buildingPlanShownUnit,
+} from '../building-plan/commands/shown-units.js';
+import { measureText, readMeasure, readsInFeet } from '../building-plan/field-text.js';
 import { ownLists } from '../building-plan/commands/own-rows.js';
 import { getBuildingPlanMetadata } from '../building-plan/metadata.js';
 
@@ -74,6 +78,8 @@ export function readFormPlan(schema, section) {
       Object.keys(NODES).filter((kind) => NODES[kind] === nodeKey)
     );
   const unit = (name, kind) => buildingPlanShownUnit(name, { kind, measurementSystem });
+  const shown = (value, name, kind) =>
+    measureText(value, buildingPlanShownMeasure(name, kind), measurementSystem);
   return {
     section,
     key: floors.preferredKey,
@@ -108,6 +114,16 @@ export function readFormPlan(schema, section) {
         .filter(takesAnswers)
         .map(({ originalDataName }) => originalDataName),
     unit,
+    /** A measure as the form's fields write it: `8' 10"` in feet and inches, `2.7` in metres. */
+    shown,
+    /** What is typed for a field, as the field reads it: metres; undefined when it can't. */
+    read: (text, name) => readMeasure(text, buildingPlanShownMeasure(name), measurementSystem),
+    /** Measures of one kind with their unit: `8' 10"`, `0.9 × 2 m`. */
+    inWords(values, name, kind) {
+      const text = values.map((value) => shown(value, name, kind)).join(' × ');
+      const isMarked = readsInFeet(buildingPlanShownMeasure(name, kind), measurementSystem);
+      return isMarked ? text : `${text} ${unit(name, kind).unit}`;
+    },
     /** A field its author added is no measure, whatever its name. */
     fieldUnit: (name) => (fields.get(name)?.binding ? unit(name) : null),
     /** @param {object} state the form's */

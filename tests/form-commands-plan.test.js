@@ -260,3 +260,27 @@ test("the plan's mistakes are answers, and a form without a plan has none of its
   assert.ok(!plain.definitions.some(({ plan }) => plan));
   plain.session.dispose();
 });
+
+test('a host that is typed on writes and reads the plan as the form fields do', async () => {
+  const planIn = async (measurementSystem) => {
+    const schema = surveyWithPlan();
+    schema.form.measurement_system = measurementSystem;
+    const { plan, session } = await formByCommands(schema);
+    session.dispose();
+    return plan;
+  };
+  const metric = await planIn('si');
+  assert.equal(metric.shown(2.7, 'y'), '2.7');
+  assert.equal(metric.inWords([0.9, 2], 'length'), '0.9 × 2 m');
+  assert.equal(metric.inWords([0.0125], 'thickness', 'free_wall'), '12.5 mm');
+  assert.equal(metric.read('62,55', 'wall_thickness'), 0.06255);
+
+  const imperial = await planIn('imperial');
+  assert.equal(imperial.shown(2.6924, 'y'), `8' 10"`);
+  assert.equal(imperial.inWords([0.9144, 2.032], 'length'), `3' 0" × 6' 8"`);
+  assert.equal(imperial.inWords([0.123825], 'thickness', 'wall'), '4 7/8"');
+  assert.equal(imperial.inWords([15], 'area', 'room'), '161.5 ft²');
+  assert.equal(imperial.read('4 7/8', 'wall_thickness'), 0.123825);
+  assert.equal(imperial.read('8 10', 'floor_structural_clear_height'), 2.6924);
+  assert.equal(imperial.read('abc', 'wall_thickness'), undefined);
+});

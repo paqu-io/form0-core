@@ -15,6 +15,22 @@ const LENGTHS = new Set([
 ]);
 
 /**
+ * What a number of the plan measures, by its name (see below); null for what is no measure.
+ * @param {string} name
+ * @param {string} [kind]
+ * @returns {'length' | 'thickness' | 'area' | null}
+ */
+export function buildingPlanShownMeasure(name, kind) {
+  // A free wall's fields are a wall's.
+  const own = kind === 'free_wall' ? 'wall' : kind;
+  return (
+    BUILDING_PLAN_MEASURES[name] ??
+    BUILDING_PLAN_MEASURES[`${own}_${name}`] ??
+    (LENGTHS.has(name) ? 'length' : null)
+  );
+}
+
+/**
  * @param {string} name a field's (`wall_thickness`), a command's argument (`by`), or what an answer
  *   gives of an element (`thickness`, with the element's `kind`)
  * @param {object} [options]
@@ -24,11 +40,6 @@ const LENGTHS = new Set([
  *   `factor`, with as many `decimals` as a form shows; null for what is no measure
  */
 export function buildingPlanShownUnit(name, { kind, measurementSystem = 'si' } = {}) {
-  // A free wall's fields are a wall's.
-  const own = kind === 'free_wall' ? 'wall' : kind;
-  const measure =
-    BUILDING_PLAN_MEASURES[name] ??
-    BUILDING_PLAN_MEASURES[`${own}_${name}`] ??
-    (LENGTHS.has(name) ? 'length' : null);
+  const measure = buildingPlanShownMeasure(name, kind);
   return measure && buildingPlanDisplayUnit(measurementSystem, measure);
 }
