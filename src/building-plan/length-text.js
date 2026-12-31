@@ -51,21 +51,28 @@ const roundTo = (value, step) => Math.round(Number((value / step).toFixed(9))) *
  * inch.
  * @param {number} metres
  * @param {'si' | 'imperial'} [measurementSystem]
+ * @param {number} [metricStep] metres: what a metric length is rounded to, when not the millimetre
  * @returns {number} metres, without float noise (to the micron)
  */
-export function roundBuildingPlanLength(metres, measurementSystem = 'si') {
-  return measurementSystem === 'imperial'
-    ? Number((roundTo(metres / INCH, 1 / SIXTEENTHS) * INCH).toFixed(6))
-    : Number(roundTo(metres, MM).toFixed(3));
+export function roundBuildingPlanLength(metres, measurementSystem = 'si', metricStep = MM) {
+  const rounded =
+    measurementSystem === 'imperial'
+      ? roundTo(metres / INCH, 1 / SIXTEENTHS) * INCH
+      : roundTo(metres, metricStep);
+  return Number(rounded.toFixed(6));
 }
 
 /**
  * @param {string} text what was typed
- * @param {{ measurementSystem?: 'si' | 'imperial', locale?: string }} [options]
+ * @param {{ measurementSystem?: 'si' | 'imperial', locale?: string, metricStep?: number }} [options]
+ *   `metricStep`: as `roundBuildingPlanLength` takes it
  * @returns {{ value: number } | { error: 'not_a_length', example: string }} `value` in metres,
  *   rounded; `example`: a length written the way the field takes it, for the host's message
  */
-export function parseBuildingPlanLength(text, { measurementSystem = 'si', locale = 'en' } = {}) {
+export function parseBuildingPlanLength(
+  text,
+  { measurementSystem = 'si', locale = 'en', metricStep } = {}
+) {
   const imperial = measurementSystem === 'imperial';
   const typed = String(text ?? '')
     .replace(/[⅛¼⅜½⅝¾⅞]/g, (glyph) => ` ${GLYPHS[glyph]}`)
@@ -82,7 +89,7 @@ export function parseBuildingPlanLength(text, { measurementSystem = 'si', locale
       error: 'not_a_length',
       example: imperial ? `12' 6"` : `4${buildingPlanDecimalSign(locale)}20`,
     };
-  return { value: roundBuildingPlanLength(metres, measurementSystem) };
+  return { value: roundBuildingPlanLength(metres, measurementSystem, metricStep) };
 }
 
 /**

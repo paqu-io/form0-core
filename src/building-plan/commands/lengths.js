@@ -1,11 +1,13 @@
+import { GRID } from '../derive/grid.js';
 import { lengthWithMarks, parseBuildingPlanLength } from '../length-text.js';
 
 /**
  * Lengths given to a command (2026-12-26): a number is metres, whatever units the form shows; a
  * text carries its own unit ("4.2 m", "420 cm", "12' 6\"", "12 ft 6 in"), so that nobody converts by
  * hand. One without a unit is no length: "12" would be metres in one form and feet in the next. A
- * metric text is rounded to the millimetre, feet and inches to the sixteenth of an inch, as the
- * canvas rounds what is typed on it.
+ * metric text is rounded to the tenth of a millimetre, the plan's own grid (2026-12-31; the
+ * millimetre made a plasterboard of 12.5 mm 13), feet and inches to the sixteenth of an inch, as
+ * the canvas rounds what is typed on it.
  */
 
 const METRIC = /\d[.,]?\s*(?:mm|cm|m)$/i;
@@ -21,7 +23,10 @@ export function readLength(value) {
   const text = lengthWithMarks(size);
   const system = METRIC.test(text) ? 'si' : IMPERIAL.test(text) ? 'imperial' : null;
   if (!system) return value;
-  const { value: metres } = parseBuildingPlanLength(text, { measurementSystem: system });
+  const { value: metres } = parseBuildingPlanLength(text, {
+    measurementSystem: system,
+    metricStep: GRID,
+  });
   if (metres === undefined) return value;
   return metres !== 0 && ['-', '−'].includes(sign) ? -metres : metres;
 }

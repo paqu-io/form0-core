@@ -27,8 +27,15 @@ test('a length is read with its unit, however people write it', () => {
     [' -30 cm ', -0.3],
     ['0 m', 0],
     ['-0 m', 0],
-    // To the millimetre, and feet and inches to the sixteenth of an inch, as on the canvas.
-    ['420.06 cm', 4.201],
+    // To the tenth of a millimetre, as a thickness is shown: a plasterboard of 12.5 mm was 13.
+    ['12.5 mm', 0.0125],
+    ['12,5mm', 0.0125],
+    ['1.25 cm', 0.0125],
+    ['0.0125 m', 0.0125],
+    ['-12.5 mm', -0.0125],
+    ['420.06 cm', 4.2006],
+    ['12.34 mm', 0.0123],
+    // Feet and inches to the sixteenth of an inch, as on the canvas.
     ['12\' 6"', 3.81],
     ['12’ 6½”', 3.8227],
     ['12 ft 6 in', 3.81],
@@ -113,6 +120,20 @@ test('feet and inches are taken in a metric form too, and answers are in metres'
     what.find(({ field }) => field === 'length'),
     { field: 'length', from: 3, to: 2.8956 }
   );
+});
+
+test('a thickness with its unit is the one a number gives, in a metric form or an imperial one', async () => {
+  for (const measurementSystem of ['si', 'imperial'])
+    for (const thickness of [0.0125, '12.5 mm', '1.25 cm']) {
+      const { run, element, wallOfA } = await twoRooms({ measurementSystem });
+      const answer = await run(set(wallOfA, { wall_thickness: thickness }));
+      assert.equal(answer.status, 'applied', JSON.stringify(answer.issues));
+      assert.equal(
+        (await element(wallOfA)).thickness,
+        0.0125,
+        `${thickness}, ${measurementSystem}`
+      );
+    }
 });
 
 test('a text without a unit is refused, and so is a length out of its limits', async () => {
