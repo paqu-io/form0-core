@@ -45,7 +45,9 @@ export function prepareEnds(derived, runs, subjects = null) {
       // A stretch made of two sides' stretches takes each end's partner from its own side.
       const partnerRun = run.partnerRuns?.[end.atEnd ? 1 : 0] || run.partnerRun;
       end.partner =
-        partnerRun?.ends?.find((other) => samePlace(other.point, end.point, run.width)) || null;
+        partnerRun?.ends?.find((other) =>
+          samePlace(other.point, end.point, run.reach ?? run.width)
+        ) || null;
       // Whether the side past a bend at this end moves in the same edit (a thickness).
       const past = pastBend(derived, end);
       end.bendMoves = Boolean(past) && moving.has(key(past.other));

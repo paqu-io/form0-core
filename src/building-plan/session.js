@@ -260,23 +260,29 @@ export function createBuildingPlanSession({
         try {
           return prepare({ ...run, start });
         } catch (error) {
-          // A chain refused one way round goes the other, a drag refused by way of its start goes
-          // in one, and a shared wall that can't turn whole lets its end go alone; refused both
-          // ways, the first refusal.
-          let other = run.operation;
+          // The ways a refused edit is tried again, in turn; refused every way, the first refusal.
+          // A chain refused one way round goes the other, a shared wall that can't turn whole lets
+          // its end go alone, a drag refused by way of its start goes in one, and a wall pushed into
+          // the wall beside it takes that along (`facing-beside.js`).
+          const others = [];
           if (chain && operation.orElse)
-            other = operation = buildingPlanEditContext(
-              current,
-              copy(operation.orElse),
-              editingPolicy
+            others.push(
+              (operation = buildingPlanEditContext(current, copy(operation.orElse), editingPolicy))
             );
-          else if (dragsWallEnd(run.from, run.operation)) other = { ...other, edgesOnly: true };
-          else if (!start) throw error;
-          try {
-            return prepare({ ...run, operation: other, start: 0 });
-          } catch {
-            throw error;
+          else if (dragsWallEnd(run.from, run.operation))
+            others.push({ ...run.operation, edgesOnly: true });
+          else {
+            if (start) others.push(run.operation);
+            if (run.operation.type === 'resize_face' && run.operation.distance > 0)
+              others.push({ ...run.operation, takesFacing: true });
           }
+          for (const other of others)
+            try {
+              return prepare({ ...run, operation: other, start: 0 });
+            } catch {
+              // The next way.
+            }
+          throw error;
         }
       };
       // Drags of the same wall or corner in a row are one, from the plan before the first; when

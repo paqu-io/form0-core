@@ -51,6 +51,8 @@ export const ENGLISH_ONLY_MESSAGES = Object.freeze([
   'Choose a partition portion created with Split.',
   // A frontend listening to a plan view (`canvas/view/reports.js`).
   'A plan view tells only the reports named in PLAN_REPORTS.',
+  // A refused push tried again (`derive/facing-beside.js`): the first refusal is the one told.
+  'No wall beside this one can give way.',
   // A group resize (`resize_preserve_group`), which no host sends.
   'Explicitly identify the affected room group.',
   'The operation would change rooms outside the supplied group.',

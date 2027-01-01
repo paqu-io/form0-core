@@ -4,6 +4,7 @@ import { resolutionFloor } from './thickness.js';
 import { explicitContactWidths, seatDistance, seatJogStation } from './face-contacts.js';
 import { keepWallWithStationaryRoom, sharedWallMode, widenPlan } from './shared-wall-drag.js';
 import { followers, inward, locateFace } from './face-plans.js';
+import { facingBeside } from './facing-beside.js';
 import { editRuns, prepareEnds } from './run-edits.js';
 import { junctionFollowers } from './junction-follow.js';
 import { standingEndsFollow } from './standing-ends.js';
@@ -25,7 +26,10 @@ const refuse = (code, message, subject) => {
   });
 };
 
-/** The dragged stretch and the neighbours sharing it, on the floor as it is now (`derived`). */
+/**
+ * The dragged stretch, the neighbours sharing it, and those beside it that give way (`takesFacing`), on
+ * the floor as it is now (`derived`).
+ */
 function prepareFace(
   primary,
   operation,
@@ -33,7 +37,12 @@ function prepareFace(
   derived = deriveBuildingPlanPieces(primary, specifications)
 ) {
   const stretch = locateFace(primary, operation, derived.lines);
-  return { derived, stretch, sharing: followers(derived, derived.lines, stretch) };
+  const sharing = followers(derived, derived.lines, stretch);
+  if (!operation.takesFacing) return { derived, stretch, sharing, beside: [] };
+  const beside = facingBeside(derived, stretch, operation.distance);
+  // Nothing to take along: the same push again.
+  if (!beside.length) refuse('invalid_dimension', 'No wall beside this one can give way.');
+  return { derived, stretch, sharing, beside };
 }
 
 /**
@@ -98,7 +107,7 @@ function resizeOnce(
   primary,
   operation,
   { createId, specifications, editingPolicy, widened, plan: given },
-  { derived, stretch, sharing } = prepareFace(primary, operation, specifications)
+  { derived, stretch, sharing, beside } = prepareFace(primary, operation, specifications)
 ) {
   const all = primary.rooms.map((room) => room.id);
   if (Math.abs(operation.distance) <= SAME) return { result: {}, preferredRoomIds: all };
@@ -136,7 +145,7 @@ function resizeOnce(
   }
   // A detached neighbour stays as the stationary partner: the moved stretch's jogs still return
   // against its walls as while widening or holding.
-  for (const follower of sharing) {
+  for (const follower of [...sharing, ...beside]) {
     const run = {
       ...follower,
       partnerRun: runs[0],
@@ -147,6 +156,7 @@ function resizeOnce(
     runs[0].partnerRun = run;
     // The wider of the two: the partner is found across the wall as it stands (a thinned one too).
     runs[0].width = Math.max(plan.width ?? 0, follower.width);
+    if (follower.reach) runs[0].reach = Math.max(runs[0].reach ?? 0, follower.reach);
   }
   prepareEnds(derived, runs, primary.subjects);
 
@@ -179,7 +189,7 @@ function resizeOnce(
       derived,
       runs,
       delta,
-      sharing.map((entry) => entry.roomId)
+      [...sharing, ...beside].map((entry) => entry.roomId)
     ),
   ];
   editRuns(primary, derived, moving, delta, {
