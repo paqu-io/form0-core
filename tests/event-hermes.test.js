@@ -166,6 +166,7 @@ try {
         ON('change', 'input', handler);
         ON('change', 'input', handler);
         OFF('change', 'input', handler);
+        ON('change', 'input', handler);
         function handler(event) {
           SETVALUE('note', String($double) + ':' + event.value + ':' + EVAL('$input') + ':' + DATANAMES().includes('input'));
         }
@@ -209,6 +210,27 @@ assert.equal(opaqueHost.calls.filter((call) => call.method === 'warn').length, 1
 assert.match(
   opaqueHost.calls.find((call) => call.method === 'warn').args.join(' '),
   /callback source is unavailable.*form.events.code/
+);
+
+captureConsole(() =>
+  withOpaqueFunctions(() => {
+    const engine = createFormEngine({
+      schema: schemaFor(`
+        const named = function () { SETVALUE('note', 'named'); };
+        ON('change', 'input', named);
+        ON('change', 'input', function once() { SETVALUE('note', 'once'); OFF('change', 'input', once); });
+        ON('blur', 'input', function () { OFF('change', 'input', named); });
+        ON('focus', 'input', function () { ON('change', 'input', named); });
+      `),
+    });
+    const change = () => engine.triggerDetailed('change', 'input').operations;
+    assert.deepEqual(change(), [setNote('named'), setNote('once')]);
+    assert.deepEqual(change(), [setNote('named')], 'A handler stops itself by its name');
+    engine.triggerDetailed('blur', 'input');
+    assert.deepEqual(change(), [], 'Another handler stops it by its name');
+    engine.triggerDetailed('focus', 'input');
+    assert.deepEqual(change(), [setNote('named')], 'And starts it again');
+  })
 );
 
 const recovery = captureConsole(() =>

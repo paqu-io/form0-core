@@ -38,6 +38,14 @@ are not readable. Synchronous `ON`/`OFF` inside a permitted handler update its e
 registry after the complete dispatch succeeds. They never become host operations. Nested authored
 callbacks retain source for Hermes; they do not retain the outer handler's local variables.
 
+`OFF(type, field, callback)` removes that function from the field, however often `ON` was given it;
+`OFF(type, field)` removes all the field's functions. Without a field, `OFF` is about the event in
+every field: `OFF(type)` removes all its functions, and `OFF(type, callback)` that one wherever it
+is. A function declared at the top of `form.events.code`, as `function warn() {}` or
+`const warn = function () {}`, can be given to `ON`, `OFF` and `MESSAGEBOX` in any handler by its
+name, and a handler can stop itself by its own. It can't be called from another handler, since each
+one runs on its own.
+
 `change-status` may identify the enabled configured status field by its `data_name`, even when that
 field is outside `form.elements`. Other fields are not valid status targets. Status values supplied
 by the host can be read in managed execution. Programmatic writes still emit no automatic event.

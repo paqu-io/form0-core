@@ -284,8 +284,9 @@ export const OFF_METADATA = defineBuiltinMetadata({
   operation: { type: 'EVENT_OPERATION', effects: ['listeners'] },
   category: 'event',
   signature: 'OFF(eventType, fieldKeyOrCallback, callback)',
-  description: 'Remove event handlers within form event code.',
-  examples: ["OFF('change', 'city', specificCallback)"],
+  description:
+    'Stop functions that ON started: one of them, all those of a field, or all those of an event.',
+  examples: ["OFF('change', 'city', warn)", "OFF('change', 'city')", "OFF('change')"],
   contexts: [BUILTIN_CONTEXTS.EVENT],
 });
 

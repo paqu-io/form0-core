@@ -204,36 +204,40 @@ export class EventManager {
   /**
    * Remove event listener(s)
    * @param {string} eventType - The event type
-   * @param {string} fieldKey - The field key or '*' for all fields
+   * @param {string} fieldKey - The field key, or '*' for the event in every field
    * @param {Function} [callback] - Specific callback to remove, or undefined to remove all
    */
   removeListener(eventType, fieldKey, callback) {
     const eventMap = this.listeners.get(eventType);
     if (!eventMap) return;
 
-    const fieldListeners = eventMap.get(fieldKey);
-    if (!fieldListeners) return;
-
-    if (callback) {
-      // Remove specific callback
-      const index = fieldListeners.indexOf(callback);
-      if (index > -1) {
-        fieldListeners.splice(index, 1);
-      }
-    } else {
-      // Remove all callbacks for this field
-      fieldListeners.length = 0;
-    }
-
-    // Clean up empty arrays
-    if (fieldListeners.length === 0) {
-      eventMap.delete(fieldKey);
+    for (const key of fieldKey === '*' ? [...eventMap.keys()] : [fieldKey]) {
+      const kept = callback
+        ? (eventMap.get(key) || []).filter((listener) => listener !== callback)
+        : [];
+      if (kept.length) eventMap.set(key, kept);
+      else eventMap.delete(key);
     }
 
     // Clean up empty event maps
     if (eventMap.size === 0) {
       this.listeners.delete(eventType);
     }
+  }
+
+  /**
+   * An ON or OFF of a handler, with the function it means
+   * @param {Object} operation - The operation descriptor
+   * @param {Function} handler - The handler that asked for it
+   */
+  listenerOperation(operation, handler) {
+    const { callback } = operation.params;
+    if (!callback) return operation;
+    const params = {
+      ...operation.params,
+      callback: this.callbackSources.resolve(callback, handler),
+    };
+    return { ...operation, params };
   }
 
   /**
@@ -282,18 +286,10 @@ export class EventManager {
           console.log(`🔧 [EVENT HANDLER] Removed: ${displayText}`);
 
           // Clear logged handlers cache for removed handlers
-          if (hasCallback) {
-            const functionName = params.callback.name || 'function';
-            const handlerKey = `${params.eventType}:${params.fieldKey}:${functionName}`;
-            _loggedHandlers.delete(handlerKey);
-          } else {
-            // If removing all handlers, clear all related entries
-            const prefix = `${params.eventType}:${params.fieldKey}:`;
-            for (const key of _loggedHandlers) {
-              if (key.startsWith(prefix)) {
-                _loggedHandlers.delete(key);
-              }
-            }
+          const prefix = `${params.eventType}:${isGlobalEvent ? '' : `${params.fieldKey}:`}`;
+          const suffix = hasCallback ? `:${params.callback.name || 'function'}` : '';
+          for (const key of _loggedHandlers) {
+            if (key.startsWith(prefix) && key.endsWith(suffix)) _loggedHandlers.delete(key);
           }
         }
       }
@@ -342,6 +338,7 @@ export class EventManager {
     // Execute the callback function with the scoped context
     // This ensures EVAL() and other builtins have access to field values
     if (managed?.reply) contextWithEvent.__form0UIReply = managed.reply;
+    this.callbackSources.nameDeclared(contextWithEvent);
     const functionCall = `(${callbackCode})(${managed?.reply ? '__form0UIReply' : 'event'})`;
     // Retain nested ON callbacks created during a handler without depending on toString (Hermes).
     const prepared = this.callbackSources.prepare(functionCall, contextWithEvent, true);
@@ -576,7 +573,8 @@ export class EventManager {
           if (rejected) {
             rejectedBatch = true;
             reportEventOperationIssue(this.warningSystem, rejected, eventType);
-          } else if (operation.type === 'EVENT_OPERATION') registrations.push(operation);
+          } else if (operation.type === 'EVENT_OPERATION')
+            registrations.push(this.listenerOperation(operation, callback));
           else runtimeOps.push(operation);
         }
 
@@ -600,7 +598,8 @@ export class EventManager {
           if (rejected) {
             rejectedBatch = true;
             reportEventOperationIssue(this.warningSystem, rejected, eventType);
-          } else if (result.type === 'EVENT_OPERATION') registrations.push(result);
+          } else if (result.type === 'EVENT_OPERATION')
+            registrations.push(this.listenerOperation(result, callback));
           else {
             const validOps = this.validateOperations([result], executionContext);
             if (!validOps.length) rejectedBatch = true;

@@ -3,11 +3,42 @@ import { parse } from 'acorn';
 /** Retains authored callback source without depending on engine-specific toString output. */
 export function createEventSourceRegistry(preparationCache = new Map()) {
   const sources = new WeakMap();
+  // The functions declared at the top of the event code, by name, and what stands for them inside
+  // the handlers, which are compiled one by one and can't see them.
+  const declared = new Map();
+  const standIns = new WeakMap();
+
+  function standInFor(name, callback) {
+    const standIn = () => {
+      throw new Error(
+        `${name}() can't be called here. form0 runs each function on its own, so put its code in this one.`
+      );
+    };
+    Object.defineProperty(standIn, 'name', { value: name, configurable: true });
+    sources.set(standIn, sources.get(callback));
+    standIns.set(standIn, callback);
+    return standIn;
+  }
+
+  /** Names those functions in a handler's own context, for ON, OFF and MESSAGEBOX to be given. */
+  function nameDeclared(context) {
+    for (const [name, standIn] of declared)
+      if (!name.startsWith('$') && !Object.hasOwn(context, name)) context[name] = standIn;
+    return context;
+  }
+
+  /** The function that ON and OFF mean: a stand-in's own, or the running handler by its own name. */
+  function resolve(callback, handler) {
+    if (standIns.has(callback)) return standIns.get(callback);
+    const itself = sources.has(callback) && sources.get(callback) === sources.get(handler);
+    return itself ? handler : callback;
+  }
 
   function bindPrepared(prepared, context, ownsContext) {
     const propertyNames = new Map();
-    const capture = (callback, source, name) => {
+    const capture = (callback, source, name, declaredName) => {
       sources.set(callback, source);
+      if (declaredName) declared.set(declaredName, standInFor(declaredName, callback));
       if (name && !callback.name)
         Object.defineProperty(callback, 'name', { value: name, configurable: true });
       return callback;
@@ -63,6 +94,11 @@ export function createEventSourceRegistry(preparationCache = new Map()) {
     let captureName = '__form0CaptureEventSource';
     while (identifiers.has(captureName) || Object.hasOwn(context, captureName)) captureName += '_';
     const edits = [];
+    // `const warn = function () {…}` at the top declares a function as `function warn() {…}` does.
+    const declarators = new Map();
+    for (const statement of tree.body)
+      for (const { id, init } of statement.declarations || [])
+        if (id.type === 'Identifier' && init) declarators.set(init, id.name);
 
     function inferredName(node, parent) {
       if (node.id) return '';
@@ -113,7 +149,7 @@ export function createEventSourceRegistry(preparationCache = new Map()) {
           const text = declarations
             .map(
               (declaration) =>
-                `${captureName}(${declaration.id.name},${JSON.stringify(code.slice(declaration.start, declaration.end))});`
+                `${captureName}(${declaration.id.name},${JSON.stringify(code.slice(declaration.start, declaration.end))}${node.type === 'Program' ? `,"",${JSON.stringify(declaration.id.name)}` : ''});`
             )
             .join('');
           edits.push({ position, rank: 1, text: `;${text}` });
@@ -136,7 +172,7 @@ export function createEventSourceRegistry(preparationCache = new Map()) {
         edits.push({
           position: node.end,
           rank: 2,
-          text: `,${JSON.stringify(source)},${nameExpression})`,
+          text: `,${JSON.stringify(source)},${nameExpression}${declarators.has(node) ? `,${JSON.stringify(declarators.get(node))}` : ''})`,
         });
       }
       for (const [key, value] of Object.entries(node)) {
@@ -171,5 +207,5 @@ export function createEventSourceRegistry(preparationCache = new Map()) {
     return source;
   }
 
-  return { prepare, getSource };
+  return { prepare, getSource, nameDeclared, resolve };
 }

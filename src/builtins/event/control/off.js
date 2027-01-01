@@ -5,7 +5,8 @@ import { isValidEventType } from '../../../engine/event-registry.js';
 /**
  * @builtin OFF
  * Name, signature, description, examples, and contexts: see builtin-definitions.js.
- * Removes event handlers within event context
+ * Removes event handlers within event context: one function, those of a field, or, without a
+ * field, those of the event in every field
  * Automatically collects operation for platform execution
  *
  * @param {string} eventType - The event type to remove handlers from
@@ -36,7 +37,7 @@ export function OFF(eventType, fieldKeyOrCallback, callback) {
     // OFF('load-record', callback)
     actualCallback = fieldKeyOrCallback;
   }
-  // If fieldKeyOrCallback is undefined, it's OFF('load-record') - remove all handlers
+  // If fieldKeyOrCallback is undefined, it's OFF('load-record'): all handlers of the event
 
   // Create operation descriptor
   const operation = {

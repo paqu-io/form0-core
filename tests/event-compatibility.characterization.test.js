@@ -75,6 +75,7 @@ captureConsole(() => {
     ON('change', 'input', handler);
     ON('change', 'input', handler);
     OFF('change', 'input', handler);
+    ON('change', 'input', handler);
     ON('change', function () { SETVALUE('note', 'wildcard'); });
   `);
   assert.deepEqual(engine.trigger('change', 'input'), [setNote('specific'), setNote('wildcard')]);

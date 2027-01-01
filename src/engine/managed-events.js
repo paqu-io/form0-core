@@ -212,7 +212,7 @@ export function createManagedEventDispatcher(manager, constructionScope, getMode
           )
             reportEventOperationIssue(manager.warningSystem, rejected, eventType);
         } else if (operation.type === 'EVENT_OPERATION') {
-          registrations.push(operation);
+          registrations.push(manager.listenerOperation(operation, callback));
         } else if (operation.operation === 'INVALID') {
           result.validationIssues.push({
             message: operation.params.message,
