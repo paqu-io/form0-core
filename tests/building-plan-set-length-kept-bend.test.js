@@ -54,19 +54,37 @@ test('a rise or an angle is reached from where the kept bend goes, in one edit',
     }
 });
 
-test('a value that still cannot be reached is refused as before, and changes nothing', () => {
-  // Room 2's top side: its left corner 0.5 further out passes the bend, and the side turns there.
-  const p = plan('square');
-  assert.equal(moveCorner(p, 1, { x: 8, y: 3.2 }, [0, 0.3]).status, 'applied');
-  assert.equal(moveCorner(p, 0, { x: 0, y: 3 }, [0, -0.3]).status, 'applied');
+/** Room 2's top side, from its left corner to its right one, typed with the right one kept. */
+function typedTop(p, value) {
   const room = p.floor().rooms[1];
   const [side] = buildingPlanRoomSides(p.floor(), room, 1);
   const [from, to] = [side.stations[0], side.stations.at(-1)].map(({ refs }) =>
     refs.find(({ kind }) => kind === 'corner')
   );
-  const before = structuredClone(p.floor().rooms.map(({ vertices }) => vertices));
   const command = { type: 'set_length', floorId: p.floorId, roomId: room.id, from, to };
-  const result = p.session.apply({ ...command, keep: 'to', run: 5.5 });
+  return p.session.apply({ ...command, keep: 'to', ...value });
+}
+
+test('a side whose corner passes the bend is as long as typed, straight all along', () => {
+  // Room 2's left corner goes further out past the Bedroom's bend. Its short side there, nearly square
+  // to the Bedroom's step, was taken as facing it: 5.5 to 6 were refused, 5.1 to 5.3 left other steps.
+  for (const run of [5.1, 5.3, 5.5, 5.8, 6, 7]) {
+    const p = plan('square');
+    assert.equal(moveCorner(p, 1, { x: 8, y: 3.2 }, [0, 0.3]).status, 'applied');
+    assert.equal(moveCorner(p, 0, { x: 0, y: 3 }, [0, -0.3]).status, 'applied');
+    assert.equal(typedTop(p, { run }).status, 'applied', `${run}`);
+    const top = p.floor().rooms[1].vertices.filter(({ y }) => y < 4);
+    for (const { x, y } of top)
+      assert.ok(Math.abs(y - (3.5 - ((8 - x) * 0.3) / run)) < 2e-4, `${run}: ${x}, ${y}`);
+    // The Bedroom's corner on the shared wall stays in line with Room 2's old left side.
+    assert.ok(p.floor().rooms[0].vertices.filter(({ x }) => Math.abs(x - 3) < 1e-4).length === 2);
+  }
+});
+
+test('a value that still cannot be reached is refused as before, and changes nothing', () => {
+  const p = plan('c2');
+  const before = structuredClone(p.floor().rooms.map(({ vertices }) => vertices));
+  const result = typedTop(p, { length: 5.6 });
   assert.equal(result.status, 'conflict');
   assert.equal(result.issues[0].code, 'length_not_reached');
   assert.deepEqual(

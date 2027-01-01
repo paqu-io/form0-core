@@ -10,8 +10,9 @@ export const EXACT = 1e-6;
  * Returns the gap outward from `a` and the overlap in both lines' stations.
  */
 export function facingGap(a, b) {
-  if (a.frame.tangent.x * b.frame.tangent.x + a.frame.tangent.y * b.frame.tangent.y >= 0)
-    return null;
+  // Over an overlap of a millimetre or two, a line nearly square to this one looks parallel too.
+  const cos = a.frame.tangent.x * b.frame.tangent.x + a.frame.tangent.y * b.frame.tangent.y;
+  if (cos > -Math.SQRT1_2) return null;
   const interval = overlap(
     [0, a.frame.length],
     [along(a.frame, b.frame.start), along(a.frame, b.frame.end)]

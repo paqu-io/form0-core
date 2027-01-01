@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { facingGap } from '../src/building-plan/derive/contact-window.js';
+import { lineFrame } from '../src/building-plan/derive/grid.js';
 import { applied, box, layout, twoRooms } from './helpers/room-layouts.js';
 
 // An own wall dragged out beside a shared wall makes a step clear of the other room's corner (the
@@ -96,4 +98,30 @@ test('a short part beside the end of a shared wall moves out, its step clear of 
   const outline = plan.outline(1).map(String);
   for (const corner of ['5.2,3.2', '5.2,3.1', '5.5,3.1', '5.5,3.2'])
     assert.ok(outline.includes(corner), `${corner} in ${outline.join(' ')}`);
+});
+
+test('a push that is done has moved the wall, as drawn and mirrored', () => {
+  // Room 2's top right corner 0.1 up and its left wall 0.1 out: 10 cm of its top side stand beside the
+  // Bedroom's. Mirrored, 0.2 or more stepped back over all of it: "applied", and nothing had changed.
+  for (const turn of ['asDrawn', 'mirrored'])
+    for (const distance of [0.1, 0.19, 0.2, 0.3, 0.5]) {
+      const moved = [[1, [8, 3.2], [0, -0.1]]];
+      const plan = layout({ rooms: twoRooms(), moved, turn, width: 8, height: 6.2 });
+      applied(plan, plan.wall(1, [3, 5], 0.1), turn);
+      const before = JSON.stringify(plan.outline(1));
+      const { status } = plan.wall(1, [2.95, 3.201], distance);
+      const isMoved = before !== JSON.stringify(plan.outline(1));
+      assert.equal(status === 'applied', isMoved, `${turn} ${distance}: ${status}`);
+    }
+});
+
+test('a line nearly square to another doesn’t face it, however short their overlap', () => {
+  // Room 2's short top side, 1.1 degrees off level, and the step of the Bedroom beside it: 2 mm of them
+  // overlap, over which their gap hardly changes.
+  const line = (start, end, outward) => ({ frame: lineFrame(start, end), outward });
+  const step = line({ x: 2.7, y: 2.7 }, { x: 2.7, y: 3 }, -1);
+  const top = line({ x: 2.9, y: 2.902 }, { x: 2.996, y: 2.9 }, -1);
+  const side = line({ x: 2.9, y: 6.2 }, { x: 2.9, y: 2.902 }, -1);
+  assert.equal(facingGap(step, top), null);
+  assert.ok(Math.abs(facingGap(step, side).gap - 0.2) < 1e-9);
 });

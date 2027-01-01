@@ -3,6 +3,11 @@ import { pieceMaterial } from './material.js';
 import { convexPolygonOps as ops } from './polygon-ops.js';
 import { intersect } from './stretch-ends.js';
 
+const refuse = () => {
+  const message = 'This edit would break the room outline. Try a smaller move.';
+  throw Object.assign(new Error(message), { issues: [{ code: 'invalid_room_geometry', message }] });
+};
+
 /**
  * Where a jog of a growing stretch may stand: the room gains a strip beside the stretch (between
  * its old and its moved line); near the stretch's end that strip must stay out of other rooms'
@@ -93,5 +98,8 @@ export function retreatStation(primary, derived, line, station, atEnd, gained, o
   // A stretch no longer than that block is wide would be gone: its step stays at its end.
   const limit = sign * (past - near) > leans + SAME ? past : beside;
   // Never step back past the stretch's other side of the search window.
-  return atEnd ? Math.max(limit, near) : Math.min(limit, near);
+  const stepped = atEnd ? Math.max(limit, near) : Math.min(limit, near);
+  // Over the whole stretch, nothing would be left to move, and the drag would count as done.
+  if (length <= reach && sign * (stepped - near) <= leans + SAME) refuse();
+  return stepped;
 }
